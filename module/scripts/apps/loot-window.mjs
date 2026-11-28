@@ -24,7 +24,7 @@ export class LootWindow extends ApplicationV2 {
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["dlo-loot", "dnd5e2", "titlebar"],
+    classes: ["dlo-loot", "dnd5e2", "titlebar", "das-themed"],
     window: { icon: "fa-solid fa-sack", resizable: true },
     position: { width: 340, height: "auto" },
     actions: {

@@ -46,7 +46,7 @@ export class ShopWindow extends ApplicationV2 {
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["dlo-loot", "dlo-shop", "dnd5e2", "titlebar"],
+    classes: ["dlo-loot", "dlo-shop", "dnd5e2", "titlebar", "das-themed"],
     window: { icon: "fa-solid fa-store", resizable: true },
     position: { width: 880, height: "auto" },
     actions: {
@@ -615,6 +615,7 @@ export class ShopWindow extends ApplicationV2 {
     if ( !item ) return;
     const now = Number.isFinite(item.getFlag(MODULE_ID, "shop")?.price) ? goldText(item.getFlag(MODULE_ID, "shop").price) : "";
     const value = await foundry.applications.api.DialogV2.prompt({
+      classes: ["dlo-loot", "das-themed"],
       window: { title: loc("Shop.SetPriceTitle", { name: item.name }), icon: "fa-solid fa-tag" },
       content: `<p>${loc("Shop.SetPriceAsk", { price: entry ? formatPrice(entry.unit) : "" })}</p>
         <input type="text" name="price" value="${now}" placeholder="${(entry && !now) ? goldText(entry.unit) : ""}" autofocus>`,
@@ -632,6 +633,7 @@ export class ShopWindow extends ApplicationV2 {
     const item = this.#item(li);
     if ( !item ) return;
     const value = await foundry.applications.api.DialogV2.prompt({
+      classes: ["dlo-loot", "das-themed"],
       window: { title: loc("Shop.SetQuantityTitle", { name: item.name }), icon: "fa-solid fa-hashtag" },
       content: `<input type="number" name="quantity" min="0" step="1" value="${item.system.quantity ?? 0}" autofocus>`,
       ok: { label: loc("Merchant.Save"), callback: (event, button) => button.form.elements.quantity.value },

@@ -35,6 +35,15 @@ export default {
       await actor.toggleStatusEffect("dead", { active: true, overlay: true }).catch(() => null);
       return { scheme, actor: actor.id, token: token.id, scene: canvas.scene.id };`);
     if ( setup?.missing ) { ctx.log("no viewed scene: not applicable"); return; }
+    // Since design lot 3 (2026-11-28) the windows follow the suite's theme (Core, `uiTheme`): « dnd5e auto » follows the light / dark
+    // scheme this scenario switches; the bench copies the user's world, whose theme may be BG3.
+    const table0 = (await ctx.engine("setting", { key: "uiTheme" }))?.now ?? null;
+    if ( table0 !== null ) {
+      ctx.restore(() => ctx.engine("setting", { key: "uiTheme", value: table0 }));
+      await ctx.engine("setting", { key: "uiTheme", value: "dnd5e-auto" });
+      const own0 = await gm(`const v = game.settings.get("dnd5e-combat", "uiThemeUser"); if ( v ) await game.settings.set("dnd5e-combat", "uiThemeUser", ""); return v;`);
+      if ( own0 ) ctx.restore(() => gm(`await game.settings.set("dnd5e-combat", "uiThemeUser", args.v); return true;`, { v: own0 }));
+    }
     if ( !ctx.expect(setup?.token, `temporary corpse placed (${JSON.stringify(setup)})`) ) return;
     ctx.restore(() => gm(`
       const { TradeWindow } = await import("/modules/darsh-loot/scripts/apps/trade-window.mjs");

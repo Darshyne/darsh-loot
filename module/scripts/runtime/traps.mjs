@@ -401,6 +401,7 @@ export async function trapGate(target, looter, moments=["open"], { use=false }={
   // Étape 13 : devant un levier piégé, « Actionner quand même » au lieu d'« Ouvrir quand même ».
   const name = foundry.utils.escapeHTML(h.name || loc(use ? "TrappedTrap.ThisLever" : h.wall ? "TrappedTrap.ThisDoor" : "TrappedTrap.ThisContainer"));
   const choice = await foundry.applications.api.DialogV2.wait({
+    classes: ["dlo-loot", "das-themed"],
     window: { title: loc("TrappedTrap.GateTitle"), icon: "fa-solid fa-burst" },
     content: `<p>${loc(use ? "TrappedTrap.GateTextUse" : "TrappedTrap.GateText", { name })}</p>`,
     buttons: [
@@ -612,6 +613,7 @@ export async function requestDisarm(target, looter, { confirm=true }={}) {
   // l'issue d'un échec ne sont dits. (Déjà demandé par `trapGate` devant un coffre ou une porte.)
   if ( confirm ) {
     const ok = await foundry.applications.api.DialogV2.confirm({
+      classes: ["dlo-loot", "das-themed"],
       window: { title: loc("TrapZone.ConfirmTitle"), icon: "fa-solid fa-screwdriver-wrench" },
       content: `<p>${loc("TrapZone.ConfirmText", { name: foundry.utils.escapeHTML(looter.name ?? ""), trap: foundry.utils.escapeHTML(h.name || loc("TrapZone.ThisTrap")) })}</p>`,
       yes: { label: loc("TrapZone.ConfirmYes"), icon: "fa-solid fa-dice-d20" },

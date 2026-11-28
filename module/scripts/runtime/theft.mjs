@@ -144,6 +144,7 @@ function askApproval(text) {
     let timer = null;
     const finish = v => { if ( done ) return; done = true; clearTimeout(timer); resolve(v); };
     const dialog = new foundry.applications.api.DialogV2({
+      classes: ["dlo-loot", "das-themed"],
       window: { title: loc("Steal.ApprovalTitle"), icon: "fa-solid fa-hand" },
       content: `<p>${escape(text)}</p>`,
       buttons: [

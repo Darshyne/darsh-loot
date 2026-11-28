@@ -11,6 +11,7 @@ import { askGM } from "./take.mjs";
 export async function confirmForce(reason) {
   const escape = foundry.utils.escapeHTML;
   return !!(await foundry.applications.api.DialogV2.confirm({
+    classes: ["dlo-loot", "das-themed"],
     window: { title: loc("Force.Title"), icon: "fa-solid fa-triangle-exclamation" },
     content: `<p class="dlo-force-reason">${escape(reason)}</p><p>${loc("Force.Question")}</p>`,
     yes: { label: loc("Force.Anyway"), icon: "fa-solid fa-hand-fist" },

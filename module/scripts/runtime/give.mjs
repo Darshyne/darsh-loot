@@ -85,7 +85,7 @@ async function handleOffer({ giver, receiver, what }, { user }={}) {
   const escape = foundry.utils.escapeHTML;
   const answer = await foundry.applications.api.DialogV2.wait({
     window: { title: loc("Give.OfferTitle"), icon: "fa-solid fa-hand-holding-heart" },
-    classes: ["dlo-give-offer"],
+    classes: ["dlo-give-offer", "dlo-loot", "das-themed"],
     content: `<p>${escape(loc("Give.Offer", { giver, receiver, what }))}</p>`,
     buttons: [
       { action: "yes", label: loc("Give.Accept"), icon: "fa-solid fa-check", default: true, callback: () => true },

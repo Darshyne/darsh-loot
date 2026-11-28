@@ -18,7 +18,7 @@ export class TradeWindow extends ApplicationV2 {
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["dlo-loot", "dlo-trade", "dnd5e2", "titlebar"],
+    classes: ["dlo-loot", "dlo-trade", "dnd5e2", "titlebar", "das-themed"],
     window: { icon: "fa-solid fa-right-left", resizable: true },
     position: { width: 520, height: "auto" },
     actions: {

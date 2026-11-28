@@ -26,7 +26,7 @@ export class RewardsWindow extends ApplicationV2 {
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["dlo-loot", "dnd5e2", "titlebar", "dlo-rewards"],
+    classes: ["dlo-loot", "dnd5e2", "titlebar", "das-themed", "dlo-rewards"],
     window: { icon: "fa-solid fa-trophy", resizable: true },
     position: { width: 520, height: "auto" },
     actions: {

@@ -55,7 +55,7 @@ export async function askTrapResolution({ name, targets, activities, activity, a
   const result = await foundry.applications.api.DialogV2.wait({
     window: { title: loc("TrapWindow.Title", { name }), icon: "fa-solid fa-burst" },
     position: { width: 480 },
-    classes: ["dlo-trap-window"],
+    classes: ["dlo-trap-window", "dlo-loot", "das-themed"],
     content,
     buttons: [
       { action: "fire", label: loc("TrapWindow.Fire"), icon: "fa-solid fa-burst", default: true,

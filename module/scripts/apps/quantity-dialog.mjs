@@ -13,6 +13,7 @@ export async function askQuantity({ title, label, max, ok, icon="fa-solid fa-han
   if ( most <= 1 ) return 1;
   const escape = foundry.utils.escapeHTML;
   const answer = await foundry.applications.api.DialogV2.prompt({
+    classes: ["dlo-loot", "das-themed"],
     window: { title, icon },
     content: `<label class="dlo-qty-field">${escape(label)}
       <input type="number" name="quantity" min="1" max="${most}" step="1" value="${Math.min(Math.max(1, value), most)}" autofocus></label>`,

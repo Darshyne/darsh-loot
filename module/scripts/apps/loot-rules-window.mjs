@@ -17,7 +17,7 @@ export class LootRulesWindow extends ApplicationV2 {
   }
 
   static DEFAULT_OPTIONS = {
-    classes: ["dlo-loot", "dnd5e2", "titlebar", "dlo-loot-rules"],
+    classes: ["dlo-loot", "dnd5e2", "titlebar", "das-themed", "dlo-loot-rules"],
     window: { icon: "fa-solid fa-table-list", resizable: true },
     position: { width: 760, height: "auto" },
     actions: {

@@ -163,6 +163,7 @@ async function createUndead(pack, kind, corpse, caster) {
 async function chooseAndAnimate(corpse) {
   const caster = canvas.tokens.controlled.map(t => t.document).find(t => t !== corpse) ?? null;
   const kind = await foundry.applications.api.DialogV2.wait({
+    classes: ["dlo-loot", "das-themed"],
     window: { title: loc("Necro.DialogTitle", { name: corpse.name }), icon: "fa-solid fa-skull" },
     content: `<p>${caster ? loc("Necro.DialogCaster", { name: foundry.utils.escapeHTML(caster.name) }) : loc("Necro.DialogNoCaster")}</p>`,
     buttons: [
