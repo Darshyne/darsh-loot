@@ -1,3 +1,4 @@
+import { openScrollPools } from "../adapter/random-scrolls.mjs";
 /**
  * La fenêtre de réglages de DAS · Loot & Trade (2026-10-30) : la même que celle de DAS · Core, déclarée par son API publique
  * `api.settings.registerWindow` (moteur ≥ 0.241.0). Quatre onglets ; le bouton « Créer les tables » y devient un outil du MJ. Au
@@ -13,7 +14,7 @@ import { LootRulesWindow } from "../apps/loot-rules-window.mjs";
 import { ObjectColorsWindow } from "../apps/object-colors.mjs";
 
 const OPEN = Object.freeze({ tables: () => createTablesNow(), lootRules: () => LootRulesWindow.show(),
-  objectColors: () => ObjectColorsWindow.show() });
+  scrollPools: openScrollPools, objectColors: () => ObjectColorsWindow.show() });
 
 export function registerSettingsWindow() {
   route("setup", "settings window", () => {

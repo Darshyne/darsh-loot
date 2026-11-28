@@ -6,6 +6,7 @@ import { isCorpse, gearEntries, coinsOf, hasLoot, stackTarget, edgeDistance, add
 import { joinsLine } from "../core/same-weapon.mjs";
 import { sizeOfSpan } from "../core/traps.mjs";
 import { nextStolenMark } from "../core/theft.mjs";
+import { convertLootScrolls, isSpellScroll } from "./random-scrolls.mjs";
 import { inTurn, operation } from "./ledger.mjs";
 
 /** Le token (document) est-il un cadavre fouillable ? */
@@ -182,9 +183,12 @@ export function weaponLine(actor, data, { inHand=false }={}) {
  * before, the item stayed on both sides. With `op`, the caller's operation undoes it with the rest.
  */
 export function transferNow(corpse, recipient, what={}) {
-  if ( what.op ) return transferSteps(corpse, recipient, what);
+  if ( what.op ) return transferSteps(corpse, recipient, what).then(({ names, coins }) => ({ names, coins }));
   return operation({ label: loc("Op.Take", { from: corpse.name, to: recipient.name }), journal: false },
-    op => transferSteps(corpse, recipient, { ...what, op }));
+    op => transferSteps(corpse, recipient, { ...what, op })).then(({ scrolls, ...taken }) => {
+      if (scrolls.length && recipient.type === "character") Hooks.callAll(MODULE_ID + ".receivedScrolls", recipient, scrolls);
+      return taken;
+    });
 }
 
 async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stolen=null, quantities=null, op }) {
@@ -192,7 +196,7 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
   itemIds = [...new Set(itemIds ?? [])];
   const Item5e = CONFIG.Item.documentClass;
   const available = new Set(gearEntries(plainItems(corpse), requireGear(corpse)).map(e => e.id));
-  const taken = { names: [], coins: [] };
+  const taken = { names: [], coins: [], scrolls: [] };
   const toCreate = [];
   const toUpdate = [];
   // Lot 1 (audit defect 21): stacks taken in part — what leaves, what stays.
@@ -204,13 +208,13 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
   for ( const id of itemIds ) {
     if ( !available.has(id) ) continue;
     const item = corpse.items.get(id);
-    const gear = await item.system.asGear?.() ?? item;
+    const gear = isSpellScroll(item) ? item : (await item.system.asGear?.() ?? item);
     const have = item.system.quantity ?? 1;
     const moved = (gear.type === "container") ? have : takenQuantity(have, quantities?.[id]);
     if ( moved < have ) partial.push({ _id: id, moved });
     else whole.push(id);
     const incoming = { type: gear.type, name: gear.name, source: gear._stats?.compendiumSource ?? null };
-    let stackOn = ((gear.type !== "container") && !stolen) ? stackTarget(owned, incoming) : null;
+    let stackOn = ((gear.type !== "container") && !isSpellScroll(gear) && !stolen) ? stackTarget(owned, incoming) : null;
     let created = null;
     if ( !stackOn ) {
       created = await Item5e.createWithContents([gear]);
@@ -233,6 +237,11 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
       const pending = toUpdate.find(u => u._id === stackOn);
       if ( pending ) pending.added += moved;
       else toUpdate.push({ _id: stackOn, added: moved });
+    } else if ( created && recipient.type === "character" && isSpellScroll(gear) ) {
+      for ( const data of await convertLootScrolls(created) ) {
+        data._id ??= foundry.utils.randomID();
+        toCreate.push({ top: data._id, data: [data] });
+      }
     } else if ( created ) toCreate.push({ top: created[0]._id, data: created });
     taken.names.push(((moved > 1) || (moved < have)) ? `${gear.name} (${moved})` : gear.name);
   }
@@ -280,5 +289,6 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
       taken.coins = found;
     }
   }
+  taken.scrolls = toCreate.flatMap(entry => entry.data).filter(isSpellScroll).map(item => item._id);
   return taken;
 }
