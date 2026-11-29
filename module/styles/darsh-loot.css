@@ -220,7 +220,8 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 /* ---- a stolen item in a character sheet ---- */
 /* In an item sheet: no `--dlo-*` there, the system's maroon (lighter on the dark theme). */
 .dlo-stolen-mark { color: var(--dnd5e-color-maroon, #c0392b); margin-left: 4px; font-size: 0.8em; }
-.theme-dark .dlo-stolen-mark { color: #f08c8c; }
+/* Nearest theme only: a light sheet inside Foundry's dark body keeps the maroon. */
+@scope (.theme-dark) to (.theme-light) { .dlo-stolen-mark { color: #f08c8c; } }
 
 /* ---- trade between players ---- */
 .dlo-trade .dlo-trade-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
