@@ -54,3 +54,44 @@ describe("fouille active, chez le MJ", () => {
     await expect(search(token)).resolves.toEqual({ found: 0 });
   });
 });
+
+describe("macro « Fouiller les environs » (raccourci de barre)", () => {
+  it("créée une seule fois par le MJ actif, seulement si le réglage est coché", async () => {
+    const { publishSearchMacro } = await import("../module/scripts/runtime/hidden.mjs");
+    const created = [];
+    game.macros = Object.assign([], { find(fn) { return Array.prototype.find.call(this, fn); } });
+    globalThis.Macro = { implementation: { create: async data => {
+      await tick();
+      const macro = { ...data, getFlag: (scope, key) => data.flags?.[scope]?.[key] };
+      created.push(macro);
+      game.macros.push(macro);
+      return macro;
+    } } };
+    game.users.activeGM = { isSelf: false };
+    settings.searchMacro = true;
+    expect(await publishSearchMacro()).toBeNull();
+    settings.searchMacro = false;
+    expect(await publishSearchMacro()).toBeNull();
+    game.users.activeGM = { isSelf: true };
+    settings.searchMacro = true;
+    const [first, second] = await Promise.all([publishSearchMacro(), publishSearchMacro()]);
+    expect(second).toBe(first);
+    expect(created).toHaveLength(1);
+    expect(first).toMatchObject({ type: "script", flags: { "darsh-loot": { searchMacro: true } } });
+  });
+
+  it("la macro fouille avec le token contrôlé du personnage passé par la barre", async () => {
+    const { SEARCH_MACRO_COMMAND } = await import("../module/scripts/runtime/hidden.mjs");
+    const run = new (async () => {}).constructor("actor", "token", SEARCH_MACRO_COMMAND);
+    const searched = [];
+    const hero = { getActiveTokens: () => [{ id: "on-scene" }] };
+    const other = { id: "other", actor: {} };
+    const mine = { id: "mine", actor: hero };
+    game.modules = { get: () => ({ api: { search: t => { searched.push(t?.id ?? null); } } }) };
+    canvas.tokens = { controlled: [other, mine] };
+    await run(hero, null);
+    canvas.tokens = { controlled: [other] };
+    await run(hero, null);
+    expect(searched).toEqual(["mine", "on-scene"]);
+  });
+});

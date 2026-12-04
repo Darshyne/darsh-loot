@@ -15,7 +15,7 @@ import { MODULE_ID, loc, log, setting, sceneSetting } from "../shared.mjs";
 import { feetToSceneUnits } from "../core/units.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
-import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden } from "../core/hidden.mjs";
+import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden, spottedMark, spottedFor, containFit } from "../core/hidden.mjs";
 import { concealedThings, regionConcealed, reaches, passiveScore, tilesIn, playerToken, wallHidden } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer } from "../adapter/engine.mjs";
 import { concealedTraps, regionHiddenByTraps, hiddenByTraps, tilesHiddenByTraps } from "../adapter/trapped.mjs";
@@ -116,7 +116,49 @@ function onUpdateBehavior(behavior, changes) {
   if ( (hidden.found === false) || (hidden.enabled === false) ) {
     if ( behavior.getFlag(MODULE_ID, "tried") ) behavior.unsetFlag(MODULE_ID, "tried");
   }
+  syncFoundTile(behavior);
   syncRegion(behavior.parent);
+}
+
+/* -------------------------------------------- */
+/*  La tuile d'une zone trouvée                 */
+/* -------------------------------------------- */
+
+const tileBusy = new Set();
+
+/**
+ * Chez le MJ : la zone porte une tuile choisie (`system.hidden.tile`, une image) qui apparaît quand elle est trouvée, posée dans la
+ * région sans être déformée (« contain », la plus grande possible, centrée), et s'efface quand la zone est recachée. L'id de la tuile
+ * créée est gardé en `flags.darsh-loot.foundTile`.
+ */
+async function syncFoundTile(behavior) {
+  const region = behavior.parent, scene = region?.parent;
+  if ( !scene || tileBusy.has(behavior.uuid) ) return;
+  tileBusy.add(behavior.uuid);
+  try {
+    const h = normalizeHidden(behavior.system.hidden);
+    const id = behavior.getFlag(MODULE_ID, "foundTile");
+    let existing = id ? scene.tiles.get(id) : null;
+    const show = h.enabled && h.found && !!h.tile && !behavior.disabled;
+    // Sur Foundry v14 la tuile doit porter les niveaux et l'élévation de la région, sinon elle n'est affichée nulle part.
+    const levels = [...(region.levels ?? [])].map(l => l.id ?? l);
+    const sameLevels = existing && (existing.levels.size === levels.length) && levels.every(l => existing.levels.has?.(l) ?? existing.levels.includes?.(l));
+    const stale = existing && (!show || (existing.texture.src !== h.tile) || !sameLevels);
+    if ( stale ) { await existing.delete(); existing = null; }
+    if ( !show && id ) await behavior.unsetFlag(MODULE_ID, "foundTile");
+    if ( show && !existing ) {
+      const texture = await foundry.canvas.loadTexture(h.tile);
+      const b = region.bounds;
+      const box = containFit({ x: b.x, y: b.y, width: b.width, height: b.height }, { width: texture?.width, height: texture?.height });
+      if ( !box ) return;
+      const [tile] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: h.tile }, ...box, hidden: false, levels, elevation: region.elevation?.bottom ?? 0 }]);
+      await behavior.setFlag(MODULE_ID, "foundTile", tile.id);
+    }
+  } catch(err) {
+    log.warn("found tile:", err.message);
+  } finally {
+    tileBusy.delete(behavior.uuid);
+  }
 }
 
 /* -------------------------------------------- */
@@ -175,7 +217,47 @@ async function reveal(thing, finder) {
     whisper: readersOf(finder.actor)
   });
   log.info(`${finder.name} finds ${thing.key}`);
+  await spot(thing, finder);
   haltScene(finder.parent);
+}
+
+/* -------------------------------------------- */
+/*  Signaler la découverte                      */
+/* -------------------------------------------- */
+
+const SPOT_QUERY = `${MODULE_ID}.spot`;
+
+/** Le centre, en pixels de la scène, de ce qui vient d'être trouvé (région, mur ou tuile), ou null. */
+function spotCenter(place) {
+  if ( !place ) return null;
+  if ( place.documentName === "Wall" ) { const [ax, ay, bx, by] = place.c; return { x: (ax + bx) / 2, y: (ay + by) / 2 }; }
+  if ( place.documentName === "Tile" ) return { x: place.x + (place.width / 2), y: place.y + (place.height / 2) };
+  const b = place.bounds;
+  return b ? { x: b.x + (b.width / 2), y: b.y + (b.height / 2) } : null;
+}
+
+/**
+ * Chez le MJ : ce qui vient d'être trouvé est signalé par un ping chez ceux qui doivent le voir (réglage `discoveryVisibility` : les
+ * joueurs du personnage ou toute la table ; le MJ toujours).
+ */
+async function spot(thing, finder) {
+  const owners = game.users.filter(u => !u.isGM && finder.actor?.testUserPermission(u, "OWNER")).map(u => u.id);
+  const mark = spottedMark(setting("discoveryVisibility"), owners);
+  const point = spotCenter(thing.level);
+  if ( !point ) return;
+  const payload = { scene: finder.parent.id, ...point };
+  for ( const user of game.users.filter(u => u.active && spottedFor(mark, u.id, u.isGM)) ) {
+    if ( user.isSelf ) handleSpot(payload);
+    else user.query(SPOT_QUERY, payload, { timeout: 5000 }).catch(err => log.warn("spot ping:", err.message));
+  }
+}
+
+/** Chez chacun : un ping pulse local (pas diffusé) sur ce qui vient d'être trouvé, si cette scène est affichée. */
+function handleSpot({ scene, x, y }) {
+  if ( !canvas.ready || (canvas.scene?.id !== scene) ) return false;
+  canvas.controls.drawPing({ x, y }, { style: CONFIG.Canvas.pings.types.PULSE, user: game.user, size: 2 * canvas.grid.size, duration: 2000, rings: 3 })
+    ?.catch?.(() => {});
+  return true;
 }
 
 /** Les distances d'un objet caché (détection passive, rayon de fouille), écrites en pieds, dans l'unité de cette scène. */
@@ -444,6 +526,44 @@ function onTokenMenu(entries, { token, target }) {
 }
 
 /* -------------------------------------------- */
+/*  Raccourci de barre                          */
+/* -------------------------------------------- */
+
+/**
+ * La macro « Fouiller les environs » : pour le token contrôlé du personnage (celui que la barre passe en `actor`), sinon son token
+ * sur la scène, sinon le token contrôlé.
+ */
+export const SEARCH_MACRO_COMMAND = [
+  `const api = game.modules.get("${MODULE_ID}")?.api;`,
+  "if ( !api?.search ) return;",
+  "const who = actor ?? game.user.character ?? null;",
+  "const mine = canvas.tokens?.controlled.find(t => !who || (t.actor === who));",
+  "return api.search(mine ?? who?.getActiveTokens(false, true)[0] ?? token ?? null);"
+].join("\n");
+
+/**
+ * Chez le MJ actif, réglage `searchMacro` coché : crée une fois la macro de monde « Fouiller les environs », visible des joueurs,
+ * qu'on glisse dans une barre (barre de macros, Barre de DAS · UI). Décocher le réglage ne la supprime pas.
+ */
+let searchMacroPublication = null;
+
+export async function publishSearchMacro() {
+  if ( !isActiveGM() || !setting("searchMacro") ) return null;
+  if ( searchMacroPublication ) return searchMacroPublication;
+  searchMacroPublication = (async () => {
+    const existing = game.macros.find(m => m.getFlag(MODULE_ID, "searchMacro"));
+    if ( existing ) return existing;
+    return Macro.implementation.create({
+      name: loc("Hidden.Search"), type: "script", scope: "global", img: "icons/tools/scribal/magnifying-glass.webp",
+      command: SEARCH_MACRO_COMMAND, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
+      flags: { [MODULE_ID]: { searchMacro: true } }
+    });
+  })();
+  try { return await searchMacroPublication; }
+  finally { searchMacroPublication = null; }
+}
+
+/* -------------------------------------------- */
 /*  Réglages d'un mur caché                     */
 /* -------------------------------------------- */
 
@@ -483,11 +603,25 @@ function onRenderWallConfig(app, html) {
 export function registerHiddenInit() {
   CONFIG.queries[SEARCH_QUERY] = handleSearch;
   CONFIG.queries[HALT_QUERY] = handleHalt;
+  CONFIG.queries[SPOT_QUERY] = (data, { user=null }={}) => {
+    if ( user && !user.isSelf && !user.isGM ) return false;
+    return handleSpot(data);
+  };
 }
 
 export function registerHidden() {
   route("updateRegionBehavior", "hidden zone", onUpdateBehavior);
-  route("createRegionBehavior", "hidden zone", behavior => { if ( isActiveGM() && isDasZone(behavior) ) syncRegion(behavior.parent); });
+  route("createRegionBehavior", "hidden zone", behavior => {
+    if ( !isActiveGM() || !isDasZone(behavior) ) return;
+    syncFoundTile(behavior);
+    syncRegion(behavior.parent);
+  });
+  route("canvasReady", "found tiles", () => {
+    if ( !isActiveGM() ) return;
+    for ( const region of canvas.scene?.regions ?? [] ) {
+      for ( const behavior of region.behaviors ) if ( isDasZone(behavior) ) syncFoundTile(behavior);
+    }
+  });
   route("createRegion", "hidden zone", region => { if ( isActiveGM() ) syncRegion(region); });
   route("deleteRegionBehavior", "hidden zone", behavior => {
     if ( !isActiveGM() || !isDasZone(behavior) ) return;
@@ -499,6 +633,7 @@ export function registerHidden() {
   route("renderTokenHUD", "Search the surroundings button", onRenderTokenHUD);
   route("renderWallConfig", "hidden wall settings", onRenderWallConfig);
   route(TOKEN_MENU_HOOK, "menu: Search the surroundings", onTokenMenu);
+  publishSearchMacro().catch(err => log.warn("Search the surroundings macro:", err.message));
 }
 
 /** Pour les fonctions de test (runtime/testing.mjs). */

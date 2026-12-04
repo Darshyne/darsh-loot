@@ -1,10 +1,37 @@
 import { describe, it, expect } from "vitest";
 import { normalizeHidden, concealed, passiveFinds, searchReach, searchWait, alreadyTried, withTry, wallKind, revealWall, discoveryKey,
-  pointSegmentDistance, closestOnSegment, stepToward, DOOR, SENSE } from "../module/scripts/core/hidden.mjs";
+  pointSegmentDistance, closestOnSegment, stepToward, DOOR, SENSE, spottedMark, spottedFor, containFit } from "../module/scripts/core/hidden.mjs";
+
+describe("tuile d'une zone trouvée (contain)", () => {
+  const area = { x: 100, y: 100, width: 200, height: 100 };
+  it("image carrée : limitée par la hauteur, centrée", () => {
+    expect(containFit(area, { width: 50, height: 50 })).toEqual({ x: 150, y: 100, width: 100, height: 100 });
+  });
+  it("image large : limitée par la largeur, sans déformation", () => {
+    expect(containFit(area, { width: 400, height: 100 })).toEqual({ x: 100, y: 125, width: 200, height: 50 });
+  });
+  it("dimension inconnue : rien", () => expect(containFit(area, { width: 0, height: 10 })).toBeNull());
+});
+
+describe("ping d'une découverte", () => {
+  it("réglage « finder » : les propriétaires du personnage ; « table » : tout le monde", () => {
+    const finder = spottedMark("finder", ["a", "a", "b"]);
+    expect(finder).toEqual({ all: false, users: ["a", "b"] });
+    expect(spottedFor(finder, "a")).toBe(true);
+    expect(spottedFor(finder, "c")).toBe(false);
+    expect(spottedFor(spottedMark("table", ["a"]), "c")).toBe(true);
+  });
+
+  it("le MJ la voit toujours ; sans marque, personne", () => {
+    expect(spottedFor(spottedMark("finder", []), "gm", true)).toBe(true);
+    expect(spottedFor(undefined, "gm", true)).toBe(false);
+  });
+});
 
 describe("réglages d'un objet caché", () => {
   it("défauts et valeurs invalides", () => {
-    expect(normalizeHidden()).toEqual({ enabled: false, skill: "prc", dc: 15, passive: 10, radius: 15, found: false, text: "" });
+    expect(normalizeHidden()).toEqual({ enabled: false, skill: "prc", dc: 15, passive: 10, radius: 15, found: false, text: "", tile: "" });
+    expect(normalizeHidden({ tile: "tiles/rune.webp" }).tile).toBe("tiles/rune.webp");
     expect(normalizeHidden({ enabled: true, skill: "inv", dc: "18", passive: -3, radius: "x" }))
       .toMatchObject({ enabled: true, skill: "inv", dc: 18, passive: 10, radius: 15 });
   });

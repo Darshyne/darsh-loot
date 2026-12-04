@@ -96,6 +96,7 @@ Tick **Hidden** so players neither see nor use the container until a character f
 | **Detection DC** | The passive score, or search roll, to reach. |
 | **Passive distance** | In feet: a character who comes this close, **in line of sight**, finds it if their passive score reaches the DC. 0: no passive detection. |
 | **Search radius** | Maximum distance for "Search the surroundings" (a needle is only seen at 5 ft). |
+| **Tile when found** | An image from the tile library shown in the area once found: as large as possible, centred, not distorted; removed if the area is hidden again. |
 | **Found** | Ticked automatically when found. Untick it to hide it again (failed attempts are cleared). |
 | **Discovery text** | What the player who finds it reads. |
 
