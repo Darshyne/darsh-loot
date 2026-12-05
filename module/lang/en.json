@@ -100,10 +100,6 @@
         "Name": "Offer \"Search the surroundings\"",
         "Hint": "Adds the \"Search the surroundings\" action to the context menu of one’s own token. Unchecked: the action leaves the menu, but hidden objects are still found by passive Perception. Mostly useful for dungeon crawls."
       },
-      "SearchMacro": {
-        "Name": "Search the surroundings macro",
-        "Hint": "Creates once a world macro \"Search the surroundings\", visible to players: drag it into a bar (macro bar, DAS · UI Bar) to search with one click for the controlled character. Unchecking does not delete it."
-      },
       "DiscoveryVisibility": {
         "Name": "Who sees a discovery highlighted",
         "Hint": "When a hidden object is found (passive Perception or a search), a ping shows where. The GM always sees it.",

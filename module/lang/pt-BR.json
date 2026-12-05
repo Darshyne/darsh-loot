@@ -101,10 +101,6 @@
         "Name": "Disponibilizar \"Vasculhar os arredores\"",
         "Hint": "Adiciona a ação \"Vasculhar os arredores\" ao menu de contexto do próprio token. Desmarcado: a ação deixa de aparecer no menu, mas objetos ocultos ainda são encontrados pela Percepção passiva. Útil principalmente para exploração de masmorras."
       },
-      "SearchMacro": {
-        "Name": "Macro \"Vasculhar os arredores\"",
-        "Hint": "Cria uma vez uma macro do mundo \"Vasculhar os arredores\", visível aos jogadores: arraste-a para uma barra (barra de macros, Barra do DAS · UI) para vasculhar com um clique com o personagem controlado. Desmarcar não a apaga."
-      },
       "AdvancedTraps": {
         "Name": "Modo avançado de armadilhas",
         "Hint": "Fora de combate, uma armadilha acionada interrompe o movimento, pausa o jogo (configuração seguinte) e inicia um combate com os personagens dos jogadores presentes na cena (eles ficam Surpreendidos se ninguém a tiver percebido); a armadilha age na própria Iniciativa (20 por padrão). Em combate, a Iniciativa não é rolada novamente. Em ambos os casos, não há rolagem automática: o mestre concede Vantagem ou Desvantagem a cada criatura na área e então aciona a armadilha. Desativado: a armadilha atinge os alvos imediatamente."

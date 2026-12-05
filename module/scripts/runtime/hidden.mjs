@@ -526,44 +526,6 @@ function onTokenMenu(entries, { token, target }) {
 }
 
 /* -------------------------------------------- */
-/*  Raccourci de barre                          */
-/* -------------------------------------------- */
-
-/**
- * La macro « Fouiller les environs » : pour le token contrôlé du personnage (celui que la barre passe en `actor`), sinon son token
- * sur la scène, sinon le token contrôlé.
- */
-export const SEARCH_MACRO_COMMAND = [
-  `const api = game.modules.get("${MODULE_ID}")?.api;`,
-  "if ( !api?.search ) return;",
-  "const who = actor ?? game.user.character ?? null;",
-  "const mine = canvas.tokens?.controlled.find(t => !who || (t.actor === who));",
-  "return api.search(mine ?? who?.getActiveTokens(false, true)[0] ?? token ?? null);"
-].join("\n");
-
-/**
- * Chez le MJ actif, réglage `searchMacro` coché : crée une fois la macro de monde « Fouiller les environs », visible des joueurs,
- * qu'on glisse dans une barre (barre de macros, Barre de DAS · UI). Décocher le réglage ne la supprime pas.
- */
-let searchMacroPublication = null;
-
-export async function publishSearchMacro() {
-  if ( !isActiveGM() || !setting("searchMacro") ) return null;
-  if ( searchMacroPublication ) return searchMacroPublication;
-  searchMacroPublication = (async () => {
-    const existing = game.macros.find(m => m.getFlag(MODULE_ID, "searchMacro"));
-    if ( existing ) return existing;
-    return Macro.implementation.create({
-      name: loc("Hidden.Search"), type: "script", scope: "global", img: "icons/tools/scribal/magnifying-glass.webp",
-      command: SEARCH_MACRO_COMMAND, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.OBSERVER },
-      flags: { [MODULE_ID]: { searchMacro: true } }
-    });
-  })();
-  try { return await searchMacroPublication; }
-  finally { searchMacroPublication = null; }
-}
-
-/* -------------------------------------------- */
 /*  Réglages d'un mur caché                     */
 /* -------------------------------------------- */
 
@@ -633,7 +595,6 @@ export function registerHidden() {
   route("renderTokenHUD", "Search the surroundings button", onRenderTokenHUD);
   route("renderWallConfig", "hidden wall settings", onRenderWallConfig);
   route(TOKEN_MENU_HOOK, "menu: Search the surroundings", onTokenMenu);
-  publishSearchMacro().catch(err => log.warn("Search the surroundings macro:", err.message));
 }
 
 /** Pour les fonctions de test (runtime/testing.mjs). */

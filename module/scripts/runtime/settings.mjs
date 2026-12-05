@@ -4,7 +4,6 @@
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { createGenericTables } from "../adapter/treasure.mjs";
 import { endLootSwitch } from "../core/end-loot.mjs";
-import { publishSearchMacro } from "./hidden.mjs";
 
 /**
  * Bouton des réglages « Créer les tables génériques » : le cœur instancie la classe et appelle `render` ; on crée les
@@ -59,12 +58,6 @@ export function registerSettings() {
   game.settings.register(MODULE_ID, "searchMenu", {
     name: "DLO.Settings.SearchMenu.Name", hint: "DLO.Settings.SearchMenu.Hint",
     scope: "world", config: true, type: Boolean, default: true
-  });
-  // « Fouiller les environs » en macro de monde, à glisser dans une barre (Barre de DAS · UI) : créée une fois par le MJ actif.
-  game.settings.register(MODULE_ID, "searchMacro", {
-    name: "DLO.Settings.SearchMacro.Name", hint: "DLO.Settings.SearchMacro.Hint",
-    scope: "world", config: true, type: Boolean, default: false,
-    onChange: on => { if ( on ) publishSearchMacro().catch(err => log.warn("Search the surroundings macro:", err.message)); }
   });
   // Qui voit la surbrillance d'une découverte (le MJ la voit toujours) : les joueurs du personnage qui l'a trouvée, ou toute la table.
   game.settings.register(MODULE_ID, "discoveryVisibility", {

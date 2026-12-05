@@ -100,10 +100,6 @@
         "Name": "Proposer « Fouiller les environs »",
         "Hint": "Ajoute l’action « Fouiller les environs » au menu contextuel de son propre token. Décoché : l’action disparaît du menu, mais les objets cachés se trouvent toujours par Perception passive. Utile surtout pour le dungeon crawl."
       },
-      "SearchMacro": {
-        "Name": "Macro « Fouiller les environs »",
-        "Hint": "Crée une fois une macro de monde « Fouiller les environs », visible des joueurs : à glisser dans une barre (barre de macros, Barre de DAS · UI) pour fouiller d’un clic avec le personnage contrôlé. Décocher ne la supprime pas."
-      },
       "DiscoveryVisibility": {
         "Name": "Qui voit une découverte en surbrillance",
         "Hint": "Quand un objet caché est trouvé (Perception passive ou fouille), un ping montre où. Le MJ le voit toujours.",

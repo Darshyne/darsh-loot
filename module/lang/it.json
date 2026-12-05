@@ -100,10 +100,6 @@
         "Name": "Proporre «Cerca nei dintorni»",
         "Hint": "Aggiunge l'azione «Cerca nei dintorni» al menu contestuale del proprio token. Deselezionato: l'azione sparisce dal menu, ma gli oggetti nascosti si trovano comunque con la Percezione passiva. Utile soprattutto per il dungeon crawl."
       },
-      "SearchMacro": {
-        "Name": "Macro «Cerca nei dintorni»",
-        "Hint": "Crea una volta una macro del mondo «Cerca nei dintorni», visibile ai giocatori: trascinala in una barra (barra delle macro, Barra di DAS · UI) per cercare con un clic con il personaggio controllato. Deselezionare non la elimina."
-      },
       "SearchCooldown": {
         "Name": "Intervallo tra due ricerche",
         "Hint": "Fuori dal combattimento, minuti (di tempo del mondo o di tempo reale, il primo che trascorre) prima che lo stesso personaggio possa usare di nuovo «Cerca nei dintorni» (0: nessun intervallo). In combattimento, la ricerca costa l'Azione."
