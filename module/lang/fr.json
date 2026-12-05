@@ -102,7 +102,15 @@
       },
       "SearchThorough": {
         "Name": "Fouille minutieuse (règle optionnelle)",
-        "Hint": "Hors combat, « Fouiller les environs » propose une fouille minutieuse : 10 minutes de temps du monde, et tout ce qui est caché à portée est trouvé, quel que soit le DD (même ce que le personnage a déjà manqué)."
+        "Hint": "Hors combat, après le choix Perception ou Investigation, « Fouiller les environs » propose une fouille minutieuse (sa durée est indiquée), que le MJ valide : le temps du monde avance et tout ce qui est caché à portée est trouvé, quel que soit le DD (même ce que le personnage a déjà manqué). Refusée : une fouille ordinaire."
+      },
+      "SearchThoroughMinutes": {
+        "Name": "Durée d’une fouille minutieuse",
+        "Hint": "Minutes de temps du monde que prend une fouille minutieuse."
+      },
+      "SearchThoroughNoApproval": {
+        "Name": "Fouille minutieuse sans validation du MJ",
+        "Hint": "Coché : la fouille minutieuse est accordée aussitôt, sans demander au MJ."
       },
       "SearchMenu": {
         "Name": "Proposer « Fouiller les environs »",
@@ -699,7 +707,16 @@
         }
       },
       "Search": "Fouiller les environs",
-      "Thorough": "Fouille minutieuse (10 min)",
+      "Thorough": {
+        "Title": "Fouille minutieuse",
+        "Ask": "Fouiller minutieusement ? Cela prend {minutes} minutes, et vous trouvez tout ce qui est caché à portée.",
+        "Yes": "Fouille minutieuse",
+        "No": "Fouille ordinaire",
+        "Approve": "{user} demande une fouille minutieuse pour {name} ({minutes} minutes) : tout ce qui est caché à portée sera trouvé.",
+        "Allow": "Accorder",
+        "Deny": "Refuser",
+        "Refused": "Le MJ a refusé la fouille minutieuse : fouille ordinaire."
+      },
       "Searching": "{name} fouille les environs.",
       "SearchingBar": "{name} fouille les environs…",
       "Interrupted": "{name} a bougé : fouille interrompue.",

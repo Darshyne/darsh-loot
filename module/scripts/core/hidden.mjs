@@ -71,8 +71,14 @@ export const withTry = (tried, actorId) => [...new Set([...(Array.isArray(tried)
 /** Les compétences qu'un joueur peut choisir pour « Fouiller les environs ». */
 export const SEARCH_SKILLS = Object.freeze(["prc", "inv"]);
 
-/** Le temps du monde que prend une fouille minutieuse (règle optionnelle), en secondes. */
-export const THOROUGH_SECONDS = 600;
+/** La durée d'une fouille minutieuse par défaut (règle optionnelle), en minutes de temps du monde. */
+export const THOROUGH_MINUTES = 10;
+
+/** La durée d'une fouille minutieuse en minutes entières (réglage `searchThoroughMinutes` ; invalide : la valeur par défaut). */
+export function thoroughMinutes(minutes) {
+  const m = Math.round(Number(minutes));
+  return (Number.isFinite(m) && (m >= 1)) ? m : THOROUGH_MINUTES;
+}
 
 /** La compétence choisie si elle est valide, sinon null (une fouille sans choix : l'API, une ancienne macro). */
 export const chosenSkill = skill => (SEARCH_SKILLS.includes(skill) ? skill : null);

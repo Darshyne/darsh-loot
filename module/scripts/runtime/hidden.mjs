@@ -16,10 +16,10 @@ import { feetToSceneUnits } from "../core/units.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden, chosenSkill, searchSkills,
-  searchOutcome, mergesCoreSearch, THOROUGH_SECONDS } from "../core/hidden.mjs";
+  searchOutcome, mergesCoreSearch, thoroughMinutes } from "../core/hidden.mjs";
 import { concealedThings, regionConcealed, reaches, passiveScore, tilesIn, playerToken, wallHidden } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineBasicAction, engineActive } from "../adapter/engine.mjs";
-import { askSearchSkill } from "../apps/search-skill-dialog.mjs";
+import { askSearchSkill, askYesNo } from "../apps/search-skill-dialog.mjs";
 import { concealedTraps, regionHiddenByTraps, hiddenByTraps, tilesHiddenByTraps } from "../adapter/trapped.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage, diceShown } from "../adapter/dice.mjs";
@@ -32,6 +32,7 @@ const hiddenThings = scene => [...concealedThings(scene), ...concealedTraps(scen
 
 const SEARCH_QUERY = `${MODULE_ID}.search`;
 const HALT_QUERY = `${MODULE_ID}.halt`;
+const THOROUGH_QUERY = `${MODULE_ID}.thorough`;
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 const isDasZone = behavior => behavior?.type?.startsWith(`${MODULE_ID}.`);
@@ -217,11 +218,12 @@ async function onMoveToken(token, changes) {
  * « Fouiller les environs » pour ce token : chez le MJ, chaque objet caché à portée (rayon arrêté par les murs) est testé
  * avec sa compétence, jet caché au joueur ; le joueur ne reçoit que « Vous remarquez … » ou « Vous ne remarquez rien de
  * spécial ».
- * Issue Core#327 : le joueur choisit Perception ou Investigation (une fenêtre, sauf si `options.skill` le dit) et, hors combat avec la
- * règle optionnelle, la fouille minutieuse (10 minutes, tout est trouvé quel que soit le DD).
+ * Issue Core#327 : le joueur choisit Perception ou Investigation (une fenêtre, sauf si `options.skill` le dit) ; puis, hors combat avec
+ * la règle optionnelle, on lui propose une fouille minutieuse (sa durée dite : réglage `searchThoroughMinutes`), que le MJ valide
+ * (sauf réglage `searchThoroughNoApproval`) : tout ce qui est à portée est trouvé, quel que soit le DD. Refusée : une fouille ordinaire.
  * @param {TokenDocument} token
  * @param {{ skill?: "prc"|"inv"|null, thorough?: boolean, ask?: boolean }} [options]  `ask: false` : pas de fenêtre (jet de chaque
- *   compétence utile, comme avant le choix).
+ *   compétence utile, comme avant le choix) ; `thorough: true` : fouille minutieuse sans la proposer (la validation du MJ reste).
  */
 export async function requestSearch(token, { skill=null, thorough=false, ask=true }={}) {
   if ( !token ) { ui.notifications.warn(loc("Window.NoLooter")); return null; }
@@ -230,15 +232,22 @@ export async function requestSearch(token, { skill=null, thorough=false, ask=tru
   const refusal = searchRefusal(token);
   if ( refusal ) { ui.notifications.warn(refusal); return null; }
   const inCombat = game.combat?.started === true;
-  thorough = (thorough === true) && !inCombat && (setting("searchThorough") === true);
+  const thoroughAllowed = !inCombat && (setting("searchThorough") === true);
   skill = chosenSkill(skill);
-  if ( !skill && !thorough && ask ) {
-    const choice = await askSearchSkill({ title: loc("Hidden.Search"), perception: game.i18n.localize("DND5E.SkillPrc"),
-      investigation: game.i18n.localize("DND5E.SkillInv"),
-      thorough: (!inCombat && (setting("searchThorough") === true)) ? loc("Hidden.Thorough") : null });
-    if ( !choice ) return null;
-    if ( choice === "thorough" ) thorough = true;
-    else skill = choice;
+  if ( !skill && ask ) {
+    skill = await askSearchSkill({ title: loc("Hidden.Search"), perception: game.i18n.localize("DND5E.SkillPrc"),
+      investigation: game.i18n.localize("DND5E.SkillInv") });
+    if ( !skill ) return null;
+  }
+  const minutes = thoroughMinutes(setting("searchThoroughMinutes"));
+  if ( thoroughAllowed && (thorough !== true) && ask ) {
+    thorough = await askYesNo({ title: loc("Hidden.Thorough.Title"), yes: loc("Hidden.Thorough.Yes"), no: loc("Hidden.Thorough.No"),
+      content: `<p>${foundry.utils.escapeHTML(loc("Hidden.Thorough.Ask", { minutes }))}</p>` });
+  }
+  thorough = (thorough === true) && thoroughAllowed;
+  if ( thorough && !(await askGM(THOROUGH_QUERY, handleThorough, { token: token.uuid }, { timeout: 60000 })) ) {
+    ui.notifications.info(loc("Hidden.Thorough.Refused"));
+    thorough = false;
   }
   await announceSearch(token);
   // 2026-10-28 (retour de l'utilisateur) : le MJ reçoit la fouille dès le début de sa durée ; il lance les dés avant la fin, pour qu'ils
@@ -345,6 +354,39 @@ async function handleSearch(payload, { user }) {
   finally { searching.delete(key); }
 }
 
+/**
+ * Fouilles minutieuses accordées par le MJ (UUID de l'acteur → échéance) : la fouille qui suit consomme l'accord, une demande de
+ * fouille minutieuse sans accord devient une fouille ordinaire.
+ */
+const thoroughGrants = new Map();
+const GRANT_MS = 5 * 60 * 1000;
+
+/**
+ * Chez le MJ : valider une fouille minutieuse (issue Core#327). Sans validation (réglage `searchThoroughNoApproval`) ou demandée par un
+ * MJ : accordée d'office. Rend true si accordée.
+ */
+async function handleThorough({ token: uuid }, { user }) {
+  const token = fromUuidSync(uuid, { strict: false });
+  if ( !token?.actor ) throw new Error(loc("Refus.Introuvable"));
+  if ( !token.actor.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
+  if ( (game.combat?.started === true) || (setting("searchThorough") !== true) ) return false;
+  let granted = (setting("searchThoroughNoApproval") === true) || user.isGM;
+  if ( !granted ) {
+    const minutes = thoroughMinutes(setting("searchThoroughMinutes"));
+    granted = await askYesNo({ title: loc("Hidden.Thorough.Title"), yes: loc("Hidden.Thorough.Allow"), no: loc("Hidden.Thorough.Deny"),
+      content: `<p>${foundry.utils.escapeHTML(loc("Hidden.Thorough.Approve", { user: user.name, name: token.name, minutes }))}</p>` });
+  }
+  if ( granted ) thoroughGrants.set(token.actor.uuid, Date.now() + GRANT_MS);
+  return granted;
+}
+
+/** Consomme l'accord de fouille minutieuse de ce personnage, s'il en a un valide. */
+function takeThoroughGrant(actor) {
+  const until = thoroughGrants.get(actor.uuid);
+  thoroughGrants.delete(actor.uuid);
+  return (until ?? 0) >= Date.now();
+}
+
 async function search(token, { delayMs=0, skill=null, thorough=false }) {
   const actor = token.actor;
   // En combat, la fouille est l'action Observation (PHB 2024) : le moteur dit si elle est possible et la décompte.
@@ -356,7 +398,7 @@ async function search(token, { delayMs=0, skill=null, thorough=false }) {
   const wait = inCombat ? 0 : searchWait(actor.getFlag(MODULE_ID, "lastSearch"), searchClock(), setting("searchCooldown"));
   if ( wait > 0 ) throw new Error(loc("Hidden.Cooldown", { name: actor.name, minutes: Math.ceil(wait / 60) }));
   // Issue Core#327 : la fouille minutieuse (règle optionnelle) n'existe que hors combat.
-  thorough = (thorough === true) && !inCombat && (setting("searchThorough") === true);
+  thorough = (thorough === true) && !inCombat && (setting("searchThorough") === true) && takeThoroughGrant(actor);
   skill = chosenSkill(skill);
   await engineSpend(actor, "action");
   const deadline = Date.now() + Math.min(Math.max(0, Number(delayMs) || 0), 60000);
@@ -389,7 +431,7 @@ async function search(token, { delayMs=0, skill=null, thorough=false }) {
   if ( diceShown() ) diceLeadMs = Math.min(6000, Math.max(500, Date.now() - rolled));
   await new Promise(resolve => setTimeout(resolve, Math.max(0, deadline - Date.now())));
   if ( moved() ) return { interrupted: true, found: 0 };
-  if ( thorough ) await game.time.advance(THOROUGH_SECONDS);
+  if ( thorough ) await game.time.advance(thoroughMinutes(setting("searchThoroughMinutes")) * 60);
   if ( !inCombat ) await actor.setFlag(MODULE_ID, "lastSearch", searchClock());
   let found = 0;
   for ( const thing of things ) {
@@ -536,6 +578,7 @@ function onRenderWallConfig(app, html) {
 export function registerHiddenInit() {
   CONFIG.queries[SEARCH_QUERY] = handleSearch;
   CONFIG.queries[HALT_QUERY] = handleHalt;
+  CONFIG.queries[THOROUGH_QUERY] = handleThorough;
 }
 
 export function registerHidden() {

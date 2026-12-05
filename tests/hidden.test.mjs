@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { normalizeHidden, concealed, passiveFinds, searchReach, searchWait, alreadyTried, withTry, wallKind, revealWall, discoveryKey,
   pointSegmentDistance, closestOnSegment, stepToward, DOOR, SENSE,
-  chosenSkill, searchSkills, searchOutcome, mergesCoreSearch } from "../module/scripts/core/hidden.mjs";
+  chosenSkill, searchSkills, searchOutcome, mergesCoreSearch, thoroughMinutes } from "../module/scripts/core/hidden.mjs";
 
 describe("réglages d'un objet caché", () => {
   it("défauts et valeurs invalides", () => {
@@ -110,8 +110,15 @@ describe("fouille active : compétence choisie et fouille minutieuse (issue Core
     expect(searchOutcome(inv, { totals: { prc: 10, inv: 20 } })).toBe("found");
   });
 
-  it("la fouille minutieuse trouve tout, quel que soit le DD", () => {
-    expect(searchOutcome({ enabled: true, skill: "inv", dc: 30 }, { thorough: true })).toBe("found");
+  it("la fouille minutieuse trouve tout, quel que soit le DD ou la compétence choisie", () => {
+    expect(searchOutcome({ enabled: true, skill: "inv", dc: 30 }, { skill: "prc", thorough: true })).toBe("found");
+  });
+
+  it("durée de la fouille minutieuse : minutes entières, 10 par défaut", () => {
+    expect(thoroughMinutes(25)).toBe(25);
+    expect(thoroughMinutes("7.4")).toBe(7);
+    expect(thoroughMinutes(0)).toBe(10);
+    expect(thoroughMinutes("x")).toBe(10);
   });
 
   it("Chercher fouille aussi les environs hors combat, en mode fusionné seulement", () => {

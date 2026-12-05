@@ -65,9 +65,18 @@ export function registerSettings() {
     scope: "world", config: true, type: Boolean, default: true,
     onChange: () => Hooks.callAll(`${MODULE_ID}.searchMode`)
   });
-  // Issue Core#327 : règle optionnelle — fouiller 10 minutes trouve tout ce qui est caché à portée, quel que soit le DD.
+  // Issue Core#327 : règle optionnelle — une fouille minutieuse trouve tout ce qui est caché à portée, quel que soit le DD.
   game.settings.register(MODULE_ID, "searchThorough", {
     name: "DLO.Settings.SearchThorough.Name", hint: "DLO.Settings.SearchThorough.Hint",
+    scope: "world", config: true, type: Boolean, default: false
+  });
+  game.settings.register(MODULE_ID, "searchThoroughMinutes", {
+    name: "DLO.Settings.SearchThoroughMinutes.Name", hint: "DLO.Settings.SearchThoroughMinutes.Hint",
+    scope: "world", config: true, type: Number, default: 10,
+    range: { min: 1, max: 120, step: 1 }
+  });
+  game.settings.register(MODULE_ID, "searchThoroughNoApproval", {
+    name: "DLO.Settings.SearchThoroughNoApproval.Name", hint: "DLO.Settings.SearchThoroughNoApproval.Hint",
     scope: "world", config: true, type: Boolean, default: false
   });
   // 0.14.4 : délai entre deux fouilles d'un même personnage hors combat, en minutes de temps du monde (0 : aucun).
