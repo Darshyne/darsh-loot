@@ -21,7 +21,7 @@ import { registerPointer } from "./runtime/pointer.mjs";
 import { registerZonesInit, runZone } from "./runtime/zones.mjs";
 import { registerMechanismsInit, actuate, resetMechanism } from "./runtime/mechanisms.mjs";
 import { registerTileZone, tileToZone } from "./runtime/tile-zone.mjs";
-import { registerHiddenInit, registerHidden, requestSearch, searchMode } from "./runtime/hidden.mjs";
+import { registerHiddenInit, registerHidden, requestSearch, searchMode, searchAvailable } from "./runtime/hidden.mjs";
 import { registerHighlight } from "./runtime/highlight.mjs";
 import { registerTrapsInit, registerTraps, fireTrap } from "./runtime/traps.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
@@ -194,6 +194,8 @@ Hooks.once("ready", () => {
      * « separate » sinon (une action à part). Hook `darsh-loot.searchMode` quand le réglage change.
      */
     searchMode: () => searchMode(),
+    /** L'action « Fouiller les environs » à part est-elle proposée maintenant ? (mode séparé, et hors combat sauf réglage `searchInCombat`) */
+    searchAvailable: () => searchAvailable(),
     /** Se servir d'une zone « DAS · … » (macro, scène, document) comme par un clic, pour un personnage (token) ou personne. */
     useZone: (behavior, looter=null) => runZone(behavior, doc(looter)),
     /**

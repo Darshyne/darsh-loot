@@ -54,15 +54,17 @@ export function registerSettings() {
   game.settings.register(MODULE_ID, "shopView", {
     scope: "client", config: false, type: String, default: "grid", choices: { grid: "grid", list: "list" }
   });
-  // 0.15.7 : « Fouiller les environs » proposé dans le menu du token (la Perception passive et l'API restent actives).
-  game.settings.register(MODULE_ID, "searchMenu", {
-    name: "DLO.Settings.SearchMenu.Name", hint: "DLO.Settings.SearchMenu.Hint",
-    scope: "world", config: true, type: Boolean, default: true
-  });
-  // Issue Core#327 : la « Chercher » du moteur lance aussi « Fouiller les environs » hors combat ; décoché, deux actions à part.
+  // Issue Core#327 : la « Chercher » du moteur lance aussi « Fouiller les environs » ; décoché (par défaut), deux actions à part et
+  // chaque personnage reçoit l'action « Fouiller les environs ».
   game.settings.register(MODULE_ID, "searchMerge", {
     name: "DLO.Settings.SearchMerge.Name", hint: "DLO.Settings.SearchMerge.Hint",
-    scope: "world", config: true, type: Boolean, default: true,
+    scope: "world", config: true, type: Boolean, default: false,
+    onChange: () => Hooks.callAll(`${MODULE_ID}.searchMode`)
+  });
+  // Issue Core#327 : « Fouiller les environs » en combat ; décoché (par défaut), l'action disparaît de la barre en combat.
+  game.settings.register(MODULE_ID, "searchInCombat", {
+    name: "DLO.Settings.SearchInCombat.Name", hint: "DLO.Settings.SearchInCombat.Hint",
+    scope: "world", config: true, type: Boolean, default: false,
     onChange: () => Hooks.callAll(`${MODULE_ID}.searchMode`)
   });
   // Issue Core#327 : règle optionnelle — une fouille minutieuse trouve tout ce qui est caché à portée, quel que soit le DD.

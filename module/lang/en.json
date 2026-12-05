@@ -98,7 +98,11 @@
       },
       "SearchMerge": {
         "Name": "Merge Search and \"Search the surroundings\"",
-        "Hint": "Out of combat, the DAS Core Search action also searches the surroundings (hidden objects, traps, secret doors) and the separate token HUD button and menu entry disappear. Unchecked: two separate actions; DAS UI then shows \"Search the surroundings\" in its bar out of combat. In combat, the search keeps costing the action."
+        "Hint": "The DAS Core Search action also searches the surroundings (hidden objects, traps, secret doors), after choosing Perception or Investigation. Unchecked (default): two separate actions, and every character receives the \"Search the surroundings\" action, shown in its bar."
+      },
+      "SearchInCombat": {
+        "Name": "Search the surroundings in combat",
+        "Hint": "Allows searching the surroundings during a combat (it costs the action). Unchecked (default): the action disappears from the bar during combat."
       },
       "SearchThorough": {
         "Name": "Thorough search (optional rule)",
@@ -111,10 +115,6 @@
       "SearchThoroughNoApproval": {
         "Name": "Thorough search without GM approval",
         "Hint": "Checked: a thorough search is granted at once, without asking the GM."
-      },
-      "SearchMenu": {
-        "Name": "Offer \"Search the surroundings\"",
-        "Hint": "Adds the \"Search the surroundings\" action to the context menu of one’s own token. Unchecked: the action leaves the menu, but hidden objects are still found by passive Perception. Mostly useful for dungeon crawls."
       },
       "SearchCooldown": {
         "Name": "Delay between searches",
@@ -720,6 +720,8 @@
       "Searching": "{name} searches the surroundings.",
       "SearchingBar": "{name} is searching the surroundings…",
       "Interrupted": "{name} moved: search interrupted.",
+      "NotInCombat": "searching the surroundings is not possible in combat",
+      "SearchItem": "Search the area around you for hidden objects, traps and secret doors (Perception or Investigation).",
       "Nothing": "You notice nothing special.",
       "Found": {
         "Cache": "You notice a hidden cache.",

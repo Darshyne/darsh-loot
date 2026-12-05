@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { normalizeHidden, concealed, passiveFinds, searchReach, searchWait, alreadyTried, withTry, wallKind, revealWall, discoveryKey,
   pointSegmentDistance, closestOnSegment, stepToward, DOOR, SENSE,
-  chosenSkill, searchSkills, searchOutcome, mergesCoreSearch, thoroughMinutes } from "../module/scripts/core/hidden.mjs";
+  chosenSkill, searchSkills, searchOutcome, mergesCoreSearch, searchAllowedNow, thoroughMinutes } from "../module/scripts/core/hidden.mjs";
 
 describe("réglages d'un objet caché", () => {
   it("défauts et valeurs invalides", () => {
@@ -126,5 +126,12 @@ describe("fouille active : compétence choisie et fouille minutieuse (issue Core
     expect(mergesCoreSearch({ basicAction: "search", inCombat: true, merge: true })).toBe(false);
     expect(mergesCoreSearch({ basicAction: "search", inCombat: false, merge: false })).toBe(false);
     expect(mergesCoreSearch({ basicAction: "dash", inCombat: false, merge: true })).toBe(false);
+  });
+
+  it("en combat, la fouille n'a lieu que si le MJ la permet", () => {
+    expect(mergesCoreSearch({ basicAction: "search", inCombat: true, merge: true, inCombatAllowed: true })).toBe(true);
+    expect(searchAllowedNow({ inCombat: true, inCombatAllowed: false })).toBe(false);
+    expect(searchAllowedNow({ inCombat: true, inCombatAllowed: true })).toBe(true);
+    expect(searchAllowedNow({ inCombat: false, inCombatAllowed: false })).toBe(true);
   });
 });

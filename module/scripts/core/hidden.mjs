@@ -110,10 +110,18 @@ export function searchOutcome(hidden, { totals={}, skill=null, thorough=false }=
 }
 
 /**
- * La « Chercher » du moteur lance-t-elle aussi « Fouiller les environs » ? Hors combat seulement, si le MJ a fusionné les deux.
- * @param {{ basicAction: string|null, inCombat: boolean, merge: boolean }} use
+ * Peut-on fouiller les environs maintenant ? Hors combat toujours ; en combat seulement si le MJ le permet (réglage `searchInCombat`).
+ * @param {{ inCombat: boolean, inCombatAllowed: boolean }} state
  */
-export const mergesCoreSearch = ({ basicAction, inCombat, merge }) => (basicAction === "search") && !inCombat && (merge === true);
+export const searchAllowedNow = ({ inCombat, inCombatAllowed }) => !inCombat || (inCombatAllowed === true);
+
+/**
+ * La « Chercher » du moteur lance-t-elle aussi « Fouiller les environs » ? Si le MJ a fusionné les deux, et hors combat (en combat
+ * seulement si le MJ le permet).
+ * @param {{ basicAction: string|null, inCombat: boolean, merge: boolean, inCombatAllowed?: boolean }} use
+ */
+export const mergesCoreSearch = ({ basicAction, inCombat, merge, inCombatAllowed=false }) => (basicAction === "search") && (merge === true)
+  && searchAllowedNow({ inCombat, inCombatAllowed });
 
 /* ---- murs cachés ---- */
 

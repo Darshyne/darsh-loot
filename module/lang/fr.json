@@ -98,7 +98,11 @@
       },
       "SearchMerge": {
         "Name": "Fusionner Chercher et « Fouiller les environs »",
-        "Hint": "Hors combat, l’action Chercher de DAS Core fouille aussi les environs (objets cachés, pièges, portes secrètes) et le bouton du HUD et l’entrée du menu propres à la fouille disparaissent. Décoché : deux actions à part ; DAS UI propose alors « Fouiller les environs » dans sa barre hors combat. En combat, la fouille coûte toujours l’action."
+        "Hint": "L’action Chercher de DAS Core fouille aussi les environs (objets cachés, pièges, portes secrètes), après le choix Perception ou Investigation. Décoché (par défaut) : deux actions à part, et chaque personnage reçoit l’action « Fouiller les environs », visible dans sa barre."
+      },
+      "SearchInCombat": {
+        "Name": "Fouiller les environs en combat",
+        "Hint": "Permet de fouiller les environs pendant un combat (cela coûte l’action). Décoché (par défaut) : l’action disparaît de la barre pendant le combat."
       },
       "SearchThorough": {
         "Name": "Fouille minutieuse (règle optionnelle)",
@@ -111,10 +115,6 @@
       "SearchThoroughNoApproval": {
         "Name": "Fouille minutieuse sans validation du MJ",
         "Hint": "Coché : la fouille minutieuse est accordée aussitôt, sans demander au MJ."
-      },
-      "SearchMenu": {
-        "Name": "Proposer « Fouiller les environs »",
-        "Hint": "Ajoute l’action « Fouiller les environs » au menu contextuel de son propre token. Décoché : l’action disparaît du menu, mais les objets cachés se trouvent toujours par Perception passive. Utile surtout pour le dungeon crawl."
       },
       "SearchCooldown": {
         "Name": "Délai entre deux fouilles",
@@ -720,6 +720,8 @@
       "Searching": "{name} fouille les environs.",
       "SearchingBar": "{name} fouille les environs…",
       "Interrupted": "{name} a bougé : fouille interrompue.",
+      "NotInCombat": "on ne peut pas fouiller les environs en combat",
+      "SearchItem": "Fouiller les alentours à la recherche d’objets cachés, de pièges et de portes secrètes (Perception ou Investigation).",
       "Nothing": "Vous ne remarquez rien de spécial.",
       "Found": {
         "Cache": "Vous remarquez une cachette.",
