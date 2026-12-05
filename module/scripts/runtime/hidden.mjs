@@ -218,8 +218,8 @@ async function onMoveToken(token, changes) {
  * « Fouiller les environs » pour ce token : chez le MJ, chaque objet caché à portée (rayon arrêté par les murs) est testé
  * avec sa compétence, jet caché au joueur ; le joueur ne reçoit que « Vous remarquez … » ou « Vous ne remarquez rien de
  * spécial ».
- * Issue Core#327 : le joueur choisit Perception ou Investigation (une fenêtre, sauf si `options.skill` le dit) ; puis, hors combat avec
- * la règle optionnelle, on lui propose une fouille minutieuse (sa durée dite : réglage `searchThoroughMinutes`), que le MJ valide
+ * Issue Core#327 : le joueur choisit Perception ou Investigation (une fenêtre, sauf si `options.skill` le dit) ; puis, avec la règle
+ * optionnelle (en combat comme hors combat), on lui propose une fouille minutieuse (sa durée dite : réglage `searchThoroughMinutes`), que le MJ valide
  * (sauf réglage `searchThoroughNoApproval`) : tout ce qui est à portée est trouvé, quel que soit le DD. Refusée : une fouille ordinaire.
  * @param {TokenDocument} token
  * @param {{ skill?: "prc"|"inv"|null, thorough?: boolean, ask?: boolean }} [options]  `ask: false` : pas de fenêtre (jet de chaque
@@ -231,8 +231,7 @@ export async function requestSearch(token, { skill=null, thorough=false, ask=tru
   // token et, hors combat, la barre de la durée de la fouille — un déplacement l'interrompt.
   const refusal = searchRefusal(token);
   if ( refusal ) { ui.notifications.warn(refusal); return null; }
-  const inCombat = game.combat?.started === true;
-  const thoroughAllowed = !inCombat && (setting("searchThorough") === true);
+  const thoroughAllowed = setting("searchThorough") === true;
   skill = chosenSkill(skill);
   if ( !skill && ask ) {
     skill = await askSearchSkill({ title: loc("Hidden.Search"), perception: game.i18n.localize("DND5E.SkillPrc"),
@@ -369,7 +368,7 @@ async function handleThorough({ token: uuid }, { user }) {
   const token = fromUuidSync(uuid, { strict: false });
   if ( !token?.actor ) throw new Error(loc("Refus.Introuvable"));
   if ( !token.actor.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
-  if ( (game.combat?.started === true) || (setting("searchThorough") !== true) ) return false;
+  if ( setting("searchThorough") !== true ) return false;
   let granted = (setting("searchThoroughNoApproval") === true) || user.isGM;
   if ( !granted ) {
     const minutes = thoroughMinutes(setting("searchThoroughMinutes"));
@@ -397,8 +396,8 @@ async function search(token, { delayMs=0, skill=null, thorough=false }) {
   const inCombat = game.combat?.started === true;
   const wait = inCombat ? 0 : searchWait(actor.getFlag(MODULE_ID, "lastSearch"), searchClock(), setting("searchCooldown"));
   if ( wait > 0 ) throw new Error(loc("Hidden.Cooldown", { name: actor.name, minutes: Math.ceil(wait / 60) }));
-  // Issue Core#327 : la fouille minutieuse (règle optionnelle) n'existe que hors combat.
-  thorough = (thorough === true) && !inCombat && (setting("searchThorough") === true) && takeThoroughGrant(actor);
+  // Issue Core#327 : la fouille minutieuse (règle optionnelle), seulement si le MJ l'a accordée.
+  thorough = (thorough === true) && (setting("searchThorough") === true) && takeThoroughGrant(actor);
   skill = chosenSkill(skill);
   await engineSpend(actor, "action");
   const deadline = Date.now() + Math.min(Math.max(0, Number(delayMs) || 0), 60000);

@@ -102,7 +102,7 @@
       },
       "SearchThorough": {
         "Name": "Thorough search (optional rule)",
-        "Hint": "Out of combat, after choosing Perception or Investigation, \"Search the surroundings\" offers a thorough search (its duration is shown), which the GM approves: world time advances and everything hidden within reach is found whatever its DC (even what the character already missed). Refused: an ordinary search."
+        "Hint": "After choosing Perception or Investigation (in or out of combat), \"Search the surroundings\" offers a thorough search (its duration is shown), which the GM approves: world time advances and everything hidden within reach is found whatever its DC (even what the character already missed). Refused: an ordinary search."
       },
       "SearchThoroughMinutes": {
         "Name": "Thorough search duration",

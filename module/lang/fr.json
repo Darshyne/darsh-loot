@@ -102,7 +102,7 @@
       },
       "SearchThorough": {
         "Name": "Fouille minutieuse (règle optionnelle)",
-        "Hint": "Hors combat, après le choix Perception ou Investigation, « Fouiller les environs » propose une fouille minutieuse (sa durée est indiquée), que le MJ valide : le temps du monde avance et tout ce qui est caché à portée est trouvé, quel que soit le DD (même ce que le personnage a déjà manqué). Refusée : une fouille ordinaire."
+        "Hint": "Après le choix Perception ou Investigation (en combat comme hors combat), « Fouiller les environs » propose une fouille minutieuse (sa durée est indiquée), que le MJ valide : le temps du monde avance et tout ce qui est caché à portée est trouvé, quel que soit le DD (même ce que le personnage a déjà manqué). Refusée : une fouille ordinaire."
       },
       "SearchThoroughMinutes": {
         "Name": "Durée d’une fouille minutieuse",
