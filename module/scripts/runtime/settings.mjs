@@ -54,10 +54,37 @@ export function registerSettings() {
   game.settings.register(MODULE_ID, "shopView", {
     scope: "client", config: false, type: String, default: "grid", choices: { grid: "grid", list: "list" }
   });
-  // 0.15.7 : « Fouiller les environs » proposé dans le menu du token (la Perception passive et l'API restent actives).
-  game.settings.register(MODULE_ID, "searchMenu", {
-    name: "DLO.Settings.SearchMenu.Name", hint: "DLO.Settings.SearchMenu.Hint",
-    scope: "world", config: true, type: Boolean, default: true
+  // Issue Core#327 : la « Chercher » du moteur lance aussi « Fouiller les environs » ; décoché (par défaut), deux actions à part et
+  // chaque personnage reçoit l'action « Fouiller les environs ».
+  game.settings.register(MODULE_ID, "searchMerge", {
+    name: "DLO.Settings.SearchMerge.Name", hint: "DLO.Settings.SearchMerge.Hint",
+    scope: "world", config: true, type: Boolean, default: false,
+    onChange: () => Hooks.callAll(`${MODULE_ID}.searchMode`)
+  });
+  // Issue Core#327 : « Fouiller les environs » en combat ; décoché (par défaut), l'action disparaît de la barre en combat.
+  game.settings.register(MODULE_ID, "searchInCombat", {
+    name: "DLO.Settings.SearchInCombat.Name", hint: "DLO.Settings.SearchInCombat.Hint",
+    scope: "world", config: true, type: Boolean, default: false,
+    onChange: () => Hooks.callAll(`${MODULE_ID}.searchMode`)
+  });
+  // Issue Core#327 : règle optionnelle — une fouille minutieuse trouve tout ce qui est caché à portée, quel que soit le DD.
+  game.settings.register(MODULE_ID, "searchThorough", {
+    name: "DLO.Settings.SearchThorough.Name", hint: "DLO.Settings.SearchThorough.Hint",
+    scope: "world", config: true, type: Boolean, default: false
+  });
+  game.settings.register(MODULE_ID, "searchThoroughMinutes", {
+    name: "DLO.Settings.SearchThoroughMinutes.Name", hint: "DLO.Settings.SearchThoroughMinutes.Hint",
+    scope: "world", config: true, type: Number, default: 10,
+    range: { min: 1, max: 120, step: 1 }
+  });
+  game.settings.register(MODULE_ID, "searchThoroughRadius", {
+    name: "DLO.Settings.SearchThoroughRadius.Name", hint: "DLO.Settings.SearchThoroughRadius.Hint",
+    scope: "world", config: true, type: Number, default: 30,
+    range: { min: 5, max: 120, step: 5 }
+  });
+  game.settings.register(MODULE_ID, "searchThoroughNoApproval", {
+    name: "DLO.Settings.SearchThoroughNoApproval.Name", hint: "DLO.Settings.SearchThoroughNoApproval.Hint",
+    scope: "world", config: true, type: Boolean, default: false
   });
   // 0.14.4 : délai entre deux fouilles d'un même personnage hors combat, en minutes de temps du monde (0 : aucun).
   game.settings.register(MODULE_ID, "searchCooldown", {

@@ -21,7 +21,7 @@ import { registerPointer } from "./runtime/pointer.mjs";
 import { registerZonesInit, runZone } from "./runtime/zones.mjs";
 import { registerMechanismsInit, actuate, resetMechanism } from "./runtime/mechanisms.mjs";
 import { registerTileZone, tileToZone } from "./runtime/tile-zone.mjs";
-import { registerHiddenInit, registerHidden, requestSearch } from "./runtime/hidden.mjs";
+import { registerHiddenInit, registerHidden, requestSearch, searchMode, searchAvailable } from "./runtime/hidden.mjs";
 import { registerHighlight } from "./runtime/highlight.mjs";
 import { registerTrapsInit, registerTraps, fireTrap } from "./runtime/traps.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
@@ -183,8 +183,19 @@ Hooks.once("ready", () => {
     open: (token, looter) => openLoot(doc(token), doc(looter)),
     /** MJ : faire partir un piège (comportement « DAS · Piège ») maintenant, comme si quelqu'un y entrait. */
     fireTrap: behavior => (game.user.isGM ? fireTrap(behavior) : null),
-    /** « Fouiller les environs » pour ce personnage (token) : jet caché, le joueur n'apprend que ce qu'il trouve (SPEC §3.12). */
-    search: token => requestSearch(doc(token)),
+    /**
+     * « Fouiller les environs » pour ce personnage (token) : jet caché, le joueur n'apprend que ce qu'il trouve (SPEC §3.12).
+     * Issue Core#327 : une fenêtre demande Perception ou Investigation (et la fouille minutieuse si la règle est active), sauf si
+     * `options.skill` (« prc », « inv ») ou `options.thorough` le disent ; `options.ask: false` : sans fenêtre, comme avant.
+     */
+    search: (token, options={}) => requestSearch(doc(token), options),
+    /**
+     * Issue Core#327 : « merged » si la « Chercher » du moteur fouille aussi les environs hors combat (réglage MJ, moteur actif),
+     * « separate » sinon (une action à part). Hook `darsh-loot.searchMode` quand le réglage change.
+     */
+    searchMode: () => searchMode(),
+    /** L'action « Fouiller les environs » à part est-elle proposée maintenant ? (mode séparé, et hors combat sauf réglage `searchInCombat`) */
+    searchAvailable: () => searchAvailable(),
     /** Se servir d'une zone « DAS · … » (macro, scène, document) comme par un clic, pour un personnage (token) ou personne. */
     useZone: (behavior, looter=null) => runZone(behavior, doc(looter)),
     /**

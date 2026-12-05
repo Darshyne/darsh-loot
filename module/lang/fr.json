@@ -1,4 +1,12 @@
 {
+  "darsh-loot": {
+    "Reglages": {
+      "Groupe": {
+        "searchGeneral": "Fouille",
+        "searchThorough": "Fouille minutieuse (règle optionnelle)"
+      }
+    }
+  },
   "DLO": {
     "Window": {
       "Title": "Fouille : {name}",
@@ -96,9 +104,29 @@
         "Reach": "Seulement à portée",
         "Walk": "Y aller, puis ouvrir"
       },
-      "SearchMenu": {
-        "Name": "Proposer « Fouiller les environs »",
-        "Hint": "Ajoute l’action « Fouiller les environs » au menu contextuel de son propre token. Décoché : l’action disparaît du menu, mais les objets cachés se trouvent toujours par Perception passive. Utile surtout pour le dungeon crawl."
+      "SearchMerge": {
+        "Name": "Fusionner Chercher et « Fouiller les environs »",
+        "Hint": "L’action Chercher de DAS Core fouille aussi les environs (objets cachés, pièges, portes secrètes), après le choix Perception ou Investigation. Décoché (par défaut) : deux actions à part, et chaque personnage reçoit l’action « Fouiller les environs », visible dans sa barre."
+      },
+      "SearchInCombat": {
+        "Name": "Fouiller les environs en combat",
+        "Hint": "Permet de fouiller les environs pendant un combat (cela coûte l’action). Décoché (par défaut) : l’action disparaît de la barre pendant le combat."
+      },
+      "SearchThorough": {
+        "Name": "Fouille minutieuse (règle optionnelle)",
+        "Hint": "Après le choix Perception ou Investigation (en combat comme hors combat), « Fouiller les environs » propose une fouille minutieuse (sa durée est indiquée), que le MJ valide : le temps du monde avance et tout ce qui est caché à portée est trouvé, quel que soit le DD (même ce que le personnage a déjà manqué). Refusée : une fouille ordinaire."
+      },
+      "SearchThoroughMinutes": {
+        "Name": "Durée d’une fouille minutieuse",
+        "Hint": "Minutes de temps du monde que prend une fouille minutieuse."
+      },
+      "SearchThoroughRadius": {
+        "Name": "Rayon de la fouille minutieuse",
+        "Hint": "Jusqu’où porte une fouille minutieuse, en pieds (un objet peut demander moins)."
+      },
+      "SearchThoroughNoApproval": {
+        "Name": "Fouille minutieuse sans validation du MJ",
+        "Hint": "Coché : la fouille minutieuse est accordée aussitôt, sans demander au MJ."
       },
       "SearchCooldown": {
         "Name": "Délai entre deux fouilles",
@@ -691,9 +719,21 @@
         }
       },
       "Search": "Fouiller les environs",
+      "Thorough": {
+        "Title": "Fouille minutieuse",
+        "Ask": "Fouiller minutieusement ? Cela prend {minutes} minutes, et vous trouvez tout ce qui est caché à {radius} pieds ou moins.",
+        "Yes": "Fouille minutieuse",
+        "No": "Fouille ordinaire",
+        "Approve": "{user} demande une fouille minutieuse pour {name} ({minutes} minutes, {radius} pieds) : tout ce qui est caché dans ce rayon sera trouvé.",
+        "Allow": "Accorder",
+        "Deny": "Refuser",
+        "Refused": "Le MJ a refusé la fouille minutieuse : fouille ordinaire."
+      },
       "Searching": "{name} fouille les environs.",
       "SearchingBar": "{name} fouille les environs…",
       "Interrupted": "{name} a bougé : fouille interrompue.",
+      "NotInCombat": "on ne peut pas fouiller les environs en combat",
+      "SearchItem": "Fouiller les alentours à la recherche d’objets cachés, de pièges et de portes secrètes (Perception ou Investigation).",
       "Nothing": "Vous ne remarquez rien de spécial.",
       "Found": {
         "Cache": "Vous remarquez une cachette.",

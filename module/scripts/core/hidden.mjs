@@ -66,6 +66,63 @@ export const alreadyTried = (tried, actorId) => Array.isArray(tried) && tried.in
 /** La liste des essais, ce personnage ajouté (sans doublon). */
 export const withTry = (tried, actorId) => [...new Set([...(Array.isArray(tried) ? tried : []), actorId])];
 
+/* ---- fouille active : compétence choisie, fouille minutieuse (issue Core#327) ---- */
+
+/** Les compétences qu'un joueur peut choisir pour « Fouiller les environs ». */
+export const SEARCH_SKILLS = Object.freeze(["prc", "inv"]);
+
+/** La durée d'une fouille minutieuse par défaut (règle optionnelle), en minutes de temps du monde. */
+export const THOROUGH_MINUTES = 10;
+
+/** La durée d'une fouille minutieuse en minutes entières (réglage `searchThoroughMinutes` ; invalide : la valeur par défaut). */
+export function thoroughMinutes(minutes) {
+  const m = Math.round(Number(minutes));
+  return (Number.isFinite(m) && (m >= 1)) ? m : THOROUGH_MINUTES;
+}
+
+/** La compétence choisie si elle est valide, sinon null (une fouille sans choix : l'API, une ancienne macro). */
+export const chosenSkill = skill => (SEARCH_SKILLS.includes(skill) ? skill : null);
+
+/**
+ * Les jets d'une fouille active : la seule compétence choisie ; sans choix, Perception plus chaque compétence des objets à portée
+ * (comportement d'avant le choix). Une fouille minutieuse ne lance rien.
+ */
+export function searchSkills({ skill=null, thorough=false }={}, hiddens=[]) {
+  if ( thorough ) return [];
+  const chosen = chosenSkill(skill);
+  if ( chosen ) return [chosen];
+  return [...new Set(["prc", ...hiddens.map(h => normalizeHidden(h).skill)])];
+}
+
+/**
+ * L'issue d'une fouille active pour un objet caché : `found`, `missed` (l'essai compte), ou `other` (la compétence choisie ne
+ * cherche pas ce qu'il faut pour cet objet : rien n'est compté, un autre jet pourra le trouver). La fouille minutieuse trouve tout,
+ * quel que soit le DD.
+ * @param {object} hidden
+ * @param {{ totals?: Record<string, number>, skill?: string|null, thorough?: boolean }} search
+ */
+export function searchOutcome(hidden, { totals={}, skill=null, thorough=false }={}) {
+  if ( thorough ) return "found";
+  const h = normalizeHidden(hidden);
+  const chosen = chosenSkill(skill);
+  if ( chosen && (h.skill !== chosen) ) return "other";
+  return (Number(totals[h.skill]) >= h.dc) ? "found" : "missed";
+}
+
+/**
+ * Peut-on fouiller les environs maintenant ? Hors combat toujours ; en combat seulement si le MJ le permet (réglage `searchInCombat`).
+ * @param {{ inCombat: boolean, inCombatAllowed: boolean }} state
+ */
+export const searchAllowedNow = ({ inCombat, inCombatAllowed }) => !inCombat || (inCombatAllowed === true);
+
+/**
+ * La « Chercher » du moteur lance-t-elle aussi « Fouiller les environs » ? Si le MJ a fusionné les deux, et hors combat (en combat
+ * seulement si le MJ le permet).
+ * @param {{ basicAction: string|null, inCombat: boolean, merge: boolean, inCombatAllowed?: boolean }} use
+ */
+export const mergesCoreSearch = ({ basicAction, inCombat, merge, inCombatAllowed=false }) => (basicAction === "search") && (merge === true)
+  && searchAllowedNow({ inCombat, inCombatAllowed });
+
 /* ---- murs cachés ---- */
 
 /** Valeurs du cœur (CONST.WALL_DOOR_TYPES, CONST.EDGE_SENSE_TYPES), recopiées pour rester pur. */

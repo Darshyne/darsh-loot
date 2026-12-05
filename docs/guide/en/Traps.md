@@ -115,7 +115,7 @@ Distances are in feet, converted automatically on a metric scene.
 - **In passing** (passive Perception): a character who comes within the **passive distance**, **in line of sight**, finds the hidden part
   if their passive score reaches the DC. The whole table sees a card "X notices something", a text over the token, and hears a sound; the
   details are whispered to the player.
-- **By searching**: right-click your own token → **"Search the surroundings"**. Out of combat, the search takes **10 s** (a gauge over the
+- **By searching**: use the **"Search the surroundings"** action (bar, token HUD or right-click menu; DAS Core's **Search** when the GM merges them). Out of combat, the search takes **10 s** (a gauge over the
   token, seen by all; moving interrupts it), then the GM rolls the dice in secret. **There is always a roll, even with nothing to find**:
   players can't tell. In combat, it costs the action. One minute separates two searches by the same character.
 - **Spotted**: the trigger and the source are drawn **in red**, at all times (in combat too), and the area **in orange** once the source is

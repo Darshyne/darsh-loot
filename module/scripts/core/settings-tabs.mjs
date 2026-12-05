@@ -4,10 +4,21 @@
 
 import { endLootSwitch } from "./end-loot.mjs";
 
+/** La règle optionnelle de fouille minutieuse, puis ses options. */
+const THOROUGH_KEYS = Object.freeze(["searchThorough", "searchThoroughMinutes", "searchThoroughRadius", "searchThoroughNoApproval"]);
+
 /** Le plan : chaque onglet, ses réglages (clés de ce module) et ses outils. */
 export const TABS = Object.freeze([
+  // Issue Core#327 : la fouille minutieuse dans son cadre, ses options grisées tant que la règle est décochée (groupes de la fenêtre du moteur).
   { id: "search", icon: "fa-solid fa-magnifying-glass",
-    keys: ["clickToLoot", "reach", "searchMenu", "searchRadius", "searchDuration", "searchCooldown"] },
+    keys: ["clickToLoot", "reach", "searchMerge", "searchInCombat", "searchRadius", "searchDuration", "searchCooldown",
+      ...THOROUGH_KEYS],
+    groups: [
+      { id: "searchGeneral", icon: "fa-solid fa-magnifying-glass",
+        keys: ["clickToLoot", "reach", "searchMerge", "searchInCombat", "searchRadius", "searchDuration", "searchCooldown"] },
+      { id: "searchThorough", icon: "fa-solid fa-hourglass-half", keys: THOROUGH_KEYS,
+        sub: Object.fromEntries(THOROUGH_KEYS.slice(1).map(k => [k, { parent: "searchThorough", off: [false] }])) }
+    ] },
   // 2026-11-27 (user's request): searching corpses, the GM's end-of-combat loot, sharing and theft each have their own tab.
   { id: "loot", icon: "fa-solid fa-sack-dollar", keys: ["corpseLoot", "whoLoots", "autoTreasure", "pockets", "keepSpecial", "lootMark", "announce"],
     tools: [{ id: "lootRules", icon: "fa-solid fa-table-list" }] },

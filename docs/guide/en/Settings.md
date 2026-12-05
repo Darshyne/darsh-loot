@@ -18,7 +18,12 @@ treasure, humanoid pockets, announcing what is taken) and pickpocketing.
 |---|---|---|
 | **Left-click looting** *(setting for this computer)* | Never | What a left click on a body, a chest, a pile, a merchant or a spotted trap does, out of combat. **Never**: the click stays Foundry's, the right-click menu offers "Search". **Only within reach**: the click opens what is within reach. **Walk there, then open**: the character walks within reach, then opens. The hover cursor stays in every case. |
 | **Search reach** | 5 ft | Maximum distance, edge to edge, to search. |
-| **Offer "Search the surroundings"** | Yes | The action in your own token's menu. Unticked, passive Perception still finds things. |
+| **Merge Search and "Search the surroundings"** | No | Ticked: DAS Core's Search also searches the surroundings, after choosing Perception or Investigation. Unticked: every character gets a separate "Search the surroundings" action in its bar. |
+| **Search the surroundings in combat** | No | Unticked: the action disappears from the bar during combat. Ticked: it costs the action. |
+| **Thorough search (optional rule)** | No | After choosing Perception or Investigation, the character can search thoroughly: it takes time, and finds everything hidden within its radius, whatever the DC. The GM approves it. Its three options, in the same frame, are greyed out while it is unticked. |
+| **Thorough search duration** | 10 min | World time a thorough search takes. |
+| **Thorough search radius** | 30 ft | How far a thorough search looks (an object can ask for less). |
+| **Thorough search without GM approval** | No | Ticked: the thorough search starts without asking the GM. |
 | **Search radius** | 15 ft | How far "Search the surroundings" looks (walls included). |
 | **Search duration** | 10 s | Real seconds "Search the surroundings" takes out of combat (0: at once). |
 | **Delay between searches** | 1 min | Before the same character can search again, out of combat (world time or real time, whichever runs out first). |
