@@ -1,4 +1,12 @@
 {
+  "darsh-loot": {
+    "Reglages": {
+      "Groupe": {
+        "searchGeneral": "Fouille",
+        "searchThorough": "Fouille minutieuse (règle optionnelle)"
+      }
+    }
+  },
   "DLO": {
     "Window": {
       "Title": "Fouille : {name}",
@@ -111,6 +119,10 @@
       "SearchThoroughMinutes": {
         "Name": "Durée d’une fouille minutieuse",
         "Hint": "Minutes de temps du monde que prend une fouille minutieuse."
+      },
+      "SearchThoroughRadius": {
+        "Name": "Rayon de la fouille minutieuse",
+        "Hint": "Jusqu’où porte une fouille minutieuse, en pieds (un objet peut demander moins)."
       },
       "SearchThoroughNoApproval": {
         "Name": "Fouille minutieuse sans validation du MJ",
@@ -709,10 +721,10 @@
       "Search": "Fouiller les environs",
       "Thorough": {
         "Title": "Fouille minutieuse",
-        "Ask": "Fouiller minutieusement ? Cela prend {minutes} minutes, et vous trouvez tout ce qui est caché à portée.",
+        "Ask": "Fouiller minutieusement ? Cela prend {minutes} minutes, et vous trouvez tout ce qui est caché à {radius} pieds ou moins.",
         "Yes": "Fouille minutieuse",
         "No": "Fouille ordinaire",
-        "Approve": "{user} demande une fouille minutieuse pour {name} ({minutes} minutes) : tout ce qui est caché à portée sera trouvé.",
+        "Approve": "{user} demande une fouille minutieuse pour {name} ({minutes} minutes, {radius} pieds) : tout ce qui est caché dans ce rayon sera trouvé.",
         "Allow": "Accorder",
         "Deny": "Refuser",
         "Refused": "Le MJ a refusé la fouille minutieuse : fouille ordinaire."

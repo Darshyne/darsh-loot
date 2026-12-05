@@ -77,6 +77,11 @@ export function registerSettings() {
     scope: "world", config: true, type: Number, default: 10,
     range: { min: 1, max: 120, step: 1 }
   });
+  game.settings.register(MODULE_ID, "searchThoroughRadius", {
+    name: "DLO.Settings.SearchThoroughRadius.Name", hint: "DLO.Settings.SearchThoroughRadius.Hint",
+    scope: "world", config: true, type: Number, default: 30,
+    range: { min: 5, max: 120, step: 5 }
+  });
   game.settings.register(MODULE_ID, "searchThoroughNoApproval", {
     name: "DLO.Settings.SearchThoroughNoApproval.Name", hint: "DLO.Settings.SearchThoroughNoApproval.Hint",
     scope: "world", config: true, type: Boolean, default: false

@@ -1,4 +1,12 @@
 {
+  "darsh-loot": {
+    "Reglages": {
+      "Groupe": {
+        "searchGeneral": "Searching",
+        "searchThorough": "Thorough search (optional rule)"
+      }
+    }
+  },
   "DLO": {
     "Window": {
       "Title": "Search: {name}",
@@ -111,6 +119,10 @@
       "SearchThoroughMinutes": {
         "Name": "Thorough search duration",
         "Hint": "Minutes of world time a thorough search takes."
+      },
+      "SearchThoroughRadius": {
+        "Name": "Thorough search radius",
+        "Hint": "How far a thorough search looks, in feet (an object can ask for less)."
       },
       "SearchThoroughNoApproval": {
         "Name": "Thorough search without GM approval",
@@ -709,10 +721,10 @@
       "Search": "Search the surroundings",
       "Thorough": {
         "Title": "Thorough search",
-        "Ask": "Search thoroughly? It takes {minutes} minutes, and you find everything hidden within reach.",
+        "Ask": "Search thoroughly? It takes {minutes} minutes, and you find everything hidden within {radius} feet.",
         "Yes": "Thorough search",
         "No": "Ordinary search",
-        "Approve": "{user} asks for a thorough search for {name} ({minutes} minutes): everything hidden within reach will be found.",
+        "Approve": "{user} asks for a thorough search for {name} ({minutes} minutes, {radius} feet): everything hidden within that radius will be found.",
         "Allow": "Allow",
         "Deny": "Refuse",
         "Refused": "The GM refused the thorough search: ordinary search."

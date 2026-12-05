@@ -243,13 +243,14 @@ export async function requestSearch(token, { skill=null, thorough=false, ask=tru
     ui.notifications.info(loc("Hidden.Thorough.Refused"));
     thorough = false;
   }
-  await announceSearch(token);
+  const radius = searchRadiusFor(token, thorough);
+  await announceSearch(token, radius);
   // 2026-10-28 (retour de l'utilisateur) : le MJ reçoit la fouille dès le début de sa durée ; il lance les dés avant la fin, pour qu'ils
   // s'arrêtent avec la barre (`handleSearch`), et conclut à la fin. Bouger pendant la fouille l'interrompt, des deux côtés.
   const delayMs = searchDuration() * 1000;
   const [result, done] = await Promise.all([
     askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, delayMs, skill, thorough, paid }, { timeout: delayMs + 20000 }),
-    searchDelay(token)
+    searchDelay(token, radius)
   ]);
   if ( !done || result?.interrupted ) { ui.notifications.info(loc("Hidden.Interrupted", { name: token.name })); return null; }
   if ( result && !result.found ) ui.notifications.info(loc("Hidden.Nothing"));
@@ -268,10 +269,14 @@ async function askSearchChoice({ skill=null, thorough=false }={}) {
   if ( (setting("searchThorough") === true) && (thorough !== true) ) {
     const minutes = thoroughMinutes(setting("searchThoroughMinutes"));
     thorough = await askYesNo({ title: loc("Hidden.Thorough.Title"), yes: loc("Hidden.Thorough.Yes"), no: loc("Hidden.Thorough.No"),
-      content: `<p>${foundry.utils.escapeHTML(loc("Hidden.Thorough.Ask", { minutes }))}</p>` });
+      content: `<p>${foundry.utils.escapeHTML(loc("Hidden.Thorough.Ask", { minutes, radius: thoroughRadius() }))}</p>` });
   }
   return { skill: chosenSkill(skill), thorough: thorough === true };
 }
+
+/** Le rayon de la fouille, en unités de la scène : celui de la fouille minutieuse (réglage `searchThoroughRadius`) ou l'ordinaire. */
+const thoroughRadius = () => Number(setting("searchThoroughRadius")) || 30;
+const searchRadiusFor = (token, thorough) => sceneSetting(thorough ? "searchThoroughRadius" : "searchRadius", token.parent);
 
 /** La durée d'une fouille, en secondes réelles : le réglage hors combat, rien en combat (l'action suffit). */
 const searchDuration = () => ((game.combat?.started === true) ? 0 : Math.max(0, Number(setting("searchDuration")) || 0));
@@ -292,22 +297,22 @@ function searchRefusal(token, { paid=false }={}) {
 }
 
 /** Le message public « X fouille les environs », et un ping de la taille du rayon de fouille autour du token (vu de tous). */
-async function announceSearch(token) {
+async function announceSearch(token, radius) {
   await ChatMessage.implementation.create({
     speaker: ChatMessage.implementation.getSpeaker({ token, actor: token.actor }),
     content: `<p><i class="fa-solid fa-magnifying-glass"></i> ${foundry.utils.escapeHTML(loc("Hidden.Searching", { name: token.name }))}</p>`
   });
-  pingAround(token);
+  pingAround(token, radius);
 }
 
 /**
  * Un ping « pulse » autour du token, du diamètre de la fouille. `canvas.ping` le diffuse à tous les clients
  * (client/canvas/board.mjs:1871-1891) ; style et `pull` forcés, pour qu'une touche tenue n'en fasse ni une alerte ni un recentrage.
  */
-function pingAround(token) {
+function pingAround(token, radius) {
   const placeable = token.object;
   if ( !placeable || !canvas.ready ) return;
-  const size = Math.max(canvas.grid.size, 2 * sceneSetting("searchRadius", placeable.document.parent) * canvas.dimensions.distancePixels);
+  const size = Math.max(canvas.grid.size, 2 * radius * canvas.dimensions.distancePixels);
   canvas.ping(placeable.center, { style: CONFIG.Canvas.pings.types.PULSE, pull: false, size, duration: 1500, rings: 2 })
     .catch(() => {});
 }
@@ -317,7 +322,7 @@ function pingAround(token) {
  * toute la table (repli : une barre de progression chez le joueur, ui.notifications `progress`) et un ping toutes les 2,5 s. Rend false si le
  * token a bougé entre-temps (fouille interrompue). En combat, rien à attendre : l'action Fouille suffit.
  */
-async function searchDelay(token) {
+async function searchDelay(token, radius) {
   const seconds = searchDuration();
   if ( seconds <= 0 ) return true;
   const start = { x: token._source.x, y: token._source.y, elevation: token._source.elevation };
@@ -332,7 +337,7 @@ async function searchDelay(token) {
       await new Promise(resolve => setTimeout(resolve, 100));
       if ( moved() ) { timer?.stop(); return false; }
       bar?.update({ pct: Math.min(1, (Date.now() - began) / (seconds * 1000)) });
-      if ( (Date.now() - lastPing) >= 2500 ) { lastPing = Date.now(); pingAround(token); playForAll(RUMMAGE_SOUND, 0.4); }
+      if ( (Date.now() - lastPing) >= 2500 ) { lastPing = Date.now(); pingAround(token, radius); playForAll(RUMMAGE_SOUND, 0.4); }
     }
     return true;
   } finally {
@@ -386,7 +391,7 @@ async function handleThorough({ token: uuid }, { user }) {
   if ( !granted ) {
     const minutes = thoroughMinutes(setting("searchThoroughMinutes"));
     granted = await askYesNo({ title: loc("Hidden.Thorough.Title"), yes: loc("Hidden.Thorough.Allow"), no: loc("Hidden.Thorough.Deny"),
-      content: `<p>${foundry.utils.escapeHTML(loc("Hidden.Thorough.Approve", { user: user.name, name: token.name, minutes }))}</p>` });
+      content: `<p>${foundry.utils.escapeHTML(loc("Hidden.Thorough.Approve", { user: user.name, name: token.name, minutes, radius: thoroughRadius() }))}</p>` });
   }
   if ( granted ) thoroughGrants.set(token.actor.uuid, Date.now() + GRANT_MS);
   return granted;
@@ -418,7 +423,7 @@ async function search(token, { delayMs=0, skill=null, thorough=false, paid=false
   const deadline = Date.now() + Math.min(Math.max(0, Number(delayMs) || 0), 60000);
   const start = { x: token._source.x, y: token._source.y, elevation: token._source.elevation };
   const moved = () => !token.parent || (token._source.x !== start.x) || (token._source.y !== start.y) || (token._source.elevation !== start.elevation);
-  const worldRadius = sceneSetting("searchRadius", token.parent);
+  const worldRadius = searchRadiusFor(token, thorough);
   // La fouille minutieuse reprend aussi ce que ce personnage a déjà manqué.
   const things = hiddenThings(token.parent).filter(thing => (thorough || !alreadyTried(thing.tried, actor.id))
     && reaches(token, thing, searchReach(inSceneUnits(thing.hidden, token.parent), worldRadius)));
