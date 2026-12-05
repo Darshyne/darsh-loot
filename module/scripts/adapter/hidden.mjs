@@ -21,7 +21,8 @@ export function hiddenField() {
     passive: new fields.NumberField({ required: true, min: 0, max: 120, initial: d.passive }),
     radius: new fields.NumberField({ required: true, min: 0, max: 120, initial: d.radius }),
     found: new fields.BooleanField({ initial: d.found }),
-    text: new fields.StringField({ required: true, blank: true, initial: d.text })
+    text: new fields.StringField({ required: true, blank: true, initial: d.text }),
+    tile: new fields.FilePathField({ categories: ["IMAGE"], blank: true, required: true, initial: d.tile })
   });
 }
 

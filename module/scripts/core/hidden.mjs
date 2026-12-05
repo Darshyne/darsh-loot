@@ -5,7 +5,7 @@
 
 /** Réglages d'un objet caché, par défaut (une zone : `system.hidden` ; un mur : `flags.darsh-loot.hidden`). */
 export const HIDDEN_DEFAULTS = Object.freeze({
-  enabled: false, skill: "prc", dc: 15, passive: 10, radius: 15, found: false, text: ""
+  enabled: false, skill: "prc", dc: 15, passive: 10, radius: 15, found: false, text: "", tile: ""
 });
 
 /** Les réglages complets d'un objet caché, valeurs absentes ou invalides remplacées par les défauts. */
@@ -18,12 +18,40 @@ export function normalizeHidden(raw={}) {
     passive: num(raw.passive, HIDDEN_DEFAULTS.passive, 0),
     radius: num(raw.radius, HIDDEN_DEFAULTS.radius, 0),
     found: raw.found === true,
-    text: typeof raw.text === "string" ? raw.text : ""
+    text: typeof raw.text === "string" ? raw.text : "",
+    // L'image de la tuile qui apparaît dans la zone une fois trouvée ; vide : aucune.
+    tile: typeof raw.tile === "string" ? raw.tile : ""
   };
+}
+
+/**
+ * La plus grande boîte de la proportion de l'image qui tient dans `area`, centrée (« contain », sans déformer). Rend null si une
+ * dimension est inconnue ou nulle.
+ */
+export function containFit(area, image) {
+  const w = Number(image?.width), h = Number(image?.height);
+  if ( !(w > 0) || !(h > 0) || !(area?.width > 0) || !(area?.height > 0) ) return null;
+  const scale = Math.min(area.width / w, area.height / h);
+  const width = w * scale, height = h * scale;
+  return { x: area.x + ((area.width - width) / 2), y: area.y + ((area.height - height) / 2), width, height };
 }
 
 /** Encore caché aux joueurs : l'option est cochée et personne ne l'a trouvé. */
 export const concealed = raw => !!raw?.enabled && !raw.found;
+
+/**
+ * La marque « découvert, à signaler » posée à la découverte : `all` (toute la table la voit) ou `users` (les propriétaires du
+ * personnage qui l'a trouvé). `visibility` : le réglage `discoveryVisibility` (« finder » ou « table »).
+ */
+export function spottedMark(visibility, finderUserIds=[]) {
+  return (visibility === "table") ? { all: true, users: [] } : { all: false, users: [...new Set(finderUserIds)] };
+}
+
+/** Cet utilisateur voit-il la marque ? Le MJ la voit toujours ; sans marque, personne. */
+export function spottedFor(mark, userId, isGM=false) {
+  if ( !mark || (typeof mark !== "object") ) return false;
+  return isGM || (mark.all === true) || (Array.isArray(mark.users) && mark.users.includes(userId));
+}
 
 /**
  * La Perception passive (ou l'Investigation passive) d'un personnage trouve-t-elle l'objet ? Il faut qu'il soit à la

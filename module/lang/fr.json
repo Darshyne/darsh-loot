@@ -100,6 +100,12 @@
         "Name": "Proposer « Fouiller les environs »",
         "Hint": "Ajoute l’action « Fouiller les environs » au menu contextuel de son propre token. Décoché : l’action disparaît du menu, mais les objets cachés se trouvent toujours par Perception passive. Utile surtout pour le dungeon crawl."
       },
+      "DiscoveryVisibility": {
+        "Name": "Qui voit une découverte en surbrillance",
+        "Hint": "Quand un objet caché est trouvé (Perception passive ou fouille), un ping montre où. Le MJ le voit toujours.",
+        "Finder": "Seulement le(s) joueur(s) du personnage qui l'a trouvé",
+        "Table": "Toute la table"
+      },
       "SearchCooldown": {
         "Name": "Délai entre deux fouilles",
         "Hint": "Hors combat, minutes (de temps du monde ou de temps réel, le premier écoulé) avant qu'un même personnage puisse refaire « Fouiller les environs » (0 : aucun délai). En combat, la fouille coûte l'action."
@@ -679,6 +685,10 @@
           "radius": {
             "label": "Rayon de fouille",
             "hint": "Distance maximale d'une fouille active, en pieds (le réglage du monde, ou moins : une aiguille ne se voit qu'à 5 ft, 1,5 m)."
+          },
+          "tile": {
+            "label": "Tuile quand trouvée",
+            "hint": "Image (à choisir dans la bibliothèque de tuiles) qui apparaît dans la zone une fois trouvée : la plus grande possible dans la zone, centrée, sans déformation. Retirée si la zone est recachée."
           },
           "found": {
             "label": "Trouvée",

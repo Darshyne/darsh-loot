@@ -22,6 +22,7 @@ treasure, humanoid pockets, announcing what is taken) and pickpocketing.
 | **Search radius** | 15 ft | How far "Search the surroundings" looks (walls included). |
 | **Search duration** | 10 s | Real seconds "Search the surroundings" takes out of combat (0: at once). |
 | **Delay between searches** | 1 min | Before the same character can search again, out of combat (world time or real time, whichever runs out first). |
+| **Who sees a discovery highlighted** | Finder's player(s) | A ping shows where a hidden object was found. The GM always sees it. |
 
 ## Pickpocketing
 

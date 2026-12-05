@@ -59,6 +59,12 @@ export function registerSettings() {
     name: "DLO.Settings.SearchMenu.Name", hint: "DLO.Settings.SearchMenu.Hint",
     scope: "world", config: true, type: Boolean, default: true
   });
+  // Qui voit la surbrillance d'une découverte (le MJ la voit toujours) : les joueurs du personnage qui l'a trouvée, ou toute la table.
+  game.settings.register(MODULE_ID, "discoveryVisibility", {
+    name: "DLO.Settings.DiscoveryVisibility.Name", hint: "DLO.Settings.DiscoveryVisibility.Hint",
+    scope: "world", config: true, type: String, default: "finder",
+    choices: { finder: "DLO.Settings.DiscoveryVisibility.Finder", table: "DLO.Settings.DiscoveryVisibility.Table" }
+  });
   // 0.14.4 : délai entre deux fouilles d'un même personnage hors combat, en minutes de temps du monde (0 : aucun).
   game.settings.register(MODULE_ID, "searchCooldown", {
     name: "DLO.Settings.SearchCooldown.Name", hint: "DLO.Settings.SearchCooldown.Hint",

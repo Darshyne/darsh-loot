@@ -100,6 +100,12 @@
         "Name": "Offer \"Search the surroundings\"",
         "Hint": "Adds the \"Search the surroundings\" action to the context menu of one’s own token. Unchecked: the action leaves the menu, but hidden objects are still found by passive Perception. Mostly useful for dungeon crawls."
       },
+      "DiscoveryVisibility": {
+        "Name": "Who sees a discovery highlighted",
+        "Hint": "When a hidden object is found (passive Perception or a search), a ping shows where. The GM always sees it.",
+        "Finder": "Only the finder's player(s)",
+        "Table": "The whole table"
+      },
       "SearchCooldown": {
         "Name": "Delay between searches",
         "Hint": "Out of combat, minutes (of world time or real time, whichever passes first) before the same character can \"Search the surroundings\" again (0: no delay). In combat, searching takes an action."
@@ -679,6 +685,10 @@
           "radius": {
             "label": "Search radius",
             "hint": "Maximum distance of an active search, in feet (the world setting, or less: a needle is only seen within 5 ft)."
+          },
+          "tile": {
+            "label": "Tile when found",
+            "hint": "Image (pick from the tile library) shown in the area once found: as large as possible in the area, centred, not distorted. Removed if the area is hidden again."
           },
           "found": {
             "label": "Found",
