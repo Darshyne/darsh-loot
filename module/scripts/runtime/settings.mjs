@@ -4,7 +4,6 @@
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { createGenericTables } from "../adapter/treasure.mjs";
 import { endLootSwitch } from "../core/end-loot.mjs";
-import { publishSearchMacro } from "./hidden.mjs";
 import { DEFAULT_TRAP_AREA } from "../core/trap-shapes.mjs";
 import { ObjectColorsWindow } from "../apps/object-colors.mjs";
 import { outlinesFromStored } from "../core/object-look.mjs";
@@ -84,18 +83,12 @@ export function registerSettings() {
     name: "DLO.Settings.SearchMenu.Name", hint: "DLO.Settings.SearchMenu.Hint",
     scope: "world", config: true, type: Boolean, default: true
   });
+<<<<<<< HEAD
   // Core#327: "One Search" — the engine's Search action and "Search the surroundings" become one (runtime/search-merged.mjs). On by default since 0.28.0 (owner,
   // 2026-12-22): a world whose GM saved a value keeps it, any other switches to on.
   game.settings.register(MODULE_ID, "searchMerge", {
     name: "DLO.Settings.SearchMerge.Name", hint: "DLO.Settings.SearchMerge.Hint",
     scope: "world", config: true, type: Boolean, default: true
-  // « Fouiller les environs » en macro de monde, à glisser dans une barre (Barre de DAS · UI) : créée une fois par le MJ actif.
-  game.settings.register(MODULE_ID, "searchMacro", {
-    name: "DLO.Settings.SearchMacro.Name", hint: "DLO.Settings.SearchMacro.Hint",
-    scope: "world", config: true, type: Boolean, default: false,
-    onChange: on => { if ( on ) publishSearchMacro().catch(err => log.warn("Search the surroundings macro:", err.message)); }
-  });
-  });
   // 0.14.4 : délai entre deux fouilles d'un même personnage hors combat, en minutes de temps du monde (0 : aucun).
   game.settings.register(MODULE_ID, "searchCooldown", {
     name: "DLO.Settings.SearchCooldown.Name", hint: "DLO.Settings.SearchCooldown.Hint",
