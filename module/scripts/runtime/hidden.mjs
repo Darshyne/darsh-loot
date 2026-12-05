@@ -15,9 +15,11 @@ import { MODULE_ID, loc, log, setting, sceneSetting } from "../shared.mjs";
 import { feetToSceneUnits } from "../core/units.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
-import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden } from "../core/hidden.mjs";
+import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden, chosenSkill, searchSkills,
+  searchOutcome, mergesCoreSearch, THOROUGH_SECONDS } from "../core/hidden.mjs";
 import { concealedThings, regionConcealed, reaches, passiveScore, tilesIn, playerToken, wallHidden } from "../adapter/hidden.mjs";
-import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer } from "../adapter/engine.mjs";
+import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineBasicAction, engineActive } from "../adapter/engine.mjs";
+import { askSearchSkill } from "../apps/search-skill-dialog.mjs";
 import { concealedTraps, regionHiddenByTraps, hiddenByTraps, tilesHiddenByTraps } from "../adapter/trapped.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage, diceShown } from "../adapter/dice.mjs";
@@ -215,19 +217,35 @@ async function onMoveToken(token, changes) {
  * « Fouiller les environs » pour ce token : chez le MJ, chaque objet caché à portée (rayon arrêté par les murs) est testé
  * avec sa compétence, jet caché au joueur ; le joueur ne reçoit que « Vous remarquez … » ou « Vous ne remarquez rien de
  * spécial ».
+ * Issue Core#327 : le joueur choisit Perception ou Investigation (une fenêtre, sauf si `options.skill` le dit) et, hors combat avec la
+ * règle optionnelle, la fouille minutieuse (10 minutes, tout est trouvé quel que soit le DD).
+ * @param {TokenDocument} token
+ * @param {{ skill?: "prc"|"inv"|null, thorough?: boolean, ask?: boolean }} [options]  `ask: false` : pas de fenêtre (jet de chaque
+ *   compétence utile, comme avant le choix).
  */
-export async function requestSearch(token) {
+export async function requestSearch(token, { skill=null, thorough=false, ask=true }={}) {
   if ( !token ) { ui.notifications.warn(loc("Window.NoLooter")); return null; }
   // 0.14.5 : ce qui refuserait la fouille se dit avant d'attendre (le MJ revérifie tout ensuite) ; puis le chat, le ping autour du
   // token et, hors combat, la barre de la durée de la fouille — un déplacement l'interrompt.
   const refusal = searchRefusal(token);
   if ( refusal ) { ui.notifications.warn(refusal); return null; }
+  const inCombat = game.combat?.started === true;
+  thorough = (thorough === true) && !inCombat && (setting("searchThorough") === true);
+  skill = chosenSkill(skill);
+  if ( !skill && !thorough && ask ) {
+    const choice = await askSearchSkill({ title: loc("Hidden.Search"), perception: game.i18n.localize("DND5E.SkillPrc"),
+      investigation: game.i18n.localize("DND5E.SkillInv"),
+      thorough: (!inCombat && (setting("searchThorough") === true)) ? loc("Hidden.Thorough") : null });
+    if ( !choice ) return null;
+    if ( choice === "thorough" ) thorough = true;
+    else skill = choice;
+  }
   await announceSearch(token);
   // 2026-10-28 (retour de l'utilisateur) : le MJ reçoit la fouille dès le début de sa durée ; il lance les dés avant la fin, pour qu'ils
   // s'arrêtent avec la barre (`handleSearch`), et conclut à la fin. Bouger pendant la fouille l'interrompt, des deux côtés.
   const delayMs = searchDuration() * 1000;
   const [result, done] = await Promise.all([
-    askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, delayMs }, { timeout: delayMs + 20000 }),
+    askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, delayMs, skill, thorough }, { timeout: delayMs + 20000 }),
     searchDelay(token)
   ]);
   if ( !done || result?.interrupted ) { ui.notifications.info(loc("Hidden.Interrupted", { name: token.name })); return null; }
@@ -327,7 +345,7 @@ async function handleSearch(payload, { user }) {
   finally { searching.delete(key); }
 }
 
-async function search(token, { delayMs=0 }) {
+async function search(token, { delayMs=0, skill=null, thorough=false }) {
   const actor = token.actor;
   // En combat, la fouille est l'action Observation (PHB 2024) : le moteur dit si elle est possible et la décompte.
   const issues = engineBudgetIssues(actor, "action");
@@ -337,17 +355,22 @@ async function search(token, { delayMs=0 }) {
   const inCombat = game.combat?.started === true;
   const wait = inCombat ? 0 : searchWait(actor.getFlag(MODULE_ID, "lastSearch"), searchClock(), setting("searchCooldown"));
   if ( wait > 0 ) throw new Error(loc("Hidden.Cooldown", { name: actor.name, minutes: Math.ceil(wait / 60) }));
+  // Issue Core#327 : la fouille minutieuse (règle optionnelle) n'existe que hors combat.
+  thorough = (thorough === true) && !inCombat && (setting("searchThorough") === true);
+  skill = chosenSkill(skill);
   await engineSpend(actor, "action");
   const deadline = Date.now() + Math.min(Math.max(0, Number(delayMs) || 0), 60000);
   const start = { x: token._source.x, y: token._source.y, elevation: token._source.elevation };
   const moved = () => !token.parent || (token._source.x !== start.x) || (token._source.y !== start.y) || (token._source.elevation !== start.elevation);
   const worldRadius = sceneSetting("searchRadius", token.parent);
-  const things = hiddenThings(token.parent).filter(thing => !alreadyTried(thing.tried, actor.id)
+  // La fouille minutieuse reprend aussi ce que ce personnage a déjà manqué.
+  const things = hiddenThings(token.parent).filter(thing => (thorough || !alreadyTried(thing.tried, actor.id))
     && reaches(token, thing, searchReach(inSceneUnits(thing.hidden, token.parent), worldRadius)));
   // 2026-10-28 (retour de l'utilisateur) : **toujours** un jet — Perception, plus Investigation si un objet à portée se trouve ainsi —,
   // même quand rien n'est caché : ni l'absence de dés ni un verdict plus rapide ne trahissent qu'il n'y a rien. Un jet par compétence,
-  // comparé au DD de chaque objet. Lancé pour que les dés 3D s'arrêtent à la fin de la durée de la fouille.
-  const skills = [...new Set(["prc", ...things.map(t => t.hidden.skill)])];
+  // comparé au DD de chaque objet. Lancé pour que les dés 3D s'arrêtent à la fin de la durée de la fouille. Issue Core#327 : la seule
+  // compétence choisie par le joueur ; aucun jet pour une fouille minutieuse.
+  const skills = searchSkills({ skill, thorough }, things.map(t => t.hidden));
   const lead = diceShown() ? diceLeadMs : 0;
   await new Promise(resolve => setTimeout(resolve, Math.max(0, deadline - lead - Date.now())));
   if ( moved() ) return { interrupted: true, found: 0 };
@@ -366,11 +389,13 @@ async function search(token, { delayMs=0 }) {
   if ( diceShown() ) diceLeadMs = Math.min(6000, Math.max(500, Date.now() - rolled));
   await new Promise(resolve => setTimeout(resolve, Math.max(0, deadline - Date.now())));
   if ( moved() ) return { interrupted: true, found: 0 };
+  if ( thorough ) await game.time.advance(THOROUGH_SECONDS);
   if ( !inCombat ) await actor.setFlag(MODULE_ID, "lastSearch", searchClock());
   let found = 0;
   for ( const thing of things ) {
-    if ( totals[thing.hidden.skill] >= thing.hidden.dc ) { await reveal(thing, token); found++; }
-    else await thing.doc.setFlag(MODULE_ID, thing.triedFlag, withTry(thing.tried, actor.id));
+    const outcome = searchOutcome(thing.hidden, { totals, skill, thorough });
+    if ( outcome === "found" ) { await reveal(thing, token); found++; }
+    else if ( outcome === "missed" ) await thing.doc.setFlag(MODULE_ID, thing.triedFlag, withTry(thing.tried, actor.id));
   }
   // 0.17.2 (règles DAS du 2026-10-27) : l'issue se voit et s'entend chez tous — « remarque quelque chose » ou « rien » ; ce qui est
   // trouvé reste dit au seul joueur du personnage (`reveal`).
@@ -415,10 +440,38 @@ function handleHalt({ scene: uuid }, { user=null }={}) {
 /*  Gestes : HUD du token, menu du moteur        */
 /* -------------------------------------------- */
 
+/**
+ * Issue Core#327 : « Chercher » du moteur et « Fouiller les environs » ne font qu'un hors combat (réglage `searchMerge`, moteur
+ * actif). « merged » : la « Chercher » du moteur lance aussi la fouille, et les gestes propres à la fouille disparaissent hors combat.
+ */
+export const searchMode = () => ((setting("searchMerge") !== false) && engineActive()) ? "merged" : "separate";
+
+/** Hors combat en mode fusionné, la fouille passe par la « Chercher » du moteur : pas de geste à part. */
+const searchGestureHidden = () => (searchMode() === "merged") && (game.combat?.started !== true);
+
+/**
+ * Chez celui qui a utilisé l'activité : la « Chercher » du moteur (action de base « search ») lance aussi « Fouiller les environs »
+ * hors combat, en mode fusionné. Le moteur garde son jet de Perception contre les créatures cachées.
+ */
+function onPostUseActivity(activity) {
+  const actor = activity?.actor;
+  if ( !actor?.isOwner ) return;
+  if ( !mergesCoreSearch({ basicAction: engineBasicAction(activity.item), inCombat: game.combat?.started === true,
+    merge: searchMode() === "merged" }) ) return;
+  const token = searcherToken(actor);
+  if ( token ) requestSearch(token).catch(err => log.warn("search after Search:", err.message));
+}
+
+/** Le token de ce personnage sur la scène vue : celui qu'on contrôle, sinon le premier. */
+function searcherToken(actor) {
+  const controlled = canvas.tokens?.controlled?.find(t => t.actor === actor);
+  return controlled?.document ?? actor.getActiveTokens(false, true)[0] ?? null;
+}
+
 /** Bouton « Fouiller les environs » dans le HUD de son propre token (joueur ou MJ), hors combat comme en combat. */
 function onRenderTokenHUD(hud, html) {
   const token = hud.document;
-  if ( !token?.isOwner || !token.actor ) return;
+  if ( !token?.isOwner || !token.actor || searchGestureHidden() ) return;
   const column = html.querySelector(".col.left");
   if ( !column || column.querySelector(".dlo-search") ) return;
   const button = document.createElement("button");
@@ -438,7 +491,7 @@ function onRenderTokenHUD(hud, html) {
 /** Entrée « Fouiller les environs » du menu contextuel du moteur, sur son propre token. */
 function onTokenMenu(entries, { token, target }) {
   if ( !token || (target?.document ?? target) !== (token?.document ?? token) ) return;
-  if ( setting("searchMenu") === false ) return;
+  if ( (setting("searchMenu") === false) || searchGestureHidden() ) return;
   const doc = token.document ?? token;
   entries.push({ icon: "fa-solid fa-magnifying-glass", label: loc("Hidden.Search"), run: () => requestSearch(doc) });
 }
@@ -499,6 +552,7 @@ export function registerHidden() {
   route("renderTokenHUD", "Search the surroundings button", onRenderTokenHUD);
   route("renderWallConfig", "hidden wall settings", onRenderWallConfig);
   route(TOKEN_MENU_HOOK, "menu: Search the surroundings", onTokenMenu);
+  route("dnd5e.postUseActivity", "Search: search the surroundings too", onPostUseActivity);
 }
 
 /** Pour les fonctions de test (runtime/testing.mjs). */

@@ -59,6 +59,17 @@ export function registerSettings() {
     name: "DLO.Settings.SearchMenu.Name", hint: "DLO.Settings.SearchMenu.Hint",
     scope: "world", config: true, type: Boolean, default: true
   });
+  // Issue Core#327 : la « Chercher » du moteur lance aussi « Fouiller les environs » hors combat ; décoché, deux actions à part.
+  game.settings.register(MODULE_ID, "searchMerge", {
+    name: "DLO.Settings.SearchMerge.Name", hint: "DLO.Settings.SearchMerge.Hint",
+    scope: "world", config: true, type: Boolean, default: true,
+    onChange: () => Hooks.callAll(`${MODULE_ID}.searchMode`)
+  });
+  // Issue Core#327 : règle optionnelle — fouiller 10 minutes trouve tout ce qui est caché à portée, quel que soit le DD.
+  game.settings.register(MODULE_ID, "searchThorough", {
+    name: "DLO.Settings.SearchThorough.Name", hint: "DLO.Settings.SearchThorough.Hint",
+    scope: "world", config: true, type: Boolean, default: false
+  });
   // 0.14.4 : délai entre deux fouilles d'un même personnage hors combat, en minutes de temps du monde (0 : aucun).
   game.settings.register(MODULE_ID, "searchCooldown", {
     name: "DLO.Settings.SearchCooldown.Name", hint: "DLO.Settings.SearchCooldown.Hint",

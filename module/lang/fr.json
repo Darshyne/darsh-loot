@@ -96,6 +96,14 @@
         "Reach": "Seulement à portée",
         "Walk": "Y aller, puis ouvrir"
       },
+      "SearchMerge": {
+        "Name": "Fusionner Chercher et « Fouiller les environs »",
+        "Hint": "Hors combat, l’action Chercher de DAS Core fouille aussi les environs (objets cachés, pièges, portes secrètes) et le bouton du HUD et l’entrée du menu propres à la fouille disparaissent. Décoché : deux actions à part ; DAS UI propose alors « Fouiller les environs » dans sa barre hors combat. En combat, la fouille coûte toujours l’action."
+      },
+      "SearchThorough": {
+        "Name": "Fouille minutieuse (règle optionnelle)",
+        "Hint": "Hors combat, « Fouiller les environs » propose une fouille minutieuse : 10 minutes de temps du monde, et tout ce qui est caché à portée est trouvé, quel que soit le DD (même ce que le personnage a déjà manqué)."
+      },
       "SearchMenu": {
         "Name": "Proposer « Fouiller les environs »",
         "Hint": "Ajoute l’action « Fouiller les environs » au menu contextuel de son propre token. Décoché : l’action disparaît du menu, mais les objets cachés se trouvent toujours par Perception passive. Utile surtout pour le dungeon crawl."
@@ -691,6 +699,7 @@
         }
       },
       "Search": "Fouiller les environs",
+      "Thorough": "Fouille minutieuse (10 min)",
       "Searching": "{name} fouille les environs.",
       "SearchingBar": "{name} fouille les environs…",
       "Interrupted": "{name} a bougé : fouille interrompue.",

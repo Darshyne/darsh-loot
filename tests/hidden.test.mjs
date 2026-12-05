@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { normalizeHidden, concealed, passiveFinds, searchReach, searchWait, alreadyTried, withTry, wallKind, revealWall, discoveryKey,
-  pointSegmentDistance, closestOnSegment, stepToward, DOOR, SENSE } from "../module/scripts/core/hidden.mjs";
+  pointSegmentDistance, closestOnSegment, stepToward, DOOR, SENSE,
+  chosenSkill, searchSkills, searchOutcome, mergesCoreSearch } from "../module/scripts/core/hidden.mjs";
 
 describe("réglages d'un objet caché", () => {
   it("défauts et valeurs invalides", () => {
@@ -89,4 +90,34 @@ describe("0.16.1 : délai entre deux fouilles, temps du monde ou temps réel", (
   it("le MJ saute 10 minutes : rien, même sans temps réel écoulé", () => expect(searchWait(at(1000, 0), at(1600, 500), 1)).toBe(0));
   it("les deux horloges avancent : la plus avancée l'emporte", () => expect(searchWait(at(1000, 0), at(1030, 10000), 1)).toBe(30));
   it("ancien drapeau (temps du monde seul) : jugé au temps du monde", () => expect(searchWait(990, at(1000, 999999), 1)).toBe(50));
+});
+
+describe("fouille active : compétence choisie et fouille minutieuse (issue Core#327)", () => {
+  const prc = { enabled: true, skill: "prc", dc: 15 }, inv = { enabled: true, skill: "inv", dc: 15 };
+
+  it("seule la compétence choisie est lancée ; sans choix, Perception plus celles des objets ; rien pour la minutieuse", () => {
+    expect(searchSkills({ skill: "inv" }, [prc])).toEqual(["inv"]);
+    expect(searchSkills({}, [inv])).toEqual(["prc", "inv"]);
+    expect(searchSkills({ skill: "ath" }, [])).toEqual(["prc"]);
+    expect(chosenSkill("ath")).toBeNull();
+    expect(searchSkills({ skill: "prc", thorough: true }, [inv])).toEqual([]);
+  });
+
+  it("un objet d'une autre compétence n'est ni trouvé ni compté comme raté", () => {
+    expect(searchOutcome(inv, { totals: { prc: 30 }, skill: "prc" })).toBe("other");
+    expect(searchOutcome(inv, { totals: { inv: 15 }, skill: "inv" })).toBe("found");
+    expect(searchOutcome(inv, { totals: { inv: 14 }, skill: "inv" })).toBe("missed");
+    expect(searchOutcome(inv, { totals: { prc: 10, inv: 20 } })).toBe("found");
+  });
+
+  it("la fouille minutieuse trouve tout, quel que soit le DD", () => {
+    expect(searchOutcome({ enabled: true, skill: "inv", dc: 30 }, { thorough: true })).toBe("found");
+  });
+
+  it("Chercher fouille aussi les environs hors combat, en mode fusionné seulement", () => {
+    expect(mergesCoreSearch({ basicAction: "search", inCombat: false, merge: true })).toBe(true);
+    expect(mergesCoreSearch({ basicAction: "search", inCombat: true, merge: true })).toBe(false);
+    expect(mergesCoreSearch({ basicAction: "search", inCombat: false, merge: false })).toBe(false);
+    expect(mergesCoreSearch({ basicAction: "dash", inCombat: false, merge: true })).toBe(false);
+  });
 });

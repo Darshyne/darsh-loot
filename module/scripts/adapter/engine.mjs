@@ -126,8 +126,17 @@ export function setEngineAvoid(region, avoid) {
 /** Un objet pour le moteur (son §16.60, `flags.dnd5e-combat.object`) : ni cible, ni créature. */
 export const engineObjectToken = token => !!token?.flags?.[ENGINE_ID]?.object;
 
+/**
+ * L'action de base que porte un item du moteur (`flags.dnd5e-combat.basicAction` : « search » pour sa « Chercher », issue Core#327),
+ * ou null. Le moteur pose ce drapeau sur les items de ses actions de base (`api.basics.data`).
+ */
+export const engineBasicAction = item => item?.flags?.[ENGINE_ID]?.basicAction ?? null;
+
 /** Les drapeaux qui font d'un token un objet pour le moteur (un token piège, 0.17.0), ou qui le défont (`false`), pour `updateSource` / `update`. */
 export const engineObjectFlags = (on=true) => (on ? { [`flags.${ENGINE_ID}.object`]: true } : { [`flags.${ENGINE_ID}.-=object`]: null });
+
+/** Le moteur est-il actif dans ce monde ? */
+export const engineActive = () => game.modules.get(ENGINE_ID)?.active === true;
 
 /** L'API publique du moteur, s'il est actif. */
 function engineApi() {

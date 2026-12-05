@@ -96,6 +96,14 @@
         "Reach": "Only within reach",
         "Walk": "Walk there, then open"
       },
+      "SearchMerge": {
+        "Name": "Merge Search and \"Search the surroundings\"",
+        "Hint": "Out of combat, the DAS Core Search action also searches the surroundings (hidden objects, traps, secret doors) and the separate token HUD button and menu entry disappear. Unchecked: two separate actions; DAS UI then shows \"Search the surroundings\" in its bar out of combat. In combat, the search keeps costing the action."
+      },
+      "SearchThorough": {
+        "Name": "Thorough search (optional rule)",
+        "Hint": "Out of combat, \"Search the surroundings\" offers a thorough search: 10 minutes of world time, and everything hidden within reach is found whatever its DC (even what the character already missed)."
+      },
       "SearchMenu": {
         "Name": "Offer \"Search the surroundings\"",
         "Hint": "Adds the \"Search the surroundings\" action to the context menu of one’s own token. Unchecked: the action leaves the menu, but hidden objects are still found by passive Perception. Mostly useful for dungeon crawls."
@@ -691,6 +699,7 @@
         }
       },
       "Search": "Search the surroundings",
+      "Thorough": "Thorough search (10 min)",
       "Searching": "{name} searches the surroundings.",
       "SearchingBar": "{name} is searching the surroundings…",
       "Interrupted": "{name} moved: search interrupted.",
