@@ -191,6 +191,13 @@ export function registerSettings() {
     scope: "world", config: true, type: String, default: "on",
     choices: { on: "DLO.Settings.DropMode.On", off: "DLO.Settings.DropMode.Off" }
   });
+  // 2026-12-06 (Virlix on Discord, user's decision): players put items and coins of their character into a container — never
+  // (default), only into the containers whose « Players' deposit » box is ticked, or into every container (core/deposit.mjs).
+  game.settings.register(MODULE_ID, "playerDeposit", {
+    name: "DLO.Deposit.Settings.Mode.Name", hint: "DLO.Deposit.Settings.Mode.Hint",
+    scope: "world", config: true, type: String, default: "off",
+    choices: { off: "DLO.Deposit.Settings.Mode.Off", marked: "DLO.Deposit.Settings.Mode.Marked", all: "DLO.Deposit.Settings.Mode.All" }
+  });
   game.settings.register(MODULE_ID, "deleteStores", {
     name: "DLO.Settings.DeleteStores.Name", hint: "DLO.Settings.DeleteStores.Hint",
     scope: "world", config: true, type: Boolean, default: false

@@ -2,6 +2,8 @@
  * Fenêtre de fouille d'une source de butin — cadavre ou conteneur (SPEC §3.1, §3.2) — première version, l'habillage
  * BG3 définitif viendra ensuite. Une fenêtre par source. Elle ne décide rien : les actions sont les fonctions reçues à
  * l'ouverture (`onTake`, `onUnlock`).
+ * Players' deposit (2026-12-06): when `canDeposit(source)` says so, an item or coins dragged from a character sheet onto the
+ * window go to `onDeposit(source, looter, dragData)`.
  */
 import { MODULE_ID, loc, setting, sceneSetting } from "../shared.mjs";
 import { lootView, hasThievesTools, keyItem } from "../adapter/dnd5e.mjs";
@@ -83,6 +85,7 @@ export class LootWindow extends ApplicationV2 {
       looterName: this.looter?.name ?? "",
       gm: game.user.isGM,
       container: this.source.kind === "container",
+      deposit: !locked && !!this.handlers.canDeposit?.(this.source),
       // Lot 1: who would get a share of the coins (the GM client decides; this is what the button announces).
       sharers: view.coins.length ? partyMembers(sceneOfSource(this.source), looterActor ?? null).map(a => a.name) : []
     };
@@ -129,6 +132,7 @@ export class LootWindow extends ApplicationV2 {
           data-tooltip="${escape(loc("Share.Tooltip", { count: context.sharers.length, names: context.sharers.join(", ") }))}">
           <i class="fa-solid fa-people-group"></i> ${loc("Share.Button")}</button>` : ""}
       </div>` : ""}
+      ${context.deposit ? `<p class="dlo-deposit-hint"><i class="fa-solid fa-arrow-down-to-bracket"></i> ${loc("Deposit.Hint")}</p>` : ""}
       ${context.blocked ? `<p class="dlo-blocked">${context.blocked}</p>` : ""}
       <footer class="dlo-foot">
         ${store}
@@ -141,6 +145,29 @@ export class LootWindow extends ApplicationV2 {
 
   _replaceHTML(result, content) {
     content.replaceChildren(result);
+  }
+
+  /** Players' deposit: the whole window is the drop zone (listeners set once, the content is redrawn inside). */
+  _onFirstRender(context, options) {
+    super._onFirstRender?.(context, options);
+    const accepts = () => !this.source.locked() && !!this.handlers.canDeposit?.(this.source);
+    const mark = on => this.element.querySelector(".dlo-body")?.classList.toggle("dlo-drop-over", on);
+    this.element.addEventListener("dragover", event => {
+      if ( !accepts() ) return;
+      event.preventDefault();
+      mark(true);
+    });
+    this.element.addEventListener("dragleave", event => {
+      if ( !this.element.contains(event.relatedTarget) ) mark(false);
+    });
+    this.element.addEventListener("drop", event => {
+      mark(false);
+      if ( !accepts() ) return;
+      event.preventDefault();
+      event.stopPropagation();
+      const data = foundry.applications.ux.TextEditor.implementation.getDragEventData(event);
+      this.handlers.onDeposit?.(this.source, this.looter, data);
+    });
   }
 
   _onClose(options) {

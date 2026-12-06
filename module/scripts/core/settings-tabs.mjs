@@ -15,7 +15,7 @@ export const TABS = Object.freeze([
   ...(endLootSwitch.withdrawn ? [] : [{ id: "endLoot", icon: "fa-solid fa-flag-checkered", keys: ["lootManage", "lootWhen", "lootMode"] }]),
   { id: "share", icon: "fa-solid fa-hand-holding-hand", keys: ["shareWith", "shareRemainder", "giveMode"] },
   { id: "theft", icon: "fa-solid fa-mask", keys: ["pickpocket", "theftHostile", "npcTheftNotice"] },
-  { id: "containers", icon: "fa-solid fa-box-open", keys: ["objectSize", "pileFrame", "dropMode", "deleteStores", "thrownWeapons"],
+  { id: "containers", icon: "fa-solid fa-box-open", keys: ["objectSize", "pileFrame", "dropMode", "playerDeposit", "deleteStores", "thrownWeapons"],
     tools: [{ id: "tables", icon: "fa-solid fa-table-list" }] },
   { id: "traps", icon: "fa-solid fa-burst", keys: ["advancedTraps", "trapPause", "disarmDuration", "trapImmunities"] },
   { id: "rewards", icon: "fa-solid fa-trophy", keys: ["xpManage", "xpWhen", "xpSplit", "xpRemainder", "xpRecipients", "xpToolbar"] }

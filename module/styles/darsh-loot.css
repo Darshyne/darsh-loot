@@ -81,6 +81,9 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-loot .dlo-empty { color: var(--dlo-muted); font-style: italic; }
 .dlo-loot .dlo-hint { margin: 8px 0 0; color: var(--dlo-muted); font-size: 0.8rem; }
 .dlo-loot .dlo-blocked { margin: 8px 0 0; color: var(--dlo-warn); font-size: 0.85rem; }
+/* Players' deposit (2026-12-06): the hint, and the window lit while something is dragged over it. */
+.dlo-loot .dlo-deposit-hint { margin: 8px 0 0; color: var(--dlo-muted); font-size: 0.8rem; font-style: italic; }
+.dlo-loot .dlo-body.dlo-drop-over { outline: 2px dashed var(--dlo-gold); outline-offset: 2px; border-radius: 4px; }
 .dlo-loot .dlo-lock { color: var(--dlo-title); font-family: var(--dnd5e-font-roboto-slab, serif); font-size: 1rem; margin: 4px 0; }
 
 /* Buttons: the system's card button (as in its « Award » window), the same in every module window. */

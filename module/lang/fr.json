@@ -39,7 +39,8 @@
       "Stole": "{looter} vole à {corpse} : {what}.",
       "Caught": "{thief} a tenté de voler {victim} et s'est fait prendre (Escamotage {total} contre DD {dc}).",
       "NpcStole": "{thief} vole à {victim} : {what} (Escamotage {total} contre DD {dc}). Le joueur n'a rien vu.",
-      "NpcCaught": "{thief} a tenté de voler {what} à {victim} et s'est fait prendre (Escamotage {total} contre DD {dc})."
+      "NpcCaught": "{thief} a tenté de voler {what} à {victim} et s'est fait prendre (Escamotage {total} contre DD {dc}).",
+      "Deposited": "{looter} range dans {container} : {what}."
     },
     "Settings": {
       "Reach": {
@@ -269,6 +270,10 @@
         "owner": {
           "label": "Propriétaire",
           "hint": "À qui appartient le contenu. Si renseigné, tout ce qu'on y prend est marqué volé à ce nom."
+        },
+        "deposit": {
+          "label": "Dépôt des joueurs",
+          "hint": "Les joueurs peuvent y ranger leurs propres objets et pièces (une cachette, un coffre-fort), quand le réglage de monde « Dépôt des joueurs dans les conteneurs » vaut « Conteneurs cochés seulement »."
         }
       },
       "Sound": {
@@ -1581,6 +1586,26 @@
     "CombatLoot": {
       "Closed": "Pas pendant le combat : le MJ garde la fouille fermée jusqu’à la fin de l’affrontement.",
       "ForcedWhat": "{name} a pris dans {source} pendant le combat"
+    },
+    "Deposit": {
+      "Settings": {
+        "Mode": {
+          "Name": "Dépôt des joueurs dans les conteneurs",
+          "Hint": "Les joueurs peuvent ranger des objets et des pièces de leur personnage dans un conteneur de la carte : en les glissant depuis la fiche sur la fenêtre ouverte du conteneur, ou sur le conteneur lui-même. À portée, jamais dans un conteneur verrouillé ; en combat, ranger coûte autant que prendre. Conteneurs cochés : seulement ceux dont la case « Dépôt des joueurs » est cochée (une cachette, un coffre-fort). Les tas au sol acceptent toujours ce qu'on y pose tant que « Poser des objets au sol » est actif.",
+          "Off": "Non",
+          "Marked": "Conteneurs cochés seulement",
+          "All": "Tous les conteneurs"
+        }
+      },
+      "Off": "Ce conteneur n'accepte pas les dépôts.",
+      "Hint": "Glissez ici un objet ou des pièces de votre fiche pour les ranger.",
+      "QuantityTitle": "Ranger {name} dans {container}",
+      "Quantity": "Combien ?",
+      "Confirm": "Ranger",
+      "CoinsTitle": "Ranger des pièces dans {container}",
+      "Nothing": "Rien à ranger.",
+      "Op": "Dépôt de {who} dans {container}",
+      "ForcedWhat": "{who} a rangé quelque chose dans {container}"
     }
   },
   "TYPES": {

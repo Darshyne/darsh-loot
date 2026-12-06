@@ -3,6 +3,9 @@
  * Aucune dépendance à Foundry : tout arrive en données simples, testé par tests/loot.test.mjs.
  */
 
+/** What a drag of coins from a character sheet carries (lot 1; runtime/drop.mjs adds the drag): `{ type, actor, key }`. */
+export const COINS_DRAG = "darsh-loot.coins";
+
 /** Types d'objets dnd5e qui existent physiquement (dnd5e 6, data/item/). */
 export const PHYSICAL_TYPES = new Set(["weapon", "equipment", "consumable", "tool", "loot", "container"]);
 

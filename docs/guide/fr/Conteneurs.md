@@ -120,6 +120,11 @@ piégé](Pieges#3-un-coffre-piégé).
   joueur lance lui-même son test ; le résultat arrive après les dés 3D, avec une carte dans le chat, un texte au-dessus du token et le
   son de la serrure, pour toute la table.
 - **Portée** : 5 ft par défaut (réglage « Portée de fouille »), de bord à bord. Le MJ n'a pas de limite de portée.
+- **Ranger quelque chose** (une cachette, un coffre-fort — fermé tant que le MJ ne l'autorise pas, réglage « Dépôt des joueurs dans
+  les conteneurs ») : le joueur glisse un objet, ou des pièces de la bourse, de sa fiche sur la fenêtre ouverte du conteneur, ou sur
+  le conteneur sur la carte, et choisit combien. À portée, jamais dans un conteneur verrouillé ; en combat, ranger coûte autant que
+  prendre. L'objet vole jusqu'au conteneur, avec une carte dans le chat comme pour une prise. Avec le réglage sur « Conteneurs cochés
+  seulement », cocher **« Dépôt des joueurs »** dans les réglages du conteneur.
 
 ![Un coffre verrouillé : ouvrir avec la clé ou crocheter](images/fr/conteneur-serrure.webp)
 

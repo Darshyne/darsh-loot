@@ -51,6 +51,7 @@ macro or another module: `game.modules.get("darsh-loot").api.npcSteal(npc, chara
 |---|---|---|
 | **Size of placed objects (%)** | 80 | Chests, piles and traps placed by the module are drawn at most at this share of their squares. Display only. |
 | **Drop items on the ground** | Yes | Dragging an item from a sheet onto the map drops it as a pile. |
+| **Players' deposit into containers** | No | Players may put items and coins of their character into a container (drag onto its window or onto it on the map). "Marked containers only": those whose "Players' deposit" box is ticked; "Every container". |
 | **Delete the store with its container** | No | Deleting a container also deletes its actor from "Loot — containers". |
 | **Thrown weapons leave the hand** | Yes | A thrown weapon lands on the ground or stays stuck in the target. |
 | **Generic container tables** *(GM tool)* | — | **"Create the tables"**: seven loot tables (chest, barrel, crate, bookshelf, desk, altar, camping bag) in "Loot — tables". Needs the Player's Handbook. |

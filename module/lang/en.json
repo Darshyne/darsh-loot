@@ -39,7 +39,8 @@
       "Stole": "{looter} steals from {corpse}: {what}.",
       "Caught": "{thief} tried to rob {victim} and was caught (Sleight of Hand {total} vs DC {dc}).",
       "NpcStole": "{thief} steals from {victim}: {what} (Sleight of Hand {total} vs DC {dc}). The player saw nothing.",
-      "NpcCaught": "{thief} tried to steal {what} from {victim} and was caught (Sleight of Hand {total} vs DC {dc})."
+      "NpcCaught": "{thief} tried to steal {what} from {victim} and was caught (Sleight of Hand {total} vs DC {dc}).",
+      "Deposited": "{looter} puts in {container}: {what}."
     },
     "Settings": {
       "Reach": {
@@ -269,6 +270,10 @@
         "owner": {
           "label": "Owner",
           "hint": "Whoever owns the contents. If set, whatever is taken is flagged as stolen from them."
+        },
+        "deposit": {
+          "label": "Players' deposit",
+          "hint": "Players may put their own items and coins in (a stash, a vault), when the world setting « Players' deposit into containers » is set to marked containers."
         }
       },
       "Sound": {
@@ -1581,6 +1586,26 @@
     "CombatLoot": {
       "Closed": "Not during combat: the GM keeps looting closed until the fight is over.",
       "ForcedWhat": "{name} took from {source} during combat"
+    },
+    "Deposit": {
+      "Settings": {
+        "Mode": {
+          "Name": "Players' deposit into containers",
+          "Hint": "Players may put items and coins of their character into a container on the map: drag them from the sheet onto the open container window, or onto the container itself. Within reach, never into a locked container; in combat it costs what taking costs. Marked containers: only those whose « Players' deposit » box is ticked (a stash, a vault). Ground piles always take what is laid down while « Drop items on the ground » is on.",
+          "Off": "No",
+          "Marked": "Marked containers only",
+          "All": "Every container"
+        }
+      },
+      "Off": "This container does not take deposits.",
+      "Hint": "Drag an item or coins from your sheet here to put them in.",
+      "QuantityTitle": "Put {name} in {container}",
+      "Quantity": "How many?",
+      "Confirm": "Put in",
+      "CoinsTitle": "Put coins in {container}",
+      "Nothing": "Nothing to put in.",
+      "Op": "{who} puts something in {container}",
+      "ForcedWhat": "{who} put something in {container}"
     }
   },
   "TYPES": {

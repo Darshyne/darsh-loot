@@ -154,7 +154,7 @@ const paid = new Set();
  * Utilize action is missing — a refusal the player may force (suite rule). Returns `{ spend, key, actor }` to pay after the take, or
  * `{ forced }` (the reason set aside) when forced. The GM's own gestures cost nothing.
  */
-function combatCost(source, looter, user, force) {
+export function combatCost(source, looter, user, force) {
   if ( user.isGM || !game.combats?.some(c => c.started) ) return {};
   const mode = combatLootMode(setting("combatLoot"));
   const combat = combatOfToken(looter) ?? (game.combat?.started ? game.combat : null);
@@ -176,7 +176,7 @@ function combatCost(source, looter, user, force) {
 }
 
 /** Spends the Utilize action once for this source this turn, and says so to the table (floating text over the looter). */
-async function payAction(cost, looter) {
+export async function payAction(cost, looter) {
   if ( paid.has(cost.key) ) return;
   paid.add(cost.key);
   await engineSpend(cost.actor, cost.spend);

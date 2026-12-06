@@ -116,6 +116,11 @@ chest](Traps#3-a-trapped-chest).
   player rolls their own check; the result comes after the 3D dice, with a chat card, a text over the token and the lock's sound, for the
   whole table.
 - **Reach**: 5 ft by default ("Search reach" setting), edge to edge. The GM has no reach limit.
+- **Putting things in** (a stash, a vault — off unless the GM allows it, "Players' deposit into containers" setting): the player drags
+  an item, or coins from the purse, from their sheet onto the open container window, or onto the container on the map, and chooses
+  how many. Within reach, never into a locked container; in combat it costs what taking costs. The item flies into the container,
+  with a chat card like a take. With the setting on "Marked containers only", tick **"Players' deposit"** in the container's
+  settings.
 
 ![A locked chest: open with the key or pick the lock](images/en/conteneur-serrure.webp)
 

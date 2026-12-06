@@ -53,6 +53,7 @@ honnête. Pour une macro ou un module voisin : `game.modules.get("darsh-loot").a
 |---|---|---|
 | **Taille des objets posés (%)** | 80 | Coffres, tas et pièges posés par le module se dessinent au plus à cette part de leurs cases. Affichage seulement. |
 | **Poser des objets au sol** | Oui | Glisser un objet d'une fiche sur la carte le pose en tas. |
+| **Dépôt des joueurs dans les conteneurs** | Non | Les joueurs peuvent ranger des objets et des pièces de leur personnage dans un conteneur (glissés sur sa fenêtre ou sur lui, sur la carte). « Conteneurs cochés seulement » : ceux dont la case « Dépôt des joueurs » est cochée ; « Tous les conteneurs ». |
 | **Supprimer le coffre avec son conteneur** | Non | Supprimer un conteneur supprime aussi son acteur de « Butin — conteneurs ». |
 | **Les armes de jet quittent la main** | Oui | Une arme lancée tombe au sol ou reste plantée dans la cible. |
 | **Tables génériques de conteneurs** *(outil du MJ)* | — | **« Créer les tables »** : sept tables de butin (coffre, tonneau, caisse, bibliothèque, bureau, autel, sac de campement) dans « Butin — tables ». Il faut le Manuel des joueurs. |
