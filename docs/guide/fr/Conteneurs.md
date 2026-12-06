@@ -110,7 +110,7 @@ piégé](Pieges#3-un-coffre-piégé).
 
 ## Côté joueurs
 
-- **Survol** : au-dessus d'un conteneur, hors combat, le curseur change — une main pour fouiller, un cadenas s'il est verrouillé, « trop
+- **Survol** : au-dessus d'un conteneur, le curseur change — une main pour fouiller, un cadenas s'il est verrouillé, « trop
   loin » hors de portée. Rien ne se trahit hors de vue : à travers un mur, le brouillard ou un toit, le curseur ne change pas.
 - **Ouvrir** : clic droit sur la case → **« Fouiller »**. Le clic gauche le fait aussi si le joueur l'a permis (réglage « Fouille au
   clic gauche »).
@@ -138,4 +138,6 @@ piégé](Pieges#3-un-coffre-piégé).
   transformées en zone ne changent pas.
 - **Supprimer un conteneur** (sa région ou sa tuile) laisse son acteur dans « Butin — conteneurs », sauf si le réglage « Supprimer le
   coffre avec son conteneur » est coché.
-- **En combat**, on ne fouille pas : le clic appartient au moteur de combat.
+- **En combat** (depuis la 0.25, réglage « Fouille pendant le combat ») : un coffre ou un tas à portée s'ouvre comme d'habitude ; prendre
+  dans un coffre coûte l'action Utiliser, ramasser dans un tas est gratuit. Hors de portée, le clic appartient au moteur de combat (le
+  personnage s'y déplace).

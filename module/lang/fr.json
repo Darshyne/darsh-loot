@@ -91,10 +91,17 @@
       },
       "ClickToLoot": {
         "Name": "Fouille au clic gauche",
-        "Hint": "Ce que fait un clic gauche sur un cadavre, un coffre, un tas, un marchand ou un piège repéré, hors combat. Jamais : le clic reste celui de Foundry, et le clic droit propose « Fouiller ». À portée : le clic ouvre ce qui est à portée. Y aller : le personnage marche jusqu’à portée, puis ouvre. Réglage de cet ordinateur. Les zones cliquables (macro, scène, document) se cliquent toujours.",
+        "Hint": "Ce que fait un clic gauche sur un cadavre, un coffre, un tas, un marchand ou un piège repéré. En combat, si « Fouille pendant le combat » le permet, seuls un corps, un coffre ou un tas à portée s’ouvrent ; le reste, ou hors de portée, garde le clic du moteur de combat. Jamais : le clic reste celui de Foundry, et le clic droit propose « Fouiller ». À portée : le clic ouvre ce qui est à portée. Y aller : le personnage marche jusqu’à portée, puis ouvre. Réglage de cet ordinateur. Les zones cliquables (macro, scène, document) se cliquent toujours.",
         "Off": "Jamais (clic droit)",
         "Reach": "Seulement à portée",
         "Walk": "Y aller, puis ouvrir"
+      },
+      "CombatLoot": {
+        "Name": "Fouille pendant le combat",
+        "Hint": "Fouiller les corps, ouvrir les coffres et ramasser dans les tas pendant un combat. Coûte l’action Utiliser : prendre dans un corps ou un coffre dépense l’action du tour du personnage (une fois par source et par tour) ; ramasser dans un tas au sol reste gratuit (une interaction avec un objet) ; regarder ne coûte rien. Gratuite : rien n’est dépensé. Jamais : fermé jusqu’à la fin du combat, comme avant. Le commerce avec les marchands et le vol à la tire restent hors combat.",
+        "Action": "Oui, prendre coûte l’action Utiliser",
+        "Free": "Oui, gratuite",
+        "Off": "Non, après le combat"
       },
       "SearchMenu": {
         "Name": "Proposer « Fouiller les environs »",
@@ -1570,6 +1577,10 @@
         }
       },
       "None": "Aucun butin de fin de combat en attente. La fenêtre s'ouvre d'elle-même à la fin d'un combat."
+    },
+    "CombatLoot": {
+      "Closed": "Pas pendant le combat : le MJ garde la fouille fermée jusqu’à la fin de l’affrontement.",
+      "ForcedWhat": "{name} a pris dans {source} pendant le combat"
     }
   },
   "TYPES": {

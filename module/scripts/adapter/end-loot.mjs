@@ -2,12 +2,13 @@
  * End-of-combat loot (lot 3, 2026-11-27) — dnd5e and the canvas: the corpses of a record, « keep the special weapon », the treasure
  * roll, and the encounter chest. GM only. Rules: core/end-loot.mjs.
  */
-import { MODULE_ID, loc } from "../shared.mjs";
+import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { corpseToken, lootView, transfer } from "./dnd5e.mjs";
 import { rollTreasure } from "./treasure.mjs";
 import { createPile, clearIfEmpty } from "./drop.mjs";
 import { readRecords } from "./xp.mjs";
 import { chestSpot, corpsesToLoot, holdingRecord, endLootSwitch } from "../core/end-loot.mjs";
+import { reservedInCombat } from "../core/combat-loot.mjs";
 
 /** The icon of the encounter chest (Foundry's own icons). */
 export const CHEST_IMG = "icons/containers/chest/chest-reinforced-steel-oak-tan.webp";
@@ -83,6 +84,28 @@ export async function dropIfEmpty(region) {
  * The record whose loot holds this corpse (token document or uuid) until the GM validates, or null — read on every client (the
  * records are a world setting).
  */
+/**
+ * The GM's end-of-combat loot is on (`lootManage`, on by default) — and searching corpses too (`corpseLoot`). Always off while the
+ * feature is withdrawn (core/end-loot.mjs `endLootSwitch`).
+ */
+export const endLootOn = () => !endLootSwitch.withdrawn && (setting("lootManage") !== false) && (setting("corpseLoot") !== false);
+
+/** The flag a corpse gets when a player forced it open during its combat: it then leaves the end-of-combat loot. */
+export const RELEASED_FLAG = "releasedInCombat";
+
+/**
+ * 0.25.0 — looting during a combat: with the end-of-combat loot on, the corpse of a creature no player owns that takes part in a
+ * started combat is kept for the GM's distribution until that combat is over (core/combat-loot.mjs `reservedInCombat`).
+ */
+export function reservedNow(token) {
+  const doc = (typeof token === "string") ? fromUuidSync(token, { strict: false }) : (token?.document ?? token);
+  if ( !doc?.actor ) return false;
+  const inStartedCombat = !!game.combats?.some(c => c.started
+    && c.combatants.some(cb => (cb.tokenId === doc.id) && (cb.sceneId === doc.parent?.id)));
+  return reservedInCombat({ endLootOn: endLootOn(), inStartedCombat, playerOwned: !!doc.actor.hasPlayerOwner,
+    released: !!doc.getFlag?.(MODULE_ID, RELEASED_FLAG) });
+}
+
 export function heldBy(token) {
   // Withdrawn (0.23.0): no corpse is held, even by a record an earlier version left pending.
   if ( endLootSwitch.withdrawn ) return null;

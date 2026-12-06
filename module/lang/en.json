@@ -91,10 +91,17 @@
       },
       "ClickToLoot": {
         "Name": "Left-click looting",
-        "Hint": "What a left click on a body, a chest, a pile, a merchant or a spotted trap does, out of combat. Never: the click stays Foundry's, and the right-click menu offers \"Search\". In reach: the click opens what is within reach. Walk there: the character walks within reach, then opens. Setting for this computer. Clickable zones (macro, scene, document) can always be clicked.",
+        "Hint": "What a left click on a body, a chest, a pile, a merchant or a spotted trap does. In combat, when \"Looting during combat\" allows it, only a body, a chest or a pile within reach opens; anything else, or out of reach, keeps the combat engine's click. Never: the click stays Foundry's, and the right-click menu offers \"Search\". In reach: the click opens what is within reach. Walk there: the character walks within reach, then opens. Setting for this computer. Clickable zones (macro, scene, document) can always be clicked.",
         "Off": "Never (right click)",
         "Reach": "Only within reach",
         "Walk": "Walk there, then open"
+      },
+      "CombatLoot": {
+        "Name": "Looting during combat",
+        "Hint": "Whether characters can search bodies, open chests and pick up from piles while a combat is running. Costs the Utilize action: taking from a body or a chest uses the character's action for the turn (once per source and per turn); picking up from a pile on the ground stays free (an object interaction); looking costs nothing. Free: nothing is spent. Never: closed until the end of the combat, as before. Trading with merchants and pickpocketing stay out of combat.",
+        "Action": "Yes, taking costs the Utilize action",
+        "Free": "Yes, free",
+        "Off": "No, after the combat"
       },
       "SearchMenu": {
         "Name": "Offer \"Search the surroundings\"",
@@ -1570,6 +1577,10 @@
         }
       },
       "None": "No end-of-combat loot waiting. The window opens by itself at the end of a combat."
+    },
+    "CombatLoot": {
+      "Closed": "Not during combat: the GM keeps looting closed until the fight is over.",
+      "ForcedWhat": "{name} took from {source} during combat"
     }
   },
   "TYPES": {

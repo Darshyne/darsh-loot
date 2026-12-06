@@ -50,6 +50,13 @@ export function registerSettings() {
     scope: "client", config: true, type: String, default: "off",
     choices: { off: "DLO.Settings.ClickToLoot.Off", reach: "DLO.Settings.ClickToLoot.Reach", walk: "DLO.Settings.ClickToLoot.Walk" }
   });
+  // 0.25.0 (user's decision, 2026-12-06): corpses, chests and ground piles open during a combat too — taking from a corpse or a chest
+  // costs the Utilize action (core/combat-loot.mjs), or nothing, or the old closed behaviour.
+  game.settings.register(MODULE_ID, "combatLoot", {
+    name: "DLO.Settings.CombatLoot.Name", hint: "DLO.Settings.CombatLoot.Hint",
+    scope: "world", config: true, type: String, default: "action",
+    choices: { action: "DLO.Settings.CombatLoot.Action", free: "DLO.Settings.CombatLoot.Free", off: "DLO.Settings.CombatLoot.Off" }
+  });
   // 2026-11-27: how this client shows a shop — icons (« grid ») or a list by category. Changed from the shop window itself.
   game.settings.register(MODULE_ID, "shopView", {
     scope: "client", config: false, type: String, default: "grid", choices: { grid: "grid", list: "list" }

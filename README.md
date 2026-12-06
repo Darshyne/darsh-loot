@@ -9,7 +9,7 @@
 Part of **Darshyne's Automation Suite (DAS)**. Loot and trade for **Foundry VTT V14** and **dnd5e 6.x**. Its windows wear the dnd5e system's own look and follow
 each user's light or dark theme. It brings:
 
-- **lootable corpses** out of combat, with treasure rolled on the first search according to the creature's CR
+- **lootable corpses**, in combat too (taking from a body or a chest costs the Utilize action by default, a world setting), with treasure rolled on the first search according to the creature's CR
   and treasure theme;
 - **containers**: a "Container" region behavior, contents rolled from a table or from a treasure hoard by CR
   band, locks (key, thieves' tools or GM), hover cursor;

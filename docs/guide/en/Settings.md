@@ -16,7 +16,8 @@ treasure, humanoid pockets, announcing what is taken) and pickpocketing.
 
 | Setting | Default | What it does |
 |---|---|---|
-| **Left-click looting** *(setting for this computer)* | Never | What a left click on a body, a chest, a pile, a merchant or a spotted trap does, out of combat. **Never**: the click stays Foundry's, the right-click menu offers "Search". **Only within reach**: the click opens what is within reach. **Walk there, then open**: the character walks within reach, then opens. The hover cursor stays in every case. |
+| **Left-click looting** *(setting for this computer)* | Never | What a left click on a body, a chest, a pile, a merchant or a spotted trap does. **Never**: the click stays Foundry's, the right-click menu offers "Search". **Only within reach**: the click opens what is within reach. **Walk there, then open**: the character walks within reach, then opens. The hover cursor stays in every case. In combat, only a body, a chest or a pile within reach opens on a click; anything else, or out of reach, keeps the combat engine's click. |
+| **Looting during combat** | Yes, taking costs the Utilize action | Whether bodies, chests and piles open while a combat runs. **Costs the Utilize action**: taking from a body or a chest uses the character's action for the turn (once per source and per turn; a refusal can be forced, the GM is told); picking up from a pile on the ground stays free (an object interaction); looking costs nothing; a character outside the combat pays nothing. **Free**: nothing is spent. **No**: closed until the end of the combat, as before 0.25. Merchants and pickpocketing stay out of combat. |
 | **Search reach** | 5 ft | Maximum distance, edge to edge, to search. |
 | **Offer "Search the surroundings"** | Yes | The action in your own token's menu. Unticked, passive Perception still finds things. |
 | **Search radius** | 15 ft | How far "Search the surroundings" looks (walls included). |

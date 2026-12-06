@@ -108,7 +108,7 @@ chest](Traps#3-a-trapped-chest).
 
 ## On the players' side
 
-- **Hover**: over a container, out of combat, the cursor changes — a hand to search, a padlock if it is locked, "too far" out of reach.
+- **Hover**: over a container, the cursor changes — a hand to search, a padlock if it is locked, "too far" out of reach.
   Nothing gives itself away out of sight: through a wall, the fog or a roof, the cursor doesn't change.
 - **Opening**: right-click the square → **"Search"**. Left click does it too if the player allowed it ("Left-click looting" setting).
 - **The search window**: one click on an item takes it, **"Take all"**, **"Take the coins"**. Coins and items go to the selected character.
@@ -134,4 +134,5 @@ chest](Traps#3-a-trapped-chest).
   not changed.
 - **Deleting a container** (its region or its tile) leaves its actor in "Loot — containers", unless the "Delete the store with its
   container" setting is ticked.
-- **In combat**, you don't search: the click belongs to the combat engine.
+- **In combat** (since 0.25, "Looting during combat" setting): a chest or a pile within reach opens as usual; taking from a chest costs the
+  Utilize action, picking up from a pile is free. Out of reach, the click belongs to the combat engine (it moves the character).

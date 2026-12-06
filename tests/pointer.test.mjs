@@ -56,6 +56,9 @@ beforeAll(() => {
 
 beforeEach(() => {
   game.combat = null;
+  settings.combatLoot = "action";
+  settings.clickToLoot = "off";
+  canvas.tokens.controlled = [];
   engine = { targeting: null };
   move();
   scans.bounds = scans.coordinates = 0;
@@ -75,7 +78,8 @@ describe("curseur de fouille au survol", () => {
     expect(scans).toEqual({ bounds: 2, coordinates: 2 });
   });
 
-  it("en combat : aucun curseur, comme avant — et sans chercher ce qui est sous la souris", () => {
+  it("in combat with « Loot during combat » off: no cursor, as before 0.25.0 — and no scan under the mouse", () => {
+    settings.combatLoot = "off";
     game.combat = { started: true };
     move();
     expect(cursor()).toBe(null);
@@ -92,7 +96,8 @@ describe("curseur de fouille au survol", () => {
     expect(scans).toEqual({ bounds: 0, coordinates: 0 });
   });
 
-  it("un hook qui recalcule le curseur (PV d'un acteur, tour de combat) ne balaie pas non plus en combat", () => {
+  it("with « Loot during combat » off, a hook that recomputes the cursor (HP, combat turn) does not scan in combat either", () => {
+    settings.combatLoot = "off";
     hooks.updateActor(canvas.scene.tokens.get("t1").actor, {});
     expect(cursor()).toBe("far");
     expect(scans).toEqual({ bounds: 1, coordinates: 1 });
@@ -102,5 +107,63 @@ describe("curseur de fouille au survol", () => {
     hooks.updateActor(canvas.scene.tokens.get("t1").actor, {});
     expect(cursor()).toBe(null);
     expect(scans).toEqual({ bounds: 0, coordinates: 0 });
+  });
+});
+
+describe("0.25.0 — looting during a combat (world setting combatLoot, on by default)", () => {
+  /** A left press on the corpse, as the browser sends it: was it kept from the Core? (Decided at the press; no release, no window.) */
+  const press = () => {
+    const event = { target: VIEW, button: 0, clientX: 150, clientY: 150, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false,
+      stopImmediatePropagation: vi.fn(), preventDefault: vi.fn() };
+    listeners.pointerdown(event);
+    return event.stopImmediatePropagation.mock.calls.length > 0;
+  };
+  const hero = () => {
+    const scene = canvas.scene;
+    const doc = { id: "h", uuid: "Scene.s.Token.h", documentName: "Token", name: "Héros", parent: scene, isOwner: true,
+      actor: new FakeActor({ id: "heros", name: "Héros", type: "character" }), getFlag: () => undefined,
+      _source: { x: 200, y: 100, width: 1, height: 1, elevation: 0 } };
+    return { document: doc };
+  };
+
+  it("the corpse keeps its hover cursor in combat (default « costs the Utilize action »)", () => {
+    game.combat = { started: true };
+    move();
+    expect(cursor()).toBe("far");
+  });
+
+  it("free mode: the same", () => {
+    settings.combatLoot = "free";
+    game.combat = { started: true };
+    move();
+    expect(cursor()).toBe("far");
+  });
+
+  it("in combat, out of reach, a left click stays the Core's (it moves the character), even with click-to-loot on", () => {
+    settings.clickToLoot = "walk";
+    game.combat = { started: true };
+    move();
+    expect(press()).toBe(false);
+  });
+
+  it("in combat, within reach, a left click opens the corpse (kept from the Core) when click-to-loot is on", () => {
+    settings.clickToLoot = "reach";
+    settings.reach = 5;
+    canvas.tokens.controlled = [hero()];
+    game.combat = { started: true };
+    move();
+    expect(cursor()).toBe("loot");
+    expect(press()).toBe(true);
+  });
+
+  it("combatLoot off: the click within reach is the Core's again", () => {
+    settings.combatLoot = "off";
+    settings.clickToLoot = "reach";
+    settings.reach = 5;
+    canvas.tokens.controlled = [hero()];
+    game.combat = { started: true };
+    move();
+    expect(cursor()).toBe(null);
+    expect(press()).toBe(false);
   });
 });

@@ -7,7 +7,7 @@ import { endLootSwitch } from "./end-loot.mjs";
 /** Le plan : chaque onglet, ses réglages (clés de ce module) et ses outils. */
 export const TABS = Object.freeze([
   { id: "search", icon: "fa-solid fa-magnifying-glass",
-    keys: ["clickToLoot", "reach", "searchMenu", "searchRadius", "searchDuration", "searchCooldown"] },
+    keys: ["clickToLoot", "combatLoot", "reach", "searchMenu", "searchRadius", "searchDuration", "searchCooldown"] },
   // 2026-11-27 (user's request): searching corpses, the GM's end-of-combat loot, sharing and theft each have their own tab.
   { id: "loot", icon: "fa-solid fa-sack-dollar", keys: ["corpseLoot", "whoLoots", "autoTreasure", "pockets", "keepSpecial", "lootMark", "announce"],
     tools: [{ id: "lootRules", icon: "fa-solid fa-table-list" }] },

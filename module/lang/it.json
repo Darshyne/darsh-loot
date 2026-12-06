@@ -91,10 +91,17 @@
       },
       "ClickToLoot": {
         "Name": "Perquisizione con il clic sinistro",
-        "Hint": "Che cosa fa un clic sinistro su un cadavere, un forziere, un mucchio, un mercante o una trappola individuata, fuori dal combattimento. Mai: il clic resta quello di Foundry e il menu del clic destro propone «Perquisisci». A portata: il clic apre ciò che è a portata. Raggiungi: il personaggio cammina fino a portata, poi apre. Impostazione di questo computer. Le zone cliccabili (macro, scena, documento) si possono sempre cliccare.",
+        "Hint": "Che cosa fa un clic sinistro su un cadavere, un forziere, un mucchio, un mercante o una trappola individuata. In combattimento, se «Saccheggio durante il combattimento» lo consente, si aprono solo un corpo, un forziere o un mucchio a portata; il resto, o fuori portata, resta il clic del motore di combattimento. Mai: il clic resta quello di Foundry e il menu del clic destro propone «Perquisisci». A portata: il clic apre ciò che è a portata. Raggiungi: il personaggio cammina fino a portata, poi apre. Impostazione di questo computer. Le zone cliccabili (macro, scena, documento) si possono sempre cliccare.",
         "Off": "Mai (clic destro)",
         "Reach": "Solo a portata",
         "Walk": "Raggiungi, poi apri"
+      },
+      "CombatLoot": {
+        "Name": "Saccheggio durante il combattimento",
+        "Hint": "Se i personaggi possono perquisire i corpi, aprire i forzieri e raccogliere dai mucchi mentre è in corso un combattimento. Costa l'azione Utilizzare: prendere da un corpo o da un forziere consuma l'azione del turno del personaggio (una volta per fonte e per turno); raccogliere da un mucchio a terra resta gratuito (un'interazione con un oggetto); guardare non costa nulla. Gratuito: non si spende nulla. Mai: chiuso fino alla fine del combattimento, come prima. Il commercio con i mercanti e il borseggio restano fuori dal combattimento.",
+        "Action": "Sì, prendere costa l'azione Utilizzare",
+        "Free": "Sì, gratuito",
+        "Off": "No, dopo il combattimento"
       },
       "SearchMenu": {
         "Name": "Proporre «Cerca nei dintorni»",
@@ -1570,6 +1577,10 @@
         }
       },
       "None": "Nessun bottino di fine combattimento in attesa. La finestra si apre da sola alla fine di un combattimento."
+    },
+    "CombatLoot": {
+      "Closed": "Non durante il combattimento: il GM tiene chiuso il saccheggio fino alla fine dello scontro.",
+      "ForcedWhat": "{name} ha preso da {source} durante il combattimento"
     }
   },
   "TYPES": {

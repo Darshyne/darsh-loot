@@ -2,9 +2,10 @@
  * Souris sur la carte (SPEC §3.1, §3.2, §3.12) : curseur au survol d'un cadavre, d'un conteneur ou d'une zone « DAS · … »,
  * clic pour fouiller ou pour se servir de la zone.
  *
- * Hors combat seulement : en combat, le clic gauche appartient au moteur (attaque de base sur un ennemi,
- * déplacement au sol — dnd5e-combat ui/pointer.mjs) ; voir SPEC §4. Écouteurs en capture sur le document, avant le
- * canevas, comme le moteur. Un token sous la souris passe avant une région.
+ * In combat the left click belongs to the Core (basic attack on a foe, moving on the ground — dnd5e-combat ui/pointer.mjs; SPEC §4),
+ * except, since 0.25.0, on a corpse, a chest or a pile within reach when the world setting `combatLoot` lets them open
+ * (core/combat-loot.mjs); out of reach the click stays the Core's (it moves the character). Listeners in the capture phase on the
+ * document, before the canvas, like the Core. A token under the mouse comes before a region.
  */
 import { route, routeClaim } from "./router.mjs";
 import { openSource, visitSource } from "./open.mjs";
@@ -27,8 +28,11 @@ import { runZone } from "./zones.mjs";
 import { actuate, mechanismsOn, actuatedName, gmMechanismEntries } from "./mechanisms.mjs";
 import { setHover } from "./highlight.mjs";
 import { pointSeen, regionFloor } from "../adapter/sight.mjs";
+import { combatLootMode, lootableInCombat } from "../core/combat-loot.mjs";
 
 const inCombat = () => game.combat?.started === true;
+/** 0.25.0: during a combat, only the kinds `combatLoot` opens (corpses, containers) — none when it is off. */
+const closedInCombat = kind => inCombat() && !lootableInCombat(setting("combatLoot"), kind);
 const onBoard = event => !!canvas.ready && (event.target === canvas.app?.view);
 const plain = event => !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
 /** Le MJ n'ouvre un conteneur que depuis la couche des tokens : les outils d'édition gardent leurs clics. */
@@ -142,7 +146,7 @@ function setCursor(kind) {
  */
 function cursorFor(source) {
   // La visée du moteur passe avant la fouille (§3.4, 2026-10-09) : *Animation des morts* vise le cadavre qu'on fouillerait.
-  if ( !source || inCombat() || engineTargeting() ) return null;
+  if ( !source || closedInCombat(source.kind) || engineTargeting() ) return null;
   const actor = source.actor;
   if ( source.kind === "zone" ) return zoneCursor(source);
   if ( source.kind === "trap" ) return trapCursor(source);
@@ -250,10 +254,10 @@ function showSource(source) {
 }
 
 /**
- * En combat ou pendant la visée du moteur, aucune source n'a de curseur (`cursorFor`) : inutile de chercher ce qui est sous la
- * souris (tous les tokens, toutes les régions, tous les pièges de la scène) pour ne rien en faire.
+ * In combat with `combatLoot` off, or while the Core is aiming, no source has a cursor (`cursorFor`): no need to look for what is under
+ * the mouse (every token, region and trap of the scene) to do nothing with it.
  */
-const idle = () => inCombat() || engineTargeting();
+const idle = () => (inCombat() && (combatLootMode(setting("combatLoot")) === "off")) || engineTargeting();
 
 /**
  * Lot 0 (audit of 2026-11-26, defect 22): looking for what is under the mouse walks every token, container, zone and spotted trap
@@ -289,10 +293,14 @@ let down = null;
  */
 /** La source que ce clic gauche ouvrirait (hors combat, geste simple ou Alt pour les poches), ou null. */
 function clickedSource(event) {
-  if ( !onBoard(event) || (event.button !== 0) || !plain(event) || inCombat() || engineTargeting() ) return null;
+  if ( !onBoard(event) || (event.button !== 0) || !plain(event) || engineTargeting() ) return null;
+  if ( idle() ) return null;
   const source = sourceAt(event);
   if ( !source ) return null;
-  return clickCursor(source) ? source : null;
+  const cursor = clickCursor(source);
+  // 0.25.0: in combat, out of reach, the click is the Core's (it moves the character there) — never « too far » here.
+  if ( inCombat() && ["far", "go"].includes(cursor) ) return null;
+  return cursor ? source : null;
 }
 
 /**
@@ -372,7 +380,7 @@ function recheck() {
   if ( lastMove && canvas.ready ) showSource((onBoard(lastMove) && !idle()) ? sourceAt(lastMove) : null);
 }
 
-/** « Fouiller le corps » au menu contextuel d'un cadavre (menu du moteur), hors combat, pour le personnage en main. */
+/** « Search the body » in the Core's right-click menu on a corpse, for the character in hand (in combat: when `combatLoot` allows it). */
 function onTokenMenu(entries, { token, target }) {
   // 0.17.0 : un token piège — le désamorcer (repéré, pour le personnage en main), les gestes du MJ.
   if ( target && isTrapToken(target) ) {
@@ -382,18 +390,18 @@ function onTokenMenu(entries, { token, target }) {
     entries.push(...gmTrapEntries(h));
     return;
   }
-  if ( !token?.actor || !target || (target === token) || inCombat() || !searchableCorpse(target) ) return;
+  if ( !token?.actor || !target || (target === token) || closedInCombat("corpse") || !searchableCorpse(target) ) return;
   entries.push({ icon: "fa-solid fa-sack", label: loc("Window.SearchCorpse"), run: () => visitSource(corpseSource(target), token) });
 }
 
-/** 0.15.5 : « Fouiller » au menu contextuel d'une case où est un conteneur ou un tas (menu du moteur, hook `groundMenu`), hors combat. */
+/** 0.15.5: « Search » in the Core's menu on a cell holding a container or a pile (hook `groundMenu`); in combat when `combatLoot` allows it. */
 function onGroundMenu(entries, { token, point }) {
   if ( !token?.actor || !point ) return;
   // 0.17.0 : un piège sur cette case (en combat aussi) — le désamorcer s'il est repéré et vu, les gestes du MJ.
   trapGroundEntries(entries, token, point);
   // Étape 13 : « Actionner » un levier, un bouton (en combat aussi : l'action Utiliser), et les gestes du MJ sur ses mécanismes.
   mechanismGroundEntries(entries, token, point);
-  if ( inCombat() ) return;
+  if ( closedInCombat("container") ) return;
   const behavior = containerAt(point);
   if ( !behavior ) return;
   // 0.16.0 : un coffre au piège repéré se désamorce d'ici (on y va d'abord).

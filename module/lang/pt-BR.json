@@ -115,10 +115,17 @@
       },
       "ClickToLoot": {
         "Name": "Revistar com clique esquerdo",
-        "Hint": "O que um clique esquerdo em um cadáver, baú, pilha, comerciante ou armadilha avistada faz, fora de combate. Nunca: o clique mantém o comportamento padrão do Foundry, e o menu de clique direito oferece \"Revistar\". Ao alcance: o clique abre o que estiver ao alcance. Aproximar-se e abrir: o personagem se aproxima até ficar ao alcance e então abre. Configuração deste computador. Zonas clicáveis (macro, cena, documento) sempre podem ser clicadas.",
+        "Hint": "O que um clique esquerdo em um cadáver, baú, pilha, comerciante ou armadilha avistada faz. Em combate, se \"Saque durante o combate\" permitir, só um corpo, baú ou pilha ao alcance se abre; o resto, ou fora de alcance, continua com o clique do motor de combate. Nunca: o clique mantém o comportamento padrão do Foundry, e o menu de clique direito oferece \"Revistar\". Ao alcance: o clique abre o que estiver ao alcance. Aproximar-se e abrir: o personagem se aproxima até ficar ao alcance e então abre. Configuração deste computador. Zonas clicáveis (macro, cena, documento) sempre podem ser clicadas.",
         "Off": "Nunca (clique direito)",
         "Reach": "Somente ao alcance",
         "Walk": "Aproximar-se e abrir"
+      },
+      "CombatLoot": {
+        "Name": "Saque durante o combate",
+        "Hint": "Se os personagens podem revistar corpos, abrir baús e pegar itens de pilhas enquanto um combate está em andamento. Custa a ação Usar: pegar algo de um corpo ou baú gasta a ação do turno do personagem (uma vez por fonte e por turno); pegar de uma pilha no chão continua gratuito (uma interação com objeto); olhar não custa nada. Gratuito: nada é gasto. Nunca: fechado até o fim do combate, como antes. Comércio com mercadores e furto continuam fora de combate.",
+        "Action": "Sim, pegar custa a ação Usar",
+        "Free": "Sim, gratuito",
+        "Off": "Não, após o combate"
       },
       "TrapImmunities": {
         "Name": "Armadilhas: imunidades de objeto",
@@ -1570,6 +1577,10 @@
         }
       },
       "None": "Nenhum saque de fim de combate pendente. A janela abre sozinha ao fim de um combate."
+    },
+    "CombatLoot": {
+      "Closed": "Não durante o combate: o mestre mantém o saque fechado até o fim da luta.",
+      "ForcedWhat": "{name} pegou itens de {source} durante o combate"
     }
   },
   "TYPES": {
