@@ -74,7 +74,7 @@ Under active development.
 
 ## Translations
 
-The module ships in **English**, **French**, **Brazilian Portuguese** (pt-BR translation by Henrique, [@henriquebot](https://github.com/henriquebot)) and **Italian**. Any key missing from a translation falls back to English. To add a language:
+The module ships in **English**, **French**, **Brazilian Portuguese** (pt-BR translation by Henrique, [@henriquebot](https://github.com/henriquebot)), **Italian**, and **Simplified Chinese** (cn). Any key missing from a translation falls back to English. To add a language:
 
 1. copy `module/lang/en.json` to `module/lang/<code>.json` (e.g. `de.json`) and translate the values — keep the keys
    and the `{placeholders}` as they are;
