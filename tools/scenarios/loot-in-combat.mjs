@@ -54,10 +54,14 @@ export default {
       // Goblins A and B die; goblin C lives (the combat goes on).
       for ( const k of ["g1", "g2"] ) {
         await map[k].actor.update({ "system.attributes.hp.value": 0 });
-        await map[k].actor.toggleStatusEffect("dead", { active: true, overlay: true });
+        await new Promise(r => setTimeout(r, 300));
+        // The Core may already have marked it dead at 0 HP.
+        if ( !map[k].actor.statuses.has("dead") ) await map[k].actor.toggleStatusEffect("dead", { active: true, overlay: true });
       }
       const combat = await Combat.implementation.create({ scene: scene.id });
       await combat.createEmbeddedDocuments("Combatant", ["actor", "g1", "g2", "g3"].map(k => ({ tokenId: map[k].id, sceneId: scene.id })));
+      // The Core's turn budget reads the active combat (game.combat): the bench world may hold another one.
+      await combat.activate();
       await combat.startCombat();
       const turn = combat.turns.findIndex(c => c.tokenId === map.actor.id);
       await combat.update({ turn });
@@ -69,11 +73,11 @@ export default {
       const pile = scene.regions.find(r => r.getFlag("darsh-loot", "pile"));
       const pileBehavior = pile?.behaviors.find(b => b.type === "darsh-loot.container") ?? null;
       return { previous, scene: scene.id, combat: combat.id, viewed: canvas.scene?.id === scene.id, actor: actor.id,
-        started: combat.started, myTurn: combat.combatant?.tokenId === map.actor.id, pile: pileBehavior?.uuid ?? null,
+        started: combat.started, active: game.combat?.id === combat.id, myTurn: combat.combatant?.tokenId === map.actor.id, pile: pileBehavior?.uuid ?? null,
         tokens: Object.fromEntries(Object.entries(map).map(([k, t]) => [k, t.id])),
         uuids: Object.fromEntries(Object.entries(map).map(([k, t]) => [k, t.uuid])) };`);
     if ( setup?.missing ) { ctx.log("no character owned by « claude player »: not applicable"); return; }
-    if ( !ctx.expect(setup?.viewed && setup.started && setup.myTurn, `test scene, a started combat on the character's turn (${JSON.stringify({ viewed: setup?.viewed, started: setup?.started, myTurn: setup?.myTurn })})`) ) return;
+    if ( !ctx.expect(setup?.viewed && setup.started && setup.active && setup.myTurn, `test scene, a started combat on the character's turn (${JSON.stringify({ viewed: setup?.viewed, started: setup?.started, myTurn: setup?.myTurn })})`) ) return;
     ctx.restore(() => gm(`
       const p = args.previous;
       for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
