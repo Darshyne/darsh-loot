@@ -5,7 +5,7 @@
  * (`dnd5e.equipment24`, `dnd5e.tables24`) ; un module absent retire seulement ce qu'il fournit (le DMG : gemmes, objets d'art,
  * objets magiques des repaires, sans équivalent dans le SRD).
  */
-import { MODULE_ID, setting } from "../shared.mjs";
+import { MODULE_ID, log, setting } from "../shared.mjs";
 import {
   hasTreasure, individualRow, shapeTreasure, POCKETS, POCKETS_FORMULA, POCKET_TYPES, pickRange, shortName, linkedItemUuid,
   HOARDS, rarityFor, themeFor
@@ -209,7 +209,8 @@ async function rollTreasureNow(actor, { pockets=true, individual=true }={}) {
   } catch(err) {
     const back = { [`flags.${MODULE_ID}.rolled`]: false };
     if ( Object.keys(coins).length ) back["system.currency"] = before;
-    await actor.update(back).catch(() => {});
+    // If the rollback fails too, the corpse keeps its coins without its items: say so instead of hiding it.
+    await actor.update(back).catch(e => log.error(`treasure rollback failed on ${actor.uuid}: coins kept, items missing`, e));
     throw err;
   }
   return { items: items.map(i => i.name), coins };
@@ -318,7 +319,9 @@ async function rollContainerNow(behavior, actor) {
   try {
     if ( items.length ) await actor.createEmbeddedDocuments("Item", items);
   } catch(err) {
-    await behavior.update({ "system.rolled": false }).catch(() => {});
+    // If the rollback fails too, the chest stays « rolled » and empty: say so instead of hiding it.
+    await behavior.update({ "system.rolled": false })
+      .catch(e => log.error(`treasure rollback failed on ${behavior.uuid}: left rolled without its items`, e));
     throw err;
   }
   if ( Object.keys(coins).length ) await actor.update({ "system.currency": addCoins(actor.system.currency, coins) });
