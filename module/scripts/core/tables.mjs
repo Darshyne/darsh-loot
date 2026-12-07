@@ -43,9 +43,3 @@ export const GENERIC_TABLES = [
     [19, 19, "phbagHealersKit0"], [20, 20, "phbagPotionofHea"]
   ] }
 ];
-
-/** Nombre de faces du dé d'une formule « 1dN ». */
-export function dieFaces(formula) {
-  const match = /^1d(\d+)$/.exec(String(formula).replace(/\s+/g, ""));
-  return match ? Number(match[1]) : null;
-}

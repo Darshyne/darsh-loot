@@ -22,7 +22,6 @@
     },
     "Refus": {
       "Introuvable": "Cadavre ou personnage introuvable.",
-      "PasCadavre": "Cette créature n'est pas un cadavre.",
       "PasAToi": "Ce personnage ne vous appartient pas.",
       "MJSeul": "Seul le MJ peut fouiller les cadavres.",
       "Loin": "Trop loin : approchez-vous pour fouiller.",

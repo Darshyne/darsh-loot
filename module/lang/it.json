@@ -22,7 +22,6 @@
     },
     "Refus": {
       "Introuvable": "Cadavere o personaggio non trovato.",
-      "PasCadavre": "Questa creatura non è un cadavere.",
       "PasAToi": "Questo personaggio non ti appartiene.",
       "MJSeul": "Solo il GM può perquisire i cadaveri.",
       "Loin": "Troppo lontano: avvicinati per perquisire.",

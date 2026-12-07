@@ -113,15 +113,6 @@ export function concealedThings(scene) {
   return out;
 }
 
-/** Retrouver un objet caché par son UUID (zone ou mur). */
-export function thingOf(uuid) {
-  const doc = fromUuidSync(uuid, { strict: false });
-  if ( !doc ) return null;
-  if ( doc.documentName === "Wall" ) return wallKind(doc) ? wallThing(doc) : null;
-  if ( (doc.documentName === "RegionBehavior") && isDasZone(doc) ) return zoneThing(doc);
-  return null;
-}
-
 /** Centre d'un token, en pixels de la scène (positions de `_source`). */
 export function tokenCenter(token) {
   const size = token.parent.grid.size;

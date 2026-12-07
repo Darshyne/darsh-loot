@@ -26,7 +26,7 @@ import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { haltScene } from "./hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf } from "../adapter/trap-behavior.mjs";
 import { trapLevelOf, creatureSize } from "../adapter/dnd5e.mjs";
-import { trapHandle, handleKnown, sourceKnown, anyKnown, handleDistance, trapDistance, trappedThings, allTraps, isDoorWall,
+import { trapHandle, handleKnown, sourceKnown, anyKnown, handleDistance, trapDistance, allTraps, isDoorWall,
   isTrapActor, isTrapToken, sceneTrapTokens, autoRegionOf, enterActivated } from "../adapter/trapped.mjs";
 import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, normalizeTrap, bigEnough, migrateZoneTrap, SIZES,
   objectImmunities } from "../core/traps.mjs";
@@ -713,11 +713,6 @@ export function knownTrapPlaces(scene) {
     if ( h.source.doc && sourceKnown(h) ) out.push({ h, place: h.source.doc });
   }
   return out;
-}
-
-/** Les pièges de coffre et de porte repérés d'une scène (pour le dessin en rouge). */
-export function knownTrapped(scene) {
-  return trappedThings(scene).filter(handleKnown);
 }
 
 /* -------------------------------------------- */

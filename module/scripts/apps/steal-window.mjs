@@ -2,7 +2,7 @@
  * Fenêtre du vol à la tire (SPEC §3.3) : ce que la victime a sur elle, la difficulté de chaque objet (jamais le DD),
  * ce qui est porté (impossible) et ce qui a déjà été tenté. Un clic tente le vol : `onSteal` reçue à l'ouverture.
  */
-import { MODULE_ID, loc, setting, sceneSetting } from "../shared.mjs";
+import { MODULE_ID, loc, sceneSetting } from "../shared.mjs";
 import { pocketView } from "../adapter/theft.mjs";
 
 const { ApplicationV2 } = foundry.applications.api;

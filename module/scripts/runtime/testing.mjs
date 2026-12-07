@@ -19,13 +19,12 @@ import { pileFramed } from "./pile-frame.mjs";
 import { fireTrap, requestDisarm, applyTrapChecks, springTrap } from "./traps.mjs";
 import { trapHandle, concealedTraps } from "../adapter/trapped.mjs";
 import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
-import { engineAvoids } from "../adapter/engine.mjs";
+import { engineAvoids, TOKEN_MENU_HOOK } from "../adapter/engine.mjs";
 import { concealedThings, passiveScore } from "../adapter/hidden.mjs";
 import { requestGroundDrop } from "./drop.mjs";
 import { selftest } from "./selftest.mjs";
 import { npcSteal, visitVictim } from "./theft.mjs";
 import { victimView, pocketView } from "../adapter/theft.mjs";
-import { TOKEN_MENU_HOOK } from "../adapter/engine.mjs";
 
 function tokenOf(tokenId) {
   if ( !game.user.isGM ) throw new Error("GM only");

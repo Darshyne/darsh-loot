@@ -17,7 +17,7 @@ import { NpcStealWindow } from "../apps/npc-steal-window.mjs";
 import { ShopWindow } from "../apps/shop-window.mjs";
 import { SHOP_ACTIONS } from "./shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
-import { setting, sceneSetting, loc } from "../shared.mjs";
+import { sceneSetting, loc } from "../shared.mjs";
 import { playForAll, SOUNDS } from "./feedback.mjs";
 import { containerSounds } from "../adapter/container-behavior.mjs";
 

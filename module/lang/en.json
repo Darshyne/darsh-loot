@@ -22,7 +22,6 @@
     },
     "Refus": {
       "Introuvable": "Corpse or character not found.",
-      "PasCadavre": "This creature is not a corpse.",
       "PasAToi": "You do not own this character.",
       "MJSeul": "Only the GM can search corpses.",
       "Loin": "Too far away: step closer to search.",

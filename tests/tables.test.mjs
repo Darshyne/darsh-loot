@@ -1,5 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { GENERIC_TABLES, dieFaces } from "../module/scripts/core/tables.mjs";
+import { GENERIC_TABLES } from "../module/scripts/core/tables.mjs";
+
+/** Number of faces of the die in a « 1dN » formula (a guard on the table data, used only here). */
+function dieFaces(formula) {
+  const match = /^1d(\d+)$/.exec(String(formula).replace(/\s+/g, ""));
+  return match ? Number(match[1]) : null;
+}
 
 describe("tables génériques de conteneurs", () => {
   it("des clés uniques", () => {

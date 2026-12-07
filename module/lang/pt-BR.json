@@ -22,7 +22,6 @@
     },
     "Refus": {
       "Introuvable": "Cadáver ou personagem não encontrado.",
-      "PasCadavre": "Esta criatura não está morta.",
       "PasAToi": "Você não controla este personagem.",
       "MJSeul": "Somente o mestre pode revistar cadáveres.",
       "Loin": "Muito longe: aproxime-se para revistar.",

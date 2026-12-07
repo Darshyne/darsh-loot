@@ -169,9 +169,3 @@ export function sceneTraps(scene) {
   }
   return out;
 }
-
-/** Un piège dont le déclencheur est repéré (trouvé, ou jamais caché) et pas désamorcé : il se montre en rouge et se désamorce. */
-export function trapKnown(behavior) {
-  const h = behavior.system.hidden;
-  return (!h?.enabled || h.found) && !behavior.system.disarmed;
-}
