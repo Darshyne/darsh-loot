@@ -22,7 +22,6 @@
     },
     "Refus": {
       "Introuvable": "找不到尸体或角色。",
-      "PasCadavre": "此生物并非尸体。",
       "PasAToi": "你没有此角色的拥有者权限。",
       "MJSeul": "只有 GM 可以搜查尸体。",
       "Loin": "距离太远，请靠近后再搜查。",
