@@ -6,7 +6,7 @@
  * part l'effet), le **déclencheur** (ce qui le fait partir) et l'armement. Même découpage pour un coffre piégé (contenu, serrure,
  * cachette, puis les parties de son piège).
  *
- * `trapSections` sert aussi aux réglages d'un token ou d'une porte piégés (runtime/traps.mjs), qui ne sont pas un comportement.
+ * `trapSections` sert aussi aux réglages d'un token ou d'une porte piégés (apps/trap-fieldset.mjs), qui ne sont pas un comportement.
  */
 import { loc } from "../shared.mjs";
 
@@ -160,7 +160,7 @@ export async function bindActivityPicker(root, { activity, actor=null, fixed=nul
   actorInput?.addEventListener("change", () => { select.value = ""; select.dataset.value = ""; fill(actorInput.value); });
 }
 
-/** Les sections d'un token ou d'une porte piégés (runtime/traps.mjs `trapFieldset`), même découpage. */
+/** Les sections d'un token ou d'une porte piégés (apps/trap-fieldset.mjs `trapFieldset`), même découpage. */
 export const FIELDSET_SECTIONS = Object.freeze({
   Trap: { key: "Trap", icon: "fa-solid fa-burst" },
   Area: { key: "Area", icon: "fa-solid fa-bullseye" },
