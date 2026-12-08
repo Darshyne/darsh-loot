@@ -37,7 +37,7 @@ import { registerTradeInit, registerTrade, startTrade } from "./runtime/trade.mj
 import { registerShopInit, registerShop, configureMerchant, requestDeal, requestRestock, showShop, toggleClosed } from "./runtime/shop.mjs";
 import { merchantOf, isMerchant, quote, stockView, convertItemPiles, convertAllItemPiles, memorizeStock, salesLog } from "./adapter/shop.mjs";
 import { listRoutes } from "./runtime/router.mjs";
-import { testApi } from "./runtime/testing.mjs";
+import { lazyTestApi } from "./runtime/test-loader.mjs";
 import { lootView, corpseToken } from "./adapter/dnd5e.mjs";
 import { corpseSource, containerSource, pocketSource, merchantSource } from "./adapter/sources.mjs";
 import { createGenericTables } from "./adapter/treasure.mjs";
@@ -249,7 +249,7 @@ Hooks.once("ready", () => {
      */
     endLoot: endLootApi,
     routes: listRoutes,
-    /** Fonctions de test pour le connecteur MCP (`call-module-api`, monde de test seulement). */
-    mcp: testApi
+    /** Test functions for the MCP connector (`call-module-api`, test world only): stand-ins that load runtime/testing.mjs on the first call (runtime/test-loader.mjs). */
+    mcp: lazyTestApi
   };
 });

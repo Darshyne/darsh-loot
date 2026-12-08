@@ -241,7 +241,7 @@ async function zoneTrap(b) {
 
     const gm = gmTrapEntries(h()).map(e => e.label);
     b.expect(gm.length >= 5, `entrées du MJ : ${gm.join(" | ")}`);
-    const ground = engineTestApi()?.mcp?.placeMenu?.({ tokenId: looter.id, ...b.center(3, 2) });
+    const ground = await engineTestApi()?.mcp?.placeMenu?.({ tokenId: looter.id, ...b.center(3, 2) });
     b.expect(ground?.labels?.some(l => /désamorcer|disarm/i.test(l)), `menu de la case : ${ground?.labels?.join(" | ") ?? "pas de moteur"}`);
 
     // Une créature Très petite y passe sans le déclencher.
@@ -363,13 +363,13 @@ async function tokenTrap(b) {
     else b.note("piège non dessiné ou à anneau : taille à l'écran non vérifiée");
     const engine = engineTestApi();
     if ( engine?.canHear ) b.expect(!engine.canHear(walker.object ?? walker, trap.object ?? trap), "un piège ne s'entend pas");
-    const menu = engine?.mcp?.menu?.({ tokenId: walker.id, targetId: trap.id });
+    const menu = await engine?.mcp?.menu?.({ tokenId: walker.id, targetId: trap.id });
     if ( menu ) {
       b.expect(!menu.labels.some(l => /suivre|follow|voler|pickpocket/i.test(l)), `menu du piège sans « Suivre » ni « Voler » : ${menu.labels.join(" | ")}`);
       b.expect(gmTrapEntries(trapHandle(trap)).length >= 5, "entrées du MJ sur le token piège");
     }
     // Le chemin du moteur ne le contourne pas et peut finir sur sa case (intangible).
-    const plan = engine?.mcp?.plan?.({ tokenId: walker.id, point: b.center(5, 1), maxCost: 999 });
+    const plan = await engine?.mcp?.plan?.({ tokenId: walker.id, point: b.center(5, 1), maxCost: 999 });
     if ( plan ) {
       const ends = plan.waypoints?.at(-1);
       const via = (plan.waypoints ?? []).some(w => (Math.abs(w.x - b.pt(3, 1).x) < 2) && (Math.abs(w.y - b.pt(3, 1).y) < 2));
@@ -404,7 +404,7 @@ async function trappedThings(b) {
       flags: { [MODULE_ID]: { trap: { enabled: true, actor: actor.uuid, hidden: { enabled: true, dc: 30, passive: 0 }, disarmDc: 10 } } } });
     b.expect(trapHandle(door)?.kind === "door", "la porte porte un piège");
     await trapHandle(door).update({ "hidden.found": true });
-    const menu = engineTestApi()?.mcp?.placeMenu?.({ tokenId: looter.id, wallId: door.id });
+    const menu = await engineTestApi()?.mcp?.placeMenu?.({ tokenId: looter.id, wallId: door.id });
     b.expect(menu?.labels?.some(l => /désamorcer|disarm/i.test(l)), `menu de la porte piégée repérée : ${menu?.labels?.join(" | ") ?? "pas de moteur"}`);
     await b.moveTo(looter, 4, 1);
     await requestDisarm(trapHandle(door), looter, { confirm: false });
@@ -425,7 +425,7 @@ async function loot(b) {
   await corpse.actor.toggleStatusEffect("dead", { active: true, overlay: true });
   await sleep(500);
   const engine = engineTestApi();
-  const menu = engine?.mcp?.menu?.({ tokenId: looter.id, targetId: corpse.id });
+  const menu = await engine?.mcp?.menu?.({ tokenId: looter.id, targetId: corpse.id });
   if ( menu ) b.expect(menu.labels.some(l => /fouiller|search|loot/i.test(l)), `menu du cadavre : ${menu.labels.join(" | ")}`);
   await ensureRolled(corpse);
   const rolled = corpse.actor.getFlag(MODULE_ID, "treasure") ?? corpse.actor.getFlag(MODULE_ID, "rolled") ?? null;
@@ -548,7 +548,7 @@ async function groupContainer(b) {
   const token = await b.token(group, 2, 0, { width: 2, height: 1,
     texture: { src: "icons/containers/chest/chest-worn-oak-tan.webp", scaleX: -1.2, scaleY: 1.2, fit: "contain", tint: "#c08040" }, alpha: 0.8 });
   const engine = engineTestApi();
-  const menu = engine?.mcp?.menu?.({ tokenId: looter.id, targetId: token.id });
+  const menu = await engine?.mcp?.menu?.({ tokenId: looter.id, targetId: token.id });
   if ( menu ) b.expect(menu.labels.some(l => /conteneur|container/i.test(l)), `menu du MJ sur le token Groupe : ${menu.labels.join(" | ")}`);
   const tm = token.object?.mesh;
   // Position dans le repère de la scène (l'écran peut défiler entre deux mesures).
@@ -614,7 +614,7 @@ async function clickLoot(b) {
     b.expect((seen.reach.click[0] === "loot") && (seen.reach.click[1] === "far"), `à portée : ouvre à côté, refuse de loin sans marcher (${seen.reach.click})`);
     b.expect((seen.walk.click[0] === "loot") && (seen.walk.click[1] === "go") && (seen.walk.hover[1] === "go"), `y aller : ouvre à côté, marche de loin (${seen.walk.click})`);
     const engine = engineTestApi();
-    const menu = engine?.mcp?.menu?.({ tokenId: looter.id, targetId: far.id });
+    const menu = await engine?.mcp?.menu?.({ tokenId: looter.id, targetId: far.id });
     if ( menu ) b.expect(menu.labels.some(l => /fouiller|search/i.test(l)), `le clic droit propose toujours la fouille : ${menu.labels.join(" | ")}`);
     looter.object?.release();
     await game.settings.set(MODULE_ID, "clickToLoot", "off");
@@ -1122,7 +1122,7 @@ async function shareCoinsPart(b) {
 
     const names = sharersOf(source, looter).map(a => a.name);
     b.expect(names.length === 3, `the party of the share: the three characters of the primary party, the absent one included (${names.join(", ")})`);
-    const menu = engineTestApi()?.mcp?.menu?.({ tokenId: looter.id, targetId: corpse.id });
+    const menu = await engineTestApi()?.mcp?.menu?.({ tokenId: looter.id, targetId: corpse.id });
     if ( menu ) b.expect(!menu.labels.some(l => /share|partag/i.test(l)), `right-click menu of the corpse has no sharing entry (the window's button only): ${menu.labels.join(" | ")}`);
     else b.note("the Core's test API is not there: the menu entry is not read");
 
@@ -1244,8 +1244,8 @@ async function dropCoinsPart(b) {
   /** New piles are marked for the cleanup (their store too). */
   const mark = async () => { for ( const r of mine() ) { if ( !b.created.Region.includes(r.id) ) b.created.Region.push(r.id); const st = storeOf(r); if ( st && !st.getFlag(MODULE_ID, "test") ) await st.setFlag(MODULE_ID, "test", true); } };
 
-  const menu = engineTestApi()?.mcp?.placeMenu?.({ tokenId: dropper.id, ...b.center(1, 0) });
-  const labels = (await menu)?.labels ?? null;
+  const menu = await engineTestApi()?.mcp?.placeMenu?.({ tokenId: dropper.id, ...b.center(1, 0) });
+  const labels = menu?.labels ?? null;
   if ( labels ) b.expect(!labels.some(l => /coins|pièces/i.test(l)), `right-click menu of a square has no coin entry (coins are dragged from the sheet): ${labels.join(" | ")}`);
   else b.note("the Core's test API is not there: the ground menu entry is not read");
 
@@ -1326,7 +1326,7 @@ async function givePart(b) {
     const give = (to, what, user=player) => CONFIG.queries[`${MODULE_ID}.give`]({ giver: giver.uuid, receiver: to.uuid, ...what }, { user })
       .then(r => ({ ok: r }), err => ({ error: err.message }));
 
-    const menu = engineTestApi()?.mcp?.menu?.({ tokenId: giver.id, targetId: near.id });
+    const menu = await engineTestApi()?.mcp?.menu?.({ tokenId: giver.id, targetId: near.id });
     if ( menu ) b.expect(!menu.labels.some(l => /^(give an item|give coins|donner un objet|donner des pi)/i.test(l)), `right-click menu of another character has no « give » entry (an item is dragged onto its token): ${menu.labels.join(" | ")}`);
     else b.note("the Core's test API is not there: the menu entries are not read");
 
