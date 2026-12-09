@@ -1118,6 +1118,19 @@
       "PromptLight": "在地图上点击一个光源，右键点击或按 Esc 取消。",
       "PromptTrap": "在地图上点击陷阱区域或陷阱指示物，右键点击或按 Esc 取消。"
     },
+    "ContainerMenu": {
+      "Reveal": "向玩家揭示藏匿处",
+      "Conceal": "重新隐藏藏匿处（待发现）",
+      "Hide": "对玩家隐藏容器",
+      "Show": "向玩家显示容器",
+      "Lock": "锁上容器",
+      "Unlock": "解锁容器（GM）",
+      "Configure": "容器设置",
+      "Region": "区域设置",
+      "HiddenDone": "{name}：已对玩家隐藏。",
+      "ShownDone": "{name}：玩家可见。",
+      "LockedDone": "{name}：已上锁。"
+    },
     "TrapMenu": {
       "Fire": "触发陷阱",
       "Reset": "重置陷阱",

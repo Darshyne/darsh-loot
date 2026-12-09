@@ -25,6 +25,7 @@ import { activatesOn } from "../core/mechanisms.mjs";
 import { throttleLatest } from "../core/pace.mjs";
 import { runZone } from "./zones.mjs";
 import { actuate, mechanismsOn, actuatedName, gmMechanismEntries } from "./mechanisms.mjs";
+import { gmContainerEntries } from "./container-menu.mjs";
 import { setHover } from "./highlight.mjs";
 import { pointSeen, regionFloor } from "../adapter/sight.mjs";
 import { combatLootMode, lootableInCombat } from "../core/combat-loot.mjs";
@@ -400,9 +401,14 @@ function onGroundMenu(entries, { token, point }) {
   trapGroundEntries(entries, token, point);
   // Étape 13 : « Actionner » un levier, un bouton (en combat aussi : l'action Utiliser), et les gestes du MJ sur ses mécanismes.
   mechanismGroundEntries(entries, token, point);
-  if ( closedInCombat("container") ) return;
   const behavior = containerAt(point);
   if ( !behavior ) return;
+  // The GM's own entries on a container or a pile (hide, show, lock, settings), in combat too.
+  const gmEntries = gmContainerEntries(behavior);
+  if ( closedInCombat("container") ) {
+    entries.push(...gmEntries);
+    return;
+  }
   // 0.16.0 : un coffre au piège repéré se désamorce d'ici (on y va d'abord).
   const trap = trapHandle(behavior);
   if ( trap && anyKnown(trap) ) entries.push({ icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"),
@@ -415,6 +421,7 @@ function onGroundMenu(entries, { token, point }) {
   if ( trap ) entries.push(...gmTrapEntries(trap));   // 0.17.0
   entries.push({ icon: "fa-solid fa-box-open", label: loc("Window.SearchContainer"),
     run: () => visitSource(containerSource(behavior), token) });
+  entries.push(...gmEntries);
 }
 
 /** Les leviers et mécanismes d'une case : « Actionner » pour le personnage en main, et pour le MJ réinitialiser et régler. */

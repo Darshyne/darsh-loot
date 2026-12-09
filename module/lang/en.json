@@ -1123,6 +1123,19 @@
       "PromptLight": "Click a light on the map (right-click or Escape: cancel).",
       "PromptTrap": "Click a trap's region or a trap token on the map (right-click or Escape: cancel)."
     },
+    "ContainerMenu": {
+      "Reveal": "Reveal the hiding place to players",
+      "Conceal": "Hide the hiding place again (to be found)",
+      "Hide": "Hide the container from players",
+      "Show": "Show the container to players",
+      "Lock": "Lock the container",
+      "Unlock": "Unlock the container (GM)",
+      "Configure": "Container settings",
+      "Region": "Region settings",
+      "HiddenDone": "{name}: hidden from players.",
+      "ShownDone": "{name}: visible to players.",
+      "LockedDone": "{name}: locked."
+    },
     "TrapMenu": {
       "Fire": "Set off the trap",
       "Reset": "Reset the trap",

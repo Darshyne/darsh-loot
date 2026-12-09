@@ -1123,6 +1123,19 @@
       "PromptLight": "Cliquez une lumière sur la carte (clic droit ou Échap : renoncer).",
       "PromptTrap": "Cliquez la région d'un piège ou un token piège sur la carte (clic droit ou Échap : renoncer)."
     },
+    "ContainerMenu": {
+      "Reveal": "Révéler la cachette aux joueurs",
+      "Conceal": "Recacher la cachette (à découvrir)",
+      "Hide": "Cacher le conteneur aux joueurs",
+      "Show": "Montrer le conteneur aux joueurs",
+      "Lock": "Verrouiller le conteneur",
+      "Unlock": "Déverrouiller le conteneur (MJ)",
+      "Configure": "Réglages du conteneur",
+      "Region": "Réglages de la région",
+      "HiddenDone": "{name} : caché aux joueurs.",
+      "ShownDone": "{name} : visible des joueurs.",
+      "LockedDone": "{name} : verrouillé."
+    },
     "TrapMenu": {
       "Fire": "Déclencher le piège",
       "Reset": "Réinitialiser le piège",

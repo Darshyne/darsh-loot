@@ -1118,6 +1118,19 @@
       "PromptLight": "Clicca una fonte di luce sulla mappa (clic destro o Esc: annulla).",
       "PromptTrap": "Clicca la regione di una trappola o un token trappola sulla mappa (clic destro o Esc: annulla)."
     },
+    "ContainerMenu": {
+      "Reveal": "Rivela il nascondiglio ai giocatori",
+      "Conceal": "Nascondi di nuovo il nascondiglio (da scoprire)",
+      "Hide": "Nascondi il contenitore ai giocatori",
+      "Show": "Mostra il contenitore ai giocatori",
+      "Lock": "Chiudi a chiave il contenitore",
+      "Unlock": "Apri la serratura del contenitore (GM)",
+      "Configure": "Impostazioni del contenitore",
+      "Region": "Impostazioni della regione",
+      "HiddenDone": "{name}: nascosto ai giocatori.",
+      "ShownDone": "{name}: visibile ai giocatori.",
+      "LockedDone": "{name}: chiuso a chiave."
+    },
     "TrapMenu": {
       "Fire": "Fai scattare la trappola",
       "Reset": "Reimposta la trappola",

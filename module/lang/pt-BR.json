@@ -1088,6 +1088,19 @@
       "PromptLight": "Clique em uma luz no mapa (clique direito ou Escape: cancelar).",
       "PromptTrap": "Clique na região de uma armadilha ou em um token de armadilha no mapa (clique direito ou Escape: cancelar)."
     },
+    "ContainerMenu": {
+      "Reveal": "Revelar o esconderijo aos jogadores",
+      "Conceal": "Ocultar o esconderijo novamente (a descobrir)",
+      "Hide": "Ocultar o contêiner dos jogadores",
+      "Show": "Mostrar o contêiner aos jogadores",
+      "Lock": "Trancar o contêiner",
+      "Unlock": "Destrancar o contêiner (mestre)",
+      "Configure": "Configurações do contêiner",
+      "Region": "Configurações da região",
+      "HiddenDone": "{name}: oculto dos jogadores.",
+      "ShownDone": "{name}: visível aos jogadores.",
+      "LockedDone": "{name}: trancado."
+    },
     "TrapMenu": {
       "Fire": "Acionar a armadilha",
       "Reset": "Restaurar a armadilha",
