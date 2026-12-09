@@ -65,6 +65,24 @@ export const LOCK_ATTEMPT_HOOK = `${ENGINE_ID}.lockAttempt`;
  */
 export const DOOR_MENU_HOOK = `${ENGINE_ID}.doorMenu`;
 
+/**
+ * Core#327: the engine's Search action was used, on the searcher's client, after its Perception roll: `({ actor, token, roll,
+ * total, found })`. With "One Search" on, the surroundings are judged with that same total.
+ */
+export const SEARCHED_HOOK = `${ENGINE_ID}.searched`;
+
+/**
+ * Core#327: the engine asks its neighbours for their reasons against a use, synchronously: `({ activity, actor, basicAction,
+ * inCombat, reasons })`; translated strings pushed into `reasons` become forceable refusals of its legality window.
+ */
+export const USE_ISSUES_HOOK = `${ENGINE_ID}.useIssues`;
+
+/** The actor's engine Search item (`flags.dnd5e-combat.basicAction` = "search"), or null. */
+export const engineSearchItem = actor => actor?.items?.find(i => i.flags?.[ENGINE_ID]?.basicAction === "search") ?? null;
+
+/** Uses the engine's Search item like a click on it: the engine's legality window (forceable), roll and hook follow. */
+export const engineUseSearch = item => item.use({}, { configure: false });
+
 /** La visée que le moteur attend sur ce client (`api.ui.targeting()`, son §118), ou null — sans le moteur, ou plus ancien : null. */
 export function engineTargeting() {
   const fn = engineApi()?.ui?.targeting;

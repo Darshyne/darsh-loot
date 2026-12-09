@@ -103,6 +103,10 @@
         "Free": "Oui, gratuite",
         "Off": "Non, après le combat"
       },
+      "SearchMerge": {
+        "Name": "Une seule fouille",
+        "Hint": "L'action Chercher du moteur et « Fouiller les environs » ne font plus qu'une : un seul jet de Perception trouve les créatures cachées et, avec le même total, les objets cachés, pièges et portes secrètes à portée (hors combat, après la durée de la fouille). Le délai entre deux fouilles devient un refus que le joueur peut passer outre (le MJ est prévenu). Le bouton et l'entrée de menu de fouille de Loot lancent l'action Chercher du moteur."
+      },
       "SearchMenu": {
         "Name": "Proposer « Fouiller les environs »",
         "Hint": "Ajoute l’action « Fouiller les environs » au menu contextuel de son propre token. Décoché : l’action disparaît du menu, mais les objets cachés se trouvent toujours par Perception passive. Utile surtout pour le dungeon crawl."

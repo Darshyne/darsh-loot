@@ -103,6 +103,10 @@
         "Free": "Sì, gratuito",
         "Off": "No, dopo il combattimento"
       },
+      "SearchMerge": {
+        "Name": "Una sola ricerca",
+        "Hint": "L'azione Cerca del motore e \"Cerca nei dintorni\" diventano una sola: un unico tiro di Percezione trova le creature nascoste e, con lo stesso totale, oggetti nascosti, trappole e porte segrete a portata (fuori dal combattimento, dopo la durata della ricerca). L'attesa tra due ricerche diventa un rifiuto che il giocatore può forzare (il master viene avvisato). Il pulsante e la voce di menu di ricerca di Loot usano l'azione Cerca del motore."
+      },
       "SearchMenu": {
         "Name": "Proporre «Cerca nei dintorni»",
         "Hint": "Aggiunge l'azione «Cerca nei dintorni» al menu contestuale del proprio token. Deselezionato: l'azione sparisce dal menu, ma gli oggetti nascosti si trovano comunque con la Percezione passiva. Utile soprattutto per il dungeon crawl."

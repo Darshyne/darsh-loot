@@ -97,6 +97,10 @@
         "Name": "Excluir o ator junto com o contêiner",
         "Hint": "Ao excluir um contêiner ou uma pilha da cena (a região ou o tile correspondente), também exclui o ator associado na pasta de contêineres. Desativado: o ator permanece e precisa ser removido manualmente."
       },
+      "SearchMerge": {
+        "Name": "Uma só busca",
+        "Hint": "A ação Procurar do motor e \"Vasculhar os arredores\" viram uma só: uma única rolagem de Percepção encontra as criaturas escondidas e, com o mesmo total, objetos escondidos, armadilhas e portas secretas ao alcance (fora de combate, após a duração da busca). O intervalo entre buscas vira uma recusa que o jogador pode forçar (o mestre é avisado). O botão e a entrada de menu de busca do Loot usam a ação Procurar do motor."
+      },
       "SearchMenu": {
         "Name": "Disponibilizar \"Vasculhar os arredores\"",
         "Hint": "Adiciona a ação \"Vasculhar os arredores\" ao menu de contexto do próprio token. Desmarcado: a ação deixa de aparecer no menu, mas objetos ocultos ainda são encontrados pela Percepção passiva. Útil principalmente para exploração de masmorras."

@@ -103,6 +103,10 @@
         "Free": "Yes, free",
         "Off": "No, after the combat"
       },
+      "SearchMerge": {
+        "Name": "One Search",
+        "Hint": "The engine's Search action and \"Search the surroundings\" become one: a single Perception roll finds hidden creatures and, with the same total, hidden objects, traps and secret doors within reach (out of combat, after the search duration). The delay between searches becomes a refusal the player can force (the GM is told). Loot's search button and menu entry use the engine's Search."
+      },
       "SearchMenu": {
         "Name": "Offer \"Search the surroundings\"",
         "Hint": "Adds the \"Search the surroundings\" action to the context menu of one’s own token. Unchecked: the action leaves the menu, but hidden objects are still found by passive Perception. Mostly useful for dungeon crawls."

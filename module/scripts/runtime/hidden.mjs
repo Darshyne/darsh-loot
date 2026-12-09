@@ -17,7 +17,7 @@ import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden } from "../core/hidden.mjs";
 import { concealedThings, regionConcealed, reaches, passiveScore, tilesIn, playerToken, wallHidden } from "../adapter/hidden.mjs";
-import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer } from "../adapter/engine.mjs";
+import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch } from "../adapter/engine.mjs";
 import { concealedTraps, regionHiddenByTraps, hiddenByTraps, tilesHiddenByTraps } from "../adapter/trapped.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage, diceShown } from "../adapter/dice.mjs";
@@ -28,8 +28,7 @@ const RUMMAGE_SOUND = SOUNDS.rummage;
 /** Tout ce qui est encore caché sur une scène : zones et murs cachés, et pièges de coffre ou de porte (0.16.0). */
 const hiddenThings = scene => [...concealedThings(scene), ...concealedTraps(scene)];
 
-const SEARCH_QUERY = `${MODULE_ID}.search`;
-const HALT_QUERY = `${MODULE_ID}.halt`;
+const SEARCH_QUERY = `${MODULE_ID}.search`, HALT_QUERY = `${MODULE_ID}.halt`;
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 const isDasZone = behavior => behavior?.type?.startsWith(`${MODULE_ID}.`);
@@ -216,18 +215,20 @@ async function onMoveToken(token, changes) {
  * avec sa compétence, jet caché au joueur ; le joueur ne reçoit que « Vous remarquez … » ou « Vous ne remarquez rien de
  * spécial ».
  */
-export async function requestSearch(token) {
+export async function requestSearch(token, { perception=null }={}) {
   if ( !token ) { ui.notifications.warn(loc("Window.NoLooter")); return null; }
+  // Core#327 ("One Search", runtime/search-merged.mjs): Loot's own entries use the engine's Search item, which comes back here with its total.
+  if ( (perception === null) && setting("searchMerge") && engineSearchItem(token.actor) ) return engineUseSearch(engineSearchItem(token.actor));
   // 0.14.5 : ce qui refuserait la fouille se dit avant d'attendre (le MJ revérifie tout ensuite) ; puis le chat, le ping autour du
   // token et, hors combat, la barre de la durée de la fouille — un déplacement l'interrompt.
-  const refusal = searchRefusal(token);
+  const refusal = (perception === null) ? searchRefusal(token) : null;
   if ( refusal ) { ui.notifications.warn(refusal); return null; }
   await announceSearch(token);
   // 2026-10-28 (retour de l'utilisateur) : le MJ reçoit la fouille dès le début de sa durée ; il lance les dés avant la fin, pour qu'ils
   // s'arrêtent avec la barre (`handleSearch`), et conclut à la fin. Bouger pendant la fouille l'interrompt, des deux côtés.
   const delayMs = searchDuration() * 1000;
   const [result, done] = await Promise.all([
-    askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, delayMs }, { timeout: delayMs + 20000 }),
+    askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, delayMs, perception }, { timeout: delayMs + 20000 }),
     searchDelay(token)
   ]);
   if ( !done || result?.interrupted ) { ui.notifications.info(loc("Hidden.Interrupted", { name: token.name })); return null; }
@@ -297,8 +298,7 @@ async function searchDelay(token) {
     }
     return true;
   } finally {
-    bar?.update({ pct: 1 });
-    bar?.remove?.();
+    bar?.update({ pct: 1 }); bar?.remove?.();
   }
 }
 
@@ -327,17 +327,18 @@ async function handleSearch(payload, { user }) {
   finally { searching.delete(key); }
 }
 
-async function search(token, { delayMs=0 }) {
+async function search(token, { delayMs=0, perception=null }) {
   const actor = token.actor;
+  const merged = (setting("searchMerge") === true) && Number.isFinite(perception);   // Core#327: the engine spent the action, rolled Perception
   // En combat, la fouille est l'action Observation (PHB 2024) : le moteur dit si elle est possible et la décompte.
-  const issues = engineBudgetIssues(actor, "action");
+  const issues = merged ? [] : engineBudgetIssues(actor, "action");
   if ( issues.length ) throw new Error(loc(`Hidden.Budget.${issues[0]}`, { name: actor.name }));
   // 0.14.4 : hors combat, une fouille prend du temps — délai en minutes de temps du monde (réglage `searchCooldown`), par
   // personnage ; en combat, l'action Fouille suffit.
   const inCombat = game.combat?.started === true;
-  const wait = inCombat ? 0 : searchWait(actor.getFlag(MODULE_ID, "lastSearch"), searchClock(), setting("searchCooldown"));
+  const wait = (inCombat || merged) ? 0 : searchWait(actor.getFlag(MODULE_ID, "lastSearch"), searchClock(), setting("searchCooldown"));
   if ( wait > 0 ) throw new Error(loc("Hidden.Cooldown", { name: actor.name, minutes: Math.ceil(wait / 60) }));
-  await engineSpend(actor, "action");
+  if ( !merged ) await engineSpend(actor, "action");
   const deadline = Date.now() + Math.min(Math.max(0, Number(delayMs) || 0), 60000);
   const start = { x: token._source.x, y: token._source.y, elevation: token._source.elevation };
   const moved = () => !token.parent || (token._source.x !== start.x) || (token._source.y !== start.y) || (token._source.elevation !== start.elevation);
@@ -347,7 +348,7 @@ async function search(token, { delayMs=0 }) {
   // 2026-10-28 (retour de l'utilisateur) : **toujours** un jet — Perception, plus Investigation si un objet à portée se trouve ainsi —,
   // même quand rien n'est caché : ni l'absence de dés ni un verdict plus rapide ne trahissent qu'il n'y a rien. Un jet par compétence,
   // comparé au DD de chaque objet. Lancé pour que les dés 3D s'arrêtent à la fin de la durée de la fouille.
-  const skills = [...new Set(["prc", ...things.map(t => t.hidden.skill)])];
+  const skills = [...new Set(["prc", ...things.map(t => t.hidden.skill)])].filter(skill => !merged || (skill !== "prc"));
   const lead = diceShown() ? diceLeadMs : 0;
   await new Promise(resolve => setTimeout(resolve, Math.max(0, deadline - lead - Date.now())));
   if ( moved() ) return { interrupted: true, found: 0 };
@@ -355,7 +356,7 @@ async function search(token, { delayMs=0 }) {
   // CONST.DICE_ROLL_MODES.BLIND (« blindroll », déprécié en V14) : dnd5e 6 le passe tel quel en `messageMode`
   // (dice/basic-roll.mjs:271), le cœur ne le reconnaît pas et le jet devenait public (vu le 2026-10-06).
   const rolled = Date.now();
-  const totals = {}, messages = [];
+  const totals = merged ? { prc: perception } : {}, messages = [];
   for ( const skill of skills ) {
     const known = new Set(game.messages.keys());
     const rolls = await actor.rollSkill({ skill }, { configure: false }, { rollMode: "gm" });
@@ -422,8 +423,7 @@ function onRenderTokenHUD(hud, html) {
   const column = html.querySelector(".col.left");
   if ( !column || column.querySelector(".dlo-search") ) return;
   const button = document.createElement("button");
-  button.type = "button";
-  button.className = "control-icon dlo-hud dlo-search";
+  button.type = "button"; button.className = "control-icon dlo-hud dlo-search";
   button.dataset.tooltip = loc("Hidden.Search");
   button.setAttribute("aria-label", button.dataset.tooltip);
   button.innerHTML = `<i class="fa-solid fa-magnifying-glass" inert></i>`;
