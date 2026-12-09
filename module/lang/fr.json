@@ -1,6 +1,12 @@
 {
   "DLO": {
     "RandomScrolls": {
+      "EnableHint": "Tire automatiquement un sort pour les parchemins génériques trouvés dans le butin. Si l’identification est activée, le sort n’est tiré qu’après un jet réussi.",
+      "PacksHint": "Saisissez les identifiants des compendiums d’objets où chercher les sorts. Séparez-les par des virgules.",
+      "IdentificationHint": "Impose un jet avant de révéler le sort d’un parchemin générique. Utilise les réglages par défaut ou laisse le MJ choisir les détails à chaque tentative.",
+      "AbilityHint": "Caractéristique utilisée pour le jet d’Arcanes par défaut.",
+      "BaseDCHint": "DD d’identification d’un parchemin de sort mineur ou sans niveau précisé.",
+      "PerLevelHint": "Montant ajouté au DD de base pour chaque niveau du parchemin.",
       "Mode": {
         "off": "Désactivée",
         "auto": "Jet avec les valeurs par défaut",

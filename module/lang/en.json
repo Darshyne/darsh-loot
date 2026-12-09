@@ -1,6 +1,12 @@
 {
   "DLO": {
     "RandomScrolls": {
+      "EnableHint": "Automatically roll a spell for generic scrolls found in loot. If identification is enabled, the spell is rolled only after a successful check.",
+      "PacksHint": "Enter the IDs of Item compendiums to search for spells. Separate multiple IDs with commas.",
+      "IdentificationHint": "Require a check before revealing the spell in a generic scroll. Use the configured check or let the GM choose its details each time.",
+      "AbilityHint": "Ability used for the default Arcana check.",
+      "BaseDCHint": "Identification DC for a cantrip or a scroll with no specified level.",
+      "PerLevelHint": "Amount added to the base identification DC for each level of the scroll.",
       "Mode": {
         "off": "Off",
         "auto": "Use the default check",

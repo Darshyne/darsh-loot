@@ -1,11 +1,10 @@
-import { registerScrollActions } from "./runtime/scroll-actions.mjs";
-import { registerRandomScrolls } from "./adapter/random-scrolls.mjs";
 /**
  * Butin et commerce (darsh-loot) — point d'entrée. Voir SPEC.md.
  */
 import { MODULE_ID, log } from "./shared.mjs";
 import { registerSettings } from "./runtime/settings.mjs";
 import { registerSettingsWindow } from "./runtime/settings-window.mjs";
+import { registerScrollActions } from "./runtime/scroll-actions.mjs";
 import { registerObjectSize } from "./runtime/object-size.mjs";
 import { registerObjectLook } from "./runtime/object-look.mjs";
 import { registerObjectSwitches } from "./runtime/object-switches.mjs";
@@ -97,7 +96,6 @@ registerDiscoveryPing();
 
 Hooks.once("init", () => {
   registerSettings();
-  registerRandomScrolls();
   registerScrollActions();
   registerSettingsWindow();
   registerOperations();

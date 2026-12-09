@@ -1,6 +1,12 @@
 {
   "DLO": {
     "RandomScrolls": {
+      "EnableHint": "Sorteia automaticamente uma magia para pergaminhos genéricos encontrados no saque. Se a identificação estiver ativa, é preciso passar no teste primeiro.",
+      "PacksHint": "Informe os IDs dos compêndios de itens onde procurar magias, separados por vírgulas.",
+      "IdentificationHint": "Exige um teste para revelar a magia de um pergaminho genérico. Use o teste padrão ou deixe o mestre configurá-lo a cada tentativa.",
+      "AbilityHint": "Atributo usado no teste padrão de Arcanismo.",
+      "BaseDCHint": "CD para identificar um pergaminho de truque ou sem nível especificado.",
+      "PerLevelHint": "Valor somado à CD base para cada nível do pergaminho.",
       "Mode": {
         "off": "Desativada",
         "auto": "Usar o teste padrão",

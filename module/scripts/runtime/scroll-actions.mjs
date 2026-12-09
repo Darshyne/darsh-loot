@@ -1,8 +1,9 @@
 import { MODULE_ID, loc, log, setting } from "../shared.mjs";
-import { genericScrollSlot, spellScrollSlot, needsScrollIdentification, identificationMode,
+import { genericScrollSlot, lootScrollsEnabled, needsScrollIdentification, identificationMode,
   spellChoices, resolvedScroll } from "../adapter/random-scrolls.mjs";
 import { inTurn, operation } from "../adapter/ledger.mjs";
 import { askGM } from "./take.mjs";
+import { route } from "./router.mjs";
 
 const REQUEST = MODULE_ID + ".identifyScroll";
 const ROLL = MODULE_ID + ".rollScrollIdentification";
@@ -11,12 +12,12 @@ const t = (key, data) => loc("RandomScrolls." + key, data);
 const esc = value => foundry.utils.escapeHTML(String(value ?? ""));
 
 export async function notifyLootScrolls(actor, ids) {
-  if (actor.type !== "character" || !game.user.isGM
+  if (!lootScrollsEnabled() || actor.type !== "character" || !game.user.isGM
     || !game.users.some(user => !user.isGM && actor.testUserPermission(user, "OWNER"))) return;
   const whisper = game.users.filter(user => user.isGM).map(user => user.id);
   for (const id of ids) {
     const item = actor.items.get(id);
-    if (!spellScrollSlot(item)) continue;
+    if (!genericScrollSlot(item)) continue;
     await ChatMessage.implementation.create({
       content: '<p>' + esc(t("Received", { actor: actor.name, item: item.name })) + '</p>'
         + '<div class="flexrow"><button type="button" data-dlo-scroll="roll">' + esc(t("Roll")) + '</button>'
@@ -27,13 +28,14 @@ export async function notifyLootScrolls(actor, ids) {
 }
 
 async function writeSpell(uuid, choose, { identified = false } = {}) {
+  if (!game.user.isGM || !lootScrollsEnabled()) return false;
   const item = await fromUuid(uuid);
-  if (!game.user.isGM || !spellScrollSlot(item) || item.pack) return false;
+  const slot = genericScrollSlot(item);
+  if (!slot || item.pack) return false;
   if (!identified && needsScrollIdentification(item)) {
     ui.notifications.info(t("IdentifyFirst"));
     return false;
   }
-  const slot = spellScrollSlot(item);
   const choices = await spellChoices(slot);
   if (!choices.length) {
     ui.notifications.warn(t("Unavailable"));
@@ -44,8 +46,8 @@ async function writeSpell(uuid, choose, { identified = false } = {}) {
   const actor = item.actor;
   return inTurn([actor ?? item], async () => {
     const current = await fromUuid(uuid);
-    if (!spellScrollSlot(current) || spellScrollSlot(current) !== slot
-      || (!identified && needsScrollIdentification(current))) return false;
+    if (!lootScrollsEnabled() || genericScrollSlot(current) !== slot || current.pack
+      || identified !== needsScrollIdentification(current)) return false;
     const data = await resolvedScroll(spell, current.toObject());
     if (!data) return false;
     const quantity = current.system.quantity ?? 1;
@@ -107,7 +109,7 @@ async function configureCheck(item, defaults) {
 }
 
 async function identificationRoll({ actor: uuid, check, nonce }, { user }) {
-  if (!user?.isGM) return false;
+  if (!user?.isGM || identificationMode() === "off") return false;
   const actor = await fromUuid(uuid);
   if (!actor?.isOwner) return false;
   const options = { ability: check.ability, target: check.target };
@@ -119,7 +121,7 @@ async function identificationRoll({ actor: uuid, check, nonce }, { user }) {
 }
 
 async function requestIdentification({ uuid }, { user }) {
-  if (!game.user.isGM || !user?.active) return false;
+  if (!game.user.isGM || !user?.active || identificationMode() === "off") return false;
   const item = await fromUuid(uuid);
   const actor = item?.actor;
   if (actor?.type !== "character" || !actor.testUserPermission(user, "OWNER") || !needsScrollIdentification(item)
@@ -161,12 +163,12 @@ function run(action) {
 export function registerScrollActions() {
   CONFIG.queries[REQUEST] = requestIdentification;
   CONFIG.queries[ROLL] = identificationRoll;
-  Hooks.on(MODULE_ID + ".receivedScrolls", (actor, ids) => run(() => notifyLootScrolls(actor, ids)));
+  route(MODULE_ID + ".receivedScrolls", "scroll notices", (actor, ids) => run(() => notifyLootScrolls(actor, ids)));
 
   // Both dnd5e and Tidy's item sheets dispatch this ApplicationV2 hook.
-  Hooks.on("getHeaderControlsApplicationV2", (app, controls) => {
+  route("getHeaderControlsApplicationV2", "scroll controls", (app, controls) => {
     const item = app.document;
-    if (!spellScrollSlot(item) || item.pack) return;
+    if (!lootScrollsEnabled() || !genericScrollSlot(item) || item.pack) return;
     if (needsScrollIdentification(item) && item.actor?.type === "character" && item.actor.isOwner) {
       controls.push({ action: "dloIdentifyScroll", icon: "fa-solid fa-magnifying-glass", label: t("Identify"),
         position: "header", onClick: () => askGM(REQUEST, requestIdentification, { uuid: item.uuid }, { timeout: 125000 }) });
@@ -176,11 +178,14 @@ export function registerScrollActions() {
     }
   });
 
-  Hooks.on("renderChatMessageHTML", (message, html) => {
-    if (!game.user.isGM) return;
+  route("renderChatMessageHTML", "scroll chat controls", (message, html) => {
     const uuid = message.getFlag(MODULE_ID, "receivedScroll");
     if (!uuid) return;
     const buttons = [...html.querySelectorAll("button[data-dlo-scroll]")];
+    if (!game.user.isGM || !lootScrollsEnabled() || !genericScrollSlot(fromUuidSync(uuid, { strict: false }))) {
+      buttons.forEach(button => button.remove());
+      return;
+    }
     for (const button of buttons) {
       button.addEventListener("click", async () => {
         buttons.forEach(control => { control.disabled = true; });

@@ -1,4 +1,3 @@
-import { convertLootScrolls, tableScrollData } from "./random-scrolls.mjs";
 /**
  * Tirage du trésor d'un cadavre (SPEC §3.1, étape 2), une fois, chez le MJ, à la première fouille.
  * Règles : core/treasure.mjs. Sources : DMG 2024 (tables et objets génériques de trésor), PHB 2024 (équipement,
@@ -14,6 +13,7 @@ import {
 import { addCoins } from "../core/loot.mjs";
 import { GENERIC_TABLES } from "../core/tables.mjs";
 import { matchRule } from "../core/end-loot.mjs";
+import { convertLootScrolls, tableScrollData } from "./random-scrolls.mjs";
 
 const DMG = "dnd-dungeon-masters-guide";
 const PHB = "dnd-players-handbook";
@@ -140,7 +140,7 @@ async function itemFromResult(result) {
     // Un résultat qui désigne un document introuvable (compendium absent de ce monde) ne donne rien : mieux que de
     // fabriquer un objet « butin » au nom du sort attendu (vu le 2026-10-01 sur les tables de sorts de la campagne).
     if ( result.type === "document" ) {
-      console.warn(`${MODULE_ID} | table: document not found, result skipped —`, uuid);
+      log.warn("table: document not found, result skipped", uuid);
       return null;
     }
   }
