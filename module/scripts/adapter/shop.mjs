@@ -407,9 +407,6 @@ async function asWare(data) {
   }
 }
 
-/** Valeur de la caisse en pc. */
-export const tillValue = actor => purseValue(actor.system.currency);
-
 /* -------------------------------------------- */
 /*  Item Piles                                  */
 /* -------------------------------------------- */

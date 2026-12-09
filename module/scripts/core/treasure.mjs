@@ -41,12 +41,6 @@ export const RARITY = {
   17: [[20, "rare"], [64, "veryRare"], [100, "legendary"]]
 };
 
-/** La tranche (0, 5, 11, 17) d'un FP. */
-export function hoardBand(cr) {
-  const value = Number(cr) || 0;
-  return (value >= 17) ? 17 : (value >= 11) ? 11 : (value >= 5) ? 5 : 0;
-}
-
 /** La rareté d'un objet magique pour un d100 dans une tranche. */
 export function rarityFor(band, roll) {
   return RARITY[band].find(([max]) => roll <= max)?.[1] ?? RARITY[band].at(-1)[1];

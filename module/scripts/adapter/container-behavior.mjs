@@ -47,6 +47,9 @@ export class ContainerBehaviorType extends foundry.data.regionBehaviors.RegionBe
       sound: new fields.StringField({ required: true, blank: true, initial: "woodBasic", choices: soundChoices }),
       // Propriétaire du contenu (une personne, une maison) : ce qu'on y prend est marqué volé (SPEC §3.3).
       owner: new fields.StringField({ required: true, blank: true, initial: "" }),
+      // Players' deposit (2026-12-06): players may put their own items and coins in, when the world setting `playerDeposit` is
+      // « marked » (core/deposit.mjs) — a stash, a vault.
+      deposit: new fields.BooleanField({ initial: false }),
       // Option « cachée » (SPEC §3.12) : une cachette.
       hidden: hiddenField(),
       // Coffre piégé (0.16.0) : à l'ouverture et / ou au crochetage raté.

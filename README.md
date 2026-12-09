@@ -9,7 +9,7 @@
 Part of **Darshyne's Automation Suite (DAS)**. Loot and trade for **Foundry VTT V14** and **dnd5e 6.x**. Its windows wear the dnd5e system's own look and follow
 each user's light or dark theme. It brings:
 
-- **lootable corpses** out of combat, with treasure rolled on the first search according to the creature's CR
+- **lootable corpses**, in combat too (taking from a body or a chest costs the Utilize action by default, a world setting), with treasure rolled on the first search according to the creature's CR
   and treasure theme;
 - **containers**: a "Container" region behavior, contents rolled from a table or from a treasure hoard by CR
   band, locks (key, thieves' tools or GM), hover cursor;
@@ -59,6 +59,20 @@ It **requires the [`dnd5e-combat`](https://github.com/Darshyne/dnd5e-combat) eng
 public API, and replaces Item Piles (declared as a conflict). Treasure data comes from the dnd5e system and the
 installed compendiums: no book text is shipped.
 
+## Reporting a bug
+
+DAS · Core has a built-in bug report. Right after the problem, before reloading: *Game Settings* tab → **DAS Settings** →
+*General* → **DAS bug report** → *Open the report* (or right-click a token → **Bug report…**). It gathers your Foundry,
+dnd5e and DAS versions, your active modules, the errors DAS recorded (on the active GM, the players' too) and the engine's
+latest actions. Player names become roles and the world name is hidden; nothing leaves your computer until you click.
+
+Then [open a bug report](https://github.com/Darshyne/darsh-loot/issues/new?template=bug-report.yml): say what happens, what you
+expected and how to make it happen again, and paste the report (**Copy** in its window). The window's **Open on GitHub**
+button also opens a new issue with the report already in it. Never paste text from a book: this tracker is public.
+
+Questions are welcome on [Discord](https://discord.gg/PDSq8dYdTP); a bug reported there is copied here, so GitHub stays the
+one list to follow.
+
 ## Installation
 
 In Foundry (or on The Forge), *Install Module* → paste the manifest URL:
@@ -74,7 +88,7 @@ Under active development.
 
 ## Translations
 
-The module ships in **English**, **French**, **Brazilian Portuguese** (pt-BR translation by Henrique, [@henriquebot](https://github.com/henriquebot)) and **Italian**. Any key missing from a translation falls back to English. To add a language:
+The module ships in **English**, **French**, **Brazilian Portuguese** (pt-BR translation by Henrique, [@henriquebot](https://github.com/henriquebot)), **Italian**, and **Simplified Chinese** (cn). Any key missing from a translation falls back to English. To add a language:
 
 1. copy `module/lang/en.json` to `module/lang/<code>.json` (e.g. `de.json`) and translate the values — keep the keys
    and the `{placeholders}` as they are;

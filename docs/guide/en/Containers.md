@@ -108,7 +108,7 @@ chest](Traps#3-a-trapped-chest).
 
 ## On the players' side
 
-- **Hover**: over a container, out of combat, the cursor changes — a hand to search, a padlock if it is locked, "too far" out of reach.
+- **Hover**: over a container, the cursor changes — a hand to search, a padlock if it is locked, "too far" out of reach.
   Nothing gives itself away out of sight: through a wall, the fog or a roof, the cursor doesn't change.
 - **Opening**: right-click the square → **"Search"**. Left click does it too if the player allowed it ("Left-click looting" setting).
 - **The search window**: one click on an item takes it, **"Take all"**, **"Take the coins"**. Coins and items go to the selected character.
@@ -116,6 +116,11 @@ chest](Traps#3-a-trapped-chest).
   player rolls their own check; the result comes after the 3D dice, with a chat card, a text over the token and the lock's sound, for the
   whole table.
 - **Reach**: 5 ft by default ("Search reach" setting), edge to edge. The GM has no reach limit.
+- **Putting things in** (a stash, a vault — off unless the GM allows it, "Players' deposit into containers" setting): the player drags
+  an item, or coins from the purse, from their sheet onto the open container window, or onto the container on the map, and chooses
+  how many. Within reach, never into a locked container; in combat it costs what taking costs. The item flies into the container,
+  with a chat card like a take. With the setting on "Marked containers only", tick **"Players' deposit"** in the container's
+  settings.
 
 ![A locked chest: open with the key or pick the lock](images/en/conteneur-serrure.webp)
 
@@ -134,4 +139,5 @@ chest](Traps#3-a-trapped-chest).
   not changed.
 - **Deleting a container** (its region or its tile) leaves its actor in "Loot — containers", unless the "Delete the store with its
   container" setting is ticked.
-- **In combat**, you don't search: the click belongs to the combat engine.
+- **In combat** (since 0.25, "Looting during combat" setting): a chest or a pile within reach opens as usual; taking from a chest costs the
+  Utilize action, picking up from a pile is free. Out of reach, the click belongs to the combat engine (it moves the character).

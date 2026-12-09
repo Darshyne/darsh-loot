@@ -146,6 +146,7 @@ async function chooseRestock(source) {
   const tables = merchantOf(source.actor).tables.length;
   const button = (action, icon) => ({ action, icon, label: loc(`Shop.RestockMode.${action}`) });
   return foundry.applications.api.DialogV2.wait({
+    classes: ["dlo-loot", "das-themed"],
     window: { title: loc("Shop.RestockTitle", { name: source.name }), icon: "fa-solid fa-boxes-stacked" },
     content: `<p>${loc("Shop.RestockAsk")}</p><ul class="dlo-restock-help">
       <li><b>${loc("Shop.RestockMode.full")}</b> — ${loc("Shop.RestockHelp.full")}</li>
@@ -211,6 +212,7 @@ export async function toggleClosed(actor) {
 export async function cancelMerchant(actor) {
   if ( !gmOnly() || !isMerchant(actor) ) return false;
   const ok = await foundry.applications.api.DialogV2.confirm({
+    classes: ["dlo-loot", "das-themed"],
     window: { title: loc("Shop.UnmakeTitle", { name: actor.name }), icon: "fa-solid fa-store-slash" },
     content: `<p>${loc("Shop.UnmakeAsk", { name: escape(actor.name) })}</p>`,
     rejectClose: false
@@ -241,6 +243,7 @@ export async function showShop(source) {
 async function removeItem(item) {
   if ( !gmOnly() ) return null;
   const ok = await foundry.applications.api.DialogV2.confirm({
+    classes: ["dlo-loot", "das-themed"],
     window: { title: loc("Shop.RemoveTitle"), icon: "fa-solid fa-trash" },
     content: `<p>${loc("Shop.RemoveAsk", { name: escape(item.name) })}</p>`, rejectClose: false
   }).catch(() => false);

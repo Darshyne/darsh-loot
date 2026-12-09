@@ -3,6 +3,8 @@
  * amounts typed, capped to what is held.
  */
 
+import { coinIcon } from "./coin.mjs";
+
 /**
  * @param {{ title: string, have: Record<string, number>, ok: string, preset?: Record<string, number>, icon?: string }} options
  *   have: what the character holds, by coin (only these get a field) ; preset: amounts filled in at opening.
@@ -15,10 +17,11 @@ export async function askCoins({ title, have, ok, preset={}, icon="fa-solid fa-c
   if ( !keys.length ) return null;
   const fields = keys.map(key => {
     const cfg = CONFIG.DND5E?.currencies?.[key] ?? {};
-    return `<label class="dlo-coin-field"><span>${escape(cfg.label ?? key)} <em>(${have[key]})</em></span>
+    return `<label class="dlo-coin-field"><span>${coinIcon(key)} ${escape(game.i18n.localize(cfg.label ?? key))} <em>(${have[key]})</em></span>
       <input type="number" name="${key}" min="0" max="${have[key]}" step="1" value="${Math.min(preset[key] ?? 0, have[key])}"></label>`;
   }).join("");
   const answer = await foundry.applications.api.DialogV2.prompt({
+    classes: ["dlo-loot", "das-themed"],
     window: { title, icon },
     content: `<div class="dlo-coin-fields">${fields}</div>`,
     ok: { label: ok, callback: (event, button) => Object.fromEntries(keys.map(k => [k, button.form.elements[k].valueAsNumber])) },

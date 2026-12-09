@@ -4,7 +4,7 @@
  * document-behavior.js) ; le droit de lecture d'un document passe ici par une requête au MJ actif (`User#query`, comme
  * nos autres écritures) au lieu du socket de `coc7-dialogues`.
  */
-import { MODULE_ID, loc, log, setting, sceneSetting } from "../shared.mjs";
+import { MODULE_ID, loc, log, sceneSetting } from "../shared.mjs";
 import { askGM } from "./take.mjs";
 import { MACRO_ZONE, SCENE_ZONE, DOCUMENT_ZONE, MECHANISM_ZONE, registerZoneBehaviors } from "../adapter/zone-behaviors.mjs";
 import { playForAll, SOUNDS } from "./feedback.mjs";

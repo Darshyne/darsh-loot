@@ -51,7 +51,6 @@
     },
     "Refus": {
       "Introuvable": "Corpse or character not found.",
-      "PasCadavre": "This creature is not a corpse.",
       "PasAToi": "You do not own this character.",
       "MJSeul": "Only the GM can search corpses.",
       "Loin": "Too far away: step closer to search.",
@@ -68,7 +67,8 @@
       "Stole": "{looter} steals from {corpse}: {what}.",
       "Caught": "{thief} tried to rob {victim} and was caught (Sleight of Hand {total} vs DC {dc}).",
       "NpcStole": "{thief} steals from {victim}: {what} (Sleight of Hand {total} vs DC {dc}). The player saw nothing.",
-      "NpcCaught": "{thief} tried to steal {what} from {victim} and was caught (Sleight of Hand {total} vs DC {dc})."
+      "NpcCaught": "{thief} tried to steal {what} from {victim} and was caught (Sleight of Hand {total} vs DC {dc}).",
+      "Deposited": "{looter} puts in {container}: {what}."
     },
     "Settings": {
       "Reach": {
@@ -83,7 +83,7 @@
       },
       "Announce": {
         "Name": "Announce what is taken",
-        "Hint": "A chat message listing what was taken from a corpse.",
+        "Hint": "A chat message listing what is taken from a corpse, a container or a pile on the ground, and each purchase or sale in a shop.",
         "GM": "Whisper to the GM",
         "All": "Public",
         "None": "No message"
@@ -120,10 +120,17 @@
       },
       "ClickToLoot": {
         "Name": "Left-click looting",
-        "Hint": "What a left click on a body, a chest, a pile, a merchant or a spotted trap does, out of combat. Never: the click stays Foundry's, and the right-click menu offers \"Search\". In reach: the click opens what is within reach. Walk there: the character walks within reach, then opens. Setting for this computer. Clickable zones (macro, scene, document) can always be clicked.",
+        "Hint": "What a left click on a body, a chest, a pile, a merchant or a spotted trap does. In combat, when \"Looting during combat\" allows it, only a body, a chest or a pile within reach opens; anything else, or out of reach, keeps the combat engine's click. Never: the click stays Foundry's, and the right-click menu offers \"Search\". In reach: the click opens what is within reach. Walk there: the character walks within reach, then opens. Setting for this computer. Clickable zones (macro, scene, document) can always be clicked.",
         "Off": "Never (right click)",
         "Reach": "Only within reach",
         "Walk": "Walk there, then open"
+      },
+      "CombatLoot": {
+        "Name": "Looting during combat",
+        "Hint": "Whether characters can search bodies, open chests and pick up from piles while a combat is running. Costs the Utilize action: taking from a body or a chest uses the character's action for the turn (once per source and per turn); picking up from a pile on the ground stays free (an object interaction); looking costs nothing. Free: nothing is spent. Never: closed until the end of the combat, as before. Trading with merchants and pickpocketing stay out of combat.",
+        "Action": "Yes, taking costs the Utilize action",
+        "Free": "Yes, free",
+        "Off": "No, after the combat"
       },
       "SearchMenu": {
         "Name": "Offer \"Search the surroundings\"",
@@ -297,6 +304,10 @@
         "owner": {
           "label": "Owner",
           "hint": "Whoever owns the contents. If set, whatever is taken is flagged as stolen from them."
+        },
+        "deposit": {
+          "label": "Players' deposit",
+          "hint": "Players may put their own items and coins in (a stash, a vault), when the world setting « Players' deposit into containers » is set to marked containers."
         }
       },
       "Sound": {
@@ -1605,6 +1616,30 @@
         }
       },
       "None": "No end-of-combat loot waiting. The window opens by itself at the end of a combat."
+    },
+    "CombatLoot": {
+      "Closed": "Not during combat: the GM keeps looting closed until the fight is over.",
+      "ForcedWhat": "{name} took from {source} during combat"
+    },
+    "Deposit": {
+      "Settings": {
+        "Mode": {
+          "Name": "Players' deposit into containers",
+          "Hint": "Players may put items and coins of their character into a container on the map: drag them from the sheet onto the open container window, or onto the container itself. Within reach, never into a locked container; in combat it costs what taking costs. Marked containers: only those whose « Players' deposit » box is ticked (a stash, a vault). Ground piles always take what is laid down while « Drop items on the ground » is on.",
+          "Off": "No",
+          "Marked": "Marked containers only",
+          "All": "Every container"
+        }
+      },
+      "Off": "This container does not take deposits.",
+      "Hint": "Drag an item or coins from your sheet here to put them in.",
+      "QuantityTitle": "Put {name} in {container}",
+      "Quantity": "How many?",
+      "Confirm": "Put in",
+      "CoinsTitle": "Put coins in {container}",
+      "Nothing": "Nothing to put in.",
+      "Op": "{who} puts something in {container}",
+      "ForcedWhat": "{who} put something in {container}"
     }
   },
   "TYPES": {

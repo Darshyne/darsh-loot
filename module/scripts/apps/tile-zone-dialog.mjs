@@ -39,6 +39,7 @@ export async function promptTileZone({ types, name }) {
     <p class="hint">${L("Hint")}</p>`;
 
   return foundry.applications.api.DialogV2.prompt({
+    classes: ["dlo-loot", "das-themed"],
     window: { title: L("Title"), icon: "fa-solid fa-draw-polygon" },
     content,
     render: (event, dialog) => {

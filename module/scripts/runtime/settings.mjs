@@ -50,6 +50,13 @@ export function registerSettings() {
     scope: "client", config: true, type: String, default: "off",
     choices: { off: "DLO.Settings.ClickToLoot.Off", reach: "DLO.Settings.ClickToLoot.Reach", walk: "DLO.Settings.ClickToLoot.Walk" }
   });
+  // 0.25.0 (user's decision, 2026-12-06): corpses, chests and ground piles open during a combat too — taking from a corpse or a chest
+  // costs the Utilize action (core/combat-loot.mjs), or nothing, or the old closed behaviour.
+  game.settings.register(MODULE_ID, "combatLoot", {
+    name: "DLO.Settings.CombatLoot.Name", hint: "DLO.Settings.CombatLoot.Hint",
+    scope: "world", config: true, type: String, default: "action",
+    choices: { action: "DLO.Settings.CombatLoot.Action", free: "DLO.Settings.CombatLoot.Free", off: "DLO.Settings.CombatLoot.Off" }
+  });
   // 2026-11-27: how this client shows a shop — icons (« grid ») or a list by category. Changed from the shop window itself.
   game.settings.register(MODULE_ID, "shopView", {
     scope: "client", config: false, type: String, default: "grid", choices: { grid: "grid", list: "list" }
@@ -183,6 +190,13 @@ export function registerSettings() {
     name: "DLO.Settings.DropMode.Name", hint: "DLO.Settings.DropMode.Hint",
     scope: "world", config: true, type: String, default: "on",
     choices: { on: "DLO.Settings.DropMode.On", off: "DLO.Settings.DropMode.Off" }
+  });
+  // 2026-12-06 (Virlix on Discord, user's decision): players put items and coins of their character into a container — never
+  // (default), only into the containers whose « Players' deposit » box is ticked, or into every container (core/deposit.mjs).
+  game.settings.register(MODULE_ID, "playerDeposit", {
+    name: "DLO.Deposit.Settings.Mode.Name", hint: "DLO.Deposit.Settings.Mode.Hint",
+    scope: "world", config: true, type: String, default: "off",
+    choices: { off: "DLO.Deposit.Settings.Mode.Off", marked: "DLO.Deposit.Settings.Mode.Marked", all: "DLO.Deposit.Settings.Mode.All" }
   });
   game.settings.register(MODULE_ID, "deleteStores", {
     name: "DLO.Settings.DeleteStores.Name", hint: "DLO.Settings.DeleteStores.Hint",

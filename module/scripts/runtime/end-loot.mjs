@@ -22,9 +22,9 @@ import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { ensureStore } from "./containers.mjs";
 import { getRecord, putRecord, xpEnabled } from "../adapter/xp.mjs";
 import {
-  heldBy, lootableCorpses, keepSpecialWeapons, rollCorpse, createEncounterChest, gatherInto, dropIfEmpty
+  heldBy, reservedNow, endLootOn, RELEASED_FLAG, lootableCorpses, keepSpecialWeapons, rollCorpse, createEncounterChest, gatherInto, dropIfEmpty
 } from "../adapter/end-loot.mjs";
-import { lootPart, mergeLoot, LOOT_MODES, endLootSwitch } from "../core/end-loot.mjs";
+import { lootPart, mergeLoot, LOOT_MODES } from "../core/end-loot.mjs";
 
 const DISTRIBUTE_QUERY = `${MODULE_ID}.endLoot`;
 const RELEASE_QUERY = `${MODULE_ID}.releaseCorpse`;
@@ -35,13 +35,17 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
  * The GM's end-of-combat loot is on (`lootManage`, on by default) — and searching corpses too (`corpseLoot`). Always off while the
  * feature is withdrawn (core/end-loot.mjs `endLootSwitch`).
  */
-export const lootEnabled = () => !endLootSwitch.withdrawn && (setting("lootManage") !== false) && (setting("corpseLoot") !== false);
+export const lootEnabled = () => endLootOn();
 
 /** Adds (or completes) the loot part of a record from its defeated foes, with the world's defaults. Changes the record. */
 export function withLoot(record) {
   if ( !record || !lootEnabled() ) return record;
   if ( record.loot ) mergeLoot(record.loot, record.foes);
   else record.loot = lootPart(record.foes, { mode: setting("lootMode"), keepSpecial: setting("keepSpecial") });
+  // 0.25.0: a corpse a player forced open during the combat has left the encounter's loot.
+  for ( const c of record.loot.corpses ) {
+    if ( c.include && fromUuidSync(c.key, { strict: false })?.getFlag?.(MODULE_ID, RELEASED_FLAG) ) Object.assign(c, { include: false, released: true });
+  }
   if ( !record.loot.corpses.length && (record.loot.status === "pending") ) record.loot.status = "none";
   return record;
 }
@@ -139,9 +143,17 @@ function announce(record, done) {
 async function handleRelease({ key, force=false }, { user }) {
   const token = fromUuidSync(key, { strict: false });
   const record = heldBy(key);
-  if ( !token?.actor || !record ) return true;
+  if ( !token?.actor ) return true;
+  const reserved = !record && reservedNow(token);
+  if ( !record && !reserved ) return true;
   if ( !user.isGM && !token.parent?.tokens.some(t => t.actor?.testUserPermission(user, "OWNER")) ) throw new Error(loc("Refus.PasAToi"));
   if ( !force && !user.isGM ) throw new Error(loc("EndLoot.Held"));
+  // 0.25.0: during its combat, the corpse is not in a record yet — it is marked, and the record made at the end leaves it out.
+  if ( reserved ) {
+    await token.setFlag(MODULE_ID, RELEASED_FLAG, true);
+    tellForced(user, loc("EndLoot.ForcedWhat", { name: token.name }), loc("EndLoot.Held"));
+    return true;
+  }
   await serial(async () => {
     const next = getRecord(record.id);
     const entry = next?.loot?.corpses.find(c => c.key === key);
@@ -163,7 +175,7 @@ async function handleRelease({ key, force=false }, { user }) {
  * @returns {Promise<boolean>}  false when the player gave up.
  */
 export async function passHold(token) {
-  if ( game.user.isGM || !heldBy(token) ) return true;
+  if ( game.user.isGM || (!heldBy(token) && !reservedNow(token)) ) return true;
   foundry.audio.AudioHelper.play({ src: SOUNDS.failure, volume: 0.6, loop: false }, false)?.catch?.(() => {});
   if ( !(await confirmForce(loc("EndLoot.Held"))) ) return false;
   const answer = await askGM(RELEASE_QUERY, handleRelease, { key: token.uuid, force: true });

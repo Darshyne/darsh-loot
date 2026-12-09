@@ -51,7 +51,6 @@
     },
     "Refus": {
       "Introuvable": "Cadavre ou personnage introuvable.",
-      "PasCadavre": "Cette créature n'est pas un cadavre.",
       "PasAToi": "Ce personnage ne vous appartient pas.",
       "MJSeul": "Seul le MJ peut fouiller les cadavres.",
       "Loin": "Trop loin : approchez-vous pour fouiller.",
@@ -68,7 +67,8 @@
       "Stole": "{looter} vole à {corpse} : {what}.",
       "Caught": "{thief} a tenté de voler {victim} et s'est fait prendre (Escamotage {total} contre DD {dc}).",
       "NpcStole": "{thief} vole à {victim} : {what} (Escamotage {total} contre DD {dc}). Le joueur n'a rien vu.",
-      "NpcCaught": "{thief} a tenté de voler {what} à {victim} et s'est fait prendre (Escamotage {total} contre DD {dc})."
+      "NpcCaught": "{thief} a tenté de voler {what} à {victim} et s'est fait prendre (Escamotage {total} contre DD {dc}).",
+      "Deposited": "{looter} range dans {container} : {what}."
     },
     "Settings": {
       "Reach": {
@@ -82,8 +82,8 @@
         "GM": "Le MJ seulement"
       },
       "Announce": {
-        "Name": "Annoncer ce qui est pris",
-        "Hint": "Un message de chat qui liste ce qui a été pris sur un cadavre.",
+        "Name": "Annoncer ce qui est ramassé",
+        "Hint": "Un message de chat qui liste ce qui est pris sur un cadavre, dans un conteneur ou dans un tas au sol, et chaque achat ou vente en boutique.",
         "GM": "Chuchoté au MJ",
         "All": "Public",
         "None": "Aucun message"
@@ -120,10 +120,17 @@
       },
       "ClickToLoot": {
         "Name": "Fouille au clic gauche",
-        "Hint": "Ce que fait un clic gauche sur un cadavre, un coffre, un tas, un marchand ou un piège repéré, hors combat. Jamais : le clic reste celui de Foundry, et le clic droit propose « Fouiller ». À portée : le clic ouvre ce qui est à portée. Y aller : le personnage marche jusqu’à portée, puis ouvre. Réglage de cet ordinateur. Les zones cliquables (macro, scène, document) se cliquent toujours.",
+        "Hint": "Ce que fait un clic gauche sur un cadavre, un coffre, un tas, un marchand ou un piège repéré. En combat, si « Fouille pendant le combat » le permet, seuls un corps, un coffre ou un tas à portée s’ouvrent ; le reste, ou hors de portée, garde le clic du moteur de combat. Jamais : le clic reste celui de Foundry, et le clic droit propose « Fouiller ». À portée : le clic ouvre ce qui est à portée. Y aller : le personnage marche jusqu’à portée, puis ouvre. Réglage de cet ordinateur. Les zones cliquables (macro, scène, document) se cliquent toujours.",
         "Off": "Jamais (clic droit)",
         "Reach": "Seulement à portée",
         "Walk": "Y aller, puis ouvrir"
+      },
+      "CombatLoot": {
+        "Name": "Fouille pendant le combat",
+        "Hint": "Fouiller les corps, ouvrir les coffres et ramasser dans les tas pendant un combat. Coûte l’action Utiliser : prendre dans un corps ou un coffre dépense l’action du tour du personnage (une fois par source et par tour) ; ramasser dans un tas au sol reste gratuit (une interaction avec un objet) ; regarder ne coûte rien. Gratuite : rien n’est dépensé. Jamais : fermé jusqu’à la fin du combat, comme avant. Le commerce avec les marchands et le vol à la tire restent hors combat.",
+        "Action": "Oui, prendre coûte l’action Utiliser",
+        "Free": "Oui, gratuite",
+        "Off": "Non, après le combat"
       },
       "SearchMenu": {
         "Name": "Proposer « Fouiller les environs »",
@@ -297,6 +304,10 @@
         "owner": {
           "label": "Propriétaire",
           "hint": "À qui appartient le contenu. Si renseigné, tout ce qu'on y prend est marqué volé à ce nom."
+        },
+        "deposit": {
+          "label": "Dépôt des joueurs",
+          "hint": "Les joueurs peuvent y ranger leurs propres objets et pièces (une cachette, un coffre-fort), quand le réglage de monde « Dépôt des joueurs dans les conteneurs » vaut « Conteneurs cochés seulement »."
         }
       },
       "Sound": {
@@ -447,7 +458,7 @@
       "Restock": "Réassortir",
       "Sheet": "Fiche",
       "Closed": "La boutique est fermée.",
-      "ClosedTag": "(fermé)",
+      "ClosedTag": "(fermée)",
       "TooFar": "Trop loin : approchez-vous du marchand.",
       "NoFunds": "Vous n'avez pas assez d'argent.",
       "MerchantNoFunds": "Le marchand n'a pas assez d'argent : prenez-lui autre chose en échange.",
@@ -1605,6 +1616,30 @@
         }
       },
       "None": "Aucun butin de fin de combat en attente. La fenêtre s'ouvre d'elle-même à la fin d'un combat."
+    },
+    "CombatLoot": {
+      "Closed": "Pas pendant le combat : le MJ garde la fouille fermée jusqu’à la fin de l’affrontement.",
+      "ForcedWhat": "{name} a pris dans {source} pendant le combat"
+    },
+    "Deposit": {
+      "Settings": {
+        "Mode": {
+          "Name": "Dépôt des joueurs dans les conteneurs",
+          "Hint": "Les joueurs peuvent ranger des objets et des pièces de leur personnage dans un conteneur de la carte : en les glissant depuis la fiche sur la fenêtre ouverte du conteneur, ou sur le conteneur lui-même. À portée, jamais dans un conteneur verrouillé ; en combat, ranger coûte autant que prendre. Conteneurs cochés : seulement ceux dont la case « Dépôt des joueurs » est cochée (une cachette, un coffre-fort). Les tas au sol acceptent toujours ce qu'on y pose tant que « Poser des objets au sol » est actif.",
+          "Off": "Non",
+          "Marked": "Conteneurs cochés seulement",
+          "All": "Tous les conteneurs"
+        }
+      },
+      "Off": "Ce conteneur n'accepte pas les dépôts.",
+      "Hint": "Glissez ici un objet ou des pièces de votre fiche pour les ranger.",
+      "QuantityTitle": "Ranger {name} dans {container}",
+      "Quantity": "Combien ?",
+      "Confirm": "Ranger",
+      "CoinsTitle": "Ranger des pièces dans {container}",
+      "Nothing": "Rien à ranger.",
+      "Op": "Dépôt de {who} dans {container}",
+      "ForcedWhat": "{who} a rangé quelque chose dans {container}"
     }
   },
   "TYPES": {

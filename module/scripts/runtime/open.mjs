@@ -4,6 +4,7 @@
 import { route } from "./router.mjs";
 import { requestTake } from "./take.mjs";
 import { requestShareCoins } from "./share.mjs";
+import { acceptsDeposit, depositDropped } from "./deposit.mjs";
 import { ensureRolled } from "./treasure.mjs";
 import { passHold } from "./end-loot.mjs";
 import { ensureContainer, requestUnlock } from "./containers.mjs";
@@ -16,11 +17,12 @@ import { NpcStealWindow } from "../apps/npc-steal-window.mjs";
 import { ShopWindow } from "../apps/shop-window.mjs";
 import { SHOP_ACTIONS } from "./shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
-import { setting, sceneSetting, loc } from "../shared.mjs";
+import { sceneSetting, loc } from "../shared.mjs";
 import { playForAll, SOUNDS } from "./feedback.mjs";
 import { containerSounds } from "../adapter/container-behavior.mjs";
 
-const HANDLERS = { onTake: requestTake, onUnlock: requestUnlock, onShareCoins: requestShareCoins };
+const HANDLERS = { onTake: requestTake, onUnlock: requestUnlock, onShareCoins: requestShareCoins,
+  canDeposit: source => acceptsDeposit(source), onDeposit: depositDropped };
 
 /**
  * Ouvre la fenêtre d'une source pour le token qui agit : fouille (cadavre, conteneur, après le tirage la première fois),

@@ -191,11 +191,11 @@ function drawHover(g, place) {
 }
 
 /**
- * Ce que la souris survole (runtime/pointer.mjs, seulement ce qui a un curseur : visible, interactif) : redessiné quand il change. Pas
- * en combat (la souris est au moteur), ni pendant que la touche fait déjà tout briller.
+ * What the mouse hovers (runtime/pointer.mjs, only what has a cursor: visible, interactive): redrawn when it changes. In combat too since
+ * 0.25.0 — the pointer then only gives what `combatLoot` opens. Not while the key already makes everything glow.
  */
 export function setHover(place) {
-  const next = (place && !inCombat()) ? place : null;
+  const next = place || null;
   if ( next === hovered ) return;
   hovered = next;
   redraw();
@@ -230,7 +230,7 @@ export function redraw() {
       for ( const h of doorsToDraw(true) ) if ( !handleKnown(h) ) drawDoor(g, h.wall, COLORS.concealed);
     }
     for ( const token of corpsesToDraw() ) drawCorpse(g, token);
-  } else if ( hovered && !inCombat() && !hovered.destroyed ) {
+  } else if ( hovered && !hovered.destroyed ) {
     try { drawHover(g, hovered); } catch(err) { hovered = null; }
   }
   container.addChild(g);

@@ -81,16 +81,9 @@ describe("résultats de table en texte", () => {
   });
 });
 
-import { HOARDS, RARITY, hoardBand, rarityFor, themeFor } from "../module/scripts/core/treasure.mjs";
+import { HOARDS, RARITY, rarityFor, themeFor } from "../module/scripts/core/treasure.mjs";
 
 describe("trésor de repaire (DMG 2024)", () => {
-  it("tranches de FP", () => {
-    expect(hoardBand(0.5)).toBe(0);
-    expect(hoardBand(4)).toBe(0);
-    expect(hoardBand(5)).toBe(5);
-    expect(hoardBand(16)).toBe(11);
-    expect(hoardBand(24)).toBe(17);
-  });
   it("les quatre lignes", () => {
     expect(HOARDS[0]).toEqual({ dice: "2d4", mult: 100, magic: "1d4 - 1" });
     expect(HOARDS[17]).toEqual({ dice: "6d10", mult: 10000, magic: "1d6" });

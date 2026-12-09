@@ -9,7 +9,7 @@ import { MODULE_ID, loc, setting, sceneSetting, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { ensureStore } from "./containers.mjs";
-import { PHYSICAL_TYPES, canLeaveOwner, clampCoins, coinsOf } from "../core/loot.mjs";
+import { PHYSICAL_TYPES, canLeaveOwner, clampCoins, coinsOf, COINS_DRAG } from "../core/loot.mjs";
 import { FLIGHT_MS, clampDrop, outsideRect, soundKind, pileSpot } from "../core/drop.mjs";
 import { createPile, pileAt, pileTile, pileCenter, moveItem, realignPiles, createPlacedContainer, fillWithContents, MIXED_PILE_IMG,
   moveCoinsNow, pileImage, clearIfEmpty as clearPile, COIN_PILE_IMG } from "../adapter/drop.mjs";
@@ -17,6 +17,7 @@ import { inTurn } from "../adapter/ledger.mjs";
 import { coinsLabel } from "../adapter/party.mjs";
 import { askCoins } from "../apps/coins-dialog.mjs";
 import { receiverAt, giveItemTo, giveCoinsTo } from "./give.mjs";
+import { depositTargetAt, depositItem, depositCoins } from "./deposit.mjs";
 import { DROP_ITEMS_HOOK } from "../adapter/engine.mjs";
 import { levelBase } from "../adapter/sight.mjs";
 import { askQuantity as askStack } from "../apps/quantity-dialog.mjs";
@@ -25,8 +26,6 @@ export { clearIfEmpty } from "../adapter/drop.mjs";
 
 const DROP_QUERY = `${MODULE_ID}.drop`;
 const DROP_COINS_QUERY = `${MODULE_ID}.dropCoins`;
-/** What a drag of coins from a sheet carries (lot 1). */
-const COINS_DRAG = `${MODULE_ID}.coins`;
 
 /**
  * Le geste est-il actif ? Réglage `dropMode` : « on » (défaut) ou « off ». L'ancienne valeur « auto » (laissé à Item
@@ -56,6 +55,9 @@ async function onDropCanvasData(board, data) {
     const giver = actor ? dropperToken(actor) : null;
     const receiver = giver ? receiverAt(giver, data) : null;
     if ( receiver ) return giveCoinsTo(giver, receiver, data.key);
+    // Dropped on a container that takes players' deposits (2026-12-06): it goes in, not on the floor.
+    const chest = giver ? depositTargetAt(data) : null;
+    if ( chest ) return depositCoins(chest, giver, data.key);
     return dropEnabled() ? chooseAndDropCoins(actor, data, data.key) : undefined;
   }
   if ( (data.type !== "Item") || !data.uuid ) return;
@@ -65,7 +67,9 @@ async function onDropCanvasData(board, data) {
   if ( !dropEnabled() ) {
     const giver = ((item.parent instanceof Actor) && item.parent.isOwner) ? dropperToken(item.parent) : null;
     const receiver = giver ? receiverAt(giver, data) : null;
-    return receiver ? giveItemTo(giver, receiver, item) : undefined;
+    if ( receiver ) return giveItemTo(giver, receiver, item);
+    const chest = giver ? depositTargetAt(data) : null;
+    return chest ? depositItem(chest, giver, item) : undefined;
   }
   const payload = { item: item.uuid, x: data.x, y: data.y, scene: canvas.scene.id, level: canvas.level?.id ?? null };
   if ( item.parent instanceof Actor ) {
@@ -75,6 +79,9 @@ async function onDropCanvasData(board, data) {
     // Lot 1: dropped on the token of someone who may receive it — a gift, not a pile.
     const receiver = receiverAt(dropper, data);
     if ( receiver ) return giveItemTo(dropper, receiver, item);
+    // Dropped on a container that takes players' deposits (2026-12-06): it goes in, not into a new pile on top of it.
+    const chest = depositTargetAt(data);
+    if ( chest ) return depositItem(chest, dropper, item);
     const quantity = await askQuantity(item);
     if ( !quantity ) return;
     Object.assign(payload, { dropper: dropper.uuid, quantity });

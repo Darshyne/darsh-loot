@@ -17,7 +17,8 @@ fouille, trésor tiré, poches des humanoïdes, annonce de ce qui est pris) et l
 
 | Réglage | Par défaut | Ce qu'il fait |
 |---|---|---|
-| **Fouille au clic gauche** *(réglage de ce poste)* | Jamais | Ce que fait un clic gauche sur un cadavre, un coffre, un tas, un marchand ou un piège repéré, hors combat. **Jamais** : le clic reste celui de Foundry, le clic droit propose « Fouiller ». **Seulement à portée** : le clic ouvre ce qui est à portée. **Y aller, puis ouvrir** : le personnage marche jusqu'à portée, puis ouvre. Le curseur de survol reste dans tous les cas. |
+| **Fouille au clic gauche** *(réglage de ce poste)* | Jamais | Ce que fait un clic gauche sur un cadavre, un coffre, un tas, un marchand ou un piège repéré. **Jamais** : le clic reste celui de Foundry, le clic droit propose « Fouiller ». **Seulement à portée** : le clic ouvre ce qui est à portée. **Y aller, puis ouvrir** : le personnage marche jusqu'à portée, puis ouvre. Le curseur de survol reste dans tous les cas. En combat, seuls un corps, un coffre ou un tas à portée s'ouvrent d'un clic ; le reste, ou hors de portée, garde le clic du moteur de combat. |
+| **Fouille pendant le combat** | Oui, prendre coûte l'action Utiliser | Corps, coffres et tas ouverts pendant un combat. **Coûte l'action Utiliser** : prendre dans un corps ou un coffre dépense l'action du tour du personnage (une fois par source et par tour ; refus forçable, le MJ est prévenu) ; ramasser dans un tas au sol reste gratuit (une interaction avec un objet) ; regarder ne coûte rien ; un personnage hors du combat ne paie rien. **Gratuite** : rien n'est dépensé. **Non** : fermé jusqu'à la fin du combat, comme avant la 0.25. Marchands et vol à la tire restent hors combat. |
 | **Portée de fouille** | 5 ft | Distance maximale, de bord à bord, pour fouiller. |
 | **Proposer « Fouiller les environs »** | Oui | L'action dans le menu de son propre token. Décoché, la Perception passive trouve toujours. |
 | **Rayon de fouille** | 15 ft | Jusqu'où « Fouiller les environs » cherche (murs compris). |
@@ -52,6 +53,7 @@ honnête. Pour une macro ou un module voisin : `game.modules.get("darsh-loot").a
 |---|---|---|
 | **Taille des objets posés (%)** | 80 | Coffres, tas et pièges posés par le module se dessinent au plus à cette part de leurs cases. Affichage seulement. |
 | **Poser des objets au sol** | Oui | Glisser un objet d'une fiche sur la carte le pose en tas. |
+| **Dépôt des joueurs dans les conteneurs** | Non | Les joueurs peuvent ranger des objets et des pièces de leur personnage dans un conteneur (glissés sur sa fenêtre ou sur lui, sur la carte). « Conteneurs cochés seulement » : ceux dont la case « Dépôt des joueurs » est cochée ; « Tous les conteneurs ». |
 | **Supprimer le coffre avec son conteneur** | Non | Supprimer un conteneur supprime aussi son acteur de « Butin — conteneurs ». |
 | **Les armes de jet quittent la main** | Oui | Une arme lancée tombe au sol ou reste plantée dans la cible. |
 | **Tables génériques de conteneurs** *(outil du MJ)* | — | **« Créer les tables »** : sept tables de butin (coffre, tonneau, caisse, bibliothèque, bureau, autel, sac de campement) dans « Butin — tables ». Il faut le Manuel des joueurs. |

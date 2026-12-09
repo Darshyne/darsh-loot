@@ -51,7 +51,6 @@
     },
     "Refus": {
       "Introuvable": "Cadáver ou personagem não encontrado.",
-      "PasCadavre": "Esta criatura não está morta.",
       "PasAToi": "Você não controla este personagem.",
       "MJSeul": "Somente o mestre pode revistar cadáveres.",
       "Loin": "Muito longe: aproxime-se para revistar.",
@@ -68,7 +67,8 @@
       "Stole": "{looter} rouba de {corpse}: {what}.",
       "Caught": "{thief} tentou furtar {victim} e foi descoberto (Prestidigitação {total} contra CD {dc}).",
       "NpcStole": "{thief} furta de {victim}: {what} (Prestidigitação {total} contra CD {dc}). O jogador não percebeu nada.",
-      "NpcCaught": "{thief} tentou furtar {what} de {victim} e foi descoberto (Prestidigitação {total} contra CD {dc})."
+      "NpcCaught": "{thief} tentou furtar {what} de {victim} e foi descoberto (Prestidigitação {total} contra CD {dc}).",
+      "Deposited": "{looter} guarda em {container}: {what}."
     },
     "Settings": {
       "Reach": {
@@ -83,7 +83,7 @@
       },
       "Announce": {
         "Name": "Anunciar os itens recolhidos",
-        "Hint": "Envia ao chat uma mensagem com os itens recolhidos do cadáver.",
+        "Hint": "Envia ao chat uma mensagem com os itens recolhidos de um cadáver, de um contêiner ou de uma pilha no chão, e cada compra ou venda em uma loja.",
         "GM": "Mensagem privada ao mestre",
         "All": "Público",
         "None": "Nenhuma mensagem"
@@ -144,10 +144,17 @@
       },
       "ClickToLoot": {
         "Name": "Revistar com clique esquerdo",
-        "Hint": "O que um clique esquerdo em um cadáver, baú, pilha, comerciante ou armadilha avistada faz, fora de combate. Nunca: o clique mantém o comportamento padrão do Foundry, e o menu de clique direito oferece \"Revistar\". Ao alcance: o clique abre o que estiver ao alcance. Aproximar-se e abrir: o personagem se aproxima até ficar ao alcance e então abre. Configuração deste computador. Zonas clicáveis (macro, cena, documento) sempre podem ser clicadas.",
+        "Hint": "O que um clique esquerdo em um cadáver, baú, pilha, comerciante ou armadilha avistada faz. Em combate, se \"Saque durante o combate\" permitir, só um corpo, baú ou pilha ao alcance se abre; o resto, ou fora de alcance, continua com o clique do motor de combate. Nunca: o clique mantém o comportamento padrão do Foundry, e o menu de clique direito oferece \"Revistar\". Ao alcance: o clique abre o que estiver ao alcance. Aproximar-se e abrir: o personagem se aproxima até ficar ao alcance e então abre. Configuração deste computador. Zonas clicáveis (macro, cena, documento) sempre podem ser clicadas.",
         "Off": "Nunca (clique direito)",
         "Reach": "Somente ao alcance",
         "Walk": "Aproximar-se e abrir"
+      },
+      "CombatLoot": {
+        "Name": "Saque durante o combate",
+        "Hint": "Se os personagens podem revistar corpos, abrir baús e pegar itens de pilhas enquanto um combate está em andamento. Custa a ação Usar: pegar algo de um corpo ou baú gasta a ação do turno do personagem (uma vez por fonte e por turno); pegar de uma pilha no chão continua gratuito (uma interação com objeto); olhar não custa nada. Gratuito: nada é gasto. Nunca: fechado até o fim do combate, como antes. Comércio com mercadores e furto continuam fora de combate.",
+        "Action": "Sim, pegar custa a ação Usar",
+        "Free": "Sim, gratuito",
+        "Off": "Não, após o combate"
       },
       "TrapImmunities": {
         "Name": "Armadilhas: imunidades de objeto",
@@ -261,6 +268,10 @@
         "sound": {
           "label": "Som",
           "hint": "O som da abertura do contêiner e de sua fechadura, entre os sons de portas. « Nenhum »: silencioso."
+        },
+        "deposit": {
+          "label": "Depósito dos jogadores",
+          "hint": "Os jogadores podem guardar aqui seus próprios itens e moedas (um esconderijo, um cofre), quando a configuração do mundo « Depósito dos jogadores em contêineres » está em « Só contêineres marcados »."
         }
       },
       "Sound": {
@@ -1605,6 +1616,30 @@
         }
       },
       "None": "Nenhum saque de fim de combate pendente. A janela abre sozinha ao fim de um combate."
+    },
+    "CombatLoot": {
+      "Closed": "Não durante o combate: o mestre mantém o saque fechado até o fim da luta.",
+      "ForcedWhat": "{name} pegou itens de {source} durante o combate"
+    },
+    "Deposit": {
+      "Settings": {
+        "Mode": {
+          "Name": "Depósito dos jogadores em contêineres",
+          "Hint": "Os jogadores podem guardar itens e moedas do personagem em um contêiner do mapa: arrastando-os da ficha para a janela aberta do contêiner, ou para o próprio contêiner. Ao alcance, nunca em um contêiner trancado; em combate, guardar custa o mesmo que pegar. Contêineres marcados: só aqueles com a caixa « Depósito dos jogadores » marcada (um esconderijo, um cofre). As pilhas no chão sempre aceitam o que é colocado nelas enquanto « Largar itens no chão » estiver ativo.",
+          "Off": "Não",
+          "Marked": "Só contêineres marcados",
+          "All": "Todos os contêineres"
+        }
+      },
+      "Off": "Este contêiner não aceita depósitos.",
+      "Hint": "Arraste aqui um item ou moedas da sua ficha para guardá-los.",
+      "QuantityTitle": "Guardar {name} em {container}",
+      "Quantity": "Quantos?",
+      "Confirm": "Guardar",
+      "CoinsTitle": "Guardar moedas em {container}",
+      "Nothing": "Nada para guardar.",
+      "Op": "Depósito de {who} em {container}",
+      "ForcedWhat": "{who} guardou algo em {container}"
     }
   },
   "TYPES": {

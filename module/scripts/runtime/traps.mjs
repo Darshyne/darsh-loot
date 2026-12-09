@@ -26,14 +26,15 @@ import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { haltScene } from "./hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf } from "../adapter/trap-behavior.mjs";
 import { trapLevelOf, creatureSize } from "../adapter/dnd5e.mjs";
-import { trapHandle, handleKnown, sourceKnown, anyKnown, handleDistance, trapDistance, trappedThings, allTraps, isDoorWall,
+import { trapHandle, handleKnown, sourceKnown, anyKnown, handleDistance, trapDistance, allTraps, isDoorWall,
   isTrapActor, isTrapToken, sceneTrapTokens, autoRegionOf, enterActivated } from "../adapter/trapped.mjs";
-import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, normalizeTrap, bigEnough, migrateZoneTrap, SIZES,
+import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, bigEnough, migrateZoneTrap,
   objectImmunities } from "../core/traps.mjs";
-import { normalizeHidden, concealed } from "../core/hidden.mjs";
+import { concealed } from "../core/hidden.mjs";
 import { addPickButtons, DOOR_PICKS } from "./pick.mjs";
 import { askTrapResolution } from "../apps/trap-window.mjs";
-import { trapConfigClass, decorateSection, sectionText, bindActivityPicker, FIELDSET_SECTIONS } from "../apps/trap-config.mjs";
+import { trapConfigClass, bindActivityPicker } from "../apps/trap-config.mjs";
+import { trapFieldset } from "../apps/trap-fieldset.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { engineUsageConfig, engineGivenTargetsMessage, setEngineAvoid, engineCombatEvents, engineObjectToken, engineObjectFlags,
   LOCK_ATTEMPT_HOOK,
@@ -401,6 +402,7 @@ export async function trapGate(target, looter, moments=["open"], { use=false }={
   // Étape 13 : devant un levier piégé, « Actionner quand même » au lieu d'« Ouvrir quand même ».
   const name = foundry.utils.escapeHTML(h.name || loc(use ? "TrappedTrap.ThisLever" : h.wall ? "TrappedTrap.ThisDoor" : "TrappedTrap.ThisContainer"));
   const choice = await foundry.applications.api.DialogV2.wait({
+    classes: ["dlo-loot", "das-themed"],
     window: { title: loc("TrappedTrap.GateTitle"), icon: "fa-solid fa-burst" },
     content: `<p>${loc(use ? "TrappedTrap.GateTextUse" : "TrappedTrap.GateText", { name })}</p>`,
     buttons: [
@@ -612,6 +614,7 @@ export async function requestDisarm(target, looter, { confirm=true }={}) {
   // l'issue d'un échec ne sont dits. (Déjà demandé par `trapGate` devant un coffre ou une porte.)
   if ( confirm ) {
     const ok = await foundry.applications.api.DialogV2.confirm({
+      classes: ["dlo-loot", "das-themed"],
       window: { title: loc("TrapZone.ConfirmTitle"), icon: "fa-solid fa-screwdriver-wrench" },
       content: `<p>${loc("TrapZone.ConfirmText", { name: foundry.utils.escapeHTML(looter.name ?? ""), trap: foundry.utils.escapeHTML(h.name || loc("TrapZone.ThisTrap")) })}</p>`,
       yes: { label: loc("TrapZone.ConfirmYes"), icon: "fa-solid fa-dice-d20" },
@@ -711,11 +714,6 @@ export function knownTrapPlaces(scene) {
     if ( h.source.doc && sourceKnown(h) ) out.push({ h, place: h.source.doc });
   }
   return out;
-}
-
-/** Les pièges de coffre et de porte repérés d'une scène (pour le dessin en rouge). */
-export function knownTrapped(scene) {
-  return trappedThings(scene).filter(handleKnown);
 }
 
 /* -------------------------------------------- */
@@ -876,83 +874,6 @@ const TOKEN_PICKS = {
   [`flags.${MODULE_ID}.trap.effectRegion`]: ["Region"],
   [`flags.${MODULE_ID}.trap.source.uuid`]: ["Region", "Tile"]
 };
-
-/**
- * Les réglages d'un piège (porte, token, token prototype) en champs de formulaire, écrits dans `flags.darsh-loot.trap`. Une porte nomme
- * son acteur piège et le moment où il part ; un token est son acteur, part quand on entre dans ses cases (ou son déclencheur), et peut
- * voler au-dessus (hauteur).
- */
-function trapFieldset(raw, kind) {
-  const t = normalizeTrap(raw);
-  const h = normalizeHidden({ enabled: true, ...(raw.hidden ?? {}) });
-  const sh = normalizeHidden({ enabled: true, ...(raw.source?.hidden ?? {}) });
-  const name = key => `flags.${MODULE_ID}.trap.${key}`;
-  const TOKEN_KEYS = new Set(["Legend", "Hint", "EffectRegion", "Source", "HiddenEnabled", "SourceHidden"]);
-  const L = key => loc(((kind !== "door") && TOKEN_KEYS.has(key)) ? `TrappedTrap.Token.${key}` : `TrappedTrap.Door.${key}`);
-  const door = kind === "door";
-  const placedToken = kind === "token";
-  const esc = text => foundry.utils.escapeHTML(String(text ?? ""));
-  const sizes = SIZES.map(k => `<option value="${k}" ${k === t.minSize ? "selected" : ""}>${esc(game.i18n.localize(CONFIG.DND5E?.actorSizes?.[k]?.label ?? k))}</option>`).join("");
-  const row = (label, input) => `<div class="form-group"><label>${esc(label)}</label><div class="form-fields">${input}</div></div>`;
-  const check = (key, on) => `<input type="checkbox" name="${name(key)}" ${on ? "checked" : ""}>`;
-  const number = (key, value, min, step=1) => `<input type="number" min="${min}" step="${step}" name="${name(key)}" value="${value ?? ""}" data-dtype="Number">`;
-  const text = (key, value, extra="") => `<input type="text" name="${name(key)}" value="${esc(value ?? "")}" ${extra}>`;
-  const select = (key, value, options) => `<select name="${name(key)}">${Object.entries(options)
-    .map(([v, label]) => `<option value="${v}" ${v === value ? "selected" : ""}>${esc(label.startsWith("DND5E.") ? game.i18n.localize(label) : loc(label))}</option>`).join("")}</select>`;
-  // 0.17.2 (demande de l'utilisateur) : une section par partie du piège — le piège, la zone d'effet, la source, le déclencheur,
-  // l'armement — avec pictogramme et aide (apps/trap-config.mjs, comme la fenêtre d'un « DAS · Piège »).
-  const detection = prefix => [
-    row(loc("Hidden.Wall.Skill"), select(`${prefix}.skill`, (prefix === "hidden" ? h : sh).skill, { prc: "DND5E.SkillPrc", inv: "DND5E.SkillInv" })),
-    row(loc("Hidden.Wall.Dc"), number(`${prefix}.dc`, (prefix === "hidden" ? h : sh).dc, 1)),
-    row(loc("Hidden.Wall.Passive"), number(`${prefix}.passive`, (prefix === "hidden" ? h : sh).passive, 0, 5)),
-    row(loc("Hidden.Wall.Radius"), number(`${prefix}.radius`, (prefix === "hidden" ? h : sh).radius, 0, 5)),
-    row(loc("Hidden.Wall.Found"), check(`${prefix}.found`, (prefix === "hidden" ? h : sh).found)),
-    row(loc("Hidden.Wall.Text"), text(`${prefix}.text`, (prefix === "hidden" ? h : sh).text))
-  ].join("");
-  const variant = door ? "Door" : "Token";
-  const sections = [
-    { ...FIELDSET_SECTIONS.Trap, rows: [
-      door ? row(L("Actor"), text("actor", t.actor, `placeholder="Actor.…" data-dlo-drop="Actor"`)) : "",
-      row(L("Activity"), text("activity", t.activity)),
-      row(L("Initiative"), number("initiative", t.initiative, 1))] },
-    { ...FIELDSET_SECTIONS.Area, hint: `Area${variant}`, rows: [
-      (door || placedToken) ? row(L("EffectRegion"), text("effectRegion", t.effectRegion, `placeholder="Scene.….Region.…"`)) : ""] },
-    { ...FIELDSET_SECTIONS.Source, rows: [
-      (door || placedToken) ? row(L("Source"), text("source.uuid", t.source.uuid, `placeholder="Scene.….Region.… / Tile.…"`)) : "",
-      row(L("SourceHidden"), check("source.hidden.enabled", sh.enabled)), detection("source.hidden")] },
-    { ...FIELDSET_SECTIONS.Trigger, hint: `Trigger${variant}`, rows: [
-      placedToken ? row(loc("TrappedTrap.Token.TriggerRegion"), text("triggerRegion", t.triggerRegion, `placeholder="Scene.….Region.…"`)) : "",
-      door ? row(L("Trigger"), select("trigger", t.trigger, { open: "TrappedTrap.Trigger.Open", pick: "TrappedTrap.Trigger.Pick", both: "TrappedTrap.Trigger.Both" })) : "",
-      door ? "" : row(loc("TrappedTrap.Token.Height"), number("height", Number(raw.height) || 0, 0, 1)),
-      row(L("MinSize"), `<select name="${name("minSize")}">${sizes}</select>`),
-      row(L("HiddenEnabled"), check("hidden.enabled", h.enabled)), detection("hidden")] },
-    { ...FIELDSET_SECTIONS.Arming, rows: [
-      row(L("Armed"), check("armed", t.armed)),
-      row(L("Rearm"), select("rearm", t.rearm, { never: "TrapZone.Rearm.Never", gm: "TrapZone.Rearm.Gm", time: "TrapZone.Rearm.Time" })),
-      row(L("Delay"), number("delay", t.delay, 0)),
-      row(L("DisarmDc"), number("disarmDc", t.disarmDc, 1)),
-      row(L("Failure"), select("failure", t.failure, { nothing: "TrapZone.Failure.Nothing", trigger: "TrapZone.Failure.Trigger" })),
-      row(L("Disarmed"), check("disarmed", t.disarmed))] }
-  ];
-  const fieldset = document.createElement("fieldset");
-  fieldset.innerHTML = `
-    <legend>${esc(L("Legend"))}</legend>
-    <p class="hint">${esc(L("Hint"))}</p>
-    ${row(L("Enabled"), check("enabled", t.enabled))}
-    ${sections.map(sec => `<fieldset data-dlo-section="${sec.key}"><legend>${esc(sectionText(sec).legend)}</legend>${sec.rows.join("")}</fieldset>`).join("")}`;
-  for ( const sec of sections ) decorateSection(fieldset.querySelector(`[data-dlo-section="${sec.key}"]`), sec);
-  // Glisser un acteur (barre latérale, compendium) sur son champ y écrit son UUID.
-  fieldset.querySelector("[data-dlo-drop]")?.addEventListener("drop", event => {
-    const TextEditor = foundry.applications.ux.TextEditor.implementation;
-    const data = TextEditor.getDragEventData(event);
-    if ( (data?.type !== "Actor") || !data.uuid ) return;
-    event.preventDefault();
-    event.stopPropagation();
-    event.currentTarget.value = data.uuid;
-    event.currentTarget.dispatchEvent(new Event("change", { bubbles: true }));   // la liste des activités suit
-  });
-  return fieldset;
-}
 
 /* -------------------------------------------- */
 /*  Inscription                                 */

@@ -5,11 +5,14 @@
   "scripts": {
     "test": "vitest run",
     "packs": "node tools/packs.mjs",
-    "dist": "node tools/dist.mjs"
+    "dist": "node tools/dist.mjs",
+    "lint": "eslint ."
   },
   "devDependencies": {
     "@foundryvtt/foundryvtt-cli": "^3.0.4",
     "classic-level": "^3.0.0",
+    "eslint": "^9.39.5",
+    "globals": "^16.5.0",
     "vitest": "^3.0.0"
   }
 }

@@ -9,6 +9,14 @@
  */
 :root {
   --dlo-slot-size: 52px;
+  /* Edges of the trap / container / mechanism sheet sections. Those sheets stay Foundry's (user's decision, 2026-11-28): only
+     their colours are variables, here, for a theme to repaint. */
+  --dlo-section-trap: #c0504d;
+  --dlo-section-area: #e08a2c;
+  --dlo-section-source: #8e6fc8;
+  --dlo-section-trigger: #3f8fd2;
+  --dlo-section-arming: #4d9a5b;
+  --dlo-section-contents: #a08a5a;
 }
 .dlo-loot {
   --dlo-text: var(--color-text-primary, #191813);
@@ -27,6 +35,14 @@
   --dlo-warn: var(--dnd5e-color-maroon, #741b2b);
   --dlo-ok: var(--dnd5e-color-green, #205b15);
   --dlo-caution: #8a5a00;
+  /* pickpocket difficulty pills (white text on them, light and dark alike) */
+  --dlo-diff-unknown: #9c8f78;
+  --dlo-diff-easy: #6fae5c;
+  --dlo-diff-medium: #d9b56a;
+  --dlo-diff-hard: #d9824a;
+  --dlo-diff-very-hard: #c0392b;
+  /* « ready » in the trade window's dark header */
+  --dlo-ready: #b6f0a8;
   --dlo-head-1: var(--dnd5e-card-header-1, var(--dnd5e-color-hd-1, #401f25));
   --dlo-head-2: var(--dnd5e-card-header-2, var(--dnd5e-color-hd-2, #741b2b));
   --dlo-shadow: var(--dnd5e-shadow-15, rgb(0 0 0 / 15%));
@@ -65,6 +81,9 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-loot .dlo-empty { color: var(--dlo-muted); font-style: italic; }
 .dlo-loot .dlo-hint { margin: 8px 0 0; color: var(--dlo-muted); font-size: 0.8rem; }
 .dlo-loot .dlo-blocked { margin: 8px 0 0; color: var(--dlo-warn); font-size: 0.85rem; }
+/* Players' deposit (2026-12-06): the hint, and the window lit while something is dragged over it. */
+.dlo-loot .dlo-deposit-hint { margin: 8px 0 0; color: var(--dlo-muted); font-size: 0.8rem; font-style: italic; }
+.dlo-loot .dlo-body.dlo-drop-over { outline: 2px dashed var(--dlo-gold); outline-offset: 2px; border-radius: 4px; }
 .dlo-loot .dlo-lock { color: var(--dlo-title); font-family: var(--dnd5e-font-roboto-slab, serif); font-size: 1rem; margin: 4px 0; }
 
 /* Buttons: the system's card button (as in its « Award » window), the same in every module window. */
@@ -184,12 +203,12 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 /* ---- pickpocketing: difficulty dot, worn, already tried ---- */
 .dlo-steal .dlo-diff {
   position: absolute; left: 3px; top: 3px; width: 9px; height: 9px; border-radius: 50%;
-  border: 1px solid #000; background: #9c8f78;
+  border: 1px solid #000; background: var(--dlo-diff-unknown);
 }
-.dlo-steal .dlo-diff-easy .dlo-diff { background: #6fae5c; }
-.dlo-steal .dlo-diff-medium .dlo-diff { background: #d9b56a; }
-.dlo-steal .dlo-diff-hard .dlo-diff { background: #d9824a; }
-.dlo-steal .dlo-diff-veryHard .dlo-diff { background: #c0392b; }
+.dlo-steal .dlo-diff-easy .dlo-diff { background: var(--dlo-diff-easy); }
+.dlo-steal .dlo-diff-medium .dlo-diff { background: var(--dlo-diff-medium); }
+.dlo-steal .dlo-diff-hard .dlo-diff { background: var(--dlo-diff-hard); }
+.dlo-steal .dlo-diff-veryHard .dlo-diff { background: var(--dlo-diff-very-hard); }
 .dlo-steal .dlo-steal-worn, .dlo-steal .dlo-steal-tried { cursor: not-allowed; opacity: 0.4; filter: grayscale(0.8); }
 
 /* 0.21.0 (issue #5): GM window when an NPC robs a character — the exact DC on each item, « At random ». */
@@ -202,13 +221,16 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-npc-steal .dlo-actions button { flex: 0 0 auto; }
 
 /* ---- a stolen item in a character sheet ---- */
-.dlo-stolen-mark { color: #c0392b; margin-left: 4px; font-size: 0.8em; }
+/* In an item sheet: no `--dlo-*` there, the system's maroon (lighter on the dark theme). */
+.dlo-stolen-mark { color: var(--dnd5e-color-maroon, #c0392b); margin-left: 4px; font-size: 0.8em; }
+/* Nearest theme only: a light sheet inside Foundry's dark body keeps the maroon. */
+@scope (.theme-dark) to (.theme-light) { .dlo-stolen-mark { color: #f08c8c; } }
 
 /* ---- trade between players ---- */
 .dlo-trade .dlo-trade-cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
 .dlo-trade .dlo-trade-col { min-height: 120px; }
 .dlo-trade .dlo-trade-mine { border-style: dashed; }
-.dlo-trade .dlo-trade-ok { color: #b6f0a8; font-family: var(--dnd5e-font-roboto, sans-serif); font-weight: normal; font-size: 0.8rem; }
+.dlo-trade .dlo-trade-ok { color: var(--dlo-ready); font-family: var(--dnd5e-font-roboto, sans-serif); font-weight: normal; font-size: 0.8rem; }
 .dlo-trade .dlo-trade-wait { color: rgb(255 255 255 / 75%); font-family: var(--dnd5e-font-roboto, sans-serif); font-weight: normal; font-size: 0.8rem; }
 .dlo-trade .dlo-trade-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .dlo-trade .dlo-trade-item { display: flex; align-items: center; gap: 6px; }
@@ -406,7 +428,7 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-trap-window .dlo-trap-who { display: flex; align-items: center; gap: 0.5rem; }
 .dlo-trap-window .dlo-trap-who img { width: 32px; height: 32px; object-fit: contain; border: none; }
 /* 2026-11-06: a character caught by surprise, in the GM's trap window. */
-.dlo-trap-window .dlo-trap-surprised { color: #e0a030; font-weight: 600; font-size: var(--font-size-12, 12px); white-space: nowrap; }
+.dlo-trap-window .dlo-trap-surprised { color: var(--dlo-caution); font-weight: 600; font-size: var(--font-size-12, 12px); white-space: nowrap; }
 
 /* 0.17.0: « Pick on the map » beside a field naming a region or a tile. */
 .dlo-pick { flex: 0 0 auto; width: 28px; }
@@ -416,12 +438,12 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-trap-section > legend { font-weight: bold; color: var(--dlo-section, inherit); }
 .dlo-trap-section > legend > i { margin-right: 4px; }
 .dlo-trap-section > .dlo-trap-hint { margin: 0 0 6px; }
-.dlo-trap-trap { --dlo-section: #c0504d; }
-.dlo-trap-area { --dlo-section: #e08a2c; }
-.dlo-trap-source { --dlo-section: #8e6fc8; }
-.dlo-trap-trigger { --dlo-section: #3f8fd2; }
-.dlo-trap-arming { --dlo-section: #4d9a5b; }
-.dlo-trap-contents, .dlo-trap-lock, .dlo-trap-cache { --dlo-section: #a08a5a; }
+.dlo-trap-trap { --dlo-section: var(--dlo-section-trap); }
+.dlo-trap-area { --dlo-section: var(--dlo-section-area); }
+.dlo-trap-source { --dlo-section: var(--dlo-section-source); }
+.dlo-trap-trigger { --dlo-section: var(--dlo-section-trigger); }
+.dlo-trap-arming { --dlo-section: var(--dlo-section-arming); }
+.dlo-trap-contents, .dlo-trap-lock, .dlo-trap-cache { --dlo-section: var(--dlo-section-contents); }
 /* A trap's or a container's window gets long: it stays within the screen and its content scrolls. */
 .application.dlo-trap-config { max-height: calc(100vh - 20px); }
 

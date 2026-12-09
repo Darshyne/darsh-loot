@@ -12,7 +12,11 @@ import { clearIfEmpty } from "../adapter/drop.mjs";
 import { behaviorConcealed, boxInSight } from "../adapter/hidden.mjs";
 import { playForAll, SOUNDS } from "./feedback.mjs";
 import { forceableRefusal } from "../core/force.mjs";
-import { heldBy } from "../adapter/end-loot.mjs";
+import { heldBy, reservedNow } from "../adapter/end-loot.mjs";
+import { isPileRegion } from "../adapter/drop.mjs";
+import { engineBudgetIssues, engineSpend } from "../adapter/engine.mjs";
+import { combatLootMode, lootableInCombat, takeCost, paidKey } from "../core/combat-loot.mjs";
+import { askForce, tellForced } from "./force.mjs";
 
 const TAKE_QUERY = `${MODULE_ID}.take`;
 
@@ -97,7 +101,8 @@ export function checkAccess({ source: ref, looter: looterUuid, force=false }, us
  *   quantities (lot 1): how many of a stack, by item id; the whole stack without it.
  */
 export function requestTake(source, looter, what) {
-  return askGM(TAKE_QUERY, handleTake,
+  // 0.25.0: in combat, a missing action (or not this character's turn) is a refusal the player may force.
+  return askForce(TAKE_QUERY, handleTake,
     { source: sourceRef(source), looter: looter.uuid, itemIds: what.itemIds ?? [], coins: !!what.coins,
       ...(what.quantities ? { quantities: what.quantities } : {}) });
 }
@@ -111,7 +116,9 @@ async function handleTake(payload, { user }) {
   if ( source.locked() ) throw new Error(loc("Lock.Locked"));
   if ( !source.actor ) throw new Error(loc("Refus.Introuvable"));
   // Lot 3: a corpse held for the end-of-combat loot is not taken from before the GM validates (forcing goes through the search).
-  if ( !user.isGM && (source.kind === "corpse") && heldBy(source.doc) ) throw new Error(loc("EndLoot.Held"));
+  // 0.25.0: the same while its combat runs, when the end-of-combat loot will hold it.
+  if ( !user.isGM && (source.kind === "corpse") && (heldBy(source.doc) || reservedNow(source.doc)) ) throw new Error(loc("EndLoot.Held"));
+  const cost = combatCost(source, looter, user, !!payload.force);
   const owner = (source.kind === "container") ? source.doc.system.owner : "";
   const stolen = owner ? stolenFlag({ from: owner, fromUuid: source.uuid, place: source.doc.parent?.parent?.name,
     time: game.time.worldTime }) : null;
@@ -125,9 +132,55 @@ async function handleTake(payload, { user }) {
     if ( source.kind === "container" ) await clearIfEmpty(source.doc.parent);   // un tas au sol vidé disparaît (§3.8)
     return moved;
   });
+  if ( cost.spend && (taken.names.length || taken.coins.length) ) await payAction(cost, looter);
+  if ( cost.forced && (taken.names.length || taken.coins.length) ) tellForced(user, loc("CombatLoot.ForcedWhat", { name: looter.name, source: source.name }), cost.forced);
   announce(looter, source, taken, !!stolen);
   if ( taken.names.length || taken.coins.length ) playForAll(SOUNDS.coins, 0.6);   // 2026-10-28 : prendre s'entend (les pièces)
   return taken;
+}
+
+/* ---- 0.25.0: looting during a combat (core/combat-loot.mjs) ---- */
+
+/** The started combat this token takes part in, or null. */
+function combatOfToken(token) {
+  return game.combats?.find(c => c.started && c.combatants.some(cb => (cb.tokenId === token.id) && (cb.sceneId === token.parent?.id))) ?? null;
+}
+
+/** Sources already paid for this turn, by `paidKey` (GM side, in memory: a reload at worst asks once more). */
+const paid = new Set();
+
+/**
+ * At the GM: what taking from this source costs now. Throws when the world closes looting in combat (`combatLoot: off`), or when the
+ * Utilize action is missing — a refusal the player may force (suite rule). Returns `{ spend, key, actor }` to pay after the take, or
+ * `{ forced }` (the reason set aside) when forced. The GM's own gestures cost nothing.
+ */
+export function combatCost(source, looter, user, force) {
+  if ( user.isGM || !game.combats?.some(c => c.started) ) return {};
+  const mode = combatLootMode(setting("combatLoot"));
+  const combat = combatOfToken(looter) ?? (game.combat?.started ? game.combat : null);
+  if ( combat && !lootableInCombat(mode, source.kind) ) {
+    if ( !force ) throw forceableRefusal(loc("CombatLoot.Closed"));
+    return { forced: loc("CombatLoot.Closed") };
+  }
+  const fighting = !!combatOfToken(looter);
+  const pile = (source.kind === "container") && isPileRegion(source.doc?.parent);
+  const cost = takeCost({ mode, kind: source.kind, pile, fighting });
+  if ( !cost ) return {};
+  const key = paidKey(combatOfToken(looter), looter.actor.id, source.uuid);
+  if ( paid.has(key) ) return {};
+  const issues = engineBudgetIssues(looter.actor, cost);
+  if ( !issues.length ) return { spend: cost, key, actor: looter.actor };
+  const reason = loc(`Hidden.Budget.${issues[0]}`, { name: looter.actor.name });
+  if ( !force ) throw forceableRefusal(reason);
+  return { forced: reason };
+}
+
+/** Spends the Utilize action once for this source this turn, and says so to the table (floating text over the looter). */
+export async function payAction(cost, looter) {
+  if ( paid.has(cost.key) ) return;
+  paid.add(cost.key);
+  await engineSpend(cost.actor, cost.spend);
+  log.info(`${looter.name} used the Utilize action to loot`);
 }
 
 /** Message de ce qui a été pris, au MJ seulement ou à tous (réglage `announce`). Le vrai nom de la source, côté MJ. */

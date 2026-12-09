@@ -9,7 +9,7 @@
  */
 import { MODULE_ID, loc, setting, sceneSetting, log } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { TOKEN_MENU_HOOK } from "../adapter/engine.mjs";
+import { TOKEN_MENU_HOOK, engineNotice } from "../adapter/engine.mjs";
 import { pocketSource, victimSource } from "../adapter/sources.mjs";
 import { askGM, checkAccess, sourceRef, announce } from "./take.mjs";
 import { ensureRolled } from "./treasure.mjs";
@@ -20,7 +20,6 @@ import { coinsOf } from "../core/loot.mjs";
 import { feedbackCard, SOUNDS } from "./feedback.mjs";
 import { isMerchant, recordSale } from "../adapter/shop.mjs";
 import { landingSound } from "./drop-fx.mjs";
-import { engineNotice } from "../adapter/engine.mjs";
 import { waitForDice, newRollMessage, showDiceLocally } from "../adapter/dice.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
 import { NpcStealWindow } from "../apps/npc-steal-window.mjs";
@@ -144,6 +143,7 @@ function askApproval(text) {
     let timer = null;
     const finish = v => { if ( done ) return; done = true; clearTimeout(timer); resolve(v); };
     const dialog = new foundry.applications.api.DialogV2({
+      classes: ["dlo-loot", "das-themed"],
       window: { title: loc("Steal.ApprovalTitle"), icon: "fa-solid fa-hand" },
       content: `<p>${escape(text)}</p>`,
       buttons: [

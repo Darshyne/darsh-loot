@@ -17,6 +17,7 @@ import { registerCorpses, openLoot } from "./runtime/corpses.mjs";
 import { registerWindows, openSource, visitSource } from "./runtime/open.mjs";
 import { registerShareInit, requestShareCoins } from "./runtime/share.mjs";
 import { registerGiveInit, requestGive } from "./runtime/give.mjs";
+import { registerDepositInit, requestDeposit, acceptsDeposit } from "./runtime/deposit.mjs";
 import { registerRewardsInit, registerRewards, rewardsApi } from "./runtime/rewards.mjs";
 import { registerEndLootInit, endLootApi } from "./runtime/end-loot.mjs";
 import { registerPointer } from "./runtime/pointer.mjs";
@@ -38,7 +39,7 @@ import { registerTradeInit, registerTrade, startTrade } from "./runtime/trade.mj
 import { registerShopInit, registerShop, configureMerchant, requestDeal, requestRestock, showShop, toggleClosed } from "./runtime/shop.mjs";
 import { merchantOf, isMerchant, quote, stockView, convertItemPiles, convertAllItemPiles, memorizeStock, salesLog } from "./adapter/shop.mjs";
 import { listRoutes } from "./runtime/router.mjs";
-import { testApi } from "./runtime/testing.mjs";
+import { lazyTestApi } from "./runtime/test-loader.mjs";
 import { lootView, corpseToken } from "./adapter/dnd5e.mjs";
 import { corpseSource, containerSource, pocketSource, merchantSource } from "./adapter/sources.mjs";
 import { createGenericTables } from "./adapter/treasure.mjs";
@@ -62,6 +63,7 @@ Hooks.once("init", () => {
   registerTake();
   registerShareInit();
   registerGiveInit();
+  registerDepositInit();
   registerRewardsInit();
   registerEndLootInit();
   registerTreasure();
@@ -200,6 +202,15 @@ Hooks.once("ready", () => {
     resetMechanism: behavior => (game.user.isGM ? resetMechanism(behavior) : null),
     /** MJ : créer une zone de la forme d'une tuile — `{ kind: "container"|"macro"|"scene"|"document", name, system }`. */
     tileToZone: (tile, options) => tileToZone(doc(tile), { openSheet: false, ...options }),
+    /**
+     * Players' deposit (2026-12-06): put an item and / or coins of a character (token) into a container (its region behavior):
+     * `{ item: id, quantity, coins: { gp: 5 } }`. At the table: drag the item onto the open search window, or onto the container
+     * on the map. Resolves to what went in, null when refused. Needs the world setting `playerDeposit` (and, in « marked » mode,
+     * the container's « Players' deposit » box) for a player.
+     */
+    deposit: (behavior, depositor, what={}) => requestDeposit(containerSource(behavior), doc(depositor), what),
+    /** Does this container (region behavior) take deposits from this client's user? */
+    acceptsDeposit: behavior => acceptsDeposit(containerSource(behavior)),
     /** Ouvre un conteneur (le comportement de région « Conteneur »). */
     openContainer: (behavior, looter) => openSource(containerSource(behavior), doc(looter)),
     /** Ce qu'un token mort ou un coffre (acteur) porte, tel que la fenêtre le montre. */
@@ -242,7 +253,7 @@ Hooks.once("ready", () => {
      */
     endLoot: endLootApi,
     routes: listRoutes,
-    /** Fonctions de test pour le connecteur MCP (`call-module-api`, monde de test seulement). */
-    mcp: testApi
+    /** Test functions for the MCP connector (`call-module-api`, test world only): stand-ins that load runtime/testing.mjs on the first call (runtime/test-loader.mjs). */
+    mcp: lazyTestApi
   };
 });

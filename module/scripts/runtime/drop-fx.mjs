@@ -90,7 +90,8 @@ function onUpdateTile(tile, changes) {
 
 /**
  * Lot 1: a card that says something flew from a point to tokens (`flags.darsh-loot.flyFx` = `{ scene, from, to: [token
- * uuids], img }` — the coins of a share going to each member, a gift going to its receiver). Every client plays it; the sound
+ * uuids], at?: [{ region, x, y }], img }` — the coins of a share going to each member, a gift going to its receiver, an item
+ * deposited into a container). Every client plays it; the sound
  * is the card's own (played once for all by the GM client).
  */
 function onCreateMessage(message) {
@@ -102,6 +103,12 @@ function onCreateMessage(message) {
     const size = canvas.scene.grid.size;
     const to = { x: token._source.x + ((token._source.width * size) / 2), y: token._source.y + ((token._source.height * size) / 2) };
     playDrop(token, { from: fx.from, to, img: fx.img, mute: true });
+  }
+  // Players' deposit (2026-12-06): `at: [{ region, x, y }]` — into a container, a region of the scene.
+  for ( const point of fx.at ?? [] ) {
+    const region = fromUuidSync(point.region, { strict: false });
+    if ( region?.parent !== canvas.scene ) continue;
+    playDrop(region, { from: fx.from, to: { x: point.x, y: point.y }, img: fx.img, mute: true });
   }
 }
 

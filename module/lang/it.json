@@ -51,7 +51,6 @@
     },
     "Refus": {
       "Introuvable": "Cadavere o personaggio non trovato.",
-      "PasCadavre": "Questa creatura non è un cadavere.",
       "PasAToi": "Questo personaggio non ti appartiene.",
       "MJSeul": "Solo il GM può perquisire i cadaveri.",
       "Loin": "Troppo lontano: avvicinati per perquisire.",
@@ -68,7 +67,8 @@
       "Stole": "{looter} ruba a {corpse}: {what}.",
       "Caught": "{thief} ha tentato di derubare {victim} ed è stato scoperto (Rapidità di Mano {total} contro CD {dc}).",
       "NpcStole": "{thief} ruba a {victim}: {what} (Rapidità di Mano {total} contro CD {dc}). Il giocatore non ha visto nulla.",
-      "NpcCaught": "{thief} ha tentato di rubare {what} a {victim} ed è stato scoperto (Rapidità di Mano {total} contro CD {dc})."
+      "NpcCaught": "{thief} ha tentato di rubare {what} a {victim} ed è stato scoperto (Rapidità di Mano {total} contro CD {dc}).",
+      "Deposited": "{looter} ripone in {container}: {what}."
     },
     "Settings": {
       "Reach": {
@@ -83,7 +83,7 @@
       },
       "Announce": {
         "Name": "Annunciare ciò che viene preso",
-        "Hint": "Un messaggio in chat che elenca ciò che è stato preso da un cadavere.",
+        "Hint": "Un messaggio in chat che elenca ciò che viene preso da un cadavere, da un contenitore o da un mucchio a terra, e ogni acquisto o vendita in bottega.",
         "GM": "Sussurrato al GM",
         "All": "Pubblico",
         "None": "Nessun messaggio"
@@ -120,10 +120,17 @@
       },
       "ClickToLoot": {
         "Name": "Perquisizione con il clic sinistro",
-        "Hint": "Che cosa fa un clic sinistro su un cadavere, un forziere, un mucchio, un mercante o una trappola individuata, fuori dal combattimento. Mai: il clic resta quello di Foundry e il menu del clic destro propone «Perquisisci». A portata: il clic apre ciò che è a portata. Raggiungi: il personaggio cammina fino a portata, poi apre. Impostazione di questo computer. Le zone cliccabili (macro, scena, documento) si possono sempre cliccare.",
+        "Hint": "Che cosa fa un clic sinistro su un cadavere, un forziere, un mucchio, un mercante o una trappola individuata. In combattimento, se «Saccheggio durante il combattimento» lo consente, si aprono solo un corpo, un forziere o un mucchio a portata; il resto, o fuori portata, resta il clic del motore di combattimento. Mai: il clic resta quello di Foundry e il menu del clic destro propone «Perquisisci». A portata: il clic apre ciò che è a portata. Raggiungi: il personaggio cammina fino a portata, poi apre. Impostazione di questo computer. Le zone cliccabili (macro, scena, documento) si possono sempre cliccare.",
         "Off": "Mai (clic destro)",
         "Reach": "Solo a portata",
         "Walk": "Raggiungi, poi apri"
+      },
+      "CombatLoot": {
+        "Name": "Saccheggio durante il combattimento",
+        "Hint": "Se i personaggi possono perquisire i corpi, aprire i forzieri e raccogliere dai mucchi mentre è in corso un combattimento. Costa l'azione Utilizzare: prendere da un corpo o da un forziere consuma l'azione del turno del personaggio (una volta per fonte e per turno); raccogliere da un mucchio a terra resta gratuito (un'interazione con un oggetto); guardare non costa nulla. Gratuito: non si spende nulla. Mai: chiuso fino alla fine del combattimento, come prima. Il commercio con i mercanti e il borseggio restano fuori dal combattimento.",
+        "Action": "Sì, prendere costa l'azione Utilizzare",
+        "Free": "Sì, gratuito",
+        "Off": "No, dopo il combattimento"
       },
       "SearchMenu": {
         "Name": "Proporre «Cerca nei dintorni»",
@@ -297,6 +304,10 @@
         "owner": {
           "label": "Proprietario",
           "hint": "A chi appartiene il contenuto. Se indicato, tutto ciò che viene preso è contrassegnato come rubato a quel nome."
+        },
+        "deposit": {
+          "label": "Deposito dei giocatori",
+          "hint": "I giocatori possono riporvi i propri oggetti e monete (un nascondiglio, una cassaforte), quando l'impostazione del mondo « Deposito dei giocatori nei contenitori » è su « Solo i contenitori spuntati »."
         }
       },
       "Sound": {
@@ -1605,6 +1616,30 @@
         }
       },
       "None": "Nessun bottino di fine combattimento in attesa. La finestra si apre da sola alla fine di un combattimento."
+    },
+    "CombatLoot": {
+      "Closed": "Non durante il combattimento: il GM tiene chiuso il saccheggio fino alla fine dello scontro.",
+      "ForcedWhat": "{name} ha preso da {source} durante il combattimento"
+    },
+    "Deposit": {
+      "Settings": {
+        "Mode": {
+          "Name": "Deposito dei giocatori nei contenitori",
+          "Hint": "I giocatori possono riporre oggetti e monete del loro personaggio in un contenitore sulla mappa: trascinandoli dalla scheda sulla finestra aperta del contenitore, o sul contenitore stesso. A portata, mai in un contenitore chiuso a chiave; in combattimento riporre costa quanto prendere. Contenitori spuntati: solo quelli con la casella « Deposito dei giocatori » spuntata (un nascondiglio, una cassaforte). I mucchi a terra accettano sempre ciò che vi si posa finché « Posare oggetti a terra » è attivo.",
+          "Off": "No",
+          "Marked": "Solo i contenitori spuntati",
+          "All": "Tutti i contenitori"
+        }
+      },
+      "Off": "Questo contenitore non accetta depositi.",
+      "Hint": "Trascina qui un oggetto o delle monete dalla tua scheda per riporli.",
+      "QuantityTitle": "Riporre {name} in {container}",
+      "Quantity": "Quanti?",
+      "Confirm": "Riponi",
+      "CoinsTitle": "Riporre monete in {container}",
+      "Nothing": "Niente da riporre.",
+      "Op": "Deposito di {who} in {container}",
+      "ForcedWhat": "{who} ha riposto qualcosa in {container}"
     }
   },
   "TYPES": {
