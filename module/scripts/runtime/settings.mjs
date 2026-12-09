@@ -276,6 +276,36 @@ export function registerSettings() {
     scope: "world", config: false, type: Object, default: { records: [] },
     onChange: () => Hooks.callAll(`${MODULE_ID}.rewards`)
   });
+  game.settings.register(MODULE_ID, "randomScrolls", {
+    name: "DLO.RandomScrolls.Enable", hint: "DLO.RandomScrolls.EnableHint",
+    scope: "world", config: true, type: Boolean, default: false
+  });
+  game.settings.register(MODULE_ID, "scrollPacks", {
+    name: "DLO.RandomScrolls.Packs", hint: "DLO.RandomScrolls.PacksHint",
+    scope: "world", config: true, type: String, default: "dnd5e.spells24"
+  });
+  game.settings.register(MODULE_ID, "scrollIdentification", {
+    name: "DLO.RandomScrolls.Identification", hint: "DLO.RandomScrolls.IdentificationHint",
+    scope: "world", config: true, type: String, default: "off",
+    choices: { off: "DLO.RandomScrolls.Mode.off", auto: "DLO.RandomScrolls.Mode.auto", ask: "DLO.RandomScrolls.Mode.ask" }
+  });
+  game.settings.register(MODULE_ID, "scrollAbility", {
+    name: "DLO.RandomScrolls.Ability", hint: "DLO.RandomScrolls.AbilityHint",
+    scope: "world", config: true, type: String, default: "int",
+    choices: { str: "DND5E.AbilityStr", dex: "DND5E.AbilityDex", con: "DND5E.AbilityCon",
+      int: "DND5E.AbilityInt", wis: "DND5E.AbilityWis", cha: "DND5E.AbilityCha" }
+  });
+  game.settings.register(MODULE_ID, "scrollDC", {
+    name: "DLO.RandomScrolls.BaseDC", hint: "DLO.RandomScrolls.BaseDCHint",
+    scope: "world", config: true, type: Number, default: 10, range: { min: 1, max: 30, step: 1 }
+  });
+  game.settings.register(MODULE_ID, "scrollDCPerLevel", {
+    name: "DLO.RandomScrolls.PerLevel", hint: "DLO.RandomScrolls.PerLevelHint",
+    scope: "world", config: true, type: Number, default: 1, range: { min: 0, max: 10, step: 1 }
+  });
+  game.settings.register(MODULE_ID, "scrollPools", {
+    hint: "DLO.SettingsWindow.Tool.scrollPools.Hint", scope: "world", config: false, type: Object, default: {}
+  });
   // Lot 0: the journal of multi-write gestures in progress (runtime/operations.mjs), hidden. Empty unless a GM reloaded mid-gesture.
   game.settings.register(MODULE_ID, "operations", { scope: "world", config: false, type: Object, default: {} });
 }

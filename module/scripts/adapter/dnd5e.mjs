@@ -5,7 +5,7 @@ import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { isCorpse, gearEntries, coinsOf, hasLoot, stackTarget, edgeDistance, addCoins, takenQuantity, COINS } from "../core/loot.mjs";
 import { sizeOfSpan } from "../core/traps.mjs";
 import { nextStolenMark } from "../core/theft.mjs";
-import { convertLootScrolls, isSpellScroll } from "./random-scrolls.mjs";
+import { convertLootScrolls, genericScrollSlot, lootScrollsEnabled } from "./random-scrolls.mjs";
 import { inTurn, operation } from "./ledger.mjs";
 
 /** Le token (document) est-il un cadavre fouillable ? */
@@ -185,6 +185,7 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
   const Item5e = CONFIG.Item.documentClass;
   const available = new Set(gearEntries(plainItems(corpse), requireGear(corpse)).map(e => e.id));
   const taken = { names: [], coins: [], scrolls: [] };
+  const handleScrolls = recipient.type === "character" && lootScrollsEnabled();
   const toCreate = [];
   const toUpdate = [];
   // Lot 1 (audit defect 21): stacks taken in part — what leaves, what stays.
@@ -196,13 +197,14 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
   for ( const id of itemIds ) {
     if ( !available.has(id) ) continue;
     const item = corpse.items.get(id);
-    const gear = isSpellScroll(item) ? item : (await item.system.asGear?.() ?? item);
+    const genericScroll = handleScrolls && genericScrollSlot(item);
+    const gear = genericScroll ? item : (await item.system.asGear?.() ?? item);
     const have = item.system.quantity ?? 1;
     const moved = (gear.type === "container") ? have : takenQuantity(have, quantities?.[id]);
     if ( moved < have ) partial.push({ _id: id, moved });
     else whole.push(id);
     const incoming = { type: gear.type, name: gear.name, source: gear._stats?.compendiumSource ?? null };
-    const stackOn = ((gear.type !== "container") && !isSpellScroll(gear) && !stolen) ? stackTarget(owned, incoming) : null;
+    const stackOn = ((gear.type !== "container") && !genericScroll && !stolen) ? stackTarget(owned, incoming) : null;
     if ( stackOn ) {
       const current = recipient.items.get(stackOn);
       const pending = toUpdate.find(u => u._id === stackOn);
@@ -218,7 +220,7 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
         else if ( data.flags?.[MODULE_ID] ) delete data.flags[MODULE_ID].stolen;
         clearAttunement(data);
       }
-      if (recipient.type === "character" && isSpellScroll(gear)) {
+      if (genericScroll) {
         created = await convertLootScrolls(created);
         for (const data of created) {
           data._id ??= foundry.utils.randomID();
@@ -270,6 +272,6 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
       taken.coins = found;
     }
   }
-  taken.scrolls = toCreate.flatMap(entry => entry.data).filter(isSpellScroll).map(item => item._id);
+  if (handleScrolls) taken.scrolls = toCreate.flatMap(entry => entry.data).filter(genericScrollSlot).map(item => item._id);
   return taken;
 }

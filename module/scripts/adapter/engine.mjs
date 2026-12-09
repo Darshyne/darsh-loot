@@ -7,6 +7,8 @@ import { tokenDistance } from "./dnd5e.mjs";
 
 const ENGINE_ID = "dnd5e-combat";
 
+export const engineScrollIdentifier = item => item?.flags?.[ENGINE_ID]?.scroll?.identifier;
+
 /**
  * Le hook public du moteur à chaque étape d'une action (son SPEC §5.6, runtime/engine.mjs `publish`) :
  * `(resolution, event)`, résolution en lecture seule.

@@ -1,6 +1,12 @@
 {
   "DLO": {
     "RandomScrolls": {
+      "EnableHint": "Estrae automaticamente un incantesimo per le pergamene generiche trovate nel bottino. Se l’identificazione è attiva, serve prima una prova riuscita.",
+      "PacksHint": "Inserisci gli ID dei compendi di oggetti in cui cercare gli incantesimi, separati da virgole.",
+      "IdentificationHint": "Richiede una prova prima di rivelare l’incantesimo di una pergamena generica. Usa la prova predefinita o lascia che il GM la configuri ogni volta.",
+      "AbilityHint": "Caratteristica usata nella prova di Arcano predefinita.",
+      "BaseDCHint": "CD per identificare una pergamena di trucchetto o senza livello specificato.",
+      "PerLevelHint": "Valore aggiunto alla CD base per ogni livello della pergamena.",
       "Mode": {
         "off": "Disattivata",
         "auto": "Usa la prova predefinita",

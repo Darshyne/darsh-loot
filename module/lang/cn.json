@@ -1,5 +1,40 @@
 {
   "DLO": {
+    "RandomScrolls": {
+      "EnableHint": "自动为战利品中的通用卷轴抽取法术。如果开启鉴定，则必须先通过检定。",
+      "PacksHint": "输入用于查找法术的物品汇编 ID，多个 ID 用逗号分隔。",
+      "IdentificationHint": "揭晓通用卷轴的法术前需要检定。可以使用默认检定，或每次由主持人设定。",
+      "AbilityHint": "默认奥秘检定使用的属性。",
+      "BaseDCHint": "鉴定戏法卷轴或未指定环阶的卷轴所需的难度等级。",
+      "PerLevelHint": "卷轴每提高一环，鉴定难度等级在基础值上增加的数值。",
+      "Mode": {
+        "off": "关闭",
+        "auto": "使用默认检定",
+        "ask": "每次询问主持人"
+      },
+      "Identification": "鉴定通用卷轴",
+      "Ability": "鉴定属性",
+      "BaseDC": "基础难度等级",
+      "PerLevel": "每环增加的难度等级",
+      "Unknown": "未鉴定的卷轴",
+      "Received": "{actor} 获得了 {item}。",
+      "Roll": "抽取法术",
+      "Choose": "选择法术",
+      "Identify": "鉴定卷轴",
+      "IdentifyFirst": "抽取法术前必须鉴定卷轴。",
+      "Check": "检定类型",
+      "AbilityCheck": "属性检定",
+      "DC": "难度等级",
+      "Failed": "{actor} 未能鉴定卷轴。",
+      "Error": "无法处理该卷轴。",
+      "Enable": "抽取卷轴法术",
+      "Packs": "法术汇编 ID（以逗号分隔）",
+      "Title": "卷轴法术池",
+      "Limit": "仅使用选中的法术",
+      "Save": "保存",
+      "Cancel": "取消",
+      "Unavailable": "没有可用的法术。原卷轴已保留。"
+    },
     "Window": {
       "Title": "搜查：{name}",
       "Corpse": "尸体",
@@ -165,6 +200,7 @@
         "search": "搜索",
         "loot": "搜查尸体",
         "containers": "容器",
+        "scrolls": "卷轴",
         "traps": "陷阱",
         "rewards": "经验值",
         "endLoot": "战后战利品",
@@ -172,6 +208,11 @@
         "theft": "扒窃"
       },
       "Tool": {
+        "scrollPools": {
+          "Name": "卷轴法术池",
+          "Hint": "为每个环阶选择可用的法术。",
+          "Button": "配置法术"
+        },
         "tables": {
           "Name": "通用容器随机表",
           "Hint": "「战利品 — 随机表」内的七张表，适用于箱子、木桶、木箱、书架、书桌、祭坛和露营袋。有《玩家手册》时使用其中的物品，否则使用 D&D 5e SRD 的同名物品。",

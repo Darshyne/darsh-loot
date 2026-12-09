@@ -2,15 +2,14 @@
 
 *[Version française](Reglages)*
 
-The DAS · Loot & Trade settings have their own window: **Settings → Configure Settings → DAS · Loot & Trade → Open settings**. It has
-four tabs (**Searching**, **Loot & theft**, **Containers**, **Traps**), a search by name or help, and separates the settings **for
-the whole table** (chosen by the GM) from those **for this computer** (each player sets their own). It is the same window as DAS ·
-Core's; with a DAS · Core older than 0.241.0, the settings stay in Foundry's list.
+The DAS · Loot & Trade settings have their own window: **Settings → Configure Settings → DAS · Loot & Trade → Open settings**. Settings
+are grouped in tabs and searchable by name or help. The window separates settings **for the whole table** (chosen by the GM) from
+those **for this computer** (each player sets their own). It is the same window as DAS · Core's; with a DAS · Core older than
+0.241.0, the settings stay in Foundry's list.
 
 ![The settings window, Containers tab](images/en/reglages-fenetre.webp)
 
-This page details the tabs that concern containers and traps. The **Loot & theft** tab sets up bodies (who searches them, rolled
-treasure, humanoid pockets, announcing what is taken) and pickpocketing.
+The **Searching corpses** tab sets up who searches bodies, rolled treasure, humanoid pockets, and announcing what is taken.
 
 ## Searching
 
@@ -64,3 +63,9 @@ macro or another module: `game.modules.get("darsh-loot").api.npcSteal(npc, chara
 | **Pause when a trap goes off** | Yes | In advanced mode, out of combat, the pause. Unticked: only movement stops. |
 | **Disarm duration** | 5 s | Real seconds before the disarm roll (0: at once). |
 | **Traps: object immunities** | Yes | A placed trap token gets the immunities of an object (Poison and Psychic damage, conditions except Invisible). Nothing is removed if you untick it. |
+
+## Scrolls
+
+The **Scrolls** tab controls random spells for generic scrolls, which spell compendiums to draw from, and whether a character must
+identify the scroll first. The GM's **Configure spells** tool can restrict the eligible spells at each level. With **Roll spell
+scrolls** off and identification **Off**, scrolls behave as they did before: no conversion, no chat buttons, and normal stacking.
