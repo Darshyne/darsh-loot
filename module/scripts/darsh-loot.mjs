@@ -4,6 +4,7 @@
 import { MODULE_ID, log } from "./shared.mjs";
 import { registerSettings } from "./runtime/settings.mjs";
 import { registerSettingsWindow } from "./runtime/settings-window.mjs";
+import { registerScrollActions } from "./runtime/scroll-actions.mjs";
 import { registerObjectSize } from "./runtime/object-size.mjs";
 import { registerPileFrame } from "./runtime/pile-frame.mjs";
 import { registerLootMarkInit, registerLootMark } from "./runtime/loot-mark.mjs";
@@ -55,6 +56,7 @@ registerPileFrame();
 
 Hooks.once("init", () => {
   registerSettings();
+  registerScrollActions();
   registerSettingsWindow();
   registerOperations();
   registerTake();

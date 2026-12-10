@@ -203,6 +203,29 @@ describe("defect 5 — a chest or a corpse is rolled once", () => {
     documents.set("RollTable.t", table);
   });
 
+  it("a text result named like a scroll becomes lootable scroll gear only when enabled", async () => {
+    settings.randomScrolls = false;
+    settings.scrollIdentification = "off";
+    documents.set("RollTable.t", { roll: async () => ({ results: [{ type: "text", description: "Spell Scroll (Level 3)" }] }) });
+    const npc = new FakeActor({ id: "pnj", name: "Garde", type: "npc", flags: { "darsh-loot": { table: "RollTable.t" } } });
+    npc.system.details = {};
+    await rollTreasure(npc, { pockets: false });
+    expect(npc.items.contents).toMatchObject([{ name: "Spell Scroll", type: "loot",
+      system: { description: { value: "<p>Spell Scroll (Level 3)</p>" } } }]);
+
+    try {
+      settings.scrollIdentification = "auto";
+      const other = new FakeActor({ id: "autre", name: "Garde", type: "npc", flags: { "darsh-loot": { table: "RollTable.t" } } });
+      other.system.details = {};
+      await rollTreasure(other, { pockets: false });
+      const [scroll] = other.items.contents;
+      expect(scroll).toMatchObject({ type: "consumable", system: { type: { value: "scroll" }, identified: false } });
+      expect(scroll.system.properties.has("gear")).toBe(true);
+    } finally {
+      settings.scrollIdentification = "off";
+    }
+  });
+
   it("two rolls of the same corpse at the same time: one draw", async () => {
     const npc = new FakeActor({ id: "pnj", name: "Garde", type: "npc", flags: { "darsh-loot": { table: "RollTable.t" } } });
     npc.system.details = {};

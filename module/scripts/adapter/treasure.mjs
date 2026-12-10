@@ -13,6 +13,7 @@ import {
 import { addCoins } from "../core/loot.mjs";
 import { GENERIC_TABLES } from "../core/tables.mjs";
 import { matchRule } from "../core/end-loot.mjs";
+import { convertLootScrolls, tableScrollData } from "./random-scrolls.mjs";
 
 const DMG = "dnd-dungeon-masters-guide";
 const PHB = "dnd-players-handbook";
@@ -139,12 +140,14 @@ async function itemFromResult(result) {
     // Un résultat qui désigne un document introuvable (compendium absent de ce monde) ne donne rien : mieux que de
     // fabriquer un objet « butin » au nom du sort attendu (vu le 2026-10-01 sur les tables de sorts de la campagne).
     if ( result.type === "document" ) {
-      console.warn(`${MODULE_ID} | table: document not found, result skipped —`, uuid);
+      log.warn("table: document not found, result skipped", uuid);
       return null;
     }
   }
   const text = result.description || result.name || result.text;
   if ( !text ) return null;
+  const scroll = tableScrollData(text, result.img);
+  if ( scroll ) return scroll;
   return { name: shortName(text), type: "loot", img: result.img || TRINKET_IMG,
     system: { quantity: 1, description: { value: `<p>${text}</p>` } } };
 }
@@ -197,6 +200,7 @@ async function rollTreasureNow(actor, { pockets=true, individual=true }={}) {
   if ( rule ) items.push(...await drawItems(rule.table, rule.draws));
   const own = actor.getFlag(MODULE_ID, "table");
   if ( own ) items.push(...await drawItems(own, 1));
+  const preparedItems = await convertLootScrolls(items);
 
   // The flag (and the coins) first, the items next: nothing is drawn twice if another request arrives in between. Items that
   // cannot be created take the flag back, so the corpse is not left « rolled » and empty.
@@ -205,7 +209,7 @@ async function rollTreasureNow(actor, { pockets=true, individual=true }={}) {
   if ( Object.keys(coins).length ) update["system.currency"] = addCoins(before, coins);
   await actor.update(update);
   try {
-    if ( items.length ) await actor.createEmbeddedDocuments("Item", items);
+    if ( preparedItems.length ) await actor.createEmbeddedDocuments("Item", preparedItems);
   } catch(err) {
     const back = { [`flags.${MODULE_ID}.rolled`]: false };
     if ( Object.keys(coins).length ) back["system.currency"] = before;
@@ -213,7 +217,7 @@ async function rollTreasureNow(actor, { pockets=true, individual=true }={}) {
     await actor.update(back).catch(e => log.error(`treasure rollback failed on ${actor.uuid}: coins kept, items missing`, e));
     throw err;
   }
-  return { items: items.map(i => i.name), coins };
+  return { items: preparedItems.map(i => i.name), coins };
 }
 
 /**
@@ -292,7 +296,7 @@ export function rollContainer(behavior, actor) {
 
 async function rollContainerNow(behavior, actor) {
   const { table, draws, hoard, theme } = behavior.system;
-  const items = [];
+  let items = [];
   let coins = {};
   if ( table && (draws > 0) ) items.push(...await drawItems(table, draws));
 
@@ -315,6 +319,7 @@ async function rollContainerNow(behavior, actor) {
   }
 
   // Marked first (see `rollTreasure`); a chest whose items cannot be created is not left « rolled » and empty.
+  items = await convertLootScrolls(items);
   await behavior.update({ "system.rolled": true });
   try {
     if ( items.length ) await actor.createEmbeddedDocuments("Item", items);

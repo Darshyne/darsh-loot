@@ -14,9 +14,10 @@ describe("fenêtre de réglages", () => {
     expect(new Set(placed).size).toBe(placed.length);
     expect([...placed].sort()).toEqual(visibleKeys().sort());
   });
-  it("les onglets ont un id unique ; les outils : les tables de butin (lot 3) et les tables génériques", () => {
+  it("les onglets ont un id unique et l'outil des sorts est rangé dans l'onglet des parchemins", () => {
     expect(new Set(TABS.map(t => t.id)).size).toBe(TABS.length);
-    expect(TABS.flatMap(t => t.tools ?? []).map(t => t.id)).toEqual(["lootRules", "tables"]);
+    expect(TABS.flatMap(t => t.tools ?? []).map(t => t.id)).toEqual(["lootRules", "tables", "scrollPools"]);
+    expect(TABS.find(t => t.id === "scrolls")?.tools.map(tool => tool.id)).toEqual(["scrollPools"]);
   });
   it("chaque onglet et outil a son texte en français et en anglais", () => {
     for ( const lang of ["fr", "en"] ) {
