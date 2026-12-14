@@ -52,10 +52,15 @@ export function roofOver(point, elevation=0) {
   return false;
 }
 
-/** Ce point (à cette altitude) est-il vu par ce client ? */
+/**
+ * Ce point (à cette altitude) est-il vu par ce client ? Le test du cœur ne compte que si la scène a la vision des tokens : sans
+ * elle aucune source de vision n'est active et le cœur répond `game.user.isGM` (visibility.mjs:846), donc « non » à tout joueur
+ * (issue #30). Le toit compte dans les deux cas.
+ */
 export function pointSeen(point, elevation=0) {
   if ( game.user.isGM ) return true;
-  if ( !canvas.visibility?.testVisibility({ x: point.x, y: point.y, elevation }, { tolerance: 0 }) ) return false;
+  if ( canvas.visibility?.tokenVision
+    && !canvas.visibility.testVisibility({ x: point.x, y: point.y, elevation }, { tolerance: 0 }) ) return false;
   return !roofOver(point, elevation);
 }
 
