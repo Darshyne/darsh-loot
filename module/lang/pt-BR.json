@@ -133,7 +133,7 @@
       },
       "TrapImmunities": {
         "Name": "Armadilhas: imunidades de objeto",
-        "Hint": "Um token de armadilha colocado recebe as imunidades de um objeto (Livro do Mestre): dano de Veneno e Psíquico e as condições que um objeto não pode ter (todas, exceto Invisível). As imunidades existentes são mantidas; nenhuma é removida ao desmarcar esta opção."
+        "Hint": "Um token de armadilha colocado recebe as imunidades de um objeto (Livro do Mestre): dano Venenoso e Psíquico e as condições que um objeto não pode ter (todas, exceto Invisível). As imunidades existentes são mantidas; nenhuma é removida ao desmarcar esta opção."
       },
       "ObjectSize": {
         "Name": "Tamanho dos objetos colocados (%)",
