@@ -3,15 +3,14 @@
 *[English version](Settings)*
 
 Les réglages de DAS · Loot & Trade sont dans leur propre fenêtre : **Paramètres → Configurer les paramètres → DAS · Loot & Trade →
-Ouvrir les réglages**. Elle a quatre onglets (**Fouille**, **Butin et vol**, **Conteneurs**, **Pièges**), une recherche par nom ou par
-aide, et sépare les réglages **pour toute la table** (choisis par le MJ) de ceux **pour ce poste** (chaque joueur règle les
-siens). C'est la même fenêtre que celle de DAS · Core ; avec une version de DAS · Core antérieure à 0.241.0, les réglages restent
-dans la liste de Foundry.
+Ouvrir les réglages**. Les réglages sont rangés par onglet et la recherche fonctionne par nom ou par aide. La fenêtre sépare les
+réglages **pour toute la table** (choisis par le MJ) de ceux **pour ce poste** (chaque joueur règle les siens). C'est la même fenêtre
+que celle de DAS · Core ; avec une version de DAS · Core antérieure à 0.241.0, les réglages restent dans la liste de Foundry.
 
 ![La fenêtre de réglages, onglet Conteneurs](images/fr/reglages-fenetre.webp)
 
-Cette page détaille les onglets qui touchent aux conteneurs et aux pièges. L'onglet **Butin et vol** règle les cadavres (qui les
-fouille, trésor tiré, poches des humanoïdes, annonce de ce qui est pris) et le vol à la tire.
+L'onglet **Fouille des cadavres** règle qui fouille les cadavres, le tirage du trésor, les poches des humanoïdes et l'annonce de ce
+qui est pris.
 
 ## Fouille
 
@@ -66,3 +65,10 @@ honnête. Pour une macro ou un module voisin : `game.modules.get("darsh-loot").a
 | **Pause quand un piège part** | Oui | En mode avancé, hors combat, la pause. Décoché : seuls les déplacements s'arrêtent. |
 | **Durée d'un désamorçage** | 5 s | Secondes réelles avant le jet de désamorçage (0 : aussitôt). |
 | **Pièges : immunités d'objet** | Oui | Un token piège posé reçoit les immunités d'un objet (dégâts de poison et psychiques, états sauf Invisible). Rien n'est retiré si vous décochez. |
+
+## Parchemins
+
+L'onglet **Parchemins** permet de tirer les sorts des parchemins génériques, de choisir les compendiums de sorts et d'exiger ou non
+que le personnage identifie d'abord le parchemin. Le MJ peut limiter les sorts disponibles à chaque niveau avec **Configurer les sorts**.
+Avec **Tirer les sorts des parchemins** décoché et l'identification **Désactivée**, les parchemins se comportent comme avant : aucune
+conversion, aucun bouton dans le chat, et ils s'empilent normalement.
