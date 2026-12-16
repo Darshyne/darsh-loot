@@ -4,6 +4,7 @@
  * ses fichiers.
  */
 import { tokenDistance } from "./dnd5e.mjs";
+import { log } from "../shared.mjs";
 
 const ENGINE_ID = "dnd5e-combat";
 
@@ -163,6 +164,21 @@ export function engineIdentifier(item) {
   const own = item?.system?.identifier ?? "";
   try { return engineApi()?.content?.identifierOf?.(item)?.id ?? own; }
   catch { return own; }
+}
+
+/**
+ * Core §727 (Core #372): a weapon the Core's content says vanishes after the attack (`vanishes`: Psychic Blade) leaves nothing
+ * behind when thrown. Read through `api.content.of` (the item's effective entry). An older Core without the key, or without the
+ * function, answers false: the weapon is then handled as any thrown weapon, as before.
+ */
+export function engineVanishes(item) {
+  const of = engineApi()?.content?.of;
+  if ( typeof of !== "function" ) return false;
+  try { return of(item)?.entry?.vanishes === true; }
+  catch ( err ) {
+    log.warn(`${item?.name ?? "?"}: the Core could not say whether it vanishes`, err);
+    return false;
+  }
 }
 
 /**
