@@ -10,12 +10,13 @@
  *
  * 0.15.1 : dnd5e retire déjà l'unité lancée de la fiche (documents/activity/attack.mjs:191-192, sauf arme « de retour ») — on ne
  * la décompte pas une seconde fois (`copy`, `alreadySpent`). Une arme de retour (`ret`) revient dans la main : rien ne tombe.
+ * Core §727: a weapon that vanishes after the attack (Core content `vanishes`, Psychic Blade) leaves nothing behind either.
  * D'un PNJ, l'objet qui tombe est sa version « équipement » ; une attaque de créature ne tombe pas (adapter/drop.mjs `moveItem`).
  */
 import { setting, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { putOnGround } from "./drop.mjs";
-import { RESOLUTION_HOOK, thrownAttack } from "../adapter/engine.mjs";
+import { RESOLUTION_HOOK, thrownAttack, engineVanishes } from "../adapter/engine.mjs";
 import { moveItem } from "../adapter/drop.mjs";
 import { lodges, missLanding, stopBefore } from "../core/throw.mjs";
 
@@ -46,6 +47,8 @@ async function onResolution(resolution) {
   const target = targets[0];
   if ( !target || !thrower.actor.items.get(item.id) ) return;
   if ( item.system.properties?.has("ret") ) return log.info(`${item.name}: a returning weapon, back in hand`);
+  // Core §727: a weapon that vanishes after the attack (Psychic Blade): the Core keeps dnd5e from spending it, nothing lands.
+  if ( engineVanishes(item) ) return log.info(`${item.name}: vanishes after the attack, nothing lands`);
   const scene = thrower.parent;
   const from = centerOf(thrower);
   const at = centerOf(target.token);
