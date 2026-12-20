@@ -314,7 +314,7 @@
         "veryHard": "Très difficile"
       },
       "Hint": "Un seul essai par objet. Un échec se remarque.",
-      "Alert": "Sur ses gardes : il surveille.",
+      "Alert": "Sur ses gardes : la victime surveille. Le DD augmente de 5.",
       "InCombat": "Pas pendant un combat.",
       "AlreadyTried": "Vous avez déjà tenté votre chance.",
       "Impossible": "Cela ne se vole pas.",

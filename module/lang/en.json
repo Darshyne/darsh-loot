@@ -314,7 +314,7 @@
         "veryHard": "Very hard"
       },
       "Hint": "One try per item. A failure is noticed.",
-      "Alert": "On guard: watching closely.",
+      "Alert": "On guard: watching closely. +5 to the DC.",
       "InCombat": "Not during combat.",
       "AlreadyTried": "You already tried for that.",
       "Impossible": "That cannot be stolen.",
