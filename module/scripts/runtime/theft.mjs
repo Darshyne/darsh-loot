@@ -11,7 +11,7 @@ import { MODULE_ID, loc, setting, sceneSetting, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { TOKEN_MENU_HOOK, engineNotice } from "../adapter/engine.mjs";
 import { pocketSource, victimSource } from "../adapter/sources.mjs";
-import { askGM, checkAccess, sourceRef, announce } from "./take.mjs";
+import { askGM, checkAccess, sourceRef, announce, takenText } from "./take.mjs";
 import { ensureRolled } from "./treasure.mjs";
 import { transfer } from "../adapter/dnd5e.mjs";
 import { livingNPC, livingPC, stealDC, triedBy, victimView, victimDC, moveCoins } from "../adapter/theft.mjs";
@@ -72,7 +72,7 @@ export async function requestSteal(source, thief, itemId) {
   const result = await askGM(STEAL_QUERY, handleSteal, { source: sourceRef(source), looter: thief.uuid, itemId, total });
   // Réussi : discret par nature — le voleur seul voit et entend (le MJ a le message de `announce`). Raté : chez tous (`caught`).
   if ( result?.ok === true ) {
-    ui.notifications.info(loc("Steal.Success"));
+    ui.notifications.info(loc("Steal.SuccessWhat", { what: result.what }));
     engineNotice(thief, loc("Steal.FloatStolen"), "gain");
     landingSound("coins");
   }
@@ -101,6 +101,7 @@ async function handleSteal(payload, { user }) {
   await actor.setFlag(MODULE_ID, `tried.${thiefId}`, [...tried, payload.itemId]);
   const itemName = (payload.itemId === "coins") ? loc("Shop.LogCoins") : (actor.items.get(payload.itemId)?.name ?? "?");
   const ok = Number(payload.total) >= dc;
+  let shown = "";
   if ( ok ) {
     const stolen = stolenFlag({ from: victim.name, fromUuid: actor.uuid, place: victim.parent?.name, time: game.time.worldTime });
     const what = (payload.itemId === "coins") ? { coins: true } : { itemIds: [payload.itemId], stolen };
@@ -109,6 +110,8 @@ async function handleSteal(payload, { user }) {
     // « stolen » and receive nothing.
     if ( !taken.names.length && !taken.coins.length ) throw new Error(loc("Steal.Gone"));
     announce(looter, source, taken, true);
+    shown = takenText(taken);
+    whisperStolen(looter, shown);
   } else {
     await caught(victim, looter, payload.total, dc);
   }
@@ -116,7 +119,20 @@ async function handleSteal(payload, { user }) {
   if ( isMerchant(actor) ) {
     recordSale(actor, { kind: ok ? "theft" : "caught", who: looter.name, user: user.name, item: itemName }).catch(err => log.warn("sales log:", err.message));
   }
-  return { ok };
+  return { ok, what: shown };
+}
+
+/**
+ * A successful theft tells the thief what was taken, as a whisper to the thief's player(s) and the GM(s) only, never the table.
+ * A GM already has the take announcement unless the world setting `announce` is off, so the GMs are added only then.
+ */
+function whisperStolen(looter, what) {
+  const owners = game.users.filter(u => !u.isGM && looter.actor.testUserPermission(u, "OWNER")).map(u => u.id);
+  const gms = (setting("announce") === "none") ? gmIds() : [];
+  const whisper = [...new Set([...owners, ...gms])];
+  if ( !whisper.length || !what ) return;
+  ChatMessage.implementation.create({ content: `<p>${escape(loc("Steal.SuccessWhat", { what }))}</p>`, whisper,
+    speaker: ChatMessage.implementation.getSpeaker({ token: looter }), flags: { [MODULE_ID]: { stolenWhat: true } } });
 }
 
 /** Raté : la victime s'en aperçoit — elle devient méfiante, le MJ est prévenu, et, selon le réglage, elle devient hostile. */

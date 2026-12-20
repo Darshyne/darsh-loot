@@ -319,6 +319,7 @@
       "AlreadyTried": "You already tried for that.",
       "Impossible": "That cannot be stolen.",
       "Success": "Got it, unnoticed.",
+      "SuccessWhat": "Got it, unnoticed: {what}.",
       "Caught": "{name} caught you!",
       "StolenFrom": "Stolen from {name}",
       "Menu": "Pickpocket",

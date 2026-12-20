@@ -319,6 +319,7 @@
       "AlreadyTried": "Vous avez déjà tenté votre chance.",
       "Impossible": "Cela ne se vole pas.",
       "Success": "C'est dans la poche, personne n'a rien vu.",
+      "SuccessWhat": "C'est dans la poche, personne n'a rien vu : {what}.",
       "Caught": "{name} vous a pris la main dans le sac !",
       "StolenFrom": "Volé à {name}",
       "Menu": "Voler",

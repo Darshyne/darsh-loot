@@ -183,13 +183,17 @@ export async function payAction(cost, looter) {
   log.info(`${looter.name} used the Utilize action to loot`);
 }
 
+/** What was taken, as text: item names (with their quantity) and coin amounts. */
+export function takenText(taken) {
+  const coins = taken.coins.map(c => `${c.value} ${CONFIG.DND5E.currencies[c.key]?.abbreviation ?? c.key}`);
+  return [...taken.names, ...coins].join(", ");
+}
+
 /** Message de ce qui a été pris, au MJ seulement ou à tous (réglage `announce`). Le vrai nom de la source, côté MJ. */
 export function announce(looter, source, taken, stolen=false) {
   const mode = setting("announce");
   if ( (mode === "none") || (!taken.names.length && !taken.coins.length) ) return;
-  const coins = taken.coins.map(c => `${c.value} ${CONFIG.DND5E.currencies[c.key]?.abbreviation ?? c.key}`);
-  const content = `<p>${loc(stolen ? "Chat.Stole" : "Chat.Took", { looter: looter.name, corpse: source.name,
-    what: [...taken.names, ...coins].join(", ") })}</p>`;
+  const content = `<p>${loc(stolen ? "Chat.Stole" : "Chat.Took", { looter: looter.name, corpse: source.name, what: takenText(taken) })}</p>`;
   const whisper = (mode === "gm") ? game.users.filter(u => u.isGM).map(u => u.id) : [];
   ChatMessage.implementation.create({ content, whisper, speaker: ChatMessage.implementation.getSpeaker({ token: looter }),
     flags: { [MODULE_ID]: { take: true } } });
