@@ -314,7 +314,7 @@
         "veryHard": "Very hard"
       },
       "Hint": "One try per item. A failure is noticed.",
-      "Alert": "On guard: watching closely. +5 to the DC.",
+      "Alert": "On guard: watching closely. The victim rolls Perception instead of using its passive score.",
       "InCombat": "Not during combat.",
       "AlreadyTried": "You already tried for that.",
       "Impossible": "That cannot be stolen.",
