@@ -32,6 +32,7 @@ import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, b
   objectImmunities } from "../core/traps.mjs";
 import { concealed } from "../core/hidden.mjs";
 import { addPickButtons, DOOR_PICKS } from "./pick.mjs";
+import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
 import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass, bindActivityPicker } from "../apps/trap-config.mjs";
 import { trapFieldset } from "../apps/trap-fieldset.mjs";
@@ -261,6 +262,7 @@ async function springAdvanced(h, triggerer, { surprise }) {
     data: { trap: h.uuid, triggerer: triggerer?.uuid ?? null, surprised: surprised.map(a => a.uuid) } });
   // 2026-11-06 : les surpris sont notés dans l'évènement (le moteur retire l'état au jet d'initiative, son §210) : la fenêtre du MJ les
   // montre à son tour.
+  await markTrapCombat(combat);
   await combat.rollAll();
   await combat.startCombat();
   log.info(`trap ${h.name || h.kind}: combat started, trap at initiative ${h.trap.initiative}${surprise ? ", characters Surprised" : ""}`);
@@ -327,7 +329,7 @@ async function judgeTrap(h, triggerer, turn) {
     log.warn("trap:", err.message);
   } finally {
     judging.delete(h.uuid);
-    if ( turn ) await passTurn(turn.combat, turn.combatant);
+    if ( turn && !await endTrapCombatIfDone(turn.combat) ) await passTurn(turn.combat, turn.combatant);
   }
 }
 
