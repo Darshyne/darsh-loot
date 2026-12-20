@@ -471,6 +471,16 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-coin-field input { width: 6em; text-align: right; }
 .dlo-coin-field em { opacity: 0.7; font-style: normal; }
 
+/* Lot 2 (2026-12-20) — ambience image: the « show » dialog and the chat card */
+.dlo-handout-preview { margin: 0 0 8px; text-align: center; }
+.dlo-handout-preview :is(img, video) { max-width: 100%; max-height: 220px; object-fit: contain; border: none; }
+.dlo-handout-preview figcaption { font-style: italic; }
+.dlo-handout-people { flex-wrap: wrap; }
+.darsh-loot-handout { margin: 0; text-align: center; }
+.darsh-loot-handout :is(img, video) { max-width: 100%; border: none; }
+.darsh-loot-handout img { cursor: zoom-in; }
+.darsh-loot-handout figcaption { font-style: italic; }
+
 /* Lot 2 (2026-11-27) — the « Rewards » window: sections like the shop's columns, one line per creature / character. */
 .dlo-rewards .dlo-rw-top { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
 .dlo-rewards .dlo-rw-top select { flex: 1; min-width: 0; }

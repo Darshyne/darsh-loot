@@ -119,6 +119,12 @@ export function registerSettings() {
     choices: { gold: "DLO.Settings.PileFrame.Gold", rounded: "DLO.Settings.PileFrame.Rounded", off: "DLO.Settings.PileFrame.Off" },
     onChange: () => Hooks.callAll(`${MODULE_ID}.pileFrame`)
   });
+  // Lot 2 (2026-12-20): the way ticked at opening when the GM shows an ambience image (runtime/handout.mjs).
+  game.settings.register(MODULE_ID, "handoutMode", {
+    name: "DLO.Settings.HandoutMode.Name", hint: "DLO.Settings.HandoutMode.Hint",
+    scope: "world", config: true, type: String, default: "screen",
+    choices: { screen: "DLO.Handout.Screen", chat: "DLO.Handout.Chat" }
+  });
   // 2026-11-27: the « Loot » status on a corpse that still has something to take (runtime/loot-mark.mjs).
   game.settings.register(MODULE_ID, "lootMark", {
     name: "DLO.Settings.LootMark.Name", hint: "DLO.Settings.LootMark.Hint",

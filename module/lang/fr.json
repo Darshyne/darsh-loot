@@ -157,6 +157,10 @@
         "Rounded": "Coins arrondis",
         "Off": "Icône carrée, sans cadre"
       },
+      "HandoutMode": {
+        "Name": "Montrer une image d'ambiance",
+        "Hint": "La façon de montrer l'image quand vous choisissez « Montrer l'image d'ambiance… » au clic droit sur un objet. Le choix est seulement coché d'avance : vous pouvez le changer à chaque fois."
+      },
       "LootMark": {
         "Name": "État « Butin » sur les cadavres",
         "Hint": "Une créature morte qui a encore quelque chose à prendre (objets, pièces, ou trésor pas encore tiré) porte une bourse dorée parmi ses icônes d'état ; elle disparaît quand le corps est vide. Vue de tous, comme tout état."
@@ -1131,6 +1135,10 @@
     "TrapSections": {
       "SheetTrap": "DAS · Piège (en sections)",
       "SheetContainer": "DAS · Conteneur (en sections)",
+      "Handout": {
+        "Legend": "Image d'ambiance",
+        "Hint": "Facultative. Une image à montrer aux joueurs (« vous voyez ceci »), par le menu du clic droit. Ce n'est pas l'image de l'objet sur la carte, et les joueurs n'y ont jamais accès d'eux-mêmes."
+      },
       "Trap": {
         "Legend": "Piège",
         "Hint": "Ce qui frappe : l'acteur piège (un piège du DMG 2024, ou un PNJ fait main), son activité, sa place dans l'initiative."
@@ -1183,6 +1191,31 @@
       },
       "ActivityAuto": "Selon le niveau des cibles",
       "ActivityMissing": "Introuvable ({id})"
+    },
+    "Handout": {
+      "Menu": "Montrer l'image d'ambiance…",
+      "MenuNamed": "Montrer l'image d'ambiance… ({name})",
+      "Title": "Montrer l'image d'ambiance",
+      "Untitled": "Illustration",
+      "How": "Comment",
+      "Screen": "À l'écran",
+      "Chat": "Dans le chat",
+      "Who": "À qui",
+      "Everyone": "Tous les joueurs",
+      "NoPlayers": "Aucun joueur n'est connecté. Dans le chat, ils retrouveront l'image plus tard.",
+      "Self": "Me la montrer aussi",
+      "Show": "Montrer",
+      "Shown": "Image montrée à : {players}.",
+      "Missed": "L'image n'a pas pu être montrée à : {players}.",
+      "Nobody": "Aucun joueur à qui montrer l'image.",
+      "None": "Cet objet n'a pas d'image d'ambiance.",
+      "Enlarge": "Cliquer pour agrandir",
+      "Field": {
+        "Image": "Image",
+        "ImageHint": "Laisser vide : rien à montrer.",
+        "Caption": "Légende",
+        "CaptionHint": "Montrée aux joueurs avec l'image. N'y écrivez pas de secret."
+      }
     },
     "Timer": {
       "Search": "Fouille…",

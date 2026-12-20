@@ -157,6 +157,10 @@
         "Rounded": "Rounded corners",
         "Off": "Plain square icon"
       },
+      "HandoutMode": {
+        "Name": "Showing an ambience image",
+        "Hint": "How the image is shown when you pick « Show the ambience image… » in the right-click menu of an object. It only ticks the choice in advance: you can change it each time."
+      },
       "LootMark": {
         "Name": "« Loot » status on corpses",
         "Hint": "A dead creature that still has something to take (items, coins, or treasure not rolled yet) wears a golden purse among its status icons; it goes away once the corpse is empty. Seen by everyone, like any status."
@@ -1131,6 +1135,10 @@
     "TrapSections": {
       "SheetTrap": "DAS · Trap (sections)",
       "SheetContainer": "DAS · Container (sections)",
+      "Handout": {
+        "Legend": "Ambience image",
+        "Hint": "Optional. An image to show your players (« you see this »), from the right-click menu. It is not the object's picture on the map, and players never get to it on their own."
+      },
       "Trap": {
         "Legend": "Trap",
         "Hint": "What strikes: the trap actor (a DMG 2024 trap, or a homemade NPC), its activity, its place in the initiative."
@@ -1183,6 +1191,31 @@
       },
       "ActivityAuto": "By the targets’ level",
       "ActivityMissing": "Not found ({id})"
+    },
+    "Handout": {
+      "Menu": "Show the ambience image…",
+      "MenuNamed": "Show the ambience image… ({name})",
+      "Title": "Show the ambience image",
+      "Untitled": "Illustration",
+      "How": "How",
+      "Screen": "On screen",
+      "Chat": "In the chat",
+      "Who": "To whom",
+      "Everyone": "All players",
+      "NoPlayers": "No player is connected. In the chat, they will find the image later.",
+      "Self": "Show it to me too",
+      "Show": "Show",
+      "Shown": "Image shown to: {players}.",
+      "Missed": "The image could not be shown to: {players}.",
+      "Nobody": "No player to show the image to.",
+      "None": "This object has no ambience image.",
+      "Enlarge": "Click to enlarge",
+      "Field": {
+        "Image": "Image",
+        "ImageHint": "Leave empty: nothing to show.",
+        "Caption": "Caption",
+        "CaptionHint": "Shown to players with the image. Do not write a secret here."
+      }
     },
     "Timer": {
       "Search": "Searching…",

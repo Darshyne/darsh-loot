@@ -27,6 +27,7 @@ import { registerSearchMerged } from "./runtime/search-merged.mjs";
 import { registerHighlight } from "./runtime/highlight.mjs";
 import { registerTrapsInit, registerTraps, fireTrap } from "./runtime/traps.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
+import { registerHandoutInit, registerHandout, showHandout } from "./runtime/handout.mjs";
 import { registerPick } from "./runtime/pick.mjs";
 import { registerTheft, registerTheftMenu, requestSteal, npcSteal, visitVictim } from "./runtime/theft.mjs";
 import { registerStolenMark } from "./runtime/stolen-mark.mjs";
@@ -69,6 +70,7 @@ Hooks.once("init", () => {
   registerMechanismsInit();
   registerHiddenInit();
   registerTrapsInit();
+  registerHandoutInit();
   registerTheft();
   registerNecromancyInit();
   registerDropInit();
@@ -90,6 +92,7 @@ Hooks.once("ready", () => {
   registerHidden();
   registerSearchMerged();
   registerTraps();
+  registerHandout();
   registerFeedback();
   registerPick();
   registerHighlight();
@@ -187,6 +190,11 @@ Hooks.once("ready", () => {
     open: (token, looter) => openLoot(doc(token), doc(looter)),
     /** MJ : faire partir un piège (comportement « DAS · Piège ») maintenant, comme si quelqu'un y entrait. */
     fireTrap: behavior => (game.user.isGM ? fireTrap(behavior) : null),
+    /**
+     * GM (lot 2): show the ambience image of an object — the behavior of a container or a trap zone, a door's wall, a token:
+     * `{ mode: "screen"|"chat", users: [ids]|null, self }`. Resolves to how many players saw it; 0 from a player's client.
+     */
+    showHandout: (thing, options) => showHandout(doc(thing), options),
     /** « Fouiller les environs » pour ce personnage (token) : jet caché, le joueur n'apprend que ce qu'il trouve (SPEC §3.12). */
     search: token => requestSearch(doc(token)),
     /** Se servir d'une zone « DAS · … » (macro, scène, document) comme par un clic, pour un personnage (token) ou personne. */

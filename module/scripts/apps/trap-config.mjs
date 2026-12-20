@@ -8,7 +8,8 @@
  *
  * `trapSections` sert aussi aux réglages d'un token ou d'une porte piégés (apps/trap-fieldset.mjs), qui ne sont pas un comportement.
  */
-import { loc } from "../shared.mjs";
+import { MODULE_ID, loc } from "../shared.mjs";
+import { handoutFields, HANDOUT_SECTION } from "./handout-fields.mjs";
 
 /** Les sections, dans l'ordre : `key` (libellés `DLO.TrapSections.<key>`), pictogramme, chemins des champs sous `system.`. */
 const ZONE_SECTIONS = [
@@ -77,6 +78,9 @@ export function trapConfigClass(kind) {
         const shown = fields.filter(f => !((kind === "trap") && (f.field.name === "effectRegion") && !f.value));
         out.push({ fieldset: true, legend: sectionText(section).legend, fields: shown, dloSection: section });
       }
+      // Lot 2: the ambience image, a flag and not a field of the schema (apps/handout-fields.mjs).
+      out.push({ fieldset: true, legend: sectionText(HANDOUT_SECTION).legend, dloSection: HANDOUT_SECTION,
+        fields: handoutFields(doc._source.flags?.[MODULE_ID]?.handout) });
       const rest = [];
       for ( const field of Object.values(schema.fields) ) {
         if ( (field.name === "events") || used.has(field.name) ) continue;
