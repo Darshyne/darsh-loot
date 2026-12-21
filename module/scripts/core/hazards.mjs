@@ -48,13 +48,29 @@ export function hitsAfter(hits, tokenId, key) {
   return { turn: key, ids: [...ids, tokenId] };
 }
 
+/** What a trap gives up when it becomes a hazard, kept in its flags (`flags.darsh-loot.beforeHazard`) to give back later. */
+const memoOf = system => ({ hiddenEnabled: system?.hidden?.enabled !== false, hiddenFound: system?.hidden?.found === true,
+  minSize: system?.minSize ?? "sm", triggerRegion: system?.triggerRegion ?? null });
+
 /**
- * The changes that turn a trap zone into a hazard (or back): `variant`, `disarmable`, and — for a hazard — visible from the start
- * (TRP-53: its detection is switched off and it counts as found) and set off by any creature (the smallest size).
- * @param {{hazard?: boolean, disarmable?: boolean}} options
+ * Turning a trap zone into a hazard (TRP-53): `{ changes, memo }`. A hazard is one visible area: its detection is switched off and it
+ * counts as found, any creature sets it off (the smallest size), it has no separate trigger, the « once per turn » memory starts empty.
+ * `memo`: what the trap had, to give back when it becomes a trap again — only when it was not a hazard already (null then: the first
+ * memo stays). `system`: its settings now.
  */
-export function hazardChanges({ hazard=true, disarmable=false }={}) {
-  const hazardHits = { turn: "", ids: [] };
-  if ( !hazard ) return { variant: "trap", disarmable: false, hazardHits };
-  return { variant: HAZARD, disarmable: disarmable === true, hazardHits, "hidden.enabled": false, "hidden.found": true, minSize: "tiny" };
+export function toHazard(system, { disarmable=false }={}) {
+  const changes = { variant: HAZARD, disarmable: disarmable === true, hazardHits: { turn: "", ids: [] }, "hidden.enabled": false,
+    "hidden.found": true, minSize: "tiny", triggerRegion: null };
+  return { changes, memo: isHazard(system) ? null : memoOf(system) };
+}
+
+/**
+ * Turning a hazard back into a trap: the variant, the box, the memory — and what it had before (`memo`), when there is one. Without a
+ * memo (a zone set by hand), its detection and size are left as they are.
+ */
+export function toTrap(memo=null) {
+  const changes = { variant: "trap", disarmable: false, hazardHits: { turn: "", ids: [] } };
+  if ( !memo ) return changes;
+  return { ...changes, "hidden.enabled": memo.hiddenEnabled !== false, "hidden.found": memo.hiddenFound === true,
+    minSize: memo.minSize ?? "sm", triggerRegion: memo.triggerRegion ?? null };
 }

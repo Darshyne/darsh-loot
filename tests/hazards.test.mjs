@@ -2,7 +2,7 @@
  * Lot 3d — hazards (TRP-53 to TRP-56, TRP-87): the pure rules of core/hazards.mjs.
  */
 import { describe, it, expect } from "vitest";
-import { isHazard, disarmRefused, turnKey, hitDue, hitsAfter, hazardChanges, NO_HITS } from "../module/scripts/core/hazards.mjs";
+import { isHazard, disarmRefused, turnKey, hitDue, hitsAfter, toHazard, toTrap, NO_HITS } from "../module/scripts/core/hazards.mjs";
 
 describe("hazard variant", () => {
   it("only `variant: hazard` is a hazard; a trap without the field stays a trap", () => {
@@ -64,13 +64,28 @@ describe("once per turn", () => {
 });
 
 describe("making a hazard", () => {
-  it("visible from the start, any size, not disarmable by default, memory cleared (TRP-53, TRP-56)", () => {
-    expect(hazardChanges()).toEqual({ variant: "hazard", disarmable: false, hazardHits: { turn: "", ids: [] },
-      "hidden.enabled": false, "hidden.found": true, minSize: "tiny" });
-    expect(hazardChanges({ disarmable: true }).disarmable).toBe(true);
+  const trap = { variant: "trap", hidden: { enabled: true, found: false }, minSize: "med", triggerRegion: "Scene.s.Region.r2" };
+
+  it("visible from the start, any size, one area, not disarmable by default, memory cleared (TRP-53, TRP-56)", () => {
+    const { changes } = toHazard(trap);
+    expect(changes).toEqual({ variant: "hazard", disarmable: false, hazardHits: { turn: "", ids: [] },
+      "hidden.enabled": false, "hidden.found": true, minSize: "tiny", triggerRegion: null });
+    expect(toHazard(trap, { disarmable: true }).changes.disarmable).toBe(true);
   });
 
-  it("back to a trap: the variant and the box only, the rest of its settings untouched", () => {
-    expect(hazardChanges({ hazard: false })).toEqual({ variant: "trap", disarmable: false, hazardHits: { turn: "", ids: [] } });
+  it("keeps what the trap had (hidden, size, trigger) in a memo; a hazard made again keeps no new memo", () => {
+    expect(toHazard(trap).memo).toEqual({ hiddenEnabled: true, hiddenFound: false, minSize: "med", triggerRegion: "Scene.s.Region.r2" });
+    expect(toHazard({ variant: "hazard" }).memo).toBe(null);
+    expect(toHazard({}).memo).toEqual({ hiddenEnabled: true, hiddenFound: false, minSize: "sm", triggerRegion: null });
+  });
+
+  it("back to a trap: the memo gives back hidden, size and trigger (the review's « hidden again »)", () => {
+    const { memo } = toHazard(trap);
+    expect(toTrap(memo)).toEqual({ variant: "trap", disarmable: false, hazardHits: { turn: "", ids: [] },
+      "hidden.enabled": true, "hidden.found": false, minSize: "med", triggerRegion: "Scene.s.Region.r2" });
+  });
+
+  it("back to a trap without a memo: the variant and the box only, the rest untouched", () => {
+    expect(toTrap(null)).toEqual({ variant: "trap", disarmable: false, hazardHits: { turn: "", ids: [] } });
   });
 });
