@@ -43,6 +43,7 @@ const syncing = new Set();
 
 /** GM: the region follows its DAS zones — concealed, its tiles hidden and core behaviors off (what they were kept); else given back. */
 async function syncRegion(region) {
+  if ( held.has(region.parent?.id) ) return;
   if ( !region?.parent || syncing.has(region.uuid) ) return;
   syncing.add(region.uuid);
   try {
@@ -81,7 +82,28 @@ export function syncTrapParts(scene) {
   return next;
 }
 
+/** The scenes where one trap is taking another's place (lot 5d), and how many times over. */
+const held = new Map();
+
+/**
+ * Runs `fn` with the scene's concealed parts left as they are, then brings them in step: while one trap takes another's place, there is
+ * a moment with none, and a sync then would show players what they have not found.
+ */
+export async function holdTrapParts(scene, fn) {
+  held.set(scene.id, (held.get(scene.id) ?? 0) + 1);
+  try { return await fn(); }
+  finally {
+    const left = held.get(scene.id) - 1;
+    if ( left ) held.set(scene.id, left);
+    else {
+      held.delete(scene.id);
+      if ( isActiveGM() ) await syncTrapParts(scene);
+    }
+  }
+}
+
 async function syncTrapPartsNow(scene) {
+  if ( held.has(scene.id) ) return;
   const hidden = hiddenByTraps(scene);   // the traps read once for the whole scene, not once per region
   for ( const region of scene.regions ) {
     if ( region.getFlag(MODULE_ID, "concealed") || hidden.has(region) ) await syncRegion(region);

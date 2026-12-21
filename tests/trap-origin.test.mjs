@@ -126,4 +126,11 @@ describe("origin tile of a trap (lot 3c review)", () => {
   it("a region createTrap made hides no tile anchored on it", () => {
     expect(regionOwnTiles(scene().r1)).toEqual([]);
   });
+
+  it("a tile made as an origin is never a region's own, even while no trap names it (lot 5d)", () => {
+    const { s, r1 } = scene({ created: false, source: null });
+    r1.polygonTree.testPoint = () => true;
+    s.tiles.get("t1").flags["darsh-loot"].trapOrigin = true;
+    expect(regionOwnTiles(r1).map(t => t.id)).toEqual(["t2"]);
+  });
 });

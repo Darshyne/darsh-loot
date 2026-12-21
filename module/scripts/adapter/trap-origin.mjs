@@ -44,14 +44,15 @@ export const trapSourceTiles = scene => new Set(allTraps(scene).map(h => h.sourc
 
 /**
  * The tiles a concealed region hides with it (runtime/hidden.mjs `syncRegion`): those in it, except a trap's origin tile — and none for
- * a region `createTrap` made.
+ * a region `createTrap` made. Nor a tile made as an origin while no trap names it yet (lot 5d, a trap token being replaced): noted here
+ * as already hidden, it would stay so once spotted.
  */
 export function regionOwnTiles(region) {
   if ( createdTrapRegion(region) ) return [];
   const tiles = tilesIn(region);
   if ( !tiles.length ) return tiles;   // the traps are read only when there is a tile to sort (tests/trap-regions.test.mjs counts reads)
   const sources = trapSourceTiles(region.parent);
-  return tiles.filter(t => !sources.has(t));
+  return tiles.filter(t => !sources.has(t) && !createdOrigin(t));
 }
 
 /**

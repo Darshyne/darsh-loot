@@ -18,7 +18,7 @@ import { writeTrapBackup, markTrapBackup } from "../adapter/trap-backup.mjs";
 import { convertTrapToken } from "../core/trap-convert.mjs";
 import { confirmConvert } from "../apps/trap-convert-dialog.mjs";
 import { focusOpenTrapEditor } from "./trap-editor.mjs";
-import { syncTrapParts } from "./hidden.mjs";
+import { holdTrapParts } from "./hidden.mjs";
 import { tellForced } from "./force.mjs";
 import { WRITE, check, combatGate, putTokenBack, retargetLevers } from "./trap-convert-back.mjs";
 
@@ -75,20 +75,15 @@ async function makeZone(scene, { area, plan }, ids) {
   return { region, behavior, tile };
 }
 
-/**
- * A token out of play by its own mark alone: the regions of its zone trap, which has no such mark, are hidden. Written while the token
- * is still the trap: the sync this starts must find one, or it would show players a named image that is still to discover.
- */
-async function hideRegions(scene, { region }, { trigger, auto, plan }) {
+/** A token out of play by its own mark alone: the regions of its zone trap, which has no such mark, are hidden before it is switched on. */
+async function hideRegions({ region }, { trigger, auto, plan }) {
   if ( !plan.masked ) return;
-  const shown = [...new Set([region, trigger ?? auto])].filter(r => !r.hidden);
-  for ( const r of shown ) await r.update({ hidden: true }, WRITE({ dloTrapMask: true }));
-  if ( shown.length && game.users.activeGM?.isSelf ) await syncTrapParts(scene);
+  for ( const r of new Set([region, trigger ?? auto]) ) if ( !r.hidden ) await r.update({ hidden: true }, WRITE({ dloTrapMask: true }));
 }
 
-/** The zone trap takes over, the token being gone. No sync of the scene may run until it is switched on (see `hideRegions`). */
+/** The zone trap takes over, the token being gone. */
 async function switchOn({ behavior, tile }, { plan }) {
-  // A sync of the scene may have run while the image was no trap's origin yet: it keeps no memo then (adapter/trap-origin.mjs).
+  // Another client, the active GM, may have synced the scene while the image was no trap's origin yet: no memo then (adapter/trap-origin.mjs).
   if ( tile && (tile.getFlag(MODULE_ID, "concealedTile") === undefined) ) {
     await tile.update({ hidden: true, [`${FLAGS}.concealedTile`]: plan.tile.flags[MODULE_ID].concealedTile }, WRITE());
   }
@@ -105,14 +100,15 @@ export async function convertToken(token) {
   const ids = { trap: foundry.utils.randomID(), tile: plan.tile ? foundry.utils.randomID() : null,
     area: (plan.links.area === "copy") ? foundry.utils.randomID() : null };
   ids.region = { auto: auto.id, named: area?.id, copy: ids.area }[plan.links.area];
-  return operation({ label: loc("TrapConvert.Label", { name: token.name }), journal: false }, async op => {
+  // Held through the way back of a failure too: players are never shown what they have not found (runtime/hidden.mjs).
+  return holdTrapParts(scene, () => operation({ label: loc("TrapConvert.Label", { name: token.name }), journal: false }, async op => {
     // The one undo of the whole gesture: whatever was written after the copy, the way back finds and removes it.
     await writeTrapBackup(token, ids.trap, { region: auto, made: ids, named, pending: game.user.id });
     op.did(loc("TrapConvert.DidCopy"), () => putTokenBack(scene, ids.trap));
     const zone = await makeZone(scene, read, ids);
     op.did(loc("TrapConvert.DidZone"), () => {});
     await retargetLevers(from, zone.behavior.uuid);
-    await hideRegions(scene, zone, read);
+    await hideRegions(zone, read);
     await token.delete(WRITE());
     check(!scene.tokens.has(token.id));
     op.did(loc("TrapConvert.DidToken"), () => {});
@@ -121,7 +117,7 @@ export async function convertToken(token) {
     else await auto.delete(WRITE());
     await markTrapBackup(scene, ids.trap, null);
     return zone.behavior;
-  });
+  }));
 }
 
 /** The GM's gesture: checks, combat (refused, forceable), window, conversion. Resolves to the zone trap, or null. */
@@ -132,9 +128,8 @@ export async function askConvert(token) {
     const { plan } = readTrapToken(token);
     const gate = await combatGate(token.parent);
     if ( !gate.go || !(await confirmConvert({ name: token.name, notCarried: plan.notCarried })) ) return null;
-    const { name, parent: scene } = token;
+    const { name } = token;
     const behavior = await convertToken(token);
-    if ( game.users.activeGM?.isSelf ) await syncTrapParts(scene);
     tellForced(game.user, loc("TrapConvert.Label", { name }), gate.reason, { gm: true });
     log.info(`trap token ${name}: replaced by the zone trap ${behavior.uuid}`);
     ui.notifications.info(loc("TrapConvert.Done", { name: foundry.utils.escapeHTML(name) }));

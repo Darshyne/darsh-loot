@@ -38,7 +38,8 @@ const TOOLS = `
   /** Every region, tile and token of the scene but the walkers, without the core's own statistics. */
   const state = () => canon(["regions", "tiles", "tokens"].map(k => scene[k].contents.filter(d => !d.name?.startsWith("DAS test walker")).map(d => {
     const o = d.toObject(); delete o._stats; delete o._movementHistory; delete o._regions; delete o.delta?._stats;
-    for ( const b of o.behaviors ?? [] ) delete b._stats;
+    // The relays (« DAS · Trap trigger ») are the module's own, made again under a new id whenever the trap changes.
+    for ( const b of o.behaviors ?? [] ) { delete b._stats; if ( b.type === "darsh-loot.trapTrigger" ) delete b._id; }
     return o; }).sort((a, b) => a._id.localeCompare(b._id))));
   /** The first place two such states differ, for the log. */
   const differ = (a, b) => { if ( a === b ) return null; let i = 0; while ( a[i] === b[i] ) i++; return [a.slice(Math.max(0, i - 120), i + 80), b.slice(Math.max(0, i - 120), i + 80)]; };
@@ -260,10 +261,13 @@ export default {
 
     // 6 and 7. Converted and forgotten, then both traps set off by a creature.
     const last = await gm(`
+      // A region that never noted what it conceals (a trap token just placed): its image must still show once the trap is found.
+      await autoRegionOf(token("alone")).unsetFlag("darsh-loot", "concealed");
       const b = await convertToken(token("alone")); await wait(800);
+      const image = trapHandle(b).source.doc;
       const run = entry(gmTrapEntries(b), "TrapConvert.ForgetMenu").run();
       await answer("yes"); await run; await wait(500);
-      const out = { copies: trapBackups(scene).length, zone: live("alone"), menu: !!entry(gmTrapEntries(b), "TrapConvert.BackMenu") };
+      const out = { copies: trapBackups(scene).length, zone: live("alone"), image: [image.hidden], menu: !!entry(gmTrapEntries(b), "TrapConvert.BackMenu") };
       const w = scene.tokens.get(args.walker);
       const off = h => (h().trap.triggeredAt ?? null) !== null;
       const zone = () => trapHandle(b), other = () => trapHandle(token("other"));
@@ -271,6 +275,8 @@ export default {
       await w.update({ x: 400, y: 100 }); await w.update({ x: 400, y: 300 });
       await until(() => off(zone), 6000);
       out.first = [off(zone), off(other)];
+      await until(() => !image.hidden, 4000);
+      out.image.push(image.hidden);
       if ( game.paused ) await game.togglePause(false, { broadcast: true });
       await wait(1500);
       await w.update({ x: 700, y: 300 }); await wait(500);
@@ -282,6 +288,7 @@ export default {
     ctx.log(`last: ${JSON.stringify(last)}`);
     ctx.expect(last?.copies === 0 && last.zone.join() === "zone" && !last.menu, `« Forget the old token »: the copy gone, the zone trap stays, no way back in its menu`);
     ctx.expect(last?.before.join() === "false,false" && last.first.join() === "true,false", `a creature entering sets the converted trap off (${JSON.stringify(last)})`);
+    ctx.expect(last?.image.join() === "true,false", `its image, hidden until then, shows once the trap is found (${last?.image})`);
     ctx.expect(last?.second.join() === "true,true", `and the trap token left alone still goes off`);
   }
 };
