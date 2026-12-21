@@ -81,7 +81,7 @@ export function tileLooked(tile) {
 }
 
 /** Chez le MJ actif, au chargement : the old pile card setting sets `outlines` once (OBJ-25); `pileFrame` is never rewritten. */
-async function carryOverOutlines() {
+export async function carryOverOutlines() {
   if ( !isActiveGM() ) return;
   const { write } = worldOutlines();
   if ( write === null ) return;

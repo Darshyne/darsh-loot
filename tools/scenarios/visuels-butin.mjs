@@ -1,10 +1,10 @@
 /**
  * The two loot cues of 2026-11-27: the « Loot » status on a corpse that still has something to take (`lootMark`), and ground piles
- * drawn as cards — rounded corners and a thin gold rim (`pileFrame`). On a temporary scene: « claude player »'s character, three
+ * drawn as cards — rounded corners and, since lot 1b, a light green outline (`outlines`, which replaced `pileFrame`). On a temporary scene: « claude player »'s character, three
  * dead test NPCs — A and C each with a gear item, B empty — and a pile the GM drops near the character.
  *  1. GM: A and C wear the status, B does not; the pile shows a framed icon.
  *  2. The GM takes C's item: C loses the status. `lootMark` off removes every mark, back on puts them back.
- *     `pileFrame` off gives the plain icon back, `rounded` frames it again.
+ *     `outlines` off keeps the rounded card without a line, back on draws it again (lot 1b, OBJ-25).
  *  3. Player (`players: true`): A wears the status on their client too, B and C do not; the pile is framed.
  * With `DLO_CAPTURE_DIR` set, a picture of the GM's and of the player's view is written there (to look at, not checked).
  * Restored: scene (tokens, tiles, regions), test actors, pile store, item, settings, GM view.
@@ -52,10 +52,10 @@ export default {
       if ( !player || !actor ) return { missing: true };
       if ( !Object.values(CONFIG.statusEffects).some(s => s.id === "${STATUS}") ) return { noStatus: true };
       const previous = { scene: canvas.scene?.id ?? null, level: canvas.level?.id ?? null,
-        settings: { pileFrame: game.settings.get("${MODULE}", "pileFrame"), lootMark: game.settings.get("${MODULE}", "lootMark"),
+        settings: { outlines: game.settings.get("${MODULE}", "outlines"), lootMark: game.settings.get("${MODULE}", "lootMark"),
           autoTreasure: game.settings.get("${MODULE}", "autoTreasure") } };
       await game.settings.set("${MODULE}", "autoTreasure", false);
-      await game.settings.set("${MODULE}", "pileFrame", "gold");
+      await game.settings.set("${MODULE}", "outlines", true);
       await game.settings.set("${MODULE}", "lootMark", true);
       const scene = await Scene.create({ name: "DAS Loot — visuals (test)", width: 1500, height: 1100, padding: 0,
         grid: { size: 100, distance: 5 }, tokenVision: true, environment: { darknessLevel: 0, globalLight: { enabled: true } },
@@ -120,11 +120,10 @@ export default {
     ctx.expect(v?.marked?.length === 0, `lootMark off: no mark left (${JSON.stringify(v?.marked)})`);
     v = await set("lootMark", true);
     ctx.expect(v?.marked?.includes(uA) && !v.marked.includes(uC), `lootMark on: A marked again (${JSON.stringify(v?.marked)})`);
-    v = await set("pileFrame", "off");
-    ctx.expect(v?.piles?.[0] && !v.piles[0].framed, `pileFrame « off »: the plain icon is back (${JSON.stringify(v?.piles)})`);
-    v = await set("pileFrame", "rounded");
-    ctx.expect(v?.piles?.[0]?.framed, `pileFrame « rounded »: framed again (${JSON.stringify(v?.piles)})`);
-    await set("pileFrame", "gold");
+    v = await set("outlines", false);
+    ctx.expect(v?.piles?.[0]?.framed, `outlines off: the rounded card is kept (${JSON.stringify(v?.piles)})`);
+    v = await set("outlines", true);
+    ctx.expect(v?.piles?.[0]?.framed, `outlines on: framed with its outline (${JSON.stringify(v?.piles)})`);
 
     // 3. Player.
     if ( !ctx.asPlayer ) { ctx.log("no player client: player side not applicable"); return; }
@@ -135,10 +134,10 @@ export default {
       const own = canvas.tokens.placeables.find(t => t.document.actor?.isOwner && (t.document.actor.type === "character"));
       own?.control({ releaseOthers: true });
       await new Promise(r => setTimeout(r, 2000));
-      const { pileFramed } = await import("/modules/${MODULE}/scripts/runtime/pile-frame.mjs");
+      const { tileLooked } = await import("/modules/${MODULE}/scripts/runtime/object-look.mjs");
       const pile = scene.tiles.find(t => t.getFlag("${MODULE}", "pileTile"));
       const marked = args.tokens.map(uuid => !!fromUuidSync(uuid)?.actor?.statuses.has("${STATUS}"));
-      return { marked, framed: pileFramed(pile), controlled: !!own };`, setup);
+      return { marked, framed: tileLooked(pile), controlled: !!own };`, setup);
     ctx.expect(seen?.controlled, `player controls their character (${JSON.stringify(seen)})`);
     ctx.expect(JSON.stringify(seen?.marked) === "[true,false,false]", `player: A wears « Loot », B and C do not (${JSON.stringify(seen?.marked)})`);
     ctx.expect(seen?.framed === true, "player: the pile shows a framed icon");
