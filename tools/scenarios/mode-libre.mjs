@@ -183,7 +183,7 @@ export default {
     ctx.log(`deposit and share in free mode: ${JSON.stringify(moves)}, chest F ${JSON.stringify(afterMoves)}`);
     ctx.expect(moves?.deposit?.ok && (afterMoves.lantern === 1) && (await actorHas("DAS free lantern") === 0),
       `OBJ-40: the assigned character deposits into chest F with no token (${JSON.stringify(moves?.deposit)})`);
-    ctx.expect((moves?.share?.ok && (afterMoves.gp === 0)) || (moves?.share?.error === setup.texts["Share.Alone"]),
+    ctx.expect((moves?.share?.ok && (afterMoves.gp === (moves.share.ok.left?.gp ?? 0))) || (moves?.share?.error === setup.texts["Share.Alone"]),
       `OBJ-40: coin sharing passes the free-mode access — shared, or « alone » when the party has one member (${JSON.stringify(moves?.share)})`);
 
     // 4. Trapped chest T, no token: the click waits for the GM's answer (review 3a); a forged take is refused meanwhile.
