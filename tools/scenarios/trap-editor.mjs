@@ -10,7 +10,9 @@
  *  5. the token and the prototype token: the name is the token's, not editable; a change lands in the flag (prototype: in
  *     `prototypeToken`);
  *  6. advanced view (4a-3): three cards in the order trigger → origin → effect area, each element described in words, its id folded;
- *     « To discover » folds when unticked; « Pick on the scene » sets the origin in the draft only; « Reset » arms the trap again.
+ *     « To discover » folds when unticked; « Pick on the scene » sets the origin in the draft only; « Reset » arms the trap again;
+ *  7. lot 3e: an Arcana trap (disarm check and both finding skills Arcana) opens with Arcana shown everywhere, a save of another field
+ *     keeps it untouched, and it can be switched back to thieves' tools.
  * Restored: scene, actor, open windows.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/trap-editor.mjs"`
@@ -223,5 +225,37 @@ export default {
     ctx.expect(adv.resetDoc?.armed === true && adv.resetDoc.triggeredAt === null && adv.resetDraft === true, `« Reset » written at once (${JSON.stringify(adv.resetDoc)})`);
     ctx.expect(adv.closed && adv.after?.armed === true && adv.after.initiative === 15 && adv.after.origin === setup.slab,
       `« Save » after a reset keeps it armed, writes the rest (${JSON.stringify(adv.after)})`);
+
+    // 7. An Arcana trap (lot 3e).
+    const arc = await gm(`
+      const zone = fromUuidSync(args.zone);
+      const [b] = await zone.parent.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Glyph", system: {
+        label: "Glyph", disarmCheck: "arc", hidden: { enabled: true, skill: "arc" }, source: { uuid: args.tile, hidden: { enabled: true, skill: "arc" } } } }]);
+      let app = await open(b);
+      app.changeTab("advanced", "view");
+      await new Promise(r => setTimeout(r, 300));
+      const el = app.element;
+      const shown = sel => { const s = el.querySelector(sel); return s ? { value: s.value, text: s.selectedOptions?.[0]?.innerText.trim() } : null; };
+      const out = { check: shown('[data-draft="disarmCheck"]'), skill: shown('[data-draft="hidden.skill"]'), originSkill: shown('[data-draft="source.hidden.skill"]'),
+        hint: el.querySelector('[data-draft="disarmDc"]')?.closest(".form-group")?.querySelector(".hint")?.innerText.trim() ?? "", raw: raw(app) };
+      await set(app, "initiative", "12");
+      await app.submit();
+      await closed(app);
+      out.afterOther = { check: b.system.disarmCheck, skill: b.system.hidden.skill, originSkill: b.system.source.hidden.skill, initiative: b.system.initiative };
+      app = await open(b);
+      app.changeTab("advanced", "view");
+      await new Promise(r => setTimeout(r, 300));
+      await set(app, "disarmCheck", "thief");
+      out.simpleHint = app.element.querySelector('[data-application-part="simple"] [data-draft="disarmDc"]')?.closest(".form-group")?.querySelector(".hint")?.innerText.trim() ?? "";
+      await app.submit();
+      await closed(app);
+      out.back = b.system.disarmCheck;
+      return out;`, { ...setup, tile: setup.tile });
+    ctx.log(`arcana: ${JSON.stringify(arc)}`);
+    ctx.expect(arc?.check?.value === "arc" && arc.skill?.value === "arc" && arc.originSkill?.value === "arc" && !arc.raw.length,
+      `an Arcana trap shows Arcana for disarming and for finding trigger and origin (${JSON.stringify(arc)})`);
+    ctx.expect(arc?.afterOther?.check === "arc" && arc.afterOther.skill === "arc" && arc.afterOther.originSkill === "arc" && arc.afterOther.initiative === 12,
+      `saving another field keeps Arcana untouched (${JSON.stringify(arc?.afterOther)})`);
+    ctx.expect(arc?.back === "thief", `switched back to thieves' tools and saved (${arc?.back}; simple view hint « ${arc?.simpleHint} »)`);
   }
 };

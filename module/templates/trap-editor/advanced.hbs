@@ -101,8 +101,12 @@
     <legend><i class="fa-solid fa-screwdriver-wrench" inert></i> {{localize "DLO.TrapEditor.Arming.Legend"}}</legend>
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Difficulty.Disarm"}}</label>
-      <div class="form-fields"><input type="number" min="1" max="40" step="1" class="dlo-trap-short" data-draft="disarmDc" value="{{draft.disarmDc}}">
-        <span>{{localize "DLO.TrapEditor.Arming.Tools"}}</span></div>
+      <div class="form-fields"><input type="number" min="1" max="40" step="1" class="dlo-trap-short" data-draft="disarmDc" value="{{draft.disarmDc}}"></div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "DLO.TrapZone.FIELDS.disarmCheck.label"}}</label>
+      <div class="form-fields"><select data-draft="disarmCheck">{{selectOptions lists.disarmCheck selected=draft.disarmCheck}}</select></div>
+      <p class="hint">{{localize "DLO.TrapZone.FIELDS.disarmCheck.hint"}}</p>
     </div>
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Failure.Label"}}</label>

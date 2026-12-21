@@ -5,6 +5,8 @@
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { fieldsFor, spotDc } from "../core/trap-draft.mjs";
+import { HIDDEN_SKILLS } from "../core/hidden.mjs";
+import { disarmCheckChoices } from "../core/trap-disarm.mjs";
 import { dmgTraps, isDmgActor, activitiesOf, autoBand } from "../adapter/trap-carrier.mjs";
 import { cardsContext } from "./trap-editor-cards.mjs";
 
@@ -89,10 +91,11 @@ async function strikeContext(app, actor) {
   };
 }
 
-/** Every list of choices, translated. */
+/** Every list of choices, translated; the finding skills and disarm checks are lot 3e's (Arcana for a magical trap). */
 function listsContext() {
-  const skills = { prc: game.i18n.localize("DND5E.SkillPrc"), inv: game.i18n.localize("DND5E.SkillInv") };
-  return { ...Object.fromEntries(Object.entries(LISTS).map(([k, list]) => [k, translated(list)])), skills };
+  const localized = list => Object.fromEntries(Object.entries(list).map(([id, key]) => [id, game.i18n.localize(key)]));
+  return { ...Object.fromEntries(Object.entries(LISTS).map(([k, list]) => [k, translated(list)])),
+    skills: localized(HIDDEN_SKILLS), disarmCheck: localized(disarmCheckChoices()) };
 }
 
 /**
@@ -115,6 +118,7 @@ export async function editorContext(app) {
     lists: listsContext(),
     cards: cardsContext(app),
     spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: has.source_uuid || (kind === "token") },
+    arcana: app.draft.disarmCheck === "arc",
     moduleId: MODULE_ID
   };
 }

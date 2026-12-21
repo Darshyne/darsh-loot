@@ -126,6 +126,18 @@ describe("trap draft: editing", () => {
     expect(numberProblem("disarmDc", "41")).toEqual({ min: 1, max: 40, integer: true });
     expect(numberProblem("delay", "-5")).toEqual({ min: 0 });
   });
+  it("lot 3e: an Arcana trap keeps its disarm check and Arcana as finding skill; back to thieves' tools", () => {
+    for ( const kind of CARRIERS ) {
+      const raw = { disarmCheck: "arc", hidden: { skill: "arc" }, source: { hidden: { skill: "arc" } } };
+      const d = toDraft(kind, raw);
+      expect([d.disarmCheck, d.hidden.skill, d.source.hidden.skill]).toEqual(["arc", "arc", "arc"]);
+      expect(fromDraft(kind, d)[PREFIX[kind] + "disarmCheck"]).toBe("arc");
+      expect(draftChanges(kind, d, setDraftValue(d, "label", "x"))).not.toHaveProperty(PREFIX[kind] + "disarmCheck");
+      expect(draftChanges(kind, d, setDraftValue(d, "disarmCheck", "thief"))[PREFIX[kind] + "disarmCheck"]).toBe("thief");
+    }
+    expect(toDraft("door", {}).disarmCheck).toBe("thief");
+    expect(setDraftValue(base, "disarmCheck", "nonsense").disarmCheck).toBe("thief");
+  });
   it("refuses an unknown path or the carrier", () => {
     expect(setDraftValue(base, "kind", "door")).toBe(base);
     expect(setDraftValue(base, "nope.x", 1)).toBe(base);

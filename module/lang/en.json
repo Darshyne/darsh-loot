@@ -1754,7 +1754,8 @@
         "SpotBoth": "The trigger and the origin both get this DC; the advanced view gives each its own.",
         "Differs": "different — see the advanced view",
         "Disarm": "DC to disarm it",
-        "DisarmHint": "Thieves' tools check."
+        "DisarmHint": "Thieves' tools check.",
+        "DisarmHintArcana": "Arcana check (a magical trap; set in the advanced view)."
       },
       "After": {
         "Legend": "After it goes off"
@@ -1863,8 +1864,7 @@
         "OriginTextHint": "Tiny holes in the wall."
       },
       "Arming": {
-        "Legend": "Disarm and rearm",
-        "Tools": "with thieves' tools"
+        "Legend": "Disarm and rearm"
       },
       "State": {
         "Legend": "State right now",

@@ -1754,7 +1754,8 @@
         "SpotBoth": "Le déclencheur et l'origine reçoivent ce DD ; la vue avancée leur en donne un chacun.",
         "Differs": "différents — voir la vue avancée",
         "Disarm": "DD pour le désamorcer",
-        "DisarmHint": "Test d'outils de voleur."
+        "DisarmHint": "Test d'outils de voleur.",
+        "DisarmHintArcana": "Test d'Arcanes (piège magique ; réglé dans la vue avancée)."
       },
       "After": {
         "Legend": "Après le déclenchement"
@@ -1863,8 +1864,7 @@
         "OriginTextHint": "De petits trous dans le mur."
       },
       "Arming": {
-        "Legend": "Désamorçage et réarmement",
-        "Tools": "avec des outils de voleur"
+        "Legend": "Désamorçage et réarmement"
       },
       "State": {
         "Legend": "État en ce moment",

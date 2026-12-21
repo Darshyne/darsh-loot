@@ -18,6 +18,7 @@
  */
 import { normalizeTrap } from "./traps.mjs";
 import { normalizeHidden } from "./hidden.mjs";
+import { disarmCheckOf } from "./trap-disarm.mjs";
 
 export const CARRIERS = Object.freeze(["zone", "container", "door", "token", "prototype"]);
 
@@ -38,7 +39,7 @@ const HIDDEN_KEYS = ["enabled", "skill", "dc", "passive", "radius", "found", "te
 /*  Which settings each carrier has             */
 /* -------------------------------------------- */
 
-const COMMON = ["activity", "initiative", "minSize", "hidden", "source.hidden", "rearm", "delay", "disarmDc", "failure"];
+const COMMON = ["activity", "initiative", "minSize", "hidden", "source.hidden", "rearm", "delay", "disarmDc", "disarmCheck", "failure"];
 const STATE = ["armed", "disarmed", "triggeredAt"];
 const BY_KIND = {
   zone: ["label", "actor", "triggerRegion", "activation", "height", "source.uuid", "handout", ...STATE],
@@ -102,6 +103,7 @@ export function toDraft(kind, raw={}, { handout=null, enabled=false }={}) {
     delay: t.delay,
     triggeredAt: t.triggeredAt,
     disarmDc: t.disarmDc,
+    disarmCheck: t.disarmCheck,   // lot 3e: thieves' tools or Arcana
     failure: t.failure,
     disarmed: t.disarmed,
     handout: { src: text(handout?.src), caption: text(handout?.caption) }
@@ -195,6 +197,7 @@ export function setDraftValue(draft, path, value) {
     v = keep ? getPath(draft, path) : Number(value);
   } else if ( BOOLEANS.has(path) ) v = (value === true) || (value === "true") || (value === "on");
   else if ( UUIDS.has(path) ) v = (typeof value === "string" && value.trim()) ? value.trim() : null;
+  else if ( path === "disarmCheck" ) v = disarmCheckOf({ disarmCheck: value });
   else v = (value === null || value === undefined) ? "" : String(value);
   const next = structuredClone(draft);
   const keys = path.split(".");

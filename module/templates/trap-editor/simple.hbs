@@ -63,7 +63,7 @@
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Difficulty.Disarm"}}</label>
       <div class="form-fields"><input type="number" min="1" max="40" step="1" data-draft="disarmDc" value="{{draft.disarmDc}}"></div>
-      <p class="hint">{{localize "DLO.TrapEditor.Difficulty.DisarmHint"}}</p>
+      <p class="hint">{{#if arcana}}{{localize "DLO.TrapEditor.Difficulty.DisarmHintArcana"}}{{else}}{{localize "DLO.TrapEditor.Difficulty.DisarmHint"}}{{/if}}</p>
     </div>
   </fieldset>
 
