@@ -15,7 +15,8 @@
  * a live trap on the chest is refused untouched, a spent one is replaced clean; a scene of two levels, not viewed, no level given,
  * is refused; a created trap moved by its trigger, then by its tile, moves every element once. Secrecy (after 5, player side): a
  * decoration tile on the trigger stays shown; the origin stays hidden once disarmed and once removed from its trap; out of play then
- * found, it shows when back in play.
+ * found, it shows when back in play. Hazard round trip (player side): made a hazard, the origin shows and the kept trigger stays in the
+ * group; a trap again, everything is given back and the tile is hidden again.
  * Needs the bench's player client (step 5): without it, steps 1–4 only.
  * Restored: active scene, both test scenes, stores.
  *
@@ -183,6 +184,61 @@ async function secrecy(ctx, gm, setup) {
     `out of play, origin found meanwhile: hidden while out, shown once back in play (${JSON.stringify([states.outFound, states.back])})`);
 }
 
+/**
+ * Lot 3c review, point 4, on the PLAYER's client: a created trap made a hazard shows its origin tile (a hazard is always visible); its
+ * one-square trigger, kept for later, is still one of the trap's elements (out of play hides it); a trap again, everything is given back
+ * and the tile is hidden again.
+ */
+async function hazardRoundTrip(ctx, gm, setup) {
+  const made = await gm(`
+    const one = await api.createTrap({ scene, point: { x: 1550, y: 350 }, area: "one", level: args.ground, name: "DAS test hazard" });
+    await new Promise(r => setTimeout(r, 1000));
+    return { behavior: one.behavior.uuid, trigger: one.trigger.id, triggerUuid: one.trigger.uuid, effect: one.effect.id, origin: one.origin.id };`, setup);
+  if ( !ctx.expect(made?.origin, `hazard: a trap made (${JSON.stringify(made)})`) ) return;
+  const look = () => ctx.asPlayer(`
+    const scene = game.scenes.get(args.scene);
+    if ( canvas.scene?.id !== scene.id || canvas.level?.id !== args.level ) await scene.view({ level: args.level });
+    for ( let i = 0; i < 40 && (!canvas.ready || canvas.loading); i++ ) await new Promise(r => setTimeout(r, 250));
+    await new Promise(r => setTimeout(r, 1000));
+    const t = scene.tiles.get(args.origin);
+    return { gm: game.user.isGM, tile: t ? (!t.hidden && !!t.object?.visible) : null };`, { scene: setup.scene, level: setup.ground, origin: made.origin });
+  const gmRead = code => gm(`
+    const { trapsOfElement } = await import("/modules/darsh-loot/scripts/adapter/trap-group.mjs");
+    const { trapHandle } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
+    const { maskTrapGroup } = await import("/modules/darsh-loot/scripts/runtime/trap-mask.mjs");
+    const b = fromUuidSync(args.made.behavior);
+    ${code}`, { ...setup, made });
+  const trap = await look();
+  const asHazard = await gmRead(`
+    await api.setHazard(b);
+    await new Promise(r => setTimeout(r, 1500));
+    const listed = trapsOfElement(scene.regions.get(args.made.trigger)).length;
+    await maskTrapGroup(trapHandle(b), true);
+    const maskedTrigger = scene.regions.get(args.made.trigger).hidden;
+    await maskTrapGroup(trapHandle(b), false);
+    return { variant: b.system.variant, triggerRegion: b.system.triggerRegion, source: b.system.source.hidden.enabled, listed, maskedTrigger,
+      shownAfter: scene.regions.get(args.made.trigger).hidden };`);
+  await pause(1000);
+  const hazard = await look();
+  const back = await gmRead(`
+    await api.setHazard(b, { hazard: false });
+    await new Promise(r => setTimeout(r, 1500));
+    const t = scene.tiles.get(args.made.origin);
+    return { variant: b.system.variant, triggerRegion: b.system.triggerRegion, minSize: b.system.minSize, source: b.system.source.hidden.enabled,
+      found: b.system.source.hidden.found, tileHidden: t.hidden, memo: t.getFlag("darsh-loot", "concealedTile") ?? "none" };`);
+  const trapAgain = await look();
+  await gm(`await drop({ trigger: scene.regions.get(args.made.trigger), effect: scene.regions.get(args.made.effect),
+    origin: scene.tiles.get(args.made.origin) }); return true;`, { ...setup, made });
+  ctx.log(`hazard round trip: ${JSON.stringify({ trap, asHazard, hazard, back, trapAgain })}`);
+  ctx.expect(trap?.tile === false && hazard?.tile === true && asHazard?.variant === "hazard" && asHazard.triggerRegion === null
+    && asHazard.source === false, `made a hazard: the player sees its origin tile, not findable (${JSON.stringify([trap, asHazard, hazard])})`);
+  ctx.expect(asHazard?.listed >= 1 && asHazard.maskedTrigger === true && asHazard.shownAfter === false,
+    `its kept trigger is still the trap's: listed, hidden out of play, back after (${JSON.stringify(asHazard)})`);
+  ctx.expect(back?.variant === "trap" && back.triggerRegion === made.triggerUuid && back.source === true && back.found === false
+    && back.tileHidden === true && back.memo === false && trapAgain?.tile === false,
+    `a trap again: trigger and origin spotting given back, the tile hidden again (${JSON.stringify([back, trapAgain])})`);
+}
+
 export default {
   name: "loot — lot 3c: create a trap with its three elements; the effect area in red for the player once spotted",
   players: true,
@@ -334,6 +390,7 @@ export default {
       `re-armed by delay: the area is drawn again when the clock moves, with no forced redraw (${JSON.stringify([states.waiting, states.rearmed])})`);
     ctx.expect(states.disarmed.traps === 0 && states.disarmed.effects === 0, `disarmed: nothing drawn (${JSON.stringify(states.disarmed)})`);
     await secrecy(ctx, gm, setup);
+    await hazardRoundTrip(ctx, gm, setup);
     await pause(200);
   }
 };
