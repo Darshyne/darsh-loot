@@ -2101,7 +2101,7 @@
       "TrapText": "{name} is opening {container}, which has a trap. {name} has no token on this scene: the trap has not gone off. The player waits for your choice before it opens.",
       "TrapFire": "Set off the trap",
       "TrapHold": "Do not set it off",
-      "TrapFireNote": "Set off the trap: it goes off with no target, since the character has no token. No damage is applied by itself: apply it on the character's sheet.",
+      "TrapFireNote": "Set off the trap: this character has no token and is not targeted; the trap hits only the creatures in its effect area, or those around the container, as it is set. Apply the damage to the character's sheet yourself.",
       "TrapWait": "This container has a trap: the GM decides what happens.",
       "TrapPending": "The GM is deciding about this container's trap: wait for the answer."
     }

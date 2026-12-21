@@ -67,7 +67,11 @@ function decideInTurn(h, actor, moment) {
   return tail;
 }
 
-/** The GM's window: set the trap off (as the GM's own « Fire », no target: the character has no token) or leave it armed. */
+/**
+ * The GM's window: set the trap off (as the GM's own « Fire », with no opener: the character has no token) or leave it armed. With no
+ * opener, lot 4b's targets apply (adapter/trap-targets.mjs `trapTargets`): the creatures in its effect area, or, set to « the opener
+ * and their neighbours », the creatures around the container; set to « the opener alone », nobody.
+ */
 async function askGMToDecide(h, actor) {
   const esc = text => foundry.utils.escapeHTML(String(text ?? ""));
   const container = h.name || loc("TrappedTrap.ThisContainer");
