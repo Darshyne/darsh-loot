@@ -1,0 +1,158 @@
+/**
+ * Lot 3d (2026-12-21) — hazards (TRP-53 to TRP-56, TRP-87). On a temporary scene, at the GM:
+ *  1. a trap zone made a hazard through `api.setHazard`: visible from the start, also read so by « claude player » (TRP-53);
+ *  2. a creature walks into it: struck once (`darsh-loot.trapFired` with `kind: "hazard"`, only that creature, a public card), not
+ *     stopped, no pause, no combat (TRP-55, TRP-87);
+ *  3. it walks on inside the hazard: nothing more (several squares of the same hazard count once); out and back in: struck again;
+ *  4. in combat, its turn starts inside: struck; out and back in during that same turn: nothing more (TRP-54); its next turn: struck;
+ *  5. the box « can be disarmed » unticked: a disarm from « claude player » is refused; ticked: accepted (TRP-56).
+ * Needs the bench's player client (steps 1 and 5): without it, those parts are not applicable.
+ * Restored: the viewed scene, the test scene, its combat, actors and messages.
+ *
+ * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/danger.mjs"`
+ * (on the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<that path>"`).
+ */
+const TOOLS = `
+  const until = async (test, ms=8000) => { for ( let i = 0; i < ms / 100; i++ ) { const r = await test(); if ( r ) return r; await new Promise(r => setTimeout(r, 100)); } return null; };
+  const pause = ms => new Promise(r => setTimeout(r, ms));
+  const scene = game.scenes.get(args.scene);
+  const walker = () => scene.tokens.get(args.walker);
+  const hazard = () => fromUuidSync(args.hazard, { strict: false });
+  const fired = () => (globalThis.dloDangerFired ?? []).length;
+  const cards = () => game.messages.contents.filter(m => (m.timestamp >= args.since) && m.getFlag("darsh-loot", "feedback")
+    && (m.getFlag("darsh-loot", "feedback").token === args.walker)).length;
+  const walk = async (x, y) => { const before = fired(); await walker().update({ x, y }); await pause(2500); return fired() - before; };`;
+
+export default {
+  name: "loot — lot 3d: hazards (visible, entry and turn start, once per turn, no pause or combat, disarm only if ticked)",
+  players: true,
+
+  async run(ctx) {
+    const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, ...(args ? { args } : {}), waitMs: 60000 }))?.result;
+
+    const setup = await ctx.call("run-script", { waitMs: 30000, code: `
+      const until = async (test, ms=8000) => { for ( let i = 0; i < ms / 100; i++ ) { const r = test(); if ( r ) return r; await new Promise(r => setTimeout(r, 100)); } return null; };
+      const previous = { scene: canvas.scene?.id ?? null };
+      const TEST = { "darsh-loot": { test: true } };
+      const pack = game.packs.find(p => (p.documentName === "Actor") && p.index.has("dmgPoisonedDarts"));
+      if ( !pack ) return { missing: "the DMG 2024 compendium (dmgPoisonedDarts)" };
+      const data = game.actors.fromCompendium(await pack.getDocument("dmgPoisonedDarts"));
+      delete data._id;
+      const source = await Actor.implementation.create({ ...data, name: "DAS test mould", flags: TEST });
+      const scene = await Scene.create({ name: "DAS Loot — hazard (test)", width: 2000, height: 2000, padding: 0,
+        grid: { size: 100, distance: 5 }, tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, flags: TEST });
+      const [zone] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test hazard",
+        shapes: [{ type: "rectangle", x: 500, y: 500, width: 300, height: 300 }],
+        behaviors: [{ type: "darsh-loot.trap", name: "Brown mould", system: { label: "Brown mould", actor: source.uuid } }] }]);
+      const npc = await Actor.implementation.create({ name: "DAS test walker", type: "npc", flags: TEST,
+        system: { attributes: { hp: { value: 50, max: 50 } } } });
+      const other = await Actor.implementation.create({ name: "DAS test bystander", type: "npc", flags: TEST });
+      const [walker, bystander] = await scene.createEmbeddedDocuments("Token", [
+        { name: npc.name, actorId: npc.id, actorLink: false, x: 100, y: 100 },
+        { name: other.name, actorId: other.id, actorLink: false, x: 1500, y: 1500 }]);
+      globalThis.dloDangerFired = [];
+      globalThis.dloDangerHook = Hooks.on("darsh-loot.trapFired", p => globalThis.dloDangerFired.push({ kind: p.kind,
+        targets: (p.targets ?? []).map(t => t.id), behavior: p.behavior?.uuid ?? null }));
+      await scene.view();
+      await until(() => (canvas.scene?.id === scene.id) && canvas.ready, 10000);
+      await new Promise(r => setTimeout(r, 1000));
+      const behavior = scene.regions.get(zone.id).behaviors.contents[0];
+      const hidden0 = { enabled: behavior.system.hidden.enabled, variant: behavior.system.variant };
+      await game.modules.get("darsh-loot").api.setHazard(behavior);
+      return { previous, scene: scene.id, zone: zone.id, hazard: behavior.uuid, walker: walker.id, bystander: bystander.id,
+        actors: [source.id, npc.id, other.id], since: Date.now() - 1, hidden0, viewed: canvas.scene?.id === scene.id };` }).then(r => r?.result);
+
+    ctx.restore(() => gm(`
+      Hooks.off("darsh-loot.trapFired", globalThis.dloDangerHook);
+      delete globalThis.dloDangerFired;
+      for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
+      const ids = game.messages.contents.filter(m => m.timestamp >= args.since).map(m => m.id);
+      if ( ids.length ) await ChatMessage.implementation.deleteDocuments(ids);
+      if ( args.previous?.scene ) await game.scenes.get(args.previous.scene)?.view();
+      await scene?.delete();
+      await Actor.implementation.deleteDocuments(args.actors.filter(id => game.actors.has(id)));
+      return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
+    if ( setup?.missing ) { ctx.log(`${setup.missing} is missing: not applicable`); return; }
+    if ( !ctx.expect(setup?.viewed, `scene ready (${JSON.stringify(setup)})`) ) return;
+
+    // 1. Visible from the start (TRP-53), at the GM and at the player's.
+    const made = await gm(`const b = hazard(); return { variant: b.system.variant, disarmable: b.system.disarmable,
+      enabled: b.system.hidden.enabled, found: b.system.hidden.found, minSize: b.system.minSize };`, setup);
+    ctx.expect(setup.hidden0.enabled === true && setup.hidden0.variant === "trap", "a new trap zone is a hidden trap (the default)");
+    ctx.expect(made?.variant === "hazard" && made.disarmable === false && made.enabled === false && made.found === true && made.minSize === "tiny",
+      `setHazard: a hazard, visible, any size, not disarmable by default (${JSON.stringify(made)})`);
+    const seen = await ctx.asPlayer(`const b = fromUuidSync(args.hazard, { strict: false });
+      return b ? { enabled: b.system.hidden.enabled, found: b.system.hidden.found, variant: b.system.variant, hidden: b.parent.hidden } : "none";`, setup);
+    if ( seen === undefined ) ctx.log("no player client: the player's view is not applicable");
+    else ctx.expect(seen?.variant === "hazard" && seen.enabled === false && seen.hidden === false, `the player reads it visible (${JSON.stringify(seen)})`);
+
+    // 2. Walking in: struck once, alone; not stopped; no pause, no combat (TRP-55, TRP-87).
+    const entry = await gm(`
+      const n = await walk(600, 600);
+      const last = globalThis.dloDangerFired.at(-1) ?? null;
+      return { n, last, x: walker().x, y: walker().y, paused: game.paused, combats: game.combats.filter(c => c.scene?.id === args.scene).length,
+        cards: cards(), armed: hazard().system.armed, disarmed: hazard().system.disarmed };`, setup);
+    ctx.expect(entry?.n === 1 && entry.last?.kind === "hazard" && entry.last.targets.join() === setup.walker,
+      `entering: struck once, only the creature, kind "hazard" (${JSON.stringify(entry)})`);
+    ctx.expect(entry?.x === 600 && entry.y === 600, "the creature is not stopped: it reaches where it was going");
+    ctx.expect(entry?.paused === false && entry.combats === 0, "no pause, no combat");
+    ctx.expect(entry?.cards >= 1, "a public card for everyone (feedback)");
+    ctx.expect(entry?.armed === true && entry.disarmed === false, "nothing « fired » written: still active, never needs rearming");
+
+    // 3. On inside: nothing more; out and back in: again.
+    const inside = await gm(`return { on: await walk(700, 700), out: await walk(1100, 1100), back: await walk(600, 700) };`, setup);
+    ctx.expect(inside?.on === 0, `walking on inside the same hazard: nothing more (${JSON.stringify(inside)})`);
+    ctx.expect(inside?.out === 0 && inside.back === 1, "out and back in, out of combat: struck again");
+
+    // 4. In combat: its turn starts inside → struck; out and in again in that turn → nothing; its next turn → struck.
+    const fight = await gm(`
+      const before = fired();
+      const combat = await Combat.implementation.create({ scene: scene.id, active: true });
+      await combat.createEmbeddedDocuments("Combatant", [
+        { tokenId: args.walker, sceneId: scene.id, actorId: walker().actorId, initiative: 20 },
+        { tokenId: args.bystander, sceneId: scene.id, actorId: scene.tokens.get(args.bystander).actorId, initiative: 5 }]);
+      await combat.startCombat();
+      await until(() => fired() > before, 8000);
+      await pause(1500);
+      const start = fired() - before;
+      const memory = foundry.utils.deepClone(hazard().system.hazardHits);
+      const out = await walk(1100, 1100);
+      const back = await walk(600, 600);
+      await combat.nextTurn();
+      await pause(2000);
+      const bystander = fired() - before - start - back;
+      const round0 = combat.round;
+      await combat.nextTurn();
+      await until(() => fired() > before + start + back + bystander, 8000);
+      await pause(1500);
+      return { start, memory, out, back, bystander, next: fired() - before - start - back - bystander, turn: combat.turn, round: combat.round, round0,
+        combat: combat.id, paused: game.paused };`, setup);
+    ctx.expect(fight?.start === 1 && fight.memory?.turn === `${fight.combat}:1:0` && fight.memory.ids?.join() === setup.walker,
+      `its turn starts inside: struck, remembered for this turn (${JSON.stringify(fight)})`);
+    ctx.expect(fight?.back === 0, "out and back in during that same turn: nothing more (once per turn)");
+    ctx.expect(fight?.bystander === 0, "another creature's turn outside the hazard: nothing");
+    ctx.expect(fight?.next === 1 && fight.round === 2, "its next turn, still inside: struck again");
+    ctx.expect(fight?.paused === false, "never a pause");
+
+    // 5. Disarm: refused while the box is unticked; accepted once ticked (TRP-56).
+    const pc = await gm(`
+      const player = game.users.find(u => u.name === "claude player");
+      const actor = game.actors.find(a => (a.type === "character") && player && a.testUserPermission(player, "OWNER"));
+      if ( !actor ) return { missing: true };
+      const proto = await actor.getTokenDocument({ x: 400, y: 500 });
+      const [t] = await scene.createEmbeddedDocuments("Token", [proto.toObject()]);
+      return { pc: t.uuid };`, setup);
+    if ( pc?.missing ) { ctx.log("no character owned by « claude player »: step 5 not applicable"); return; }
+    const forge = () => ctx.asPlayer(`
+      try { const r = await game.users.activeGM.query("darsh-loot.disarm", { behavior: args.hazard, looter: args.pc, total: 40 }, { timeout: 15000 });
+        return "accepted " + JSON.stringify(r); }
+      catch(err) { return "refused: " + err.message; }`, { hazard: setup.hazard, pc: pc.pc });
+    const refused = await forge();
+    if ( refused === undefined ) { ctx.log("no player client: step 5 not applicable"); return; }
+    ctx.expect(String(refused).startsWith("refused") && !/DLO\./.test(String(refused)), `box unticked: the disarm is refused (${refused})`);
+    await gm(`await game.modules.get("darsh-loot").api.setHazard(hazard(), { disarmable: true }); return true;`, setup);
+    const accepted = await forge();
+    const after = await gm(`return { disarmed: hazard().system.disarmed };`, setup);
+    ctx.expect(String(accepted).startsWith("accepted") && after?.disarmed === true, `box ticked: the disarm goes through (${accepted}, ${JSON.stringify(after)})`);
+  }
+};
