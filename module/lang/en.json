@@ -1806,28 +1806,24 @@
       "Import": "Import",
       "Export": "Export",
       "ImportHint": "Fill this window from a trap file. Nothing is written until « Save ».",
-      "ExportHint": "Download this trap's settings as a file. A trap from premium content goes as a link only, never its text or image.",
+      "ExportHint": "Download this trap's settings as a file. Its actor is never in it: only its compendium link, or its name.",
       "ImportTitle": "Import a trap",
       "File": "Trap file (.json)",
-      "Folder": "DAS · Traps",
       "Done": "Trap « {name} » exported.",
-      "DoneLink": "Trap « {name} » exported. Its actor comes from a module's compendium: the file holds only its link.",
-      "DoneData": "Trap « {name} » exported with your own actor. If you made it from premium content, do not share this file.",
-      "Pending": "Save first: the actor this window imported is created at « Save », the file could not hold it yet.",
+      "DoneLink": "Trap « {name} » exported. Its actor comes from a compendium: the file holds only its link.",
       "Set": "Will be set in the window",
-      "LeftOut": "Left out of the file (premium content, or not kept with its actor): {list}.",
-      "LeftPath": "a file path",
+      "LeftOut": "Left out of the file: {list}.",
+      "LeftPath": "a file path (outside this world, or from premium content)",
       "NotCarried": "Left aside: this place has no such setting",
       "Refused": "Refused: the file's value does not fit",
       "MissingTitle": "Missing in this world",
-      "Missing": "Trap « {name} » not found (module {module} not installed or not active): « Which trap? » stays empty.",
-      "ActorCreated": "The file carries a hand-made actor « {name} »: a new actor is created in the folder « DAS · Traps » at « Save ».",
+      "Missing": "Trap « {name} » not found (module {module} not installed or not active): choose the trap in the window.",
       "KindDiffers": "File exported from: {kind}. Only the settings this place has are taken.",
       "VariantDiffers": "The file describes a hazard and this place a trap (or the reverse): only the settings this place has are taken; it keeps its nature.",
       "Error": {
         "json": "This file is not readable (not JSON).",
         "format": "This file is not a Loot & Trade trap file.",
-        "version": "This file was made by a newer version of Loot & Trade.",
+        "version": "This file was made by another version of Loot & Trade, which this one cannot read.",
         "read": "The file could not be read."
       },
       "Kind": {
@@ -1858,7 +1854,10 @@
         "animation": "Animation when it goes off",
         "sound": "Sound when it goes off",
         "enabled": "Trapped"
-      }
+      },
+      "DoneName": "Trap « {name} » exported. Its actor « {actor} » was made in this world: the file holds only its name, the trap is to be chosen in the window on import.",
+      "Warn": "If you made it from premium content, do not share this file.",
+      "MadeElsewhere": "The trap « {name} » was made in another world: the file holds only its name. Choose the trap in the window."
     },
     "TrapEditor": {
       "Title": "Trap — {name}",

@@ -1,7 +1,7 @@
 /**
  * Lot 4d (TRP-42): the trap window's « Import » — a small dialog in dnd5e's look: a file field, then what the file will set in the window,
  * what this place does not have, what is refused (a value that does not fit the field: the file is untrusted), and what is missing
- * (a premium trap not installed here). Nothing is written: « Import » hands the plan
+ * (a linked trap not installed here, or a trap made in another world: the file names it only). Nothing is written: « Import » hands the plan
  * back, the trap window fills its draft, « Save » writes.
  */
 import { loc, log } from "../shared.mjs";
@@ -11,11 +11,16 @@ const KINDS = ["zone", "container", "door", "token", "prototype"];
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 const field = key => loc(`TrapExport.Field.${key.replace(".", "_")}`);
 
-/** What a file left out (premium content, an activity without its item), in words, or "" when nothing was. Plain text. */
+/** What a file left out (a path that cannot travel, an activity without a link), in words, or "" when nothing was. Plain text. */
 export function leftOutText(left) {
-  const { items, paths, fields } = leftOutOf(left);
-  const names = [...items, ...(paths ? [loc("TrapExport.LeftPath")] : []), ...fields.map(field)];
+  const { paths, fields } = leftOutOf(left);
+  const names = [...(paths ? [loc("TrapExport.LeftPath")] : []), ...fields.map(field)];
   return names.length ? loc("TrapExport.LeftOut", { list: names.join(", ") }) : "";
+}
+
+/** The trap actor a file names but this world does not have, in words (plain text: escape it for HTML). */
+export function missingText(m) {
+  return m.made ? loc("TrapExport.MadeElsewhere", { name: m.name || "—" }) : loc("TrapExport.Missing", { name: m.name || "—", module: m.module || "—" });
 }
 
 /** The summary of a plan, as HTML. */
@@ -25,10 +30,9 @@ function summary(plan, file) {
   const notes = [];
   if ( plan.kindDiffers && KINDS.includes(file.kind) ) notes.push(loc("TrapExport.KindDiffers", { kind: loc(`TrapExport.Kind.${file.kind}`) }));
   if ( plan.variantDiffers ) notes.push(loc("TrapExport.VariantDiffers"));
-  if ( plan.embedded ) notes.push(loc("TrapExport.ActorCreated", { name: plan.embedded.name ?? "" }));
   const left = leftOutText(file.left);
   if ( left ) notes.push(left);
-  const missing = plan.missing.map(m => loc("TrapExport.Missing", { name: m.name || m.uuid, module: m.module }));
+  const missing = plan.missing.map(missingText);
   return `<p><strong>${esc(file.name || "—")}</strong></p>`
     + notes.map(n => `<p class="hint">${esc(n)}</p>`).join("")
     + list(loc("TrapExport.Set"), plan.set.map(field), "dlo-import-set")

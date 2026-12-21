@@ -12,7 +12,7 @@ import { editorContext, defaultName } from "./trap-editor-context.mjs";
 import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength } from "./trap-editor-area.mjs";
 import { GROUP_ACTIONS, addTrashButton, applyNow } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
-import { importTrapDialog } from "./trap-import-dialog.mjs";
+import { importTrapDialog, missingText } from "./trap-import-dialog.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const TEMPLATES = `modules/${MODULE_ID}/templates/trap-editor`;
@@ -259,27 +259,24 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   static #onAreaLayout(event, target) { chooseLayout(this, target.dataset.layout); }
   static #onAreaRotate() { rotateLayout(this); }
 
-  /** Another actor chosen after an import: its actor is no longer created, its DCs no longer win over the new actor's. */
+  /** Another actor chosen after an import: the file's DCs no longer win over the new actor's. */
   #forgetImport() {
-    this.pendingActor = null;
-    this.imported = false;
+    this.imported = [];
   }
 
-  /** « Export » (lot 4d, TRP-43): the trap as the window shows it now, saved or not — refused while an imported actor waits for « Save ». */
+  /** « Export » (lot 4d, TRP-43): the trap as the window shows it now, saved or not. */
   static async #onExport() {
-    if ( this.pendingActor ) return ui.notifications.warn(loc("TrapExport.Pending"));
     await this.actions.exportFile?.(this.draft, this.draft.label || defaultName(this.carrier));
   }
 
-  /** « Import » (lot 4d): a file fills the draft; a hand-made actor it carries is created at « Save » (TRP-94). */
+  /** « Import » (lot 4d): a file fills the draft; its trap actor is relinked when it is here, else the GM chooses one (TRP-94). */
   static async #onImport() {
     const plan = await importTrapDialog(this.draft, file => this.actions.resolveImport(file));
     if ( !plan ) return;
     this.draft = plan.draft;
-    this.pendingActor = plan.embedded ?? null;
-    this.imported = true;
-    this.which = (this.pendingActor || (this.draft.actor && !isDmgActor(this.draft.actor))) ? "own" : "dmg";
-    for ( const m of plan.missing ) ui.notifications.warn(loc("TrapExport.Missing", { name: m.name || m.uuid, module: m.module }));
+    this.imported = plan.checks;
+    this.which = (this.draft.actor && !isDmgActor(this.draft.actor)) ? "own" : "dmg";
+    for ( const m of plan.missing ) ui.notifications.warn(missingText(m));
     this.render();
   }
 
@@ -290,7 +287,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /**
    * « Save »: only what changed since the window opened (core/trap-draft.mjs `draftChanges`) and the area (lot 4b); after an import, the
-   * actor it carried is created first and the imported DCs win over the actor's text (runtime/trap-export.mjs `saveDraft`).
+   * DCs the file brought win over the actor's text (runtime/trap-export.mjs `saveDraft`).
    */
   static async #onSubmit() {
     if ( this.element.querySelector(".dlo-invalid") ) {
@@ -300,7 +297,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     let saved = false;
     try {
       saved = await this.actions.saveDraft(this.initial, this.draft,
-        { area: areaChanged(this), pending: this.pendingActor, imported: !!this.imported });
+        { area: areaChanged(this), imported: this.imported ?? [] });
     }
     catch(err) { log.warn("trap editor: save failed:", err.message); }
     if ( saved ) { this.#forgetImport(); this.sceneSnapshots.clear(); return this.close(); }

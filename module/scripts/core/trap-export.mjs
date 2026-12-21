@@ -1,12 +1,13 @@
 /**
  * Lot 4d (TRP-42, TRP-43, TRP-94): a trap's settings as a file, and back. Pure: no Foundry global — what depends on the world (which
- * module is premium, which actor exists) is passed in. A trap file is passed between GMs: **public** on export, **untrusted** on import.
+ * actor a link resolves to here, its activities) is passed in. A trap file is passed between GMs: **public** on export, **untrusted** on
+ * import.
  *
  * The file:
  * ```
  * { format: "darsh-loot.trap", version: 1, module: "0.28.0", kind: "zone", variant: "trap", name: "…",
  *   settings: { …the draft's settings… },
- *   actor: { link: { uuid, module, name } } | { data: { …a hand-made actor, allow-listed… } } | null,
+ *   actor: { name, link?: { uuid, module } } | null,
  *   handout: { src, caption } | null,
  *   left: ["…what was left out…"] }
  * ```
@@ -18,16 +19,15 @@
  * Never in the file:
  * - the trap's **state** (armed, disarmed, last time it went off, found by the players), nor the « Trapped » box;
  * - the **scene's ids** (trigger elsewhere, origin, old effect area);
- * - anything **premium** (decision 8 of the lot 4 study): an actor of a module's compendium, or one whose compendium source, duplicate
- *   source or `flags.core.sourceId` is premium, goes as a link only; a hand-made actor goes through the allow-list of
- *   core/trap-export-actor.mjs (its premium items left out, every premium path removed, HTML included).
- * The area drawn on the scene (lot 4b) is not in version 1.
+ * - the **trap actor** itself (owner, 2026-12-21, « Route 1 »): only its compendium link, or its name (core/trap-export-link.mjs);
+ * - a path into a premium package's files, or any path that is not local to this Foundry.
+ * The area hit (lot 4b) is not in version 1.
  */
 import { fieldsFor, fromDraft, setDraftValue, numberProblem, PREFIX } from "./trap-draft.mjs";
 import { normalizeTrap, SIZES } from "./traps.mjs";
 import { HIDDEN_SKILLS } from "./hidden.mjs";
 import { FX_MODES } from "./trap-fx.mjs";
-import { packageOf, premiumSource, stripPremiumText, trapActorData, activityIdsOf } from "./trap-export-actor.mjs";
+import { packageOf, compendiumLink, actorName, localPath, stripPremiumText } from "./trap-export-link.mjs";
 
 export { packageOf };
 export const FORMAT = "darsh-loot.trap";
@@ -43,25 +43,14 @@ const HIDDEN_KEYS = ["enabled", "skill", "dc", "passive", "radius", "text"];   /
 /* -------------------------------------------- */
 
 /**
- * How the trap actor goes into the file.
- * @param {object|null} actor   `{ uuid, name, source, data }`: its UUID, name, a source UUID read by the caller, and `toObject()`
- *                              (world actor)
- * @param {(id: string) => boolean} isPremium  is this package premium (`protected`)?
- * @returns {{ link?: object, data?: object, left: string[] }}
+ * How the trap actor goes into the file: its compendium link when it has one, else its name only (never its data).
+ * @param {{ uuid: string, name: string, sources?: string[] }|null} actor  the actor in « Which trap », its recorded sources
+ * @returns {{ name: string, link?: { uuid: string, module: string } }|null}
  */
-export function actorEntry(actor, isPremium) {
-  if ( !actor?.uuid ) return { left: [] };
-  const own = packageOf(actor.uuid);
-  // An actor of a compendium (not the world's own compendium): it exists wherever that package is installed.
-  if ( own && (own !== "world") ) return { link: { uuid: actor.uuid, module: own, name: actor.name ?? "" }, left: [] };
-  // A world actor that came from a premium package (any recorded source): its link only, never its data (TRP-94).
-  const fromCaller = packageOf(actor.source) && isPremium(packageOf(actor.source)) ? actor.source : null;
-  const source = fromCaller ?? premiumSource(actor.data, isPremium);
-  if ( source ) return { link: { uuid: source, module: packageOf(source), name: actor.name ?? "" }, left: [] };
-  const left = [];
-  const data = actor.data ? trapActorData(actor.data, { isPremium, left }) : null;
-  if ( !data ) return { left: actor.data ? ["actor"] : [] };
-  return { data, left };
+export function actorEntry(actor) {
+  if ( !actor?.uuid ) return null;
+  const link = compendiumLink(actor.uuid, actor.sources ?? []);
+  return link ? { name: actorName(actor.name), link } : { name: actorName(actor.name) };
 }
 
 /* -------------------------------------------- */
@@ -89,39 +78,42 @@ export function exportedSettings(draft) {
   return out;
 }
 
+/** A path kept in the file: local and not premium, else emptied (and noted in `left`). */
+function keptPath(src, where, left) {
+  if ( !src ) return "";
+  if ( localPath(src) && (stripPremiumText(src) === src) ) return src;
+  left.push(`path:${where}`);
+  return "";
+}
+
 /**
  * The file of a trap.
  * @param {object} draft            core/trap-draft.mjs `toDraft`
  * @param {object} context
  * @param {string} context.name     the trap's name as the window shows it
  * @param {object|null} context.actor  see `actorEntry`
- * @param {(id: string) => boolean} context.isPremium
  * @param {string} [context.version]  the module's version
  */
-export function exportTrap(draft, { name="", actor=null, isPremium=() => false, version="" }={}) {
-  const entry = actorEntry(actor, isPremium);
-  const left = [...entry.left];
+export function exportTrap(draft, { name="", actor=null, version="" }={}) {
+  const entry = actorEntry(actor);
+  const left = [];
   let handout = null;
   if ( draft.handout?.src || draft.handout?.caption ) {
-    handout = { src: stripPremiumText(draft.handout.src ?? "", isPremium), caption: stripPremiumText(draft.handout.caption ?? "", isPremium) };
-    if ( handout.src !== (draft.handout.src ?? "") ) left.push("path:handout.src");
+    handout = { src: keptPath(draft.handout.src ?? "", "handout.src", left), caption: stripPremiumText(draft.handout.caption ?? "") };
   }
   const settings = exportedSettings(draft);
-  for ( const key of ["hidden", "source"] ) if ( settings[key] ) stripTexts(settings[key], isPremium);
-  // Lot 4c: a chosen animation or sound file from premium content goes back to « Automatic » (a path is never carried).
+  for ( const key of ["hidden", "source"] ) if ( settings[key] ) stripTexts(settings[key]);
+  // Lot 4c: a chosen animation or sound file that cannot travel goes back to « Automatic ».
   for ( const key of FX_KEYS ) {
     const fx = settings[key];
-    if ( !fx?.src || (stripPremiumText(fx.src, isPremium) === fx.src) ) continue;
-    settings[key] = { mode: "auto", src: "" };
-    left.push(`path:${key}.src`);
+    if ( fx?.src && !keptPath(fx.src, `${key}.src`, left) ) settings[key] = { mode: "auto", src: "" };
   }
-  // An activity means nothing without its actor, nor once its item was left out.
-  if ( !entry.link && !entry.data ) delete settings.activity;
-  else if ( entry.data && settings.activity && !activityIdsOf(entry.data).has(settings.activity) ) { delete settings.activity; left.push("activity"); }
+  // An activity means something only with a link the other world can resolve.
+  if ( settings.activity && !entry?.link ) { delete settings.activity; left.push("activity"); }
+  else if ( !entry ) delete settings.activity;
   return {
     format: FORMAT, version: VERSION, module: version, kind: draft.kind, variant: draft.variant ?? "trap", name,
-    settings,
-    actor: entry.link ? { link: entry.link } : entry.data ? { data: entry.data } : null,
+    settings, actor: entry,
     handout: (handout?.src || handout?.caption) ? handout : null,
     left
   };
@@ -129,10 +121,10 @@ export function exportTrap(draft, { name="", actor=null, isPremium=() => false, 
 
 const FX_KEYS = ["animation", "sound"];
 
-function stripTexts(obj, isPremium) {
+function stripTexts(obj) {
   for ( const [k, v] of Object.entries(obj) ) {
-    if ( typeof v === "string" ) obj[k] = stripPremiumText(v, isPremium);
-    else if ( v && (typeof v === "object") ) stripTexts(v, isPremium);
+    if ( typeof v === "string" ) obj[k] = stripPremiumText(v);
+    else if ( v && (typeof v === "object") ) stripTexts(v);
   }
 }
 
@@ -193,12 +185,10 @@ export function valueFits(path, value) {
   if ( BOOLEANS.has(path) ) return typeof value === "boolean";
   if ( path in ENUMS ) return (typeof value === "string") && ENUMS[path](value);
   if ( path in STRINGS ) return (typeof value === "string") && (value.length <= STRINGS[path]);
-  if ( (path === "animation.src") || (path === "sound.src") ) return safeSrc(value);
+  if ( (path === "animation.src") || (path === "sound.src") ) return localPath(value);
   return false;
 }
 
-/** A path to an image or a sound: a string, no script or data URL. */
-const safeSrc = v => (typeof v === "string") && (v.length <= 500) && !/^\s*(javascript|data|vbscript):/i.test(v);
 
 /* -------------------------------------------- */
 /*  Import                                      */
@@ -225,50 +215,68 @@ function flatSettings(settings) {
 const push = (list, v) => { if ( !list.includes(v) ) list.push(v); };
 
 /**
+ * The trap actor of a file, on a target that has « Which trap »: relinked when the link resolves here (its activity kept only if that
+ * actor has it), else « Which trap » is emptied and the GM is told to choose — a link not installed, or an actor made in another
+ * world (its name only).
+ */
+function importActor(file, next, { actor, activities }, out) {
+  const name = actorName(file.actor?.name ?? file.actor?.link?.name);
+  const link = file.actor?.link;
+  const wanted = file.settings?.activity;
+  if ( link && actor ) {
+    next = setDraftValue(next, "actor", actor);
+    out.set.push("actor");
+    const fits = valueFits("activity", wanted) && (activities?.has(wanted) ?? false);
+    if ( (wanted !== undefined) && !fits ) push(out.refused, "activity");
+    return setDraftValue(next, "activity", fits ? wanted : "");
+  }
+  out.missing.push(link
+    ? { name, module: String(packageOf(link.uuid) ?? ""), made: false }
+    : { name, module: "", made: true });
+  return setDraftValue(setDraftValue(next, "actor", null), "activity", "");
+}
+
+/**
  * What an import does on a window's draft: what it sets, what this place does not have, what is refused, what is missing.
  * @param {object} file     a parsed file (`parseTrapFile`)
  * @param {object} draft    the target's draft
- * @param {object} [found]
- * @param {string|null} [found.actor]  the UUID of the linked actor if it is an Actor of a compendium in this world, else null
- * @returns {{ draft: object, set: string[], notCarried: string[], refused: string[], missing: object[], embedded: object|null,
+ * @param {object} [found]  what the caller found in this world for the file's actor link
+ * @param {string|null} [found.actor]   the UUID of the linked actor if it is an Actor of a compendium here, else null
+ * @param {Set<string>|null} [found.activities]  that actor's activity ids
+ * @returns {{ draft: object, set: string[], notCarried: string[], refused: string[], missing: object[], checks: string[],
  *   kindDiffers: boolean, variantDiffers: boolean }}
- *   `embedded`: a hand-made actor, allow-listed, to create at « Save » (the draft's actor is empty until then)
+ *   `missing`: `{ name, module, made }` — `made`: an actor made in another world (name only); `checks`: the DC fields the file set
  */
-export function importPlan(file, draft, { actor=null }={}) {
+export function importPlan(file, draft, { actor=null, activities=null }={}) {
   const fields = fieldsFor(draft.kind, draft.variant);
   let next = structuredClone(draft);
-  const set = [], notCarried = [], refused = [], missing = [];
+  const out = { set: [], notCarried: [], refused: [], missing: [] };
   for ( const [path, value, top] of flatSettings(file.settings) ) {
-    if ( NOT_EXPORTED.has(top) || path.endsWith(".found") || (getPath(draft, path) === undefined) ) continue;   // state, ids, unknown
-    if ( !fields.has(top) ) { push(notCarried, top); continue; }
-    if ( !valueFits(path, value) ) { push(refused, top); continue; }
+    if ( NOT_EXPORTED.has(top) || (top === "activity") || path.endsWith(".found") || (getPath(draft, path) === undefined) ) continue;
+    if ( !fields.has(top) ) { push(out.notCarried, top); continue; }
+    if ( !valueFits(path, value) ) { push(out.refused, top); continue; }
     next = setDraftValue(next, path, value);
-    push(set, top);
+    push(out.set, top);
   }
+  const checks = CHECK_PATHS.filter(p => out.set.includes(p.split(".")[0]) && (getPath(file.settings, p) !== undefined)
+    && valueFits(p, getPath(file.settings, p)));
   if ( fields.has("enabled") ) next.enabled = true;   // importing a trap onto a container, a door or a token traps it
-  let embedded = null;
-  const link = file.actor?.link, data = file.actor?.data;
-  if ( link || data ) {
-    if ( !fields.has("actor") ) push(notCarried, "actor");
-    else if ( link && actor ) { next = setDraftValue(next, "actor", actor); set.push("actor"); }
-    else if ( link ) {
-      next = setDraftValue(setDraftValue(next, "actor", null), "activity", "");
-      missing.push({ uuid: String(link.uuid ?? ""), module: String(link.module ?? ""), name: String(link.name ?? "") });
-    } else if ( (embedded = trapActorData(data)) ) { next = setDraftValue(next, "actor", null); set.push("actor"); }
-    else { push(refused, "actor"); next = setDraftValue(next, "activity", ""); }
+  if ( file.actor && (typeof file.actor === "object") ) {
+    if ( fields.has("actor") ) next = importActor(file, next, { actor, activities }, out);
+    else push(out.notCarried, "actor");
   }
   if ( file.handout ) {
-    if ( !fields.has("handout") ) push(notCarried, "handout");
-    else if ( safeSrc(file.handout.src ?? "") && (typeof (file.handout.caption ?? "") === "string") ) {
+    if ( !fields.has("handout") ) push(out.notCarried, "handout");
+    else if ( localPath(file.handout.src ?? "") && (typeof (file.handout.caption ?? "") === "string") ) {
       next = setDraftValue(setDraftValue(next, "handout.src", file.handout.src ?? ""), "handout.caption", String(file.handout.caption ?? "").slice(0, 500));
-      set.push("handout");
-    } else push(refused, "handout");
+      out.set.push("handout");
+    } else push(out.refused, "handout");
   }
-  if ( fields.has("label") && !set.includes("label") && !refused.includes("label") && valueFits("label", file.name) && file.name ) {
+  if ( fields.has("label") && !out.set.includes("label") && !out.refused.includes("label") && valueFits("label", file.name) && file.name ) {
     next = setDraftValue(next, "label", file.name);
-    set.push("label");
+    out.set.push("label");
   }
-  return { draft: next, set, notCarried, refused, missing, embedded,
+  return { draft: next, ...out, checks,
     kindDiffers: file.kind !== draft.kind, variantDiffers: (file.variant ?? "trap") !== (draft.variant ?? "trap") };
 }
 
@@ -281,46 +289,47 @@ const CHECK_PATHS = ["hidden.skill", "hidden.dc", "disarmDc", "failure"];
 export const checksFlag = kind => `flags.darsh-loot.${(kind === "zone") ? "checksFrom" : "trapChecksFrom"}`;
 
 /**
- * The writes of a « Save » whose DCs must win over the actor's text: when an import brought them (`imported`) or the same « Save » sets
- * the actor and one of those fields, those fields are written as the draft has them and the checks are marked as taken from that actor
- * — the active GM then does not read them again.
+ * The writes of a « Save » whose DCs must win over the actor's text: the DC fields an import brought (`imported`, from `importPlan`'s
+ * `checks`; none brought, nothing is frozen), or all of them when the same « Save » sets the actor and one of those fields. Those
+ * fields are written as the draft has them and the checks are marked as taken from that actor — the active GM then does not read them
+ * again.
  * @param {string} kind
  * @param {object} changes   core/trap-draft.mjs `draftChanges`
  * @param {object} draft     the draft saved
- * @param {{ imported?: boolean }} [options]
+ * @param {{ imported?: string[] }} [options]  the DC fields (draft paths) the import set
  * @returns {object}  the changes, completed
  */
-export function keepChecks(kind, changes, draft, { imported=false }={}) {
+export function keepChecks(kind, changes, draft, { imported=[] }={}) {
   const actor = draft.actor;
   if ( !actor || !(PREFIX[kind] && fieldsFor(kind, draft.variant).has("actor")) ) return changes;
   const paths = CHECK_PATHS.map(p => PREFIX[kind] + p);
   const all = fromDraft(kind, draft);
   const own = paths.filter(p => p in all);
   const touched = own.some(p => p in changes) && ((PREFIX[kind] + "actor") in changes);
-  if ( !imported && !touched ) return changes;
+  const brought = Array.isArray(imported) ? own.filter(p => imported.includes(p.slice(PREFIX[kind].length))) : [];
+  if ( !brought.length && !touched ) return changes;
   const out = { ...changes };
-  for ( const p of own ) out[p] = all[p];
+  for ( const p of (touched ? own : brought) ) out[p] = all[p];
   out[checksFlag(kind)] = actor;
   return out;
 }
 
-/** Every field an import summary may name (its label key is `DLO.TrapExport.Field.<key with _ for .>`). */
 /**
- * What a file's `left` names, for the GM: the items left out by name, whether a file path was removed, the settings dropped. Read
- * from a file too (untrusted): strings only, names cut to 120 characters, at most 50 entries.
- * @returns {{ items: string[], paths: boolean, fields: string[] }}
+ * What a file's `left` names, for the GM: whether a file path was removed, the settings dropped. Read from a file too (untrusted):
+ * known entries only, at most 50 read.
+ * @returns {{ paths: boolean, fields: string[] }}
  */
 export function leftOutOf(left) {
-  const items = new Set(), fields = new Set();
+  const fields = new Set();
   let paths = false;
   for ( const entry of (Array.isArray(left) ? left.slice(0, 50) : []) ) {
     if ( typeof entry !== "string" ) continue;
-    if ( entry.startsWith("item:") ) items.add(entry.slice(5, 125));
-    else if ( entry.startsWith("path:") ) paths = true;
+    if ( entry.startsWith("path:") ) paths = true;
     else if ( SUMMARY_FIELDS.includes(entry) ) fields.add(entry);
   }
-  return { items: [...items], paths, fields: [...fields] };
+  return { paths, fields: [...fields] };
 }
 
+/** Every field an import summary may name (its label key is `DLO.TrapExport.Field.<key with _ for .>`). */
 const ALL_FIELDS = new Set(["zone", "container", "door", "token", "prototype"].flatMap(k => [...fieldsFor(k)]));
 export const SUMMARY_FIELDS = Object.freeze([...ALL_FIELDS].filter(k => !NOT_EXPORTED.has(k)).concat("actor", "handout"));

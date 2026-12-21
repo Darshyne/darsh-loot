@@ -1806,28 +1806,24 @@
       "Import": "Importer",
       "Export": "Exporter",
       "ImportHint": "Remplir cette fenêtre depuis un fichier de piège. Rien n'est écrit avant « Enregistrer ».",
-      "ExportHint": "Télécharger les réglages de ce piège dans un fichier. Un piège tiré d'un contenu premium n'y est qu'un lien, jamais son texte ni son image.",
+      "ExportHint": "Télécharger les réglages de ce piège dans un fichier. Son acteur n'y est jamais : seulement son lien de compendium, ou son nom.",
       "ImportTitle": "Importer un piège",
       "File": "Fichier de piège (.json)",
-      "Folder": "DAS · Pièges",
       "Done": "Piège « {name} » exporté.",
-      "DoneLink": "Piège « {name} » exporté. Son acteur vient du compendium d'un module : le fichier n'en garde que le lien.",
-      "DoneData": "Piège « {name} » exporté avec ton propre acteur. Si tu l'as fait à partir d'un contenu premium, ne partage pas ce fichier.",
-      "Pending": "Enregistre d'abord : l'acteur importé dans cette fenêtre n'est créé qu'à « Enregistrer », le fichier ne pourrait pas encore le contenir.",
+      "DoneLink": "Piège « {name} » exporté. Son acteur vient d'un compendium : le fichier n'en garde que le lien.",
       "Set": "Sera réglé dans la fenêtre",
-      "LeftOut": "Laissé hors du fichier (contenu premium, ou pas gardé avec son acteur) : {list}.",
-      "LeftPath": "un chemin de fichier",
+      "LeftOut": "Laissé hors du fichier : {list}.",
+      "LeftPath": "un chemin de fichier (hors de ce monde ou d'un contenu premium)",
       "NotCarried": "Laissé de côté : cet endroit n'a pas ce réglage",
       "Refused": "Refusé : la valeur du fichier ne convient pas",
       "MissingTitle": "Absent de ce monde",
-      "Missing": "Piège « {name} » introuvable (module {module} absent ou inactif) : « Quel piège ? » reste vide.",
-      "ActorCreated": "Le fichier contient un acteur fait main « {name} » : un nouvel acteur sera créé dans le dossier « DAS · Pièges » à « Enregistrer ».",
+      "Missing": "Piège « {name} » introuvable (module {module} absent ou inactif) : choisissez le piège dans la fenêtre.",
       "KindDiffers": "Fichier exporté depuis : {kind}. Seuls les réglages que cet endroit possède sont repris.",
       "VariantDiffers": "Le fichier décrit un danger et cet endroit un piège (ou l’inverse) : seuls les réglages que cet endroit possède sont repris ; il ne change pas de nature.",
       "Error": {
         "json": "Ce fichier est illisible (ce n'est pas du JSON).",
         "format": "Ce fichier n'est pas un fichier de piège de Butin et commerce.",
-        "version": "Ce fichier vient d'une version plus récente de Butin et commerce.",
+        "version": "Ce fichier vient d'une autre version de Butin et commerce, que celle-ci ne sait pas lire.",
         "read": "Le fichier n'a pas pu être lu."
       },
       "Kind": {
@@ -1858,7 +1854,10 @@
         "animation": "Animation au déclenchement",
         "sound": "Son au déclenchement",
         "enabled": "Piégé"
-      }
+      },
+      "DoneName": "Piège « {name} » exporté. Son acteur « {actor} » a été fait dans ce monde : le fichier n'en garde que le nom, le piège sera à choisir dans la fenêtre à l'import.",
+      "Warn": "Si vous l'avez fait à partir d'un contenu premium, ne partagez pas ce fichier.",
+      "MadeElsewhere": "Le piège « {name} » a été fait dans un autre monde : le fichier ne contient que son nom. Choisissez le piège dans la fenêtre."
     },
     "TrapEditor": {
       "Title": "Piège — {name}",

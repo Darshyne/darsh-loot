@@ -7,12 +7,11 @@
  *     what it sets; « Import » fills the window and writes nothing; « Save » writes the settings and the link, the zone keeps its own
  *     state (armed) and has no origin, and the file's DCs are still there after the active GM's reading of the actor (review §3);
  *  3. a link to a module that is not installed: the dialog lists it as missing, « Which trap? » stays empty;
- *  4. « Export » of the hand-made zone: the actor is in the file; the file is then crafted (ownership for all, another module's macro
- *     flag, an item of another type); importing it onto the door creates nothing before « Save », « Export » is refused meanwhile;
- *     « Save » creates a **new** actor (never the existing one by its id) in the « DAS · Traps » folder, without the crafted parts, and
- *     the door strikes with it;
+ *  4. « Export » of the hand-made zone: the file holds the actor's name only, never its data (owner, 2026-12-21, « Route 1 »); the file
+ *     is then crafted (an actor's data with a script, an HTML name); importing it onto the door names the trap made elsewhere, escaped,
+ *     and asks the GM to choose; « Save » creates no actor and « Which trap? » stays empty;
  *  5. a file that is not a trap file: the dialog says so and « Import » stays greyed.
- * Restored: scene, actors (the imported one too), open windows, `URL.createObjectURL` and the anchors' `dispatchEvent` (the download is caught there).
+ * Restored: scene, actors, open windows, `URL.createObjectURL` and the anchors' `dispatchEvent` (the download is caught there).
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/trap-export.mjs"`
  * (on the bench: `npm run banc:passe -- "<that path>"`).
@@ -60,7 +59,7 @@ const TOOLS = `
   };`;
 
 export default {
-  name: "loot — lot 4d: import and export a trap (link to a premium trap, hand-made actor in the file)",
+  name: "loot — lot 4d: import and export a trap (link to a premium trap, a hand-made actor by its name only)",
 
   async run(ctx) {
     const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;
@@ -99,7 +98,6 @@ export default {
       await game.scenes.get(args.scene)?.delete();
       await game.actors.get(args.own)?.delete();
       for ( const a of game.actors.filter(a => a.name === "DAS hand-made trap (test)") ) await a.delete();
-      for ( const f of game.folders.filter(f => (f.type === "Actor") && ["DAS · Traps", "DAS · Pièges"].includes(f.name) && !f.contents.length) ) await f.delete();
       return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
     await pause(1000);
     if ( !setup.dmg ) ctx.log("the DMG 2024 module is not active in this world: parts 1–2 use no premium actor");
@@ -168,39 +166,32 @@ export default {
     ctx.expect(three?.dialog?.missing?.some(m => m.includes("Lost trap") && m.includes("das-not-installed")), "the missing trap is named, with its module");
     ctx.expect(three?.actor === null, "« Which trap? » stays empty");
 
-    // 4. A hand-made actor travels in the file and is created at « Save ».
+    // 4. A hand-made actor: its name only in the file; a crafted file creates nothing.
     const four = await gm(`
       const app = await open(fromUuidSync(args.d));
       const file = await exported(app);
       await app.close();
       const json = JSON.parse(file.data);
-      // An untrusted file: its actor asks for the original's id, ownership for all, another module's macro, an item of another type.
+      // An untrusted file: an actor's data with a script and an HTML name.
       const crafted = structuredClone(json);
-      Object.assign(crafted.actor.data, { _id: args.own, ownership: { default: 3 }, flags: { ...crafted.actor.data.flags, "midi-qol": { onUseMacroName: "evil" } } });
-      crafted.actor.data.items.push({ name: "Crafted class", type: "class", system: {} });
-      const count = game.actors.filter(a => a.name === "DAS hand-made trap (test)").length;
+      crafted.actor = { name: '<img src=x onerror="window.dasEvil=1">Evil', data: { type: "npc", name: "Evil", flags: { "midi-qol": { onUseMacroName: "evil" } } } };
+      const count = game.actors.size;
       const wall = fromUuidSync(args.door);
       const door = await open(wall);
       const dialog = await importText(door, JSON.stringify(crafted));
-      const none = game.actors.filter(a => a.name === "DAS hand-made trap (test)").length === count;
-      const pendingExport = await exported(door);
+      const img = !!document.querySelector('img[src="x"]');
+      const draftActor = door.draft.actor;
       await door.submit();
       await closed(door);
       const flag = wall.getFlag("darsh-loot", "trap");
-      const actor = flag?.actor ? fromUuidSync(flag.actor) : null;
-      return { data: !!json.actor?.data, name: json.actor?.data?.name, itemText: json.actor?.data?.items?.[0]?.system?.description?.value ?? "",
-        dialog: dialog.summary, none, pendingExport: !!pendingExport, flagActor: flag?.actor, newId: !!actor && (actor.id !== args.own),
-        original: !!game.actors.get(args.own), items: actor?.items.map(i => i.type) ?? [], folder: actor?.folder?.name ?? null,
-        ownership: actor?.ownership?.default ?? null, midi: actor?.flags?.["midi-qol"]?.onUseMacroName ?? null, disarmDc: flag?.disarmDc };`, setup);
-    ctx.log(`4: ${JSON.stringify(four)}`);
-    ctx.expect(four?.data && four.name === "DAS hand-made trap (test)" && four.itemText.includes("Hand-made"), "the hand-made actor is in the file, whole");
-    ctx.expect(four?.none, "nothing created before « Save »");
-    ctx.expect(four?.pendingExport === false, "« Export » is refused while the imported actor waits for « Save »");
-    ctx.expect(four?.newId && four.original && four.flagActor && (four.flagActor !== setup.ownUuid) && four.disarmDc === 17,
-      `« Save » creates a new actor, never the existing one by its id, and the door strikes with it (${JSON.stringify(four)})`);
-    ctx.expect(four?.folder === "DAS · Traps" || four?.folder === "DAS · Pièges", `the new actor sits in the « DAS · Traps » folder (${four?.folder})`);
-    ctx.expect(four?.ownership !== 3 && four.midi === null && JSON.stringify(four.items) === '["weapon"]',
-      `the crafted parts are not created: no ownership for all, no other module's macro, no item of another type (${JSON.stringify(four?.items)})`);
+      return { actor: json.actor, text: file.data, dialog: dialog.missing, img, evil: !!window.dasEvil, draftActor,
+        created: game.actors.size - count, flagActor: flag?.actor ?? null, disarmDc: flag?.disarmDc };`, setup);
+    ctx.log(`4: ${JSON.stringify({ ...four, text: undefined })}`);
+    ctx.expect(four?.actor?.name === "DAS hand-made trap (test)" && !four.actor.link && !four.actor.data && !four.text.includes("Hand-made test text"),
+      `the hand-made actor is in the file by its name only (${JSON.stringify(four?.actor)})`);
+    ctx.expect(four?.dialog?.some(m => m.includes("Evil")) && !four.img && !four.evil, "the name made elsewhere is shown as plain text, escaped; no script ran");
+    ctx.expect(four?.draftActor === null && four.created === 0 && !four.flagActor && four.disarmDc === 17,
+      `« Save » creates no actor and « Which trap? » stays empty for the GM to choose (${JSON.stringify({ created: four?.created, actor: four?.flagActor })})`);
 
     // 5. Not a trap file.
     const five = await gm(`
