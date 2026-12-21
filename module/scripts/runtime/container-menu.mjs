@@ -1,12 +1,12 @@
 /**
- * The GM's entries on a container or a pile in the Core's ground menu (hook `groundMenu`, added by runtime/pointer.mjs): reveal or
- * hide again a « hidden, to be found » container, hide it from the players or show it, lock or unlock it, open its settings or its region's —
- * without going through the region's configuration. Which entries: core/container-menu.mjs.
+ * The GM's entries on a container or a pile in the Core's ground menu (hook `groundMenu`, added by runtime/pointer.mjs): mark a
+ * container « to discover » found or to discover again, mask it from the players or show it, lock or unlock it (no lock on a pile),
+ * open its settings or its region's — without going through the region's configuration. Which entries: core/container-menu.mjs.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { containerSource } from "../adapter/sources.mjs";
 import { containerSounds } from "../adapter/container-behavior.mjs";
-import { pileTile } from "../adapter/drop.mjs";
+import { pileTile, isPileRegion } from "../adapter/drop.mjs";
 import { tilesIn } from "../adapter/hidden.mjs";
 import { containerGmActions } from "../core/container-menu.mjs";
 import { requestUnlock } from "./containers.mjs";
@@ -69,6 +69,6 @@ export function gmContainerEntries(behavior) {
   if ( !game.user.isGM || !behavior?.parent ) return [];
   const hidden = behavior.system.hidden;
   const actions = containerGmActions({ discovery: !!hidden?.enabled, found: !!hidden?.found,
-    regionHidden: !!behavior.parent.hidden, locked: !!behavior.system.locked });
+    masked: !!behavior.parent.hidden, locked: !!behavior.system.locked, pile: isPileRegion(behavior.parent) });
   return actions.map(key => ENTRIES[key](behavior));
 }

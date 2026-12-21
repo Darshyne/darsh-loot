@@ -670,7 +670,7 @@
       "DefaultName": "Zone",
       "Traced": "Zone \"{name}\" ({type}) created from the image outline.",
       "Rectangle": "Zone \"{name}\" ({type}) created on the tile rectangle: the image cannot be read.",
-      "Hidden": "Hidden",
+      "Hidden": "To discover",
       "Skill": "Skill",
       "Dc": "Detection DC",
       "Actor": "Trap actor",
@@ -681,7 +681,7 @@
       "FIELDS": {
         "hidden": {
           "enabled": {
-            "label": "Hidden",
+            "label": "To discover",
             "hint": "Invisible and unusable for players until a character finds it (passive Perception when passing by, or \"Search the surroundings\"). Its tiles are hidden and its core behaviors disabled until then."
           },
           "skill": {
@@ -1124,16 +1124,16 @@
       "PromptTrap": "Click a trap's region or a trap token on the map (right-click or Escape: cancel)."
     },
     "ContainerMenu": {
-      "Reveal": "Reveal the hiding place to players",
-      "Conceal": "Hide the hiding place again (to be found)",
-      "Hide": "Hide the container from players",
-      "Show": "Show the container to players",
+      "Reveal": "To discover: mark as found",
+      "Conceal": "Set back to « To discover »",
+      "Hide": "Mask from players",
+      "Show": "Show to players",
       "Lock": "Lock the container",
       "Unlock": "Unlock the container (GM)",
       "Configure": "Container settings",
       "Region": "Region settings",
-      "HiddenDone": "{name}: hidden from players.",
-      "ShownDone": "{name}: visible to players.",
+      "HiddenDone": "{name}: masked from players.",
+      "ShownDone": "{name}: shown to players.",
       "LockedDone": "{name}: locked."
     },
     "TrapMenu": {
@@ -1200,7 +1200,7 @@
       },
       "Cache": {
         "Legend": "Hiding place",
-        "Hint": "The container itself hidden, and how it is found."
+        "Hint": "The container itself to discover, and how it is found."
       },
       "ActivityAuto": "By the targets’ level",
       "ActivityMissing": "Not found ({id})"

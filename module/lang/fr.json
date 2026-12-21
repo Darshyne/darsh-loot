@@ -670,7 +670,7 @@
       "DefaultName": "Zone",
       "Traced": "Zone « {name} » ({type}) créée d'après le contour de l'image.",
       "Rectangle": "Zone « {name} » ({type}) créée sur le rectangle de la tuile : l'image ne se lit pas.",
-      "Hidden": "Cachée",
+      "Hidden": "À découvrir",
       "Skill": "Compétence",
       "Dc": "DD de détection",
       "Actor": "Acteur piège",
@@ -681,7 +681,7 @@
       "FIELDS": {
         "hidden": {
           "enabled": {
-            "label": "Cachée",
+            "label": "À découvrir",
             "hint": "Invisible et inutilisable pour les joueurs tant qu'un personnage ne l'a pas trouvée (Perception passive en passant, ou « Fouiller les environs »). Ses tuiles sont cachées et ses comportements du cœur désactivés jusque-là."
           },
           "skill": {
@@ -1124,16 +1124,16 @@
       "PromptTrap": "Cliquez la région d'un piège ou un token piège sur la carte (clic droit ou Échap : renoncer)."
     },
     "ContainerMenu": {
-      "Reveal": "Révéler la cachette aux joueurs",
-      "Conceal": "Recacher la cachette (à découvrir)",
-      "Hide": "Cacher le conteneur aux joueurs",
-      "Show": "Montrer le conteneur aux joueurs",
+      "Reveal": "À découvrir : marquer comme trouvé",
+      "Conceal": "Remettre « À découvrir »",
+      "Hide": "Masquer aux joueurs",
+      "Show": "Montrer aux joueurs",
       "Lock": "Verrouiller le conteneur",
       "Unlock": "Déverrouiller le conteneur (MJ)",
       "Configure": "Réglages du conteneur",
       "Region": "Réglages de la région",
-      "HiddenDone": "{name} : caché aux joueurs.",
-      "ShownDone": "{name} : visible des joueurs.",
+      "HiddenDone": "{name} : masqué aux joueurs.",
+      "ShownDone": "{name} : montré aux joueurs.",
       "LockedDone": "{name} : verrouillé."
     },
     "TrapMenu": {
@@ -1200,7 +1200,7 @@
       },
       "Cache": {
         "Legend": "Cachette",
-        "Hint": "Le conteneur lui-même caché, et comment on le trouve."
+        "Hint": "Le conteneur lui-même à découvrir, et comment on le trouve."
       },
       "ActivityAuto": "Selon le niveau des cibles",
       "ActivityMissing": "Introuvable ({id})"
