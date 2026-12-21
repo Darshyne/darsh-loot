@@ -134,7 +134,8 @@ async function reviewCases(ctx, gm, setup) {
     out.replaceButtons = await answer("replace");
     const made = await pending;
     const app = await until(() => editorOf(door.uuid)?.rendered && editorOf(door.uuid));
-    out.replaced = !!made && !!app?.created && (door.getFlag("darsh-loot", "trap")?.label !== "Old needle");
+    // A door's new trap merges its fields into the door's flag (runtime/trap-create.mjs): a former label stays; the window is a creation.
+    out.replaced = (made?.kind === "door") && !!app?.created && (door.getFlag("darsh-loot", "trap")?.enabled === true);
     app?.element.querySelector('[data-action="cancel"]')?.click(); await closed(app);
     out.doorBack = !!(await until(() => canon(door._source.flags["darsh-loot"] ?? null) === canon(doorBefore), 5000));
     // « Save » with a change: kept, with the change.
