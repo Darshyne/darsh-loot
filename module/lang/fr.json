@@ -1157,6 +1157,48 @@
       "Conceal": "Cacher le piège aux joueurs",
       "Configure": "Réglages du piège"
     },
+    "TrapDelete": {
+      "Title": "Supprimer tout le piège ?",
+      "Traps": "Ces pièges sont supprimés :",
+      "Removed": "Supprimé avec eux :",
+      "TurnedOff": "Leur piège est retiré ; le conteneur ou la porte reste, avec son contenu :",
+      "Kept": "Gardé :",
+      "Warn": "Ces mécanismes ne le feront plus partir :",
+      "Restore": "Un message privé te permettra de restaurer le piège pendant 10 minutes.",
+      "Yes": "Supprimer le piège",
+      "No": "Annuler",
+      "UsedBy": "utilisé par {names}",
+      "Cancelled": "Rien n'a été supprimé.",
+      "Done": "Piège supprimé ({count}). Un message privé permet de le restaurer.",
+      "Speaker": "DAS · Butin et commerce",
+      "Message": "Supprimé : {names}.",
+      "RestoreButton": "Restaurer le piège",
+      "Expired": "Ce piège ne peut plus être restauré ici (10 minutes sont passées, ou la page a été rechargée).",
+      "Restored": "Le piège est revenu.",
+      "Type": {
+        "Region": "Région",
+        "Tile": "Tuile",
+        "Token": "Token",
+        "Wall": "Porte",
+        "RegionBehavior": "Comportement"
+      },
+      "Kind": {
+        "zone": "Zone piégée",
+        "container": "Conteneur piégé",
+        "door": "Porte piégée",
+        "token": "Token piège"
+      },
+      "Reason": {
+        "container": "un conteneur piégé n'est jamais supprimé avec son piège",
+        "door": "une porte n'est jamais supprimée avec son piège",
+        "shared": "un autre piège l'utilise",
+        "used": "autre chose l'utilise"
+      },
+      "Op": {
+        "TurnedOff": "piège retiré : {name}",
+        "Deleted": "supprimé : {type}"
+      }
+    },
     "TrapSections": {
       "SheetTrap": "DAS · Piège (en sections)",
       "SheetContainer": "DAS · Conteneur (en sections)",

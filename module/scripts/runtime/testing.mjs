@@ -229,7 +229,7 @@ async function removeTestZones() {
       const actor = b.system?.actor ? fromUuidSync(b.system.actor, { strict: false }) : null;
       if ( actor?.getFlag(MODULE_ID, "containerOf") === b.uuid ) stores.push(actor.id);
     }
-    if ( test.length ) { await scene.deleteEmbeddedDocuments("Region", test.map(r => r.id)); regions += test.length; }
+    if ( test.length ) { await scene.deleteEmbeddedDocuments("Region", test.map(r => r.id), { dloTrapDelete: true }); regions += test.length; }
   }
   if ( stores.length ) await Actor.implementation.deleteDocuments(stores);
   return { regions, stores: stores.length };
@@ -244,7 +244,7 @@ async function removeTestActors() {
   let tokens = 0;
   for ( const scene of game.scenes ) {
     const ids = scene.tokens.filter(t => actors.some(a => a.id === t.actorId)).map(t => t.id);
-    if ( ids.length ) { await scene.deleteEmbeddedDocuments("Token", ids); tokens += ids.length; }
+    if ( ids.length ) { await scene.deleteEmbeddedDocuments("Token", ids, { dloTrapDelete: true }); tokens += ids.length; }
   }
   const names = actors.map(a => a.name);
   if ( actors.length ) await Actor.implementation.deleteDocuments(actors.map(a => a.id));

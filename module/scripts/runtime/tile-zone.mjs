@@ -101,18 +101,21 @@ const isActiveGM = () => game.users.activeGM?.isSelf === true;
 /** Une région qui porte une zone DAS (conteneur, macro, scène, document, piège, objet caché…). */
 const hasDasZone = region => region.behaviors.some(b => b.type?.startsWith(`${MODULE_ID}.`));
 
-/** Chez le MJ : une région supprimée emporte sa tuile. Le coffre d'un conteneur suit sa propre règle (runtime/containers.mjs). */
-async function onDeleteRegion(region) {
-  if ( !isActiveGM() ) return;
+/**
+ * Chez le MJ : une région supprimée emporte sa tuile. Le coffre d'un conteneur suit sa propre règle (runtime/containers.mjs).
+ * Lot 3a: a whole-trap deletion (`dloTrapDelete`, runtime/trap-delete.mjs) already says which tiles go; the cascade carries the option.
+ */
+async function onDeleteRegion(region, options) {
+  if ( !isActiveGM() || options?.dloTrapDelete ) return;
   const id = linkedTileId(region);
-  if ( id && region.parent?.tiles.has(id) ) await region.parent.deleteEmbeddedDocuments("Tile", [id]);
+  if ( id && region.parent?.tiles.has(id) ) await region.parent.deleteEmbeddedDocuments("Tile", [id], { dloTrapDelete: true });
 }
 
 /** Chez le MJ : une tuile supprimée emporte la zone qui lui est liée. */
-async function onDeleteTile(tile) {
-  if ( !isActiveGM() ) return;
+async function onDeleteTile(tile, options) {
+  if ( !isActiveGM() || options?.dloTrapDelete ) return;
   const ids = tile.parent?.regions.filter(r => linkedTileId(r) === tile.id).map(r => r.id) ?? [];
-  if ( ids.length ) await tile.parent.deleteEmbeddedDocuments("Region", ids);
+  if ( ids.length ) await tile.parent.deleteEmbeddedDocuments("Region", ids, { dloTrapDelete: true });
 }
 
 /*
@@ -142,8 +145,8 @@ async function linkOldZones() {
 
 export function registerTileZone() {
   route("renderTileHUD", "tile → zone button", onRenderTileHUD);
-  route("deleteRegion", "zone and its tile", region => onDeleteRegion(region));
-  route("deleteTile", "zone and its tile", tile => onDeleteTile(tile));
+  route("deleteRegion", "zone and its tile", (region, options) => onDeleteRegion(region, options));
+  route("deleteTile", "zone and its tile", (tile, options) => onDeleteTile(tile, options));
   route("preUpdateTile", "zone follows its tile", noteTileChange);
   route("updateTile", "zone follows its tile", followTile);
   route("preUpdateRegion", "tile follows its zone", noteRegionChange);

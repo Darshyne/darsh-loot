@@ -16,6 +16,7 @@ import { TABS } from "../module/scripts/core/settings-tabs.mjs";
 import { ACTIVATIONS, MECHANISM_MODES, ACTION_TYPES, ACTION_MODES } from "../module/scripts/core/mechanisms.mjs";
 import { DIFFICULTIES, XP_SPLIT } from "../module/scripts/core/xp.mjs";
 import { LOOT_MODES, RULE_EFFECTS } from "../module/scripts/core/end-loot.mjs";
+import { RESTORE_ORDER, TRAP_KINDS, KEEP_REASONS } from "../module/scripts/core/trap-group.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const lang = l => JSON.parse(readFileSync(join(ROOT, "module", "lang", `${l}.json`), "utf8"));
@@ -72,6 +73,10 @@ const DYNAMIC = {
   "DLO.Rewards.Challenge": [...DIFFICULTIES],
   "DLO.Rewards.SplitMode": [...XP_SPLIT],
   "DLO.Rewards.Off": ["das", "dnd5e"],
+  // Lot 3a: the whole-trap deletion window (apps/trap-delete-dialog.mjs).
+  "DLO.TrapDelete.Type": [...RESTORE_ORDER],
+  "DLO.TrapDelete.Kind": [...TRAP_KINDS],
+  "DLO.TrapDelete.Reason": [...KEEP_REASONS],
   // Lot 3 (2026-11-27): the loot part of the window and the « Loot tables » window.
   "DLO.EndLoot.Status": ["pending", "done", "dismissed", "none"],
   "DLO.EndLoot.Mode": [...LOOT_MODES],

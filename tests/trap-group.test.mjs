@@ -77,7 +77,17 @@ describe("deleting one element (TRP-09, TRP-10, TRP-83)", () => {
   });
   it("a chest deleted itself: its effect area and origin go too, nothing left to turn off", () => {
     const plan = deletionPlan({ starts: ["CR"], traps: [chest] });
-    expect(ids(plan.remove)).toEqual(["CE", "CO", "CR"]);
+    expect(ids(plan.remove)).toEqual(["CE", "CO", "CR", "CT"]);
+    expect(plan.disable).toEqual([]);
+  });
+  it("a chest deleted by its tile: region, tile and behavior go, as the zone and its tile always did", () => {
+    const plan = deletionPlan({ starts: ["CT"], traps: [chest] });
+    expect(ids(plan.remove)).toEqual(["CE", "CO", "CR", "CT"]);
+  });
+  it("only the container behavior removed from its region: the region and its tile stay", () => {
+    const plan = deletionPlan({ starts: ["CB"], traps: [chest] });
+    expect(ids(plan.remove)).toEqual(["CB", "CE", "CO"]);
+    expect(ids(plan.kept)).toEqual(["CR", "CT"]);
     expect(plan.disable).toEqual([]);
   });
   it("a door: deleting its origin turns the trap off, the door stays", () => {

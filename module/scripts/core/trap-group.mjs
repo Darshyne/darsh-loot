@@ -77,6 +77,10 @@ export function deletionPlan({ starts=[], traps=[], others=new Map() }={}) {
   const nameOf = uuid => byUuid.get(uuid)?.name || "";
   const startSet = new Set(starts);
   const inBlock = new Set([...touched].flatMap(t => byUuid.get(t).elements.map(e => e.uuid)));
+  // The GM deletes the container itself (its region or its tile, which go together): all of it goes, its trap with it.
+  const going = new Set([...touched].filter(t => byUuid.get(t).elements.some(e => (e.keep === "container") && startSet.has(e.uuid)
+    && ["Region", "Tile"].includes(e.documentName))));
+  const keepOf = (e, trapUuid) => (going.has(trapUuid) ? null : e.keep);
   const decided = new Map();
   const warn = [];
   for ( const trapUuid of touched ) {
@@ -86,7 +90,7 @@ export function deletionPlan({ starts=[], traps=[], others=new Map() }={}) {
       const sharedWith = (index.get(e.uuid) ?? []).map(x => x.trap).filter(t => !touched.has(t));
       let verdict;
       if ( startSet.has(e.uuid) ) verdict = { go: true };
-      else if ( e.keep ) verdict = { go: false, reason: e.keep, by: [] };
+      else if ( keepOf(e, trapUuid) ) verdict = { go: false, reason: e.keep, by: [] };
       else if ( sharedWith.length ) verdict = { go: false, reason: "shared", by: sharedWith.map(nameOf) };
       else if ( users.length && !e.roles.includes("carrier") ) verdict = { go: false, reason: "used", by: [...users] };
       else verdict = { go: true };
@@ -115,3 +119,7 @@ export const RESTORE_ORDER = Object.freeze(["Region", "Tile", "Token", "Wall", "
 
 /** How long the « Restore the trap » button works (TRP-84). */
 export const RESTORE_MS = 10 * 60 * 1000;
+
+/** The four carriers, and why an element is kept: what the GM's confirmation names (apps/trap-delete-dialog.mjs). */
+export const TRAP_KINDS = Object.freeze(["zone", "container", "door", "token"]);
+export const KEEP_REASONS = Object.freeze(["container", "door", "shared", "used"]);

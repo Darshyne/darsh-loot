@@ -97,16 +97,16 @@ async function cleanup(b) {
   const { scene, created } = b;
   for ( const id of created.combats ) await game.combats.get(id)?.delete().catch(() => {});
   const tokens = created.Token.filter(id => scene.tokens.has(id));
-  if ( tokens.length ) await scene.deleteEmbeddedDocuments("Token", tokens).catch(() => {});
+  if ( tokens.length ) await scene.deleteEmbeddedDocuments("Token", tokens, { dloTrapDelete: true }).catch(() => {});
   // La région posée sous un token piège part avec lui (le module la retire) : on ne retire que celles qui restent ensuite.
   await sleep(1000);
   const auto = scene.regions.filter(r => created.Token.includes(r.getFlag(MODULE_ID, "trapToken"))).map(r => r.id);
   const regions = [...new Set([...created.Region, ...auto])].filter(id => scene.regions.has(id));
-  if ( regions.length ) await scene.deleteEmbeddedDocuments("Region", regions).catch(() => {});
+  if ( regions.length ) await scene.deleteEmbeddedDocuments("Region", regions, { dloTrapDelete: true }).catch(() => {});
   // Coffres créés pour les régions d'essai.
   const stores = game.actors.filter(a => a.getFlag(MODULE_ID, "containerOf") && !fromUuidSync(a.getFlag(MODULE_ID, "containerOf"), { strict: false }));
   const walls = created.Wall.filter(id => scene.walls.has(id));
-  if ( walls.length ) await scene.deleteEmbeddedDocuments("Wall", walls).catch(() => {});
+  if ( walls.length ) await scene.deleteEmbeddedDocuments("Wall", walls, { dloTrapDelete: true }).catch(() => {});
   const actors = [...created.actors, ...stores.filter(a => a.getFlag(MODULE_ID, "test")).map(a => a.id)].filter(id => game.actors.has(id));
   if ( actors.length ) await Actor.implementation.deleteDocuments(actors).catch(() => {});
 }
@@ -708,7 +708,7 @@ async function mechanism(b) {
     b.expect(out.fired === 1 && !trap().trap.armed, `levier piégé : le clic le fait partir (${out.fired})`);
   } finally {
     if ( lights.length ) await b.scene.deleteEmbeddedDocuments("AmbientLight", lights.filter(id => b.scene.lights.has(id))).catch(() => {});
-    if ( tiles.length ) await b.scene.deleteEmbeddedDocuments("Tile", tiles.filter(id => b.scene.tiles.has(id))).catch(() => {});
+    if ( tiles.length ) await b.scene.deleteEmbeddedDocuments("Tile", tiles.filter(id => b.scene.tiles.has(id)), { dloTrapDelete: true }).catch(() => {});
     await game.settings.set(MODULE_ID, "advancedTraps", before.advanced);
   }
 }

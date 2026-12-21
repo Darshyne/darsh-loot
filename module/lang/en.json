@@ -1157,6 +1157,48 @@
       "Conceal": "Hide the trap from players",
       "Configure": "Trap settings"
     },
+    "TrapDelete": {
+      "Title": "Delete the whole trap?",
+      "Traps": "These traps are deleted:",
+      "Removed": "Deleted with them:",
+      "TurnedOff": "Their trap is turned off; the container or door itself stays, with its contents:",
+      "Kept": "Kept:",
+      "Warn": "These mechanisms will no longer set it off:",
+      "Restore": "A private message will let you restore the trap for 10 minutes.",
+      "Yes": "Delete the trap",
+      "No": "Cancel",
+      "UsedBy": "used by {names}",
+      "Cancelled": "Nothing was deleted.",
+      "Done": "Trap deleted ({count}). A private message lets you restore it.",
+      "Speaker": "DAS · Loot & Trade",
+      "Message": "Deleted: {names}.",
+      "RestoreButton": "Restore the trap",
+      "Expired": "This trap can no longer be restored here (10 minutes have passed, or the page was reloaded).",
+      "Restored": "The trap is back.",
+      "Type": {
+        "Region": "Region",
+        "Tile": "Tile",
+        "Token": "Token",
+        "Wall": "Door",
+        "RegionBehavior": "Behavior"
+      },
+      "Kind": {
+        "zone": "Trap zone",
+        "container": "Trapped container",
+        "door": "Trapped door",
+        "token": "Trap token"
+      },
+      "Reason": {
+        "container": "a trapped container is never deleted with its trap",
+        "door": "a door is never deleted with its trap",
+        "shared": "another trap uses it",
+        "used": "something else uses it"
+      },
+      "Op": {
+        "TurnedOff": "trap turned off: {name}",
+        "Deleted": "deleted: {type}"
+      }
+    },
     "TrapSections": {
       "SheetTrap": "DAS · Trap (sections)",
       "SheetContainer": "DAS · Container (sections)",

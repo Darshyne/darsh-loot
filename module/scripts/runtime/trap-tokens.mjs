@@ -69,7 +69,7 @@ function cellsShape(token) {
  */
 async function syncAutoRegion(token) {
   const region = autoRegionOf(token);
-  if ( !isTrapToken(token) ) { if ( region ) await region.delete(); return; }
+  if ( !isTrapToken(token) ) { if ( region ) await region.delete({ dloTrapDelete: true }); return; }
   const shape = cellsShape(token);
   const levels = token._source.level ? [token._source.level] : [];
   if ( !region ) {
@@ -157,10 +157,11 @@ export function registerTrapTokens({ syncScene, applyTrapChecks }) {
       .catch(err => log.warn("trap token:", err.message));
     if ( trapChanged ) applyTrapChecks(token).catch(err => log.warn("trap DCs:", err.message));
   });
-  route("deleteToken", "trap token", token => {
+  route("deleteToken", "trap token", (token, options) => {
     if ( !isActiveGM() ) return;
-    const region = autoRegionOf(token);
-    if ( region ) region.delete().then(() => syncScene(token.parent)).catch(err => log.warn("trap token:", err.message));
+    // Lot 3a: a whole-trap deletion (runtime/trap-delete.mjs) already holds the token's region.
+    const region = options?.dloTrapDelete ? null : autoRegionOf(token);
+    if ( region ) region.delete({ dloTrapDelete: true }).then(() => syncScene(token.parent)).catch(err => log.warn("trap token:", err.message));
   });
   route("renderTokenConfig", "trap token settings", onRenderTokenConfig);
   route("renderPrototypeTokenConfig", "trap token settings", onRenderTokenConfig);

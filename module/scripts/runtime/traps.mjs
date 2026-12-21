@@ -498,7 +498,7 @@ export async function migrateTraps() {
       try {
         await effect.createEmbeddedDocuments("RegionBehavior", [{ type: TRAP_ZONE, name: behavior.name, disabled: behavior.disabled,
           system: m.system, flags: foundry.utils.deepClone(behavior.flags ?? {}) }]);
-        await behavior.delete();
+        await behavior.delete({ dloTrapDelete: true });
         moved++;
         log.info(`trap ${behavior.system.displayName || region.name}: moved onto its effect area ${effect.name}, triggered by ${region.name}`);
       } catch(err) {
