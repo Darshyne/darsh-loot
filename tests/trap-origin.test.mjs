@@ -79,9 +79,15 @@ describe("origin tile of a trap (lot 3c review)", () => {
       .toEqual([{ _id: "t1", hidden: false, "flags.darsh-loot.-=concealedTile": null }]);
   });
 
-  it("a trap out of play leaves its origin tile to the mask, even found or disarmed meanwhile", () => {
-    expect(originTileUpdates(scene({ masked: true, found: true }).s)).toEqual([]);
+  it("a trap out of play hides its origin tile, found or disarmed meanwhile; back in play, the tile takes its trap's state", () => {
+    // Spotted and shown, then out of play: hidden, its memo « shown ».
+    expect(originTileUpdates(scene({ masked: true, found: true, memo: "none" }).s))
+      .toEqual([{ _id: "t1", hidden: true, "flags.darsh-loot.concealedTile": false }]);
+    // Already hidden with its memo: nothing more to write while out of play.
     expect(originTileUpdates(scene({ masked: true, disarmed: true, created: false }).s)).toEqual([]);
+    // Back in play, found meanwhile: shown; a GM-placed tile disarmed meanwhile: shown as it was.
+    expect(originTileUpdates(scene({ found: true }).s)).toEqual([{ _id: "t1", hidden: false, "flags.darsh-loot.-=concealedTile": null }]);
+    expect(originTileUpdates(scene({ disarmed: true, created: false }).s)).toEqual([{ _id: "t1", hidden: false, "flags.darsh-loot.-=concealedTile": null }]);
   });
 
   it("trap → hazard → trap: trigger, size and origin spotting given back; the origin tile shown as a hazard, hidden again after", () => {

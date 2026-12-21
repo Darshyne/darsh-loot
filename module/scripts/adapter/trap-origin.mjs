@@ -3,7 +3,8 @@
  * `originTileUpdates` returns). It stays hidden from players until its origin is spotted:
  * - a region concealed by a trap never hides or restores it (`regionOwnTiles`, `restoredTiles`), and a region made by `createTrap`
  *   hides no tile at all: a decoration anchored on its square is not a tell;
- * - a trap out of play (lot 3a-4) leaves it to runtime/trap-mask.mjs, which puts it back, then the sync runs again;
+ * - a trap out of play (lot 3a-4) hides it, with the same memo, and coming back in play gives it the state its trap has then (found or
+ *   disarmed meanwhile); runtime/masked.mjs and runtime/trap-mask.mjs leave it alone, so no other write can come after this one;
  * - a tile made by `createTrap` (`flags.darsh-loot.trapOrigin`) stays hidden while its origin is unspotted, even once the trap is
  *   disarmed, and stays hidden when it is no longer any trap's origin (the GM removed or swapped it in the trap window): the GM sees it,
  *   may delete it or pick it again. Its memo always reads « shown once found ».
@@ -49,27 +50,26 @@ export function restoredTiles(scene, entries) {
   });
 }
 
-/** The origin tiles of the scene's traps: those to hide (origin unspotted) and those to leave alone (their trap is out of play). */
+/** The origin tiles of the scene's traps: those to hide (origin unspotted, or the trap out of play), and every origin tile. */
 function originStates(scene) {
-  const hide = new Set(), masked = new Set(), sources = new Set();
+  const hide = new Set(), sources = new Set();
   for ( const h of allTraps(scene) ) {
     const tile = h.source.doc;
     if ( tile?.documentName !== "Tile" ) continue;
     sources.add(tile);
-    if ( trapMasked(h) ) masked.add(tile);
+    if ( trapMasked(h) ) hide.add(tile);
     else if ( concealed(h.source.hidden) && (!h.trap.disarmed || createdOrigin(tile)) ) hide.add(tile);
   }
-  return { hide, masked, sources };
+  return { hide, sources };
 }
 
 /** The writes that put every origin tile of the scene in step with its trap (see the header). */
 export function originTileUpdates(scene) {
-  const { hide, masked, sources } = originStates(scene);
+  const { hide, sources } = originStates(scene);
   const updates = [];
   for ( const tile of scene.tiles ) {
-    if ( masked.has(tile) ) continue;
     const memo = tile.getFlag(MODULE_ID, MEMO);
-    if ( hide.has(tile) && (memo === undefined) ) {
+    if ( hide.has(tile) && (memo === undefined) ) {   // hidden now; the memo says what it shows once found and in play
       updates.push({ _id: tile.id, hidden: true, [`flags.${MODULE_ID}.${MEMO}`]: createdOrigin(tile) ? false : tile.hidden });
     } else if ( !hide.has(tile) && (memo !== undefined) ) {
       const stays = createdOrigin(tile) && !sources.has(tile);   // no longer an origin: never shown by the trap

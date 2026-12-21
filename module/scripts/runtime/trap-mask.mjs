@@ -5,7 +5,8 @@
  * puts every element back.
  *
  * Regions: the core's `hidden`; their tiles (anchored in them, or linked) follow through runtime/masked.mjs, which owns them — one
- * owner per tile. An origin tile no masked region owns: hidden here, what it was kept in `flags.darsh-loot.trapMaskWas`. A token:
+ * owner per tile. A trap's origin tile: adapter/trap-origin.mjs alone hides it while out of play and gives it back (lot 3c review),
+ * through `syncTrapParts` on the active GM; `trapMaskWas` on a tile is only read back, from a trap masked before. A token:
  * `trap.masked` in its flags, and hidden from players while out of play (its `hidden` otherwise says « spotted »: the former value is
  * kept in `trapMaskWas`, runtime/trap-tokens.mjs leaves it alone meanwhile). A door: only `trap.masked`; the door itself stays
  * visible, it is part of the map — only its trap is out of play.
@@ -37,14 +38,15 @@ export async function maskTrapGroup(h, masked) {
   for ( const e of elements ) {
     const doc = e.doc;
     if ( (doc.documentName === "Region") && (doc.hidden !== masked) ) await doc.update({ hidden: masked }, OPTIONS());
-    else if ( (doc.documentName === "Tile") && e.roles.includes("origin") && !owned.has(doc) ) await hideKept(doc, masked);
+    // An origin tile masked before lot 3c kept its state here: given back once, then the sync below decides.
+    else if ( (doc.documentName === "Tile") && e.roles.includes("origin") && !masked && !owned.has(doc) ) await hideKept(doc, masked);
     else if ( (doc.documentName === "Token") && e.roles.includes("carrier") ) await hideKept(doc, masked, { [`flags.${MODULE_ID}.trap.masked`]: masked });
     else if ( (doc.documentName === "Wall") && e.roles.includes("carrier") ) {
       await doc.update({ [`flags.${MODULE_ID}.trap.masked`]: masked }, OPTIONS());
     }
   }
-  // Lot 3c review: back in play, the origin tile takes the state its trap has now (found or disarmed meanwhile: adapter/trap-origin.mjs).
-  if ( !masked ) await syncTrapParts(elements.map(e => e.doc.parent).find(p => p?.documentName === "Scene"));
+  // Lot 3c review: the origin tile follows the group, last, on the active GM (another GM's switch reaches it through the hooks).
+  if ( isActiveGM() ) await syncTrapParts(elements.map(e => e.doc.parent).find(p => p?.documentName === "Scene"));
   log.info(`trap ${h.name || h.uuid}: ${masked ? "out of play" : "back in play"}, whole group (${elements.length} element(s))`);
   return masked ? othersOutOfPlay(h, elements) : [];
 }
@@ -77,7 +79,10 @@ function tellOthers(names) {
 
 /** Active GM: a masking region was hidden or shown by hand — its traps follow, whole. */
 function onUpdateRegion(region, changes, options) {
-  if ( !isActiveGM() || !("hidden" in changes) || options?.dloTrapMask || !region.parent ) return;
+  if ( !isActiveGM() || !("hidden" in changes) || !region.parent ) return;
+  // Any GM's switch, ours included: the origin tiles follow on the active GM (queued per scene, runtime/hidden.mjs).
+  if ( trapsOfElement(region).length ) syncTrapParts(region.parent);
+  if ( options?.dloTrapMask ) return;
   for ( const t of trapsOfElement(region) ) {
     const h = trapHandle(fromUuidSync(t.uuid, { strict: false }));
     if ( !h || !maskingRegions(h).includes(region) ) continue;

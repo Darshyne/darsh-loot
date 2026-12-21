@@ -14,15 +14,20 @@ import { route } from "./router.mjs";
 import { tilesIn } from "../adapter/hidden.mjs";
 import { pileTile } from "../adapter/drop.mjs";
 import { tileOrigin, tileHidden } from "../core/hidden.mjs";
+import { trapSourceTiles } from "../adapter/trap-origin.mjs";
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
-/** The tiles that draw this region's object: its linked image (a pile's, a placed container's) and the tiles anchored in it. */
+/**
+ * The tiles that draw this region's object: its linked image (a pile's, a placed container's) and the tiles anchored in it — never a
+ * trap's origin tile, whose one owner is adapter/trap-origin.mjs (lot 3c review: two writers raced when a trap came back in play).
+ */
 export function objectTiles(region) {
   const tiles = new Set(tilesIn(region));
   const linked = pileTile(region) ?? region.parent.tiles.get(region.getFlag(MODULE_ID, "tile") ?? "");
   if ( linked ) tiles.add(linked);
-  return [...tiles];
+  const sources = trapSourceTiles(region.parent);
+  return [...tiles].filter(t => !sources.has(t));
 }
 
 /** A region that carries a Loot & Trade object: one of its behaviors, or a linked image. */

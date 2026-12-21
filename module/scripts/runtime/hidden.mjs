@@ -41,10 +41,7 @@ const isDasZone = behavior => behavior?.type?.startsWith(`${MODULE_ID}.`);
 
 const syncing = new Set();
 
-/**
- * Chez le MJ : met la région d'accord avec ses zones DAS. Cachée (une zone cachée pas trouvée) : ses tuiles cachées, ses
- * comportements du cœur désactivés, valeurs d'origine notées. Plus cachée : tout remis comme avant.
- */
+/** GM: the region follows its DAS zones — concealed, its tiles hidden and core behaviors off (what they were kept); else given back. */
 async function syncRegion(region) {
   if ( !region?.parent || syncing.has(region.uuid) ) return;
   syncing.add(region.uuid);
@@ -67,27 +64,30 @@ async function syncRegion(region) {
       if ( cores.length ) await region.updateEmbeddedDocuments("RegionBehavior", cores.map(([id, disabled]) => ({ _id: id, disabled })));
       await region.unsetFlag(MODULE_ID, "concealed");
     }
-  } catch(err) {
-    log.warn("hidden region:", err.message);
-  } finally {
-    syncing.delete(region.uuid);
-  }
+  } catch(err) { log.warn("hidden region:", err.message); }
+  finally { syncing.delete(region.uuid); }
 }
 
 /**
- * Chez le MJ : les pièges de la scène ont changé (0.17.0) — les régions de déclencheur et de source qu'ils cachent encore (ou plus)
- * suivent, et les tuiles sources aussi (cachées tant que la source ne l'est pas ; valeur d'origine en `flags.darsh-loot.concealedTile`).
+ * GM: the scene's traps changed (0.17.0) — the trigger and source regions they still hide (or no longer) follow, and so do the origin
+ * tiles (adapter/trap-origin.mjs). One sync at a time per scene (lot 3c review): each reads the scene as the previous one left it.
  */
-export async function syncTrapParts(scene) {
-  if ( !scene ) return;
-  // Les pièges se lisent une fois pour toute la scène, pas une fois par région (`syncRegion` relit ceux de la région qu'il traite).
-  const hidden = hiddenByTraps(scene);
+const partsQueue = new Map();
+export function syncTrapParts(scene) {
+  if ( !scene ) return Promise.resolve();
+  const next = (partsQueue.get(scene.id) ?? Promise.resolve()).then(() => syncTrapPartsNow(scene)).catch(err => log.warn("trap parts:", err.message));
+  partsQueue.set(scene.id, next);
+  next.then(() => { if ( partsQueue.get(scene.id) === next ) partsQueue.delete(scene.id); });
+  return next;
+}
+
+async function syncTrapPartsNow(scene) {
+  const hidden = hiddenByTraps(scene);   // the traps read once for the whole scene, not once per region
   for ( const region of scene.regions ) {
     if ( region.getFlag(MODULE_ID, "concealed") || hidden.has(region) ) await syncRegion(region);
   }
-  const updates = originTileUpdates(scene);   // lot 3c review: origin tiles, one owner (adapter/trap-origin.mjs)
-  try { if ( updates.length ) await scene.updateEmbeddedDocuments("Tile", updates); }
-  catch(err) { log.warn("trap source tiles:", err.message); }
+  const updates = originTileUpdates(scene);
+  if ( updates.length ) await scene.updateEmbeddedDocuments("Tile", updates);
 }
 
 /** Une zone DAS change : recachée par le MJ (« trouvée » décoché), ses essais s'effacent ; puis la région suit. */
