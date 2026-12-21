@@ -38,12 +38,26 @@ async function lock(carrier, linked) {
 /** « Disabled (out of play) » (true) or « Put back in play » (false), the whole trap (TRP-95). */
 async function outOfPlay(carrier, masked) {
   const h = handleOf(carrier);
-  if ( !h || (carrier.kind === "container") ) return false;
+  if ( !h ) return false;
   const name = h.name || loc("TrapZone.ThisTrap");
+  if ( carrier.kind === "container" ) return containerBackInPlay(carrier.doc, h, masked, name);
   try {
     const others = await maskTrapGroup(h, masked);
     ui.notifications.info(loc(masked ? "ContainerMenu.HiddenDone" : "ContainerMenu.ShownDone", { name }));
     if ( others.length ) ui.notifications.warn(loc("TrapMask.AlsoOut", { names: others.join(", ") }));
+    return true;
+  } catch(err) { return refused("out of play", err); }
+}
+
+/**
+ * A container's trap left out of play by a creation (lot 5, TRP-42: `system.trap.masked`): the window's box puts it back in play, that
+ * field only — the container itself (its region, OBJ-30) is not touched. Taking it out of play is not offered here: its own menu does that.
+ */
+async function containerBackInPlay(doc, h, masked, name) {
+  if ( masked || (h.trap?.masked !== true) ) return false;
+  try {
+    await doc.update({ "system.trap.masked": false });
+    ui.notifications.info(loc("ContainerMenu.ShownDone", { name }));
     return true;
   } catch(err) { return refused("out of play", err); }
 }

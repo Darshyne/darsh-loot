@@ -42,7 +42,10 @@ export function groupContext(app) {
     linked,
     lockLabel: loc(linked ? "TrapEditor.Lock.Unlock" : "TrapEditor.Lock.Lock"),
     lockTip: loc(linked ? "TrapEditor.Lock.TipLinked" : "TrapEditor.Lock.TipFree"),
-    maskable: !!h && (kind !== "container"),   // a container goes out of play whole, from its own window and menu
+    // A container goes out of play whole, from its own window and menu; its trap alone is out of play only when a creation left it so
+    // (lot 5, TRP-42: a reload before « Save »): then the box is there, to put it back in play.
+    maskable: !!h && ((kind !== "container") || (h.trap?.masked === true)),
+    container: kind === "container",
     door: kind === "door",   // its out-of-play hint: the door stays visible, only its trap is out of play
     // Lot 5 (TRP-42): a creation's trap is out of play only until « Save », not by the GM's choice: shown as he set it in this window.
     masked: app.created ? (app.createdMasked === true) : (!!h && trapMasked(h)),

@@ -2085,6 +2085,7 @@
         "Label": "Disabled (out of play)",
         "Hint": "The whole trap (trigger, effect area, origin) disappears for players: it cannot be found or searched, and it does not go off. Written at once. Untick to put the trap back in play.",
         "HintDoor": "The door's trap goes out of play: the door stays visible and opens like an ordinary door, its trap can be neither found nor set off. Written at once. Untick to put the trap back in play.",
+        "HintContainer": "The chest's trap is out of play (left so by a trap made here and never saved): the chest stays as it is, its trap can be neither found nor set off. Untick to put the trap back in play.",
         "Tip": "Ticked: disabled (out of play). Untick: put back in play."
       },
       "Kind": {

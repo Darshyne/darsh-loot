@@ -150,7 +150,7 @@
       <label data-tooltip="DLO.TrapEditor.OutOfPlay.Tip">{{localize "DLO.TrapEditor.OutOfPlay.Label"}}</label>
       <div class="form-fields"><input type="checkbox" data-apply="masked" {{checked group.masked}}
            data-tooltip="DLO.TrapEditor.OutOfPlay.Tip" aria-label="{{localize "DLO.TrapEditor.OutOfPlay.Tip"}}"></div>
-      <p class="hint">{{#if group.door}}{{localize "DLO.TrapEditor.OutOfPlay.HintDoor"}}{{else}}{{localize "DLO.TrapEditor.OutOfPlay.Hint"}}{{/if}}</p>
+      <p class="hint">{{#if group.door}}{{localize "DLO.TrapEditor.OutOfPlay.HintDoor"}}{{else if group.container}}{{localize "DLO.TrapEditor.OutOfPlay.HintContainer"}}{{else}}{{localize "DLO.TrapEditor.OutOfPlay.Hint"}}{{/if}}</p>
     </div>
     {{/if}}
     <div class="dlo-trap-state">

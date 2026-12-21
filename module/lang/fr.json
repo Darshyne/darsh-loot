@@ -2085,6 +2085,7 @@
         "Label": "Désactivé (hors jeu)",
         "Hint": "Tout le piège (déclencheur, zone d'effet, origine) disparaît pour les joueurs : impossible de le trouver ou de le fouiller, et il ne part pas. Écrit tout de suite. Décocher remet le piège en jeu.",
         "HintDoor": "Le piège de la porte sort du jeu : la porte reste visible et s'ouvre comme une porte ordinaire, son piège ne peut être ni trouvé ni déclenché. Écrit tout de suite. Décocher remet le piège en jeu.",
+        "HintContainer": "Le piège du coffre est hors jeu (laissé ainsi par un piège créé ici et jamais enregistré) : le coffre reste tel quel, son piège ne peut être ni trouvé ni déclenché. Décocher remet le piège en jeu.",
         "Tip": "Coché : désactivé (hors jeu). Décocher : remettre en jeu."
       },
       "Kind": {

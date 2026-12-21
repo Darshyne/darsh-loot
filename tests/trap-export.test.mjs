@@ -209,6 +209,26 @@ describe("trap-export: import onto a window's draft", () => {
   });
 });
 
+describe("trap-export: « out of play » never travels (lot 5, TRP-42)", () => {
+  it("an exported trap made out of play holds no `masked`, for every carrier", () => {
+    for ( const kind of CARRIERS ) {
+      const file = exportTrap(toDraft(kind, { ...RAW, masked: true }, extras(kind)), { name: "Darts", actor: OWN });
+      expect(JSON.stringify(file)).not.toContain("masked");
+    }
+  });
+
+  it("a file carrying `masked: true` at any depth sets nothing", () => {
+    const file = parseTrapFile(JSON.stringify(exportTrap(toDraft("zone", RAW, extras("zone")), { name: "Darts", actor: { uuid: DMG, name: "Roof" } }))).file;
+    const crafted = { ...file, masked: true, settings: { ...file.settings, masked: true, hidden: { ...file.settings.hidden, masked: true },
+      source: { ...file.settings.source, masked: true, hidden: { ...file.settings.source?.hidden, masked: true } } } };
+    for ( const kind of CARRIERS ) {
+      const plan = importPlan(crafted, toDraft(kind, {}, { enabled: false }), { actor: DMG, activities: new Set(["act1"]) });
+      expect(JSON.stringify(plan.draft)).not.toContain("masked");
+      expect(plan.set).not.toContain("masked");
+    }
+  });
+});
+
 describe("trap-export: premium content and paths (lot 4d review)", () => {
   it("anything but world, dnd5e and this module counts as premium, installed or not", () => {
     for ( const id of ["world", "dnd5e", "darsh-loot"] ) expect(isPremium(id)).toBe(false);

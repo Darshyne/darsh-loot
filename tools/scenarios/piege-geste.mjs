@@ -17,6 +17,8 @@
  *  7. (TRP-42, owner's choice A) a creation is out of play until « Save »: its regions hidden, its door or chest trap `masked`; a token
  *     crossing its square while the window is open sets off nothing; « Save » puts it in play and the same crossing sets it off; a
  *     window lost without its close path (a reload before « Save ») leaves the trap there, out of play.
+ *  8. (TRP-42, pilot's review) a chest's trap made by a gesture, its window lost before « Save »: out of play, refused when set off; the
+ *     square menu's « Trap settings » reopens it, marked out of play with its box ticked; unticked: back in play, and it goes off.
  * Restored: viewed and active scene, the test scene, test actors and items, open windows.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/piege-geste.mjs"`
@@ -237,6 +239,69 @@ async function outOfPlayUntilSave(ctx, gm, setup) {
       await game.actors.get(args.actor)?.delete();
       return { fireWindows: fire.length, paused: game.paused, combats: game.combats.filter(c => c.scene?.id === scene.id).length };`).catch(err => ({ error: err.message }));
     ctx.log(`out of play until Save, cleaned: ${JSON.stringify(left)}`);
+  }
+}
+
+/** TRP-42: a chest's trap left out of play by a lost window is put back in play from its window (reopened by the square menu). */
+async function chestBackInPlay(ctx, gm, setup) {
+  const LOCAL = `
+    const { trapHandle, trapMasked } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
+    const { fireTrap } = await import("/modules/darsh-loot/scripts/runtime/traps.mjs");
+    const pause = ms => new Promise(r => setTimeout(r, ms));
+    const chest = () => scene.regions.get(args.chest)?.behaviors.contents.find(b => b.type === "darsh-loot.container");
+    const state = () => { const b = chest(); return { enabled: b?.system.trap.enabled, field: b?.system.trap.masked, masked: !!b && trapMasked(trapHandle(b)),
+      wentOff: (b?.system.trap.triggeredAt ?? null) !== null, regionHidden: scene.regions.get(args.chest)?.hidden }; };`;
+  const extra = {};
+  const run = code => gm(LOCAL + code, { ...setup, ...extra });
+  try {
+    const lost = await run(`
+      const before = chest().toObject().system.trap;
+      const made = await createAndOpen({ carrier: chest(), force: true });
+      const app = await until(() => editorOf(made?.carrier?.uuid ?? made?.behavior?.uuid)?.rendered && editorOf(made.carrier?.uuid ?? made.behavior.uuid));
+      if ( app ) { app.created = false; await app.close(); await closed(app); }
+      await pause(1000);
+      return { before, wasPaused: game.paused, made: made?.kind ?? null, opened: !!app, ...state(), refused: (await fireTrap(chest(), null)) === false };`);
+    Object.assign(extra, { before: lost?.before, wasPaused: lost?.wasPaused });
+    ctx.log(`chest, window lost: ${JSON.stringify({ ...lost, before: undefined })}`);
+    ctx.expect(lost?.made === "container" && lost.opened && lost.enabled && lost.field === true && lost.masked && !lost.regionHidden && lost.refused,
+      `a chest's new trap whose window is lost: kept, out of play (its own field; the chest shown), set off refused`);
+    const back = await run(`
+      const ui5 = game.modules.get("dnd5e-combat").api.ui;
+      canvas.tokens.releaseAll();
+      const entries = ui5.groundMenu({ x: 1550, y: 350 });
+      const entry = entries.find(e => e.label === game.i18n.localize("DLO.TrapMenu.Configure"));
+      await entry?.run(new Event("click"));
+      const app = await until(() => editorOf(chest().uuid)?.rendered && editorOf(chest().uuid)?.element.querySelector('[data-apply="masked"]') && editorOf(chest().uuid));
+      const box = app?.element.querySelector('[data-apply="masked"]');
+      const seen = { entry: !!entry, created: !!app?.created, pill: !!app?.element.querySelector(".dlo-trap-pill.dlo-trap-warn .fa-eye-slash"), ticked: !!box?.checked };
+      if ( box ) { box.checked = false; box.dispatchEvent(new Event("change", { bubbles: true })); }
+      await until(() => chest().system.trap.masked === false, 4000);
+      await pause(500);
+      const after = { ...state(), boxGone: !app?.element.querySelector('[data-apply="masked"]') };
+      await app?.close(); await closed(app);
+      return { seen, after };`);
+    ctx.log(`chest, back in play: ${JSON.stringify(back)}`);
+    ctx.expect(back?.seen.entry && !back.seen.created && back.seen.pill && back.seen.ticked,
+      `reopened by the square menu's « Trap settings »: marked out of play, its box ticked (${JSON.stringify(back?.seen)})`);
+    ctx.expect(back?.after.field === false && !back.after.masked && !back.after.regionHidden,
+      `unticked: the chest's trap is back in play, the chest untouched (${JSON.stringify(back?.after)})`);
+    const fired = await run(`
+      const ok = await fireTrap(chest(), null);
+      await until(() => state().wentOff, 6000);
+      return { ok, ...state() };`);
+    ctx.expect(fired?.ok && fired.wentOff, `back in play, it goes off (${JSON.stringify(fired)})`);
+  } finally {
+    const left = await run(`
+      const fire = [...foundry.applications.instances.values()].filter(a => a.rendered && (a instanceof foundry.applications.api.DialogV2)
+        && a.element?.querySelector('button[data-action="cancel"]') && a.element?.querySelector('button[data-action="fire"]'));
+      for ( const d of fire ) { d.element.querySelector('button[data-action="cancel"]').click(); await until(() => !d.rendered, 3000); }
+      for ( const c of game.combats.filter(c => c.scene?.id === scene.id) ) await c.delete();
+      if ( game.paused !== (args.wasPaused ?? game.paused) ) await game.togglePause(args.wasPaused, { broadcast: true });
+      for ( const app of [...TrapEditor.open.values()] ) { app.created = false; await app.close(); }
+      if ( args.before && chest() ) await chest().update({ "system.trap": args.before });
+      return { fireWindows: fire.length, paused: game.paused, combats: game.combats.filter(c => c.scene?.id === scene.id).length, trap: chest()?.system.trap.enabled };`)
+      .catch(err => ({ error: err.message }));
+    ctx.log(`chest, cleaned: ${JSON.stringify(left)}`);
   }
 }
 
@@ -506,6 +571,7 @@ export default {
     await regionsTool(ctx, gm, setup);
     await placeMenu(ctx, gm, setup);
     await outOfPlayUntilSave(ctx, gm, setup);
+    await chestBackInPlay(ctx, gm, setup);
     await playerSide(ctx);
   }
 };
