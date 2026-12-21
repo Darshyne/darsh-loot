@@ -86,6 +86,14 @@ describe("the documents of a new trap (trapPlan)", () => {
       texture: { src: "a.webp", anchorX: 0.5, anchorY: 0.5 }, flags: { "darsh-loot": { concealedTile: false } } });
     expect(regions.every(r => (r.levels[0] === "L1") && (r.visibility === 0))).toBe(true);
   });
+  it("lot 5: added settings (a prototype's) go on the behavior; the trap's own links win", () => {
+    const system = { disarmDc: 17, actor: "Actor.X", hidden: { dc: 14 }, source: { uuid: "Scene.S.Tile.other", hidden: { dc: 11 } } };
+    const { regions, ids } = trapPlan(fakeScene(), { place, n: 1, level: null, name: "Net", img: TRAP_ICON, actor: { uuid: "Actor.A" }, system });
+    const b = regions[1].behaviors[0];
+    expect(b.system).toMatchObject({ disarmDc: 17, actor: "Actor.A", hidden: { dc: 14 },
+      source: { uuid: `Scene.S.Tile.${ids.tile}`, hidden: { dc: 11 } } });
+    expect(system.source.uuid).toBe("Scene.S.Tile.other");   // the given object is not written into
+  });
   it("the square alone: one region, trigger and effect area at once, no relay needed", () => {
     const { regions, ids } = trapPlan(fakeScene(), { place, n: 0, level: null, name: "Pit", img: TRAP_ICON, actor: null });
     expect(regions).toHaveLength(1);

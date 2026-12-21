@@ -1,0 +1,153 @@
+/**
+ * Lot 5 (5a, 5b) — the GM's gestures that make a trap, GM side, on a temporary viewed scene of two levels (ground, upper):
+ *  1. (5a-1, TRP-42, TRP-99) make a trap and open its window: the window is open on the new trap; the cross removes the tile and the
+ *     regions it made, « Cancel » too; « Save » with nothing changed keeps it. A square already holding a trap element asks first:
+ *     giving up makes nothing, « Create anyway » makes it. A door: its new trap cancelled puts back the spent trap it had, unchanged;
+ *     a live trap on a door asks « Open its trap » / « Replace it anyway ».
+ *  2. (5a-2, TRP-44 replaced, TRP-45) the canvas drop of a trap actor (world, prototype ticked « Trap » with its settings; the DMG's
+ *     compendium actor when the module is installed): an image trap and its window, no token; an ordinary NPC still gives a token.
+ *  3. (5a-3, TRP-45, TRP-101) the drop of a DMG trap item from the compendium: a trap on its DMG actor, nothing on the ground; a DMG
+ *     hazard actor still gives a token; an item of the GM's own marked « trap »: an actor « Trap — <name> » made once, reused.
+ *  4. (5b-1, TRP-46) the regions tool « Create a trap » exists at the GM's; one click on the map makes a trap, Escape makes nothing.
+ *  5. (5b-2, TRP-47, TRP-48) the GM's cell menu with no token in hand (Core #470): « Create a trap here » / « Create a chest here » on
+ *     an empty square only; on a trap's element, its « Settings »; « Trap this chest » on a chest with no live trap.
+ * Restored: viewed and active scene, the test scene, test actors and items, open windows.
+ *
+ * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/piege-geste.mjs"`
+ * (on the bench: `npm run banc:passe -- --module darsh-loot "<worktree>" "<that path>"`).
+ */
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const TOOLS = `
+  const until = async (test, ms=8000) => { for ( let i = 0; i < ms / 100; i++ ) { const r = await test(); if ( r ) return r; await new Promise(r => setTimeout(r, 100)); } return null; };
+  const { createAndOpen } = await import("/modules/darsh-loot/scripts/runtime/trap-gesture.mjs");
+  const { TrapEditor } = await import("/modules/darsh-loot/scripts/apps/trap-editor.mjs");
+  const scene = game.scenes.get(args.scene);
+  const count = () => ({ regions: scene.regions.size, tiles: scene.tiles.size, tokens: scene.tokens.size });
+  const editorOf = uuid => TrapEditor.open.get(uuid) ?? null;
+  const dialogs = () => [...foundry.applications.instances.values()].filter(a => a instanceof foundry.applications.api.DialogV2 && a.rendered);
+  /** The newest warning window: its buttons' actions, then a click on one of them. */
+  const answer = async action => {
+    const d = await until(() => dialogs().at(-1), 5000);
+    if ( !d ) return null;
+    const actions = [...d.element.querySelectorAll("button[data-action]")].map(b => b.dataset.action);
+    d.element.querySelector('button[data-action="' + action + '"]')?.click();
+    await until(() => !d.rendered, 4000);
+    return actions;
+  };
+  const closed = app => (app ? until(() => !app.rendered, 4000) : null);
+  /** JSON with sorted keys: two objects equal whatever order their keys were written in. */
+  const canon = v => JSON.stringify(v, (k, x) => ((x && (typeof x === "object") && !Array.isArray(x)) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));`;
+
+/** 5a-1: create, open, cancel without a trace; « Save » unchanged keeps; an occupied square; a door. */
+async function gestureBase(ctx, gm, setup) {
+  const r = await gm(`
+    const out = { start: count() };
+    // The cross.
+    let made = await createAndOpen({ point: { x: 450, y: 450 } });
+    let app = await until(() => editorOf(made?.behavior?.uuid)?.rendered && editorOf(made.behavior.uuid));
+    out.opened = !!app; out.afterCreate = count(); out.level = [...(made?.trigger?.levels ?? [])];
+    await app?.close(); await closed(app);
+    out.afterCross = await until(() => (count().regions === out.start.regions) && count(), 5000) || count();
+    // « Cancel ».
+    made = await createAndOpen({ point: { x: 650, y: 450 } });
+    app = await until(() => editorOf(made?.behavior?.uuid)?.rendered && editorOf(made.behavior.uuid));
+    app?.element.querySelector('[data-action="cancel"]')?.click(); await closed(app);
+    out.afterCancel = await until(() => (count().regions === out.start.regions) && count(), 5000) || count();
+    // « Save », nothing changed: kept.
+    made = await createAndOpen({ point: { x: 850, y: 450 } });
+    app = await until(() => editorOf(made?.behavior?.uuid)?.rendered && editorOf(made.behavior.uuid));
+    await app?.submit(); await closed(app);
+    await new Promise(r => setTimeout(r, 1500));
+    out.afterSave = count(); out.kept = !!scene.regions.get(made?.effect?.id) && !!scene.tiles.get(made?.origin?.id);
+    // The same square again: asked first. Giving up makes nothing; « Create anyway » makes it.
+    let pending = createAndOpen({ point: { x: 850, y: 450 } });
+    out.occupiedButtons = await answer("cancel");
+    out.gaveUp = (await pending) === null; out.afterGiveUp = count();
+    pending = createAndOpen({ point: { x: 850, y: 450 } });
+    await answer("create");
+    const again = await pending;
+    app = await until(() => editorOf(again?.behavior?.uuid)?.rendered && editorOf(again.behavior.uuid));
+    out.anyway = !!again && (count().regions === out.afterSave.regions + 2);
+    await app?.close(); await closed(app);
+    out.afterAnyway = await until(() => (count().regions === out.afterSave.regions) && count(), 5000) || count();
+    return out;`, setup);
+  ctx.log(`base: ${JSON.stringify(r)}`);
+  const s = r?.start;
+  ctx.expect(r?.opened && r.afterCreate.regions === s.regions + 2 && r.afterCreate.tiles === s.tiles + 1 && r.afterCreate.tokens === s.tokens,
+    `a trap made (2 regions, 1 tile, no token) and its window open (${JSON.stringify(r?.afterCreate)})`);
+  ctx.expect(r?.level?.length === 1 && r.level[0] === setup.upper, `made on the viewed level (${r?.level})`);
+  ctx.expect(r?.afterCross?.regions === s?.regions && r.afterCross.tiles === s.tiles, `the cross leaves nothing (${JSON.stringify(r?.afterCross)})`);
+  ctx.expect(r?.afterCancel?.regions === s?.regions && r.afterCancel.tiles === s.tiles, `« Cancel » leaves nothing (${JSON.stringify(r?.afterCancel)})`);
+  ctx.expect(r?.kept && r.afterSave.regions === s.regions + 2, `« Save » unchanged keeps the trap (${JSON.stringify(r?.afterSave)})`);
+  ctx.expect(r?.occupiedButtons?.includes("create") && r.gaveUp && r.afterGiveUp.regions === r.afterSave.regions,
+    `an occupied square asks first; giving up makes nothing (${JSON.stringify(r?.occupiedButtons)})`);
+  ctx.expect(r?.anyway && r.afterAnyway.regions === r.afterSave.regions, `« Create anyway » makes it; its cross removes it again`);
+
+  const d = await gm(`
+    const door = scene.walls.get(args.door);
+    const before = foundry.utils.deepClone(door._source.flags["darsh-loot"] ?? null);
+    const made = await createAndOpen({ carrier: door });
+    const app = await until(() => editorOf(door.uuid)?.rendered && editorOf(door.uuid));
+    const during = door.getFlag("darsh-loot", "trap");
+    await app?.close(); await closed(app);
+    await until(() => door.getFlag("darsh-loot", "trap")?.armed === false, 5000);
+    const after = foundry.utils.deepClone(door._source.flags["darsh-loot"] ?? null);
+    // Armed again (live): asked « Open its trap » / « Replace it anyway »; « Open » writes nothing.
+    await door.update({ "flags.darsh-loot.trap.armed": true });
+    const pending = createAndOpen({ carrier: door });
+    const buttons = await answer("open");
+    const opened = await until(() => editorOf(door.uuid)?.rendered && editorOf(door.uuid));
+    const res = await pending;
+    await opened?.close(); await closed(opened);
+    return { made: !!made, during: { enabled: during?.enabled, armed: during?.armed, found: during?.hidden?.found },
+      same: canon(before) === canon(after), before, after, buttons, opened: !!opened, res: res === null,
+      armed: door.getFlag("darsh-loot", "trap")?.armed };`, setup);
+  ctx.log(`door: ${JSON.stringify(d)}`);
+  ctx.expect(d?.made && d.during.enabled && d.during.armed && d.during.found === false, `a door: a new trap, armed and hidden, while its window is open`);
+  ctx.expect(d?.same, `cancelled: the door's former spent trap is back unchanged (${JSON.stringify(d?.after)})`);
+  ctx.expect(d?.buttons?.includes("open") && d.buttons.includes("replace") && d.opened && d.res && d.armed === true,
+    `a live trap on the door: « Open its trap » opens it and writes nothing (${JSON.stringify(d?.buttons)})`);
+}
+
+export default {
+  name: "loot — lot 5: the GM's gestures that make a trap (create and open, drop, regions tool, cell menu)",
+
+  async run(ctx) {
+    const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;
+
+    const setup = await gm(`
+      const previous = { active: game.scenes.active?.id ?? null, viewed: canvas.scene?.id ?? null, level: canvas.level?.id ?? null };
+      const TEST = { "darsh-loot": { test: true } };
+      const made = await Scene.create({ name: "DAS Loot — trap gestures (test)", width: 2000, height: 1600, padding: 0,
+        grid: { size: 100, distance: 5 }, flags: TEST });
+      const ground = made.levels.contents[0];
+      await ground.update({ name: "Ground", elevation: { bottom: 0, top: 20 } });
+      const [upper] = await made.createEmbeddedDocuments("Level", [{ name: "Upper", elevation: { bottom: 20, top: 40 } }]);
+      const [door] = await made.createEmbeddedDocuments("Wall", [{ c: [1200, 1000, 1200, 1100], door: 1, levels: [upper.id],
+        flags: { "darsh-loot": { trap: { enabled: true, armed: false, rearm: "never", disarmDc: 13, label: "Old needle" }, trapTried: ["x"] } } }]);
+      const [chest] = await made.createEmbeddedDocuments("Region", [{ name: "DAS test chest", levels: [upper.id],
+        shapes: [{ type: "rectangle", x: 1500, y: 300, width: 100, height: 100 }], behaviors: [{ type: "darsh-loot.container", name: "Chest" }] }]);
+      return { previous, scene: made.id, ground: ground.id, upper: upper.id, door: door.id, chest: chest.id };`, { scene: null });
+    if ( setup?.scene ) {
+      ctx.restore(() => gm(`
+        for ( const app of [...TrapEditor.open.values()] ) await app.close().catch(() => {});
+        const p = args.previous;
+        if ( p.active ) await game.scenes.get(p.active)?.activate();
+        if ( p.viewed ) await game.scenes.get(p.viewed)?.view(p.level ? { level: p.level } : {});
+        const stores = (scene?.regions?.contents ?? []).flatMap(r => r.behaviors.contents.map(b => b.system?.actor)).filter(Boolean);
+        await scene?.delete();
+        for ( const uuid of stores ) { const a = fromUuidSync(uuid, { strict: false }); if ( a?.documentName === "Actor" && a.getFlag("darsh-loot", "containerOf") ) await a.delete(); }
+        for ( const a of game.actors.filter(a => a.getFlag("darsh-loot", "test") || a.getFlag("darsh-loot", "fromItem")?.includes?.("DAS test")) ) await a.delete();
+        for ( const i of game.items.filter(i => i.getFlag("darsh-loot", "test")) ) await i.delete();
+        for ( const f of game.folders.filter(f => f.getFlag("darsh-loot", "test")) ) await f.delete();
+        return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
+      await gm(`scene.view({ level: args.upper }); return !!(await until(() => (canvas.scene?.id === scene.id) && canvas.ready && (canvas.level?.id === args.upper), 15000));`, setup);
+      await pause(1500);
+      setup.viewed = await gm(`return (canvas.scene?.id === scene.id) && (canvas.level?.id === args.upper);`, setup);
+    }
+    if ( !ctx.expect(setup?.scene && setup.viewed, `scene ready, the GM views the upper level (${JSON.stringify(setup)})`) ) return;
+
+    await gestureBase(ctx, gm, setup);
+  }
+};

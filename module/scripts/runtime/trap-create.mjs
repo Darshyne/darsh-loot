@@ -80,7 +80,7 @@ function levelOf(scene, level) {
  * The documents to create, with their ids chosen here so that the behavior can name its trigger and its origin in the same write.
  * @returns {{ tile: object, regions: object[], ids: { tile: string, trigger: string, effect: string } }}
  */
-export function trapPlan(scene, { place, n, level, name, img, actor }) {
+export function trapPlan(scene, { place, n, level, name, img, actor, system=null }) {
   const ids = { tile: foundry.utils.randomID(), trigger: foundry.utils.randomID() };
   ids.effect = n ? foundry.utils.randomID() : ids.trigger;
   const uuid = (kind, id) => `${scene.uuid}.${kind}.${id}`;
@@ -93,8 +93,10 @@ export function trapPlan(scene, { place, n, level, name, img, actor }) {
     // here, so it never shows while its origin is unspotted, nor once it is no longer an origin (adapter/trap-origin.mjs).
     hidden: true, flags: { [MODULE_ID]: { concealedTile: false, trapOrigin: true } }
   };
-  const behavior = { name, type: TRAP_ZONE,
-    system: { label: name, actor: actor?.uuid ?? null, triggerRegion: n ? uuid("Region", ids.trigger) : null, source: { uuid: uuid("Tile", ids.tile) } } };
+  // Lot 5: `system` adds settings (a prototype token's, core/trap-draft.mjs `prototypeSystem`); the trap's own links always win.
+  const own = { label: name, actor: actor?.uuid ?? null, triggerRegion: n ? uuid("Region", ids.trigger) : null, source: { uuid: uuid("Tile", ids.tile) } };
+  const extra = foundry.utils.deepClone(system ?? {});
+  const behavior = { name, type: TRAP_ZONE, system: { ...extra, ...own, source: { ...(extra.source ?? {}), ...own.source } } };
   const region = (id, regionName, color, shape, behaviors) => ({ _id: id, name: regionName, color, levels, shapes: [shape], behaviors,
     // Seen by the GM on the regions layer only: players see the red outline once spotted (runtime/highlight.mjs).
     visibility: CONST.REGION_VISIBILITY.LAYER,
@@ -117,9 +119,26 @@ async function trapCarrier(given, actor) {
   if ( carrierTrapLive(present) ) throw new Error(loc("TrapCreate.AlreadyTrapped"));
   const prefix = container ? "system.trap" : `flags.${MODULE_ID}.trap`;
   const marks = Object.fromEntries(CARRIER_TRAP_MARKS.map(k => [`flags.${MODULE_ID}.-=${k}`, null]));
+  const before = carrierBefore(carrier, container);
   await carrier.update({ ...foundry.utils.flattenObject({ [prefix]: carrierTrapFields(actor?.uuid ?? null) }), ...marks });
   return { kind: container ? "container" : "door", carrier, behavior: container ? carrier : null,
-    trigger: container ? carrier.region : null, effect: null, origin: null };
+    trigger: container ? carrier.region : null, effect: null, origin: null, before };
+}
+
+/**
+ * Lot 5 (TRP-42): what a container's or a door's trap fields were before `createTrap` wrote a new trap, as the updates that write
+ * them back — cancelling the creation puts the object back as it was. A door's flag is first removed, then written whole (an update
+ * would merge the old flag into the new one).
+ * @returns {object[]}  updates to apply in order
+ */
+function carrierBefore(carrier, container) {
+  const flags = carrier._source.flags?.[MODULE_ID] ?? {};
+  const marks = Object.fromEntries(CARRIER_TRAP_MARKS.map(k => ((k in flags)
+    ? [`flags.${MODULE_ID}.${k}`, foundry.utils.deepClone(flags[k])] : [`flags.${MODULE_ID}.-=${k}`, null])));
+  if ( container ) return [{ "system.trap": foundry.utils.deepClone(carrier._source.system.trap), ...marks }];
+  const updates = [{ [`flags.${MODULE_ID}.-=trap`]: null, ...marks }];
+  if ( flags.trap ) updates.push({ [`flags.${MODULE_ID}.trap`]: foundry.utils.deepClone(flags.trap) });
+  return updates;
 }
 
 /**
@@ -128,11 +147,12 @@ async function trapCarrier(given, actor) {
  * A refusal (not the GM, no place, a scene of several levels with no level, an object already trapped…) is an Error with its reason.
  * @param {{ scene?: Scene, point?: {x: number, y: number}, cell?: {i: number, j: number}, level?: string|null,
  *   actor?: Actor|string|null, area?: "cell"|"one"|"two"|0|1|2, name?: string, img?: string,
- *   carrier?: RegionBehavior|WallDocument }} [options]
+ *   carrier?: RegionBehavior|WallDocument, system?: object }} [options]  `system` (lot 5): settings added to a new zone's behavior
  * @returns {Promise<{ kind: "zone"|"container"|"door", behavior: RegionBehavior|null, trigger: RegionDocument|null,
- *   effect: RegionDocument|null, origin: TileDocument|null }>}
+ *   effect: RegionDocument|null, origin: TileDocument|null, before?: object[] }>}  `before` (container, door): the updates that
+ *   put the object's former trap back (lot 5, TRP-42)
  */
-export async function createTrap({ scene, point, cell, level, actor=null, area, name, img, carrier }={}) {
+export async function createTrap({ scene, point, cell, level, actor=null, area, name, img, carrier, system=null }={}) {
   if ( !game.user.isGM ) throw new Error(loc("TrapCreate.GmOnly"));
   const actorDoc = await actorOf(actor);
   if ( carrier ) return trapCarrier(carrier, actorDoc);
@@ -142,7 +162,7 @@ export async function createTrap({ scene, point, cell, level, actor=null, area, 
   name ||= actorDoc?.name || loc("TrapCreate.DefaultName");
   const own = actorDoc?.img && (actorDoc.img !== CONST.DEFAULT_TOKEN) ? actorDoc.img : null;
   const plan = trapPlan(scene, { place: placeOf(scene, { point, cell }), n, level: levelOf(scene, level), name, img: img || own || TRAP_ICON,
-    actor: actorDoc });
+    actor: actorDoc, system });
   return operation({ label: loc("TrapCreate.Label", { name }), journal: false }, async op => {
     const [tile] = await scene.createEmbeddedDocuments("Tile", [plan.tile], CREATE());
     op.did(loc("TrapCreate.DidOrigin"), () => scene.deleteEmbeddedDocuments("Tile", [tile.id], UNDO()));

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toDraft, fromDraft, fieldsFor, draftChanges, setDraftValue, spotDc, setSpotDc, numberProblem, hasOwnOrigin, PREFIX, CARRIERS }
+import { toDraft, fromDraft, fieldsFor, draftChanges, setDraftValue, spotDc, setSpotDc, numberProblem, hasOwnOrigin, PREFIX, CARRIERS, prototypeSystem }
   from "../module/scripts/core/trap-draft.mjs";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 import { normalizeHidden } from "../module/scripts/core/hidden.mjs";
@@ -228,5 +228,19 @@ describe("a trap made by createTrap (lot 3c review)", () => {
       // The simple view's DC typed again as it was: still nothing.
       expect(draftChanges("zone", before, setSpotDc(before, String(before.hidden.dc)))).toEqual({});
     }
+  });
+});
+
+describe("lot 5: a prototype's settings carried to a new image trap (prototypeSystem)", () => {
+  it("nothing written on the prototype: nothing carried", () => {
+    for ( const raw of [undefined, null, {}] ) expect(prototypeSystem(raw)).toBeNull();
+  });
+  it("the shared settings, never a link nor a state, never found", () => {
+    const out = prototypeSystem({ enabled: true, disarmDc: 18, rearm: "time", delay: 5, height: 10, actor: "Actor.X", armed: false,
+      disarmed: true, triggerRegion: "Scene.S.Region.R", hidden: { enabled: true, dc: 16, found: true }, source: { hidden: { found: true } } });
+    expect(out).toMatchObject({ disarmDc: 18, rearm: "time", delay: 5, height: 10, hidden: { enabled: true, dc: 16, found: false },
+      source: { hidden: { found: false } } });
+    for ( const key of ["actor", "armed", "disarmed", "triggerRegion", "enabled", "triggeredAt", "label"] ) expect(out).not.toHaveProperty(key);
+    expect(out.source).not.toHaveProperty("uuid");
   });
 });

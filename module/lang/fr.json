@@ -2166,6 +2166,24 @@
       "TrapPending": "Le MJ décide du piège de ce conteneur : attendez sa réponse.",
       "DepositOther": "En mode libre, seul votre personnage attribué dépose : glissez depuis sa fiche.",
       "TrapTextPick": "{name} n'a pas réussi à crocheter la serrure de {container}, qui a un piège. {name} n'a pas de token sur cette scène, le piège n'est pas parti."
+    },
+    "TrapGesture": {
+      "Title": "Créer un piège",
+      "GiveUp": "Renoncer",
+      "CreateAnyway": "Créer quand même",
+      "OpenIts": "Ouvrir son piège",
+      "Replace": "Le remplacer quand même",
+      "Live": "Cet objet a déjà un piège actif (armé, pas désamorcé). Ouvrir son piège, ou le remplacer par un nouveau ? Annuler la fenêtre du nouveau piège remet l’ancien.",
+      "Occupied": {
+        "trap": "Cette case porte déjà un élément du piège « {name} » (déclencheur, zone d’effet ou image). Un second piège ici les mêlerait.",
+        "container": "Cette case porte déjà le conteneur « {name} ». Un piège ici partirait sur qui l’ouvre."
+      },
+      "Unnamed": "sans nom",
+      "NoRight": "Vous ne pouvez pas créer de régions et de tuiles : le piège ne peut pas être créé.",
+      "OutOfScene": "Ce point est hors de la scène : aucun piège créé.",
+      "Refused": "Aucun piège créé : {reason}",
+      "Created": "Piège créé : {name}. Sa fenêtre est ouverte : « Enregistrer » le garde, « Annuler » l’efface.",
+      "Cancelled": "Création annulée : rien n’a été gardé."
     }
   },
   "TYPES": {

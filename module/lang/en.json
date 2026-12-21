@@ -2166,6 +2166,24 @@
       "TrapPending": "The GM is deciding about this container's trap: wait for the answer.",
       "DepositOther": "In free mode only your assigned character deposits: drag from its sheet.",
       "TrapTextPick": "{name} failed to pick the lock of {container}, which has a trap. {name} has no token on this scene: the trap has not gone off."
+    },
+    "TrapGesture": {
+      "Title": "Create a trap",
+      "GiveUp": "Give up",
+      "CreateAnyway": "Create anyway",
+      "OpenIts": "Open its trap",
+      "Replace": "Replace it anyway",
+      "Live": "This object already has a live trap (armed, not disarmed). Open its trap, or replace it with a new one? Cancelling the new trap's window puts the old one back.",
+      "Occupied": {
+        "trap": "This square already holds an element of the trap « {name} » (trigger, effect area or image). A second trap here would mix them up.",
+        "container": "This square already holds the container « {name} ». A trap here would go off on whoever opens it."
+      },
+      "Unnamed": "no name",
+      "NoRight": "You may not create regions and tiles: the trap cannot be made.",
+      "OutOfScene": "That point is outside the scene: no trap made.",
+      "Refused": "No trap made: {reason}",
+      "Created": "Trap created: {name}. Its window is open: « Save » keeps it, « Cancel » removes it.",
+      "Cancelled": "Creation cancelled: nothing was kept."
     }
   },
   "TYPES": {

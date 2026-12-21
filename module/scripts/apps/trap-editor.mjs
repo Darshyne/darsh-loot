@@ -91,13 +91,15 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
    * Opens the window on a carrier, or brings forward the one already open.
    * @param {object} carrier
    * @param {object} actions
-   * @param {{ enabled?: boolean }} [options]  `enabled`: the « Trapped » box was just ticked in the core's window (TRP-71).
+   * @param {{ enabled?: boolean, created?: boolean }} [options]  `enabled`: the « Trapped » box was just ticked in the core's window
+   *   (TRP-71); `created` (lot 5, TRP-42): the trap was just made — closing without « Save » removes it (`actions.undoCreate`)
    */
-  static show(carrier, actions, { enabled=false }={}) {
+  static show(carrier, actions, { enabled=false, created=false }={}) {
     const existing = TrapEditor.open.get(carrier.doc.uuid);
     if ( existing ) { existing.render({ force: true }); existing.bringToFront(); return existing; }
     const app = new TrapEditor({ carrier, actions });
     if ( enabled ) app.draft.enabled = true;
+    app.created = created;
     TrapEditor.open.set(carrier.doc.uuid, app);
     app.render({ force: true });
     return app;
@@ -197,7 +199,9 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     TrapEditor.open.delete(this.carrier.doc.uuid);
     this.actions.stopSceneEdit?.(this);
     this.actions.clearPreview?.();
-    if ( this.sceneSnapshots.size ) this.actions.revert?.(new Map(this.sceneSnapshots));
+    const reverted = this.sceneSnapshots.size ? this.actions.revert?.(new Map(this.sceneSnapshots)) : null;
+    // Lot 5 (TRP-42): a creation closed without « Save » leaves nothing, once what was edited on the scene is put back.
+    if ( this.created ) Promise.resolve(reverted).then(() => this.actions.undoCreate?.());
   }
 
   /** « Which trap? »: a DMG trap or the GM's own (nothing is written until « Save »). */
@@ -301,7 +305,8 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
         { area: areaChanged(this), imported: this.imported ?? [] });
     }
     catch(err) { log.warn("trap editor: save failed:", err.message); }
-    if ( saved ) { this.#forgetImport(); this.sceneSnapshots.clear(); return this.close(); }
+    // « Save » keeps a trap just created, even unchanged (lot 5, TRP-42): it must not be removed on closing.
+    if ( saved ) { this.#forgetImport(); this.sceneSnapshots.clear(); this.created = false; return this.close(); }
     ui.notifications.warn(loc("TrapEditor.SaveFailed"));
   }
 }

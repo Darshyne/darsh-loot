@@ -242,3 +242,26 @@ export function setSpotDc(draft, value) {
   const next = setDraftValue(draft, "hidden.dc", value);
   return hasOwnOrigin(draft) ? setDraftValue(next, "source.hidden.dc", value) : next;
 }
+
+/**
+ * Lot 5 (TRP-45): a trap actor's prototype token settings, as the `system` of a new image trap (runtime/trap-create.mjs). Only the
+ * settings both carriers share (DCs, skills, rearm, power, size, height, animation, sound), never a link (actor, trigger, origin) nor
+ * a state: the new trap is born armed and hidden. Null when the prototype has no trap settings written.
+ * @param {object|null|undefined} raw   the actor's `prototypeToken.flags.darsh-loot.trap`
+ * @returns {object|null}   nested `system` fields
+ */
+export function prototypeSystem(raw) {
+  if ( !raw || (typeof raw !== "object") || !Object.keys(raw).length ) return null;
+  const draft = toDraft("prototype", raw);
+  const out = {};
+  for ( const key of [...COMMON, "height"] ) {
+    const keys = key.split(".");
+    const last = keys.pop();
+    const holder = keys.reduce((o, k) => (o[k] ??= {}), out);
+    holder[last] = structuredClone(getPath(draft, key));
+  }
+  // A prototype's « found » marks are never a new trap's: it starts undiscovered.
+  if ( out.hidden ) out.hidden.found = false;
+  if ( out.source?.hidden ) out.source.hidden.found = false;
+  return out;
+}
