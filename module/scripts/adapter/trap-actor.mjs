@@ -2,6 +2,7 @@
  * Lot 5a (TRP-45, decision 4): the carrier actor of an item of the GM's own marked « trap » (`flags.darsh-loot.trap`). An item alone
  * casts nothing: its activities must belong to an actor. At its first drop, an NPC « Trap — <name> » of creature type « Trap » is made
  * once, holding a copy of the item, in a folder « DAS · Traps »; it is found again by `flags.darsh-loot.fromItem` afterwards.
+ * A cancelled creation keeps this actor and its folder on purpose: they are the item's carrier, reused by its next drop.
  * Never for a premium module's item (a DMG trap item goes through core/dmg-traps.mjs): only a world item is marked.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
@@ -17,12 +18,24 @@ async function trapFolder() {
   return Folder.create({ name: loc("TrapActor.Folder"), type: "Actor", flags: { [MODULE_ID]: { trapActors: true } } });
 }
 
+/** The carrier actors being made, by item UUID. */
+const making = new Map();
+
 /**
  * The trap actor that carries this marked item: the one made earlier, else a new one.
  * @param {Item} item
  * @returns {Promise<Actor>}
  */
-export async function trapActorForItem(item) {
+export function trapActorForItem(item) {
+  // One at a time per item: two quick drops would each find nothing and make two actors (review, 7).
+  const running = making.get(item.uuid);
+  if ( running ) return running;
+  const promise = findOrMake(item).finally(() => making.delete(item.uuid));
+  making.set(item.uuid, promise);
+  return promise;
+}
+
+async function findOrMake(item) {
   const existing = game.actors.find(a => a.getFlag(MODULE_ID, "fromItem") === item.uuid);
   if ( existing ) return existing;
   const folder = await trapFolder();

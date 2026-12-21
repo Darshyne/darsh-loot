@@ -16,7 +16,7 @@ function itemMenu(app, options) {
     if ( !item?.canUserModify(game.user, "update") ) return;
     await (value ? item.setFlag(MODULE_ID, "trap", true) : item.unsetFlag(MODULE_ID, "trap"));
     log.info(`trap mark: ${item.uuid} ${value ? "marked" : "unmarked"}`);
-    ui.notifications.info(loc(value ? "TrapActor.Marked" : "TrapActor.Unmarked", { name: item.name }));
+    ui.notifications.info(loc(value ? "TrapActor.Marked" : "TrapActor.Unmarked", { name: foundry.utils.escapeHTML(item.name) }));
   };
   options.push({
     label: "DLO.TrapActor.Mark", icon: "<i class=\"fa-solid fa-burst\"></i>",
