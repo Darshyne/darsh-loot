@@ -52,6 +52,7 @@
 
   <fieldset>
     <legend>{{localize "DLO.TrapEditor.Difficulty.Legend"}}</legend>
+    {{#if has.hidden}}
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Difficulty.Spot"}}</label>
       <div class="form-fields">
@@ -60,6 +61,7 @@
       </div>
       <p class="hint">{{localize "DLO.TrapEditor.Difficulty.SpotHint"}}{{#if spot.both}} {{localize "DLO.TrapEditor.Difficulty.SpotBoth"}}{{/if}}</p>
     </div>
+    {{/if}}
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Difficulty.Disarm"}}</label>
       <div class="form-fields"><input type="number" min="1" max="40" step="1" data-draft="disarmDc" value="{{draft.disarmDc}}"></div>
@@ -67,6 +69,7 @@
     </div>
   </fieldset>
 
+  {{#if has.rearm}}
   <fieldset>
     <legend>{{localize "DLO.TrapEditor.After.Legend"}}</legend>
     <div class="form-group">
@@ -80,6 +83,7 @@
       <p class="hint">{{localize "DLO.TrapEditor.Rearm.Hint"}}</p>
     </div>
   </fieldset>
+  {{/if}}
 
   {{#if has.handout}}
   <fieldset>

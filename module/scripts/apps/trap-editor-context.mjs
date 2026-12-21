@@ -105,7 +105,7 @@ function listsContext() {
 export async function editorContext(app) {
   const actor = await actorOf(app);
   const { kind } = app.carrier;
-  const shown = fieldsFor(kind);
+  const shown = fieldsFor(kind, app.draft.variant);
   const has = Object.fromEntries([...shown].map(k => [k.replace(".", "_"), true]));
   const spot = spotDc(app.draft);
   return {

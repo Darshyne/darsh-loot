@@ -85,6 +85,7 @@ export function toDraft(kind, raw={}, { handout=null, enabled=false }={}) {
   const on = (kind === "zone") || ((typeof raw.enabled === "boolean") ? raw.enabled : (["token", "prototype"].includes(kind) && enabled === true));
   return {
     kind,
+    variant: ((kind === "zone") && (raw.variant === "hazard")) ? "hazard" : "trap",   // lot 3d: read only, never written here
     label: text(raw.label),
     enabled: on,
     actor: t.actor,
@@ -114,9 +115,12 @@ export function toDraft(kind, raw={}, { handout=null, enabled=false }={}) {
 /*  Writing                                     */
 /* -------------------------------------------- */
 
-/** The draft paths that are written back (`triggeredAt` is only shown: the trap writes it when it goes off). */
-function writtenPaths(kind) {
-  const shown = fieldsFor(kind);
+/**
+ * The draft paths that are written back (`triggeredAt` is only shown: the trap writes it when it goes off). A hazard (lot 3d) writes
+ * none of what it cannot have — its `hidden` is forced off by runtime/hazards.mjs, the window never writes it back on.
+ */
+function writtenPaths(kind, variant) {
+  const shown = fieldsFor(kind, variant);
   const out = [];
   for ( const key of shown ) {
     if ( key === "triggeredAt" ) continue;
@@ -137,7 +141,7 @@ const getPath = (obj, path) => path.split(".").reduce((o, k) => o?.[k], obj);
  */
 export function fromDraft(kind, draft) {
   const out = {};
-  for ( const path of writtenPaths(kind) ) {
+  for ( const path of writtenPaths(kind, draft.variant) ) {
     const value = getPath(draft, path);
     if ( path.startsWith("handout.") ) out[HANDOUT_PREFIX + path.slice(8)] = value;
     else out[PREFIX[kind] + path] = value;
@@ -190,7 +194,7 @@ const UUIDS = new Set(["actor", "triggerRegion", "source.uuid", "effectRegion"])
  * bounds keeps the old value; an emptied id becomes null). An unknown path or the carrier itself is refused (the draft is returned as is).
  */
 export function setDraftValue(draft, path, value) {
-  if ( (path === "kind") || (getPath(draft, path) === undefined && !UUIDS.has(path)) ) return draft;
+  if ( (path === "kind") || (path === "variant") || (getPath(draft, path) === undefined && !UUIDS.has(path)) ) return draft;
   let v = value;
   if ( NUMBERS.has(path) ) {
     const keep = (value === "") || (value === null) || !Number.isFinite(Number(value)) || numberProblem(path, value);

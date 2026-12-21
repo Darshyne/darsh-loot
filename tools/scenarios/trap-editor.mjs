@@ -12,7 +12,9 @@
  *  6. advanced view (4a-3): three cards in the order trigger → origin → effect area, each element described in words, its id folded;
  *     « To discover » folds when unticked; « Pick on the scene » sets the origin in the draft only; « Reset » arms the trap again;
  *  7. lot 3e: an Arcana trap (disarm check and both finding skills Arcana) opens with Arcana shown everywhere, a save of another field
- *     keeps it untouched, and it can be switched back to thieves' tools.
+ *     keeps it untouched, and it can be switched back to thieves' tools;
+ *  8. lot 3d: a hazard zone opens with nothing to discover and nothing to rearm; « Save » untouched writes nothing; saving the disarm DC
+ *     keeps `variant`, `disarmable`, `hazardHits`, the `beforeHazard` memo, and its hidden state off.
  * Restored: scene, actor, open windows.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/trap-editor.mjs"`
@@ -257,5 +259,43 @@ export default {
     ctx.expect(arc?.afterOther?.check === "arc" && arc.afterOther.skill === "arc" && arc.afterOther.originSkill === "arc" && arc.afterOther.initiative === 12,
       `saving another field keeps Arcana untouched (${JSON.stringify(arc?.afterOther)})`);
     ctx.expect(arc?.back === "thief", `switched back to thieves' tools and saved (${arc?.back}; simple view hint « ${arc?.simpleHint} »)`);
+
+    // 8. A hazard (lot 3d).
+    const hz = await gm(`
+      const zone = fromUuidSync(args.zone);
+      const hits = { turn: "c.1.2", ids: ["x"] };
+      const [b] = await zone.parent.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Embers", system: {
+        label: "Embers", variant: "hazard", disarmable: true, hazardHits: hits, minSize: "tiny", hidden: { enabled: false, found: true } },
+        flags: { "darsh-loot": { beforeHazard: { hiddenEnabled: true, hiddenFound: false } } } }]);
+      await new Promise(r => setTimeout(r, 500));
+      const state = () => ({ variant: b.system.variant, disarmable: b.system.disarmable, hits: b.system.hazardHits, hidden: b.system.hidden.enabled,
+        memo: b.getFlag("darsh-loot", "beforeHazard") ?? null, disarmDc: b.system.disarmDc });
+      const start = state();
+      let writes = 0;
+      const id = Hooks.on("updateRegionBehavior", doc => { if ( doc === b ) writes++; });
+      let app = await open(b);
+      const el = app.element;
+      const out = { start, spot: !!el.querySelector('[data-draft="spotDc"]'), rearm: !!el.querySelector('[data-draft="rearm"]'),
+        detect: !!el.querySelector('[data-draft="hidden.enabled"], [data-draft="source.hidden.enabled"]'), initiative: !!el.querySelector('[data-draft="initiative"]'),
+        raw: raw(app) };
+      await app.submit();
+      await closed(app);
+      await new Promise(r => setTimeout(r, 300));
+      out.untouchedWrites = writes;
+      app = await open(b);
+      await set(app, "disarmDc", "18");
+      await app.submit();
+      await closed(app);
+      await new Promise(r => setTimeout(r, 500));
+      Hooks.off("updateRegionBehavior", id);
+      out.after = state();
+      return out;`, setup);
+    ctx.log(`hazard: ${JSON.stringify(hz)}`);
+    ctx.expect(hz && !hz.spot && !hz.rearm && !hz.detect && !hz.initiative && !hz.raw.length,
+      `a hazard: no DC to spot, nothing to discover, no rearm, no initiative (${JSON.stringify(hz)})`);
+    ctx.expect(hz?.untouchedWrites === 0, `« Save » untouched writes nothing (${hz?.untouchedWrites} writes)`);
+    ctx.expect(hz?.after?.disarmDc === 18 && hz.after.variant === "hazard" && hz.after.disarmable === true && hz.after.hidden === false
+      && JSON.stringify(hz.after.hits) === JSON.stringify(hz.start.hits) && JSON.stringify(hz.after.memo) === JSON.stringify(hz.start.memo),
+      `the disarm DC saved, the hazard untouched (${JSON.stringify(hz?.after)})`);
   }
 };

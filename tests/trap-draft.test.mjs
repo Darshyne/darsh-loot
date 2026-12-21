@@ -138,6 +138,22 @@ describe("trap draft: editing", () => {
     expect(toDraft("door", {}).disarmCheck).toBe("thief");
     expect(setDraftValue(base, "disarmCheck", "nonsense").disarmCheck).toBe("thief");
   });
+  it("lot 3d: a hazard zone is saved without touching what makes it a hazard, nor anything to discover", () => {
+    const raw = { ...ZONE, variant: "hazard", disarmable: true, hazardHits: { turn: "c.1.2", ids: ["t"] }, hidden: { enabled: false, found: true } };
+    const d = toDraft("zone", raw);
+    expect(d.variant).toBe("hazard");
+    expect(draftChanges("zone", d, d)).toEqual({});
+    const writes = Object.keys(fromDraft("zone", d));
+    for ( const key of ["variant", "disarmable", "hazardHits", "hidden.enabled", "hidden.found", "source.hidden.enabled", "initiative", "rearm", "delay"] ) {
+      expect(writes).not.toContain(`system.${key}`);
+    }
+    expect(writes.some(k => k.includes("beforeHazard"))).toBe(false);
+    expect(draftChanges("zone", d, setDraftValue(d, "disarmDc", "18"))).toEqual({ "system.disarmDc": 18 });
+    expect(draftChanges("zone", d, setDraftValue(d, "hidden.enabled", true))).toEqual({});
+    expect(setDraftValue(d, "variant", "trap")).toBe(d);
+    expect(toDraft("zone", ZONE).variant).toBe("trap");
+    expect(toDraft("door", { variant: "hazard" }).variant).toBe("trap");
+  });
   it("refuses an unknown path or the carrier", () => {
     expect(setDraftValue(base, "kind", "door")).toBe(base);
     expect(setDraftValue(base, "nope.x", 1)).toBe(base);
