@@ -1,0 +1,274 @@
+/**
+ * Effect area layouts of the trap window's simple view (lot 4b, TRP-76 to TRP-82). Pure rules, plain data in and out.
+ *
+ * Grid offsets follow Foundry's convention: `i` is the row, `j` the column. A layout is described relative to its anchor:
+ * the trigger's square for a trap zone, a trap token or a hazard; the container's or door's square for those, with the
+ * opener on the next square. Base direction: east for a zone layout (a line runs to the right), south for an opener
+ * layout (the opener stands below the object). "Rotate" turns a layout a quarter turn clockwise (rotation 0-3).
+ *
+ * Shapes written are the V14 core region shapes (`common/data/data.mjs`): rectangles in pixels on a square grid (as few
+ * as possible, a line is one rectangle), one core `cone` for a cone, a `grid` shape (list of offsets) on a hex grid.
+ * The cone is dnd5e's cone template (TRP-81): angle 53.13° (`CONFIG.MeasuredTemplate.defaults.angle`, passed in by the
+ * caller), round end, length as radius, tip at the middle of the origin square's edge facing the cone. A square is hit
+ * when its centre is inside (TRP-29).
+ */
+
+/** dnd5e's cone angle, used when the caller passes none (dnd5e 6.1.2 sets `CONFIG.MeasuredTemplate.defaults.angle`). */
+export const CONE_ANGLE = 53.13;
+
+/** Longest line, corridor or cone, in squares (TRP-80); beyond it the GM draws the area with "Edit on the scene". */
+export const MAX_LENGTH = 12;
+
+/** Length bounds and defaults per layout (NOTES §4 bis). */
+export const LAYOUT_LENGTHS = Object.freeze({
+  line: Object.freeze({ min: 2, max: MAX_LENGTH, default: 5 }),
+  corridor: Object.freeze({ min: 1, max: MAX_LENGTH, default: 2 }),
+  cone: Object.freeze({ min: 2, max: MAX_LENGTH, default: 3 }),
+  front: Object.freeze({ min: 1, max: MAX_LENGTH, default: 3 }),
+  frontCone: Object.freeze({ min: 2, max: MAX_LENGTH, default: 3 })
+});
+
+/** Layouts of a trap zone, a trap token or a hazard (TRP-77), in display order. */
+const ZONE_LAYOUTS = ["single", "area3", "area5", "cross", "ring", "pit", "line", "corridor", "cone", "custom"];
+/** Layouts of a container (TRP-78); a door also has "sides". No "single": nobody stands on the object's square. */
+const OPENER_LAYOUTS = ["opener", "openerAround", "front", "frontCone", "around3", "around5", "custom"];
+/** Layouts with a direction, turned by "Rotate" (TRP-79). */
+const ROTATING = new Set(["line", "corridor", "cone", "front", "frontCone", "sides"]);
+/** Layouts kept on a hex grid (decision 6 of the lot 4 study); a gridless scene keeps only "custom" and "opener". */
+const HEX_LAYOUTS = new Set(["single", "area3", "area5", "opener", "around3", "around5", "custom"]);
+
+/** Carriers whose area starts from the opener. */
+const OPENER_CARRIERS = new Set(["container", "door"]);
+
+/** Grid kinds, from `CONST.GRID_TYPES` (0 gridless, 1 square, 2-5 hexagonal). */
+export function gridKind(gridType) {
+  const t = Number(gridType);
+  if ( t === 1 ) return "square";
+  if ( t >= 2 ) return "hex";
+  return "gridless";
+}
+
+/**
+ * What a layout does when the trap goes off.
+ * @returns {"region"|"opener"|"openerAround"|"custom"}
+ */
+export function layoutRule(id) {
+  if ( (id === "opener") || (id === "openerAround") || (id === "custom") ) return id;
+  return "region";
+}
+
+/**
+ * The layouts offered for a carrier on a grid, in display order.
+ * @param {"zone"|"token"|"hazard"|"container"|"door"} carrier
+ * @param {number} gridType  `scene.grid.type`
+ * @returns {{ id: string, rotates: boolean, length: {min: number, max: number, default: number}|null, rule: string }[]}
+ */
+export function layoutsFor(carrier, gridType) {
+  const opener = OPENER_CARRIERS.has(carrier);
+  let ids = opener ? OPENER_LAYOUTS.slice() : ZONE_LAYOUTS.slice();
+  if ( carrier === "door" ) ids.splice(ids.indexOf("around3"), 0, "sides");
+  const kind = gridKind(gridType);
+  if ( kind === "hex" ) ids = ids.filter(id => HEX_LAYOUTS.has(id));
+  else if ( kind === "gridless" ) ids = ids.filter(id => (id === "custom") || (id === "opener"));
+  return ids.map(id => ({ id, rotates: ROTATING.has(id), length: LAYOUT_LENGTHS[id] ?? null, rule: layoutRule(id) }));
+}
+
+/** A length brought inside the layout's bounds; its default when missing. Null for a layout without a length. */
+export function clampLength(id, value) {
+  const bounds = LAYOUT_LENGTHS[id];
+  if ( !bounds ) return null;
+  const n = Math.round(Number(value));
+  if ( !Number.isFinite(n) ) return bounds.default;
+  return Math.min(bounds.max, Math.max(bounds.min, n));
+}
+
+/** A quarter-turn count brought to 0-3. */
+export function normalizeRotation(rotation) {
+  const r = Math.round(Number(rotation)) || 0;
+  return ((r % 4) + 4) % 4;
+}
+
+/** Turns a relative offset a quarter turn clockwise on screen, `turns` times (east → south → west → north). */
+function turn([di, dj], turns) {
+  let a = di, b = dj;
+  for ( let k = 0; k < turns; k++ ) [a, b] = [b, -a];
+  return [a + 0, b + 0];
+}
+
+/** Squares `[di, dj]` of a square of side 2r + 1 around the anchor, its centre included or not. */
+function block(r, withCentre=true) {
+  const out = [];
+  for ( let di = -r; di <= r; di++ ) for ( let dj = -r; dj <= r; dj++ ) {
+    if ( withCentre || di || dj ) out.push([di, dj]);
+  }
+  return out;
+}
+
+/**
+ * Squares hit by a cone of `n` squares pointing east from the origin square (TRP-81): distance `d` along the axis, offset
+ * `y` across. The tip is the middle of the origin's east edge, so a square's centre is `d - 0.5` from it along the axis.
+ * @returns {[number, number][]}  `[y, d]` pairs, i.e. `[di, dj]` relative to the origin
+ */
+export function coneCells(n, angle=CONE_ANGLE) {
+  const tan = Math.tan(((Number(angle) || CONE_ANGLE) / 2) * Math.PI / 180);
+  const out = [];
+  for ( let d = 1; d <= n; d++ ) {
+    const x = d - 0.5;
+    for ( let y = -n; y <= n; y++ ) {
+      if ( (Math.abs(y) <= (x * tan) + 1e-9) && (Math.hypot(x, y) <= n + 1e-9) ) out.push([y, d]);
+    }
+  }
+  return out;
+}
+
+/** Relative squares of a zone layout, before rotation; the trigger is at 0,0. */
+function zoneBase(id, n, angle) {
+  switch ( id ) {
+    case "single": return [[0, 0]];
+    case "area3": return block(1);
+    case "area5": return block(2);
+    case "cross": return [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
+    case "ring": return block(1, false);
+    case "pit": return [[0, 0], [0, 1], [1, 0], [1, 1]];
+    case "line": return Array.from({ length: n }, (_, k) => [0, k]);
+    case "corridor": return Array.from({ length: (2 * n) + 1 }, (_, k) => [0, k - n]);
+    case "cone": return coneCells(n, angle);
+    default: return null;
+  }
+}
+
+/** Relative squares of an opener layout, before rotation; the object is at 0,0 and the opener at 1,0 (south). */
+function openerBase(id, n, angle) {
+  switch ( id ) {
+    case "opener": return [[1, 0]];
+    case "openerAround": return block(1).map(([di, dj]) => [di + 1, dj]).filter(([di, dj]) => di || dj);
+    case "front": return Array.from({ length: n }, (_, k) => [k + 1, 0]);
+    case "frontCone": return coneCells(n, angle).map(([y, d]) => [d, -y]);
+    case "sides": return [[1, 0], [-1, 0]];
+    case "around3": return block(1, false);
+    case "around5": return block(2, false);
+    default: return null;
+  }
+}
+
+/** Whether a carrier's area starts from the opener. */
+export const isOpenerCarrier = carrier => OPENER_CARRIERS.has(carrier);
+
+/**
+ * The squares of a layout (thumbnails and shapes both use them).
+ * @param {string} id
+ * @param {{ carrier?: string, rotation?: number, length?: number, angle?: number }} [options]
+ * @param {{ i: number, j: number }} [anchor]  the trigger's square, or the object's square for a container or a door
+ * @returns {{ hit: {i: number, j: number}[], trigger: object|null, object: object|null, opener: object|null }|null}
+ *   null for "custom" (the advanced view draws it)
+ */
+export function layoutCells(id, { carrier="zone", rotation=0, length, angle }={}, anchor={ i: 0, j: 0 }) {
+  const opener = OPENER_CARRIERS.has(carrier);
+  const n = clampLength(id, length) ?? 0;
+  const base = opener ? openerBase(id, n, angle) : zoneBase(id, n, angle);
+  if ( !base ) return null;
+  const turns = ROTATING.has(id) ? normalizeRotation(rotation) : 0;
+  const at = ([di, dj]) => ({ i: anchor.i + di, j: anchor.j + dj });
+  const hit = base.map(c => at(turn(c, turns)));
+  return {
+    hit,
+    trigger: opener ? null : at([0, 0]),
+    object: opener ? at([0, 0]) : null,
+    opener: opener ? at(turn([1, 0], turns)) : null
+  };
+}
+
+/**
+ * Squares covered by as few axis-aligned rectangles as a greedy sweep finds: runs along each row, a run grown downwards
+ * while the next row holds the same run. A line is one rectangle, a ring four, a cross three.
+ * @returns {{ i: number, j: number, rows: number, cols: number }[]}
+ */
+export function cellsToRects(cells) {
+  const left = new Set(cells.map(c => `${c.i},${c.j}`));
+  const has = (i, j) => left.has(`${i},${j}`);
+  const sorted = [...left].map(k => k.split(",").map(Number)).sort((a, b) => (a[0] - b[0]) || (a[1] - b[1]));
+  const rects = [];
+  for ( const [i, j] of sorted ) {
+    if ( !has(i, j) ) continue;
+    let cols = 1;
+    while ( has(i, j + cols) ) cols++;
+    let rows = 1;
+    const rowFull = r => Array.from({ length: cols }, (_, k) => has(r, j + k)).every(Boolean);
+    while ( rowFull(i + rows) ) rows++;
+    for ( let r = 0; r < rows; r++ ) for ( let k = 0; k < cols; k++ ) left.delete(`${i + r},${j + k}`);
+    rects.push({ i, j, rows, cols });
+  }
+  return rects;
+}
+
+/** A core rectangle shape over a block of squares, in pixels. */
+function rectangleShape({ i, j, rows, cols }, size) {
+  return {
+    type: "rectangle", hole: false, x: j * size, y: i * size, width: cols * size, height: rows * size,
+    anchorX: 0, anchorY: 0, rotation: 0, gridBased: false
+  };
+}
+
+/** The core cone shape of a cone layout: tip on the origin square's edge facing the cone (TRP-81). */
+function coneShape(origin, direction, n, size, angle) {
+  const rad = (direction * Math.PI) / 180;
+  const cx = (origin.j + 0.5) * size, cy = (origin.i + 0.5) * size;
+  const round = v => Math.round(v * 1000) / 1000;
+  return {
+    type: "cone", hole: false, x: round(cx + (Math.cos(rad) * size / 2)), y: round(cy + (Math.sin(rad) * size / 2)),
+    radius: n * size, angle: Number(angle) || CONE_ANGLE, rotation: direction, curvature: "round", gridBased: false
+  };
+}
+
+/**
+ * The core region shapes of a layout.
+ * @param {string} id
+ * @param {{ carrier?: string, rotation?: number, length?: number }} [options]
+ * @param {object} grid
+ * @param {{ i: number, j: number }} grid.anchor  the trigger's square, or the object's square
+ * @param {number} grid.size                       `scene.grid.size`, in pixels
+ * @param {number} [grid.gridType=1]               `scene.grid.type`
+ * @param {number} [grid.angle]                    the cone angle (`CONFIG.MeasuredTemplate.defaults.angle`)
+ * @param {{ offsetToCube: Function, cubeToOffset: Function }} [grid.hex]  the scene grid's converters, on a hex grid
+ * @returns {object[]|null}  shapes to write; [] for "opener" / "openerAround" (no region); null for "custom" or a
+ *   layout this grid does not offer
+ */
+export function layoutShapes(id, { carrier="zone", rotation=0, length }={}, { anchor, size, gridType=1, angle, hex }={}) {
+  if ( !layoutsFor(carrier, gridType).some(l => l.id === id) ) return null;
+  const rule = layoutRule(id);
+  if ( rule === "custom" ) return null;
+  if ( rule !== "region" ) return [];
+  if ( gridKind(gridType) === "hex" ) return hexShapes(id, carrier, anchor, hex);
+  const cells = layoutCells(id, { carrier, rotation, length, angle }, anchor);
+  if ( (id === "cone") || (id === "frontCone") ) {
+    const base = id === "cone" ? 0 : 90;
+    const direction = (base + (normalizeRotation(rotation) * 90)) % 360;
+    return [coneShape(anchor, direction, clampLength(id, length), size, angle)];
+  }
+  return cellsToRects(cells.hit).map(r => rectangleShape(r, size));
+}
+
+/** Cube coordinates within `r` steps of the origin cube, its centre included or not. */
+export function hexRing(r, withCentre=true) {
+  const out = [];
+  for ( let q = -r; q <= r; q++ ) {
+    for ( let s = Math.max(-r, -q - r); s <= Math.min(r, -q + r); s++ ) {
+      const c = { q, r: -q - s, s };
+      if ( withCentre || q || s ) out.push(c);
+    }
+  }
+  return out;
+}
+
+/** A hex layout as one core grid shape: the offsets of every hex hit, through the scene grid's converters. */
+function hexShapes(id, carrier, anchor, hex) {
+  if ( !hex?.offsetToCube || !hex?.cubeToOffset ) return null;
+  const radius = { single: 0, area3: 1, area5: 2, around3: 1, around5: 2 }[id];
+  const centre = hex.offsetToCube(anchor);
+  const cubes = hexRing(radius, !OPENER_CARRIERS.has(carrier));
+  const offsets = cubes.map(c => {
+    const o = hex.cubeToOffset({ q: centre.q + c.q, r: centre.r + c.r, s: centre.s + c.s });
+    return { i: o.i, j: o.j };
+  });
+  return [{ type: "grid", hole: false, offsets, origin: null }];
+}
