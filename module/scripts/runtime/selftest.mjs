@@ -31,6 +31,7 @@ import { TradeWindow } from "../apps/trade-window.mjs";
 import { requestShareCoins, sharersOf } from "./share.mjs";
 import { tileToZone } from "./tile-zone.mjs";
 import { isForceable } from "../core/force.mjs";
+import { openerNeighboursCheck } from "./selftest-opener.mjs";
 
 const TEST = { [MODULE_ID]: { test: true } };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -399,6 +400,7 @@ async function trappedThings(b) {
     b.expect(trapHandle(chest)?.kind === "container", "le coffre porte un piège");
     b.expect(await springTrap(chest, looter, "open"), "ouvrir le coffre fait partir son piège");
     b.expect(!(await springTrap(chest, looter, "open")), "une seconde ouverture ne le refait pas partir (pas de réarmement)");
+    await openerNeighboursCheck(b, actor, looter);   // lot 4b (TRP-82)
 
     const door = await b.wall({ c: [b.pt(5, 0).x, b.pt(5, 0).y, b.pt(5, 2).x, b.pt(5, 2).y], door: CONST.WALL_DOOR_TYPES.DOOR,
       flags: { [MODULE_ID]: { trap: { enabled: true, actor: actor.uuid, hidden: { enabled: true, dc: 30, passive: 0 }, disarmDc: 10 } } } });
