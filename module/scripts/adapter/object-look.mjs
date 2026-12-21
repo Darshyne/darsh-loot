@@ -10,9 +10,10 @@
 import { MODULE_ID } from "../shared.mjs";
 import { frameSpec } from "../core/loot-visuals.mjs";
 import { alphaMask, outlinePolygon } from "../core/outline.mjs";
-import { OBJECT_KINDS, PICTOS, SHAPES } from "../core/object-look.mjs";
+import { PICTOS, SHAPES, baseKind } from "../core/object-look.mjs";
 import { isHazard } from "../core/hazards.mjs";
 import { CONTAINER_TYPE } from "./container-behavior.mjs";
+import { TRAP_ZONE, TRAP_RELAY } from "./trap-behavior.mjs";
 import { concealed } from "../core/hidden.mjs";
 import { allTraps, trapMasked } from "./trapped.mjs";
 import { linkedTileId } from "./trap-group.mjs";
@@ -88,13 +89,17 @@ export function tileObject(tile) {
   if ( !found && !placed ) return null;   // most tiles of a map: none of ours, nothing more to read
   const regions = found?.regions ?? [];
   const traps = found?.traps ?? [];
-  const behaviors = regions.flatMap(r => r.behaviors.contents);
-  let kind = null;
-  if ( flags.pileTile ) kind = OBJECT_KINDS.pile;
-  else if ( behaviors.some(b => b.type === CONTAINER_TYPE) ) kind = OBJECT_KINDS.container;
-  else if ( behaviors.some(b => b.type?.startsWith(`${MODULE_ID}.`)) ) kind = OBJECT_KINDS.zone;
+  const behaviors = regions.flatMap(r => r.behaviors.contents).map(behaviorKind).filter(Boolean);
+  const kind = baseKind({ pile: !!flags.pileTile, behaviors });
   if ( !kind && !traps.some(t => t.image) ) return null;
   return { kind, placed, traps };
+}
+
+/** A module behavior as core/object-look.mjs `baseKind` reads it: a container, a trap's own (zone, relay), any other zone. */
+function behaviorKind(b) {
+  if ( b.type === CONTAINER_TYPE ) return "container";
+  if ( (b.type === TRAP_ZONE) || (b.type === TRAP_RELAY) ) return "trap";
+  return b.type?.startsWith(`${MODULE_ID}.`) ? "zone" : null;
 }
 
 /** The GM's switches on one tile (OBJ-20, OBJ-23): its outline off, its shape. */
@@ -240,7 +245,10 @@ export function lookTexture(texture, look, key) {
 function remember(id, made) {
   cache.set(id, made);
   if ( cache.size <= CACHE_MAX ) return;
-  const inUse = new Set((globalThis.canvas?.tiles?.placeables ?? []).map(t => t.mesh?.texture).filter(Boolean));
+  // Tiles on the scene and the clones of a drag in progress (the layer's preview), which carry the same textures.
+  const layer = globalThis.canvas?.tiles;
+  const shown = [...(layer?.placeables ?? []), ...(layer?.preview?.children ?? [])];
+  const inUse = new Set(shown.map(t => t.mesh?.texture).filter(Boolean));
   for ( const [key, t] of cache ) {
     if ( cache.size <= CACHE_MAX ) break;
     if ( (t === made) || inUse.has(t) ) continue;

@@ -67,6 +67,19 @@ export function viewTraps(raw, isGM=false) {
 }
 
 /**
+ * What a tile is whatever the viewer (OBJ-19): a pile, a container, another zone's image, or nothing yet. A trap's own behaviors
+ * (its zone, its relay) give no kind here: whether the tile is a trap's image is decided per viewer (`objectKind`), so the image
+ * of a trap out of play is nothing of ours for a player.
+ * @param {{ pile?: boolean, behaviors?: ("container"|"trap"|"zone")[] }} o  the module's behaviors of the regions linked to the tile
+ */
+export function baseKind({ pile=false, behaviors=[] }={}) {
+  if ( pile ) return OBJECT_KINDS.pile;
+  if ( behaviors.includes("container") ) return OBJECT_KINDS.container;
+  if ( behaviors.includes("zone") ) return OBJECT_KINDS.zone;
+  return null;
+}
+
+/**
  * What the object is for this client (OBJ-19): a pile or a container stays one; otherwise a trap's own image when one of the
  * traps it sees has it for image, otherwise another zone's image, otherwise nothing of ours.
  * @param {string|null} base  OBJECT_KINDS.pile, .container, .zone, or null

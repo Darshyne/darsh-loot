@@ -125,7 +125,8 @@ export function registerObjectLook() {
     route(hook, "object look", b => { if ( ourBehavior(b) ) soon(); });
   }
   route("updateRegion", "object look", (region, changes) => {
-    if ( lookRegion(region) && (ours(changes) || ("hidden" in (changes ?? {}))) ) soon();
+    // Any change of the module's flags counts, even one that removes the link (the region no longer looks linked after it).
+    if ( ours(changes) || (("hidden" in (changes ?? {})) && lookRegion(region)) ) soon();
   });
   route("createRegion", "object look", region => { if ( lookRegion(region) ) soon(); });
   route("deleteRegion", "object look", region => { if ( lookRegion(region) ) soon(); });

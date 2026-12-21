@@ -6,7 +6,7 @@
  *  1. GM: pile green on a card, A gold + « to discover » pictogram, B gold following its image, C red + pictogram, D and F
  *     orange (the GM always sees the true state), G red.
  *  2. Player (OBJ-21): A looks exactly like E — same look, and the very same texture on the player's client —, C red, D orange,
- *     F gold like a chest without a trap, G left as it is (a trap out of play does not exist for players).
+ *     F gold like a chest without a trap, G nothing of ours (a trap out of play does not exist for players).
  *  3. A's trap found: the player's A turns red with its pictogram.
  *  4. Switches (OBJ-20, OBJ-23): B's outline off draws nothing; C's outline off stays red; the pile's shape follows its image.
  *  5. Colours (OBJ-24): the pile's colour changed, then the original colours back; pictograms unchanged.
@@ -152,8 +152,8 @@ export default {
       ctx.expect(same(P.D, "follow", C.disarmed, "disarmed"), "player: D orange");
       ctx.expect(same(P.F, P.B.shape, P.B.stroke, P.B.picto) && same(P.F, "follow", C.container, null),
         `player: F, disarmed but never found, is gold like B, a chest without a trap (${JSON.stringify(P.F)})`);
-      ctx.expect(!P.G.stroke && !P.G.picto && !P.G.looked,
-        `player: G, the image of a trap out of play, is left as it is — no red outline (${JSON.stringify(P.G)})`);
+      ctx.expect((P.G.shape === undefined) && !P.G.looked,
+        `player: G, the image of a trap out of play, is nothing of ours — no outline, no card (${JSON.stringify(P.G)})`);
       ctx.expect(same(P.pile, "card", C.pile, null), "player: the pile green");
     } else ctx.log("no player client: steps 2, 3 and 8 not applicable");
 

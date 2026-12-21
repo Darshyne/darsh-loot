@@ -27,8 +27,9 @@ function spotCenter(place) {
 }
 
 /**
- * V14 levels (review of 5c37c41, point 6): is what was found drawn on the level this client shows? The core decides — a document
- * with no level is on every one, and a level that sees another one shows it too (CanvasDocument#includedInLevel).
+ * V14 levels (review of 5c37c41, point 6): is what was found on the level this client shows? CanvasDocument#includedInLevel
+ * reads only the document's own `levels`: none means every level. Something found on a lower level that the shown level only
+ * sees through (its `visibility.levels`) gets no ping.
  */
 function onShownLevel(uuid) {
   if ( !canvas.level || !uuid ) return true;

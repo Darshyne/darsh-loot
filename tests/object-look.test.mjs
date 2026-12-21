@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { objectLook, trapState, viewTraps, objectKind, mergeTraps, normalizeColors, outlinesFromStored, DEFAULT_COLORS, SHAPES,
+import { objectLook, trapState, viewTraps, objectKind, baseKind, mergeTraps, normalizeColors, outlinesFromStored, DEFAULT_COLORS, SHAPES,
   OBJECT_KINDS as K }
   from "../module/scripts/core/object-look.mjs";
 
@@ -146,6 +146,16 @@ describe("object kind as each viewer sees it (OBJ-19, OBJ-30)", () => {
     expect(objectKind(K.zone, viewTraps(raw, false))).toBe(K.zone);
     expect(objectKind(K.container, viewTraps(raw, false))).toBe(K.container);
     expect(objectKind(K.pile, viewTraps([{ image: true }], false))).toBe(K.pile);
+  });
+  it("a trap zone's own image, its trap out of play: nothing of ours for a player, a trap for the GM", () => {
+    const base = baseKind({ behaviors: ["trap"] });
+    expect(base).toBeNull();
+    const raw = [{ spotted: true, image: true, masked: true }];
+    expect(objectKind(base, viewTraps(raw, false))).toBeNull();
+    expect(objectKind(base, viewTraps(raw, true))).toBe(K.trap);
+    expect(baseKind({ behaviors: ["trap", "zone"] })).toBe(K.zone);
+    expect(baseKind({ pile: true, behaviors: ["container"] })).toBe(K.pile);
+    expect(baseKind({ behaviors: ["zone", "container"] })).toBe(K.container);
   });
   it("viewTraps drops masked traps for players only", () => {
     const raw = [{ spotted: true, masked: true }, { spotted: false }];
