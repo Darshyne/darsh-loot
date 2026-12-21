@@ -44,7 +44,9 @@ export default {
         { name: actor.name, actorId: actor.id, actorLink: true, x: 300, y: 300, elevation: 0, level: ground.id, sight: { enabled: true, range: 60 } },
         { name: actor.name, actorId: actor.id, actorLink: true, x: 1100, y: 1100, elevation: 20, level: upper.id, sight: { enabled: true, range: 60 } }]);
       const rect = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 100 }];
-      const regions = await scene.createEmbeddedDocuments("Region", [
+      // Picked by name below: the array createEmbeddedDocuments returns is not always in the order asked for (seen on the bench,
+      // 2026-12-21: chest ground, trap ground, trap upper, chest upper), and a position would test the other floor's region.
+      const made = await scene.createEmbeddedDocuments("Region", [
         { name: "Chest ground (test)", levels: [ground.id], shapes: rect(400, 300),
           behaviors: [{ type: "darsh-loot.container", name: "Chest", system: {} }] },
         { name: "Chest upper (test)", levels: [upper.id], shapes: rect(1200, 1100),
@@ -53,6 +55,8 @@ export default {
           behaviors: [{ type: "darsh-loot.trap", name: "Trap", system: { hidden: { enabled: true, dc: 30, passive: 0 }, disarmDc: 10 } }] },
         { name: "Trap upper (test)", levels: [upper.id], shapes: rect(1100, 1300),
           behaviors: [{ type: "darsh-loot.trap", name: "Trap", system: { hidden: { enabled: true, dc: 30, passive: 0 }, disarmDc: 10 } }] }]);
+      const regions = ["Chest ground (test)", "Chest upper (test)", "Trap ground (test)", "Trap upper (test)"]
+        .map(name => made.find(r => r.name === name));
       // An interactive tile: a chest image turned into a container zone (« Tile → zone »: a region bound to the tile, no level).
       const [chestTile] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/containers/chest/chest-reinforced-steel-brown.webp" },
         x: 200, y: 300, width: 100, height: 100, elevation: 0, levels: [ground.id] }]);
@@ -67,7 +71,7 @@ export default {
       // The report: the game is unpaused.
       if ( game.paused ) game.togglePause(false, { broadcast: true });
       return { previous, scene: scene.id, ground: ground.id, upper: upper.id, actor: actor.id,
-        tokens: tokens.map(t => t.id), regions: regions.map(r => r.id), items: items.map(i => i.uuid) };`);
+        tokens: [ground, upper].map(level => tokens.find(t => t.level === level.id)?.id ?? null), regions: regions.map(r => r.id), items: items.map(i => i.uuid) };`);
     if ( setup?.missing ) { ctx.log("no character owned by « claude player »: not applicable"); return; }
     if ( !ctx.expect(setup?.scene, `two-level scene created and active (${JSON.stringify(setup)})`) ) return;
     ctx.restore(() => gm(`
