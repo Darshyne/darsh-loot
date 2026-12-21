@@ -1136,6 +1136,15 @@
       "ShownDone": "{name} : montré aux joueurs.",
       "LockedDone": "{name} : verrouillé."
     },
+    "PileConvert": {
+      "Make": "En faire un conteneur",
+      "MakeHint": "Un tas n'a ni serrure ni piège. Celui-ci en avait avant cette version : ils marchent toujours, mais ne se règlent plus ici. En faire un conteneur garde serrure, piège et contenu ; il ne disparaîtra plus une fois vide.",
+      "Back": "Redevenir un tas",
+      "BackHint": "Cet objet était un tas avant d'être fait conteneur : il le redevient, tel qu'il était (vidé, il disparaîtra).",
+      "Done": "{name} : c'est maintenant un conteneur.",
+      "BackDone": "{name} : c'est de nouveau un tas.",
+      "Notice": "DAS · Butin : {count} tas encore verrouillé(s) ou piégé(s) ({list}). Ils marchent toujours ; leur fenêtre de réglages propose « En faire un conteneur »."
+    },
     "TrapMenu": {
       "Fire": "Déclencher le piège",
       "Reset": "Réinitialiser le piège",

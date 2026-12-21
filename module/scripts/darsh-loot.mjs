@@ -23,6 +23,7 @@ import { registerZonesInit, runZone } from "./runtime/zones.mjs";
 import { registerMechanismsInit, actuate, resetMechanism } from "./runtime/mechanisms.mjs";
 import { registerTileZone, tileToZone } from "./runtime/tile-zone.mjs";
 import { registerMasked } from "./runtime/masked.mjs";
+import { registerPileConvert } from "./runtime/pile-convert.mjs";
 import { registerHiddenInit, registerHidden, requestSearch } from "./runtime/hidden.mjs";
 import { registerSearchMerged } from "./runtime/search-merged.mjs";
 import { registerHighlight } from "./runtime/highlight.mjs";
@@ -91,6 +92,7 @@ Hooks.once("ready", () => {
   registerPointer();
   registerTileZone();
   registerMasked();
+  registerPileConvert();
   registerHidden();
   registerSearchMerged();
   registerTraps();

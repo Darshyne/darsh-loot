@@ -10,6 +10,8 @@
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { handoutFields, HANDOUT_SECTION } from "./handout-fields.mjs";
+import { isPileRegion } from "../adapter/drop.mjs";
+import { pileSectionMode } from "../core/pile-convert.mjs";
 
 /** Les sections, dans l'ordre : `key` (libellés `DLO.TrapSections.<key>`), pictogramme, chemins des champs sous `system.`. */
 const ZONE_SECTIONS = [
@@ -33,6 +35,16 @@ const CONTAINER_SECTIONS = [
 
 /** Les sections d'un type de comportement (null : la fenêtre du cœur telle quelle). */
 const SECTIONS_BY_KIND = { trap: ZONE_SECTIONS, container: CONTAINER_SECTIONS };
+
+/** Lot 1a (OBJ-08): « Make it a container » and « Back to a pile », given by runtime/pile-convert.mjs (a window does not know runtime/). */
+let pileActions = {};
+export function setPileActions(actions) { pileActions = actions ?? {}; }
+
+/** Lot 1a (OBJ-07): what a container window shows of a pile — no lock, no trap, unless an existing pile already has them. */
+function pileState(doc) {
+  return { pile: (doc.type === `${MODULE_ID}.container`) && isPileRegion(doc.parent), locked: !!doc._source.system?.locked,
+    trapped: !!doc._source.system?.trap?.enabled };
+}
 
 /** Légende et aide d'une section, traduites. */
 export function sectionText(section) {
@@ -68,7 +80,9 @@ export function trapConfigClass(kind) {
       const kept = fieldsets.filter(f => f.legend !== CONFIG.RegionBehavior.typeLabels[doc.type]);
       const used = new Set();
       const out = [];
+      const pile = pileState(doc);
       for ( const section of sections ) {
+        const mode = pileSectionMode(section.key, pile);
         const fields = [];
         for ( const path of section.paths ) {
           used.add(path.split(".")[0] === "trap" ? path : path.split(".")[0]);
@@ -76,7 +90,7 @@ export function trapConfigClass(kind) {
         }
         // La zone d'effet d'un piège de zone : cette région elle-même ; l'ancien champ ne se montre que s'il reste à reprendre.
         const shown = fields.filter(f => !((kind === "trap") && (f.field.name === "effectRegion") && !f.value));
-        out.push({ fieldset: true, legend: sectionText(section).legend, fields: shown, dloSection: section });
+        if ( mode !== "hide" ) out.push({ fieldset: true, legend: sectionText(section).legend, fields: shown, dloSection: section, dloReadonly: mode === "readonly" });
       }
       // Lot 2: the ambience image, a flag and not a field of the schema (apps/handout-fields.mjs).
       out.push({ fieldset: true, legend: sectionText(HANDOUT_SECTION).legend, dloSection: HANDOUT_SECTION,
@@ -107,8 +121,37 @@ export function trapConfigClass(kind) {
         if ( !section || fieldset.classList.contains("dlo-trap-section") ) continue;
         decorateSection(fieldset, section);
       }
+      this.#pileControls();
       const prefix = (kind === "container") ? "system.trap" : "system";
       await bindActivityPicker(this.element, { activity: `${prefix}.activity`, actor: `${prefix}.actor` });
+    }
+
+    /**
+     * Lot 1a (OBJ-08): a pile's lock and trap, kept from an existing world, are shown read-only with « Make it a container »; a
+     * converted pile offers « Back to a pile ». Disabled fields are not submitted: their values stay as they are.
+     */
+    #pileControls() {
+      const readonly = new Set((this._dloSections ?? []).filter(f => f.dloReadonly).map(f => f.legend));
+      let first = null;
+      for ( const fieldset of this.element.querySelectorAll("fieldset.dlo-trap-section") ) {
+        if ( !readonly.has(fieldset.querySelector(":scope > legend")?.textContent.trim()) ) continue;
+        fieldset.classList.add("dlo-pile-readonly");
+        for ( const input of fieldset.querySelectorAll("input, select, textarea, button") ) input.disabled = true;
+        first ??= fieldset;
+      }
+      const wasPile = !!this.document.parent?.getFlag(MODULE_ID, "wasPile");
+      const target = first ?? (wasPile ? this.element.querySelector("fieldset.dlo-trap-contents") : null);
+      if ( !target || target.querySelector(".dlo-pile-convert") ) return;
+      const [key, icon, run] = first ? ["Make", "fa-box", pileActions.makeContainer] : ["Back", "fa-sack", pileActions.backToPile];
+      const label = first ? loc("PileConvert.Make") : loc("PileConvert.Back");
+      const hint = first ? loc("PileConvert.MakeHint") : loc("PileConvert.BackHint");
+      const row = this.element.ownerDocument.createElement("div");
+      row.className = "form-group dlo-pile-convert";
+      const esc = text => foundry.utils.escapeHTML(text);
+      row.innerHTML = `<button type="button" data-dlo-pile="${key}"><i class="fa-solid ${icon}" inert></i> ${esc(label)}</button>`
+        + `<p class="hint">${esc(hint)}</p>`;
+      row.querySelector("button").addEventListener("click", async () => { if ( await run?.(this.document) ) this.render(); });
+      target.querySelector(":scope > legend")?.after(row);
     }
   };
 }

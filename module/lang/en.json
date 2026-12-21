@@ -1136,6 +1136,15 @@
       "ShownDone": "{name}: shown to players.",
       "LockedDone": "{name}: locked."
     },
+    "PileConvert": {
+      "Make": "Make it a container",
+      "MakeHint": "A pile has neither lock nor trap. This one had them before this version: they still work, but are no longer set here. Making it a container keeps its lock, trap and contents; it will no longer disappear once empty.",
+      "Back": "Back to a pile",
+      "BackHint": "This object was a pile before it was made a container: it becomes that pile again, as it was (emptied, it will disappear).",
+      "Done": "{name}: now a container.",
+      "BackDone": "{name}: a pile again.",
+      "Notice": "DAS · Loot: {count} pile(s) still locked or trapped ({list}). They still work; their settings window offers « Make it a container »."
+    },
     "TrapMenu": {
       "Fire": "Set off the trap",
       "Reset": "Reset the trap",
