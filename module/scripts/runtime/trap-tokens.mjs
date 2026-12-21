@@ -5,7 +5,7 @@
  */
 import { MODULE_ID, loc, log, setting } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { trapHandle, isTrapActor, isTrapToken, autoRegionOf } from "../adapter/trapped.mjs";
+import { trapHandle, isTrapActor, isTrapToken, autoRegionOf, trapMasked } from "../adapter/trapped.mjs";
 import { objectImmunities } from "../core/traps.mjs";
 import { concealed } from "../core/hidden.mjs";
 import { addPickButtons } from "./pick.mjs";
@@ -87,11 +87,11 @@ async function syncAutoRegion(token) {
 /**
  * Chez le MJ actif : un token piège se montre aux joueurs quand ce qu'il représente est repéré — le déclencheur (le token sur ses
  * cases), ou la source (le token, quand le déclencheur est une dalle ailleurs). On n'écrit que quand cet état change, pour laisser le
- * MJ le montrer ou le cacher à la main entre-temps.
+ * MJ le montrer ou le cacher à la main entre-temps. Lot 3a-4: out of play, it stays invisible (runtime/trap-mask.mjs owns `hidden`).
  */
 async function syncTokenShown(token) {
   const h = trapHandle(token);
-  if ( !h ) return;
+  if ( !h || trapMasked(h) ) return;
   const shown = !concealed((h.source.doc === token) ? h.source.hidden : h.hidden);
   if ( token.getFlag(MODULE_ID, "trapShown") === shown ) return;
   await token.update({ hidden: !shown, [`flags.${MODULE_ID}.trapShown`]: shown });

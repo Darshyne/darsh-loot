@@ -260,7 +260,8 @@ describe("the GM's « Delete the trap » entry (whole trap, no document named)",
 });
 
 describe("masking a trap = its whole group (lot 3a-4)", () => {
-  const writable = doc => Object.assign(doc, { hidden: false, writes: [],
+  const writable = (doc, inside=[]) => Object.assign(doc, { hidden: false, writes: [],
+    polygonTree: { testPoint: point => inside.includes(point.x) },
     async update(data) { this.writes.push(data); if ( "hidden" in data ) this.hidden = data.hidden; } });
   it("a zone: its effect area or its trigger masks it (main's lot 1a rule, kept); its origin tile does not", async () => {
     const { trapMasked: masked, maskingRegions: regions } = await import("../module/scripts/adapter/trapped.mjs");
@@ -281,16 +282,19 @@ describe("masking a trap = its whole group (lot 3a-4)", () => {
     expect(masked({ trap: {} })).toBe(false);
     expect(masked(null)).toBe(false);
   });
+  const kept = (doc, id) => Object.assign(doc, { hidden: false, flags: {}, x: id, y: id, getFlag(scope, key) { return this.flags[scope]?.[key]; },
+    async update(data) {
+      if ( "hidden" in data ) this.hidden = data.hidden;
+      const was = data["flags.darsh-loot.trapMaskWas"];
+      this.flags["darsh-loot"] = (was === undefined) ? {} : { trapMaskWas: was };
+    } });
+  const withTiles = s => Object.assign(s.tiles, { filter(fn) { return [...this.values()].filter(fn); } });
   it("masking writes every region of the group, hides the origin tile with its memo, and shows them back", async () => {
     const { maskTrapGroup } = await import("../module/scripts/runtime/trap-mask.mjs");
     const { s, region, tile, trap } = scene();
+    withTiles(s);
     const effect = writable(region("effect")); const slab = writable(region("slab"));
-    const statue = Object.assign(tile("statue"), { hidden: false, flags: {}, getFlag(scope, key) { return this.flags[scope]?.[key]; },
-      async update(data) {
-        if ( "hidden" in data ) this.hidden = data.hidden;
-        const was = data["flags.darsh-loot.trapMaskWas"];
-        this.flags["darsh-loot"] = (was === undefined) ? {} : { trapMaskWas: was };
-      } });
+    const statue = kept(tile("statue"), "statue");
     trap(effect, { triggerRegion: slab.uuid, source: { uuid: statue.uuid, hidden } });
     const [h] = allTraps(s);
     await maskTrapGroup(h, true);
@@ -299,5 +303,18 @@ describe("masking a trap = its whole group (lot 3a-4)", () => {
     await maskTrapGroup(h, false);
     expect([effect.hidden, slab.hidden, statue.hidden]).toEqual([false, false, false]);
     expect(statue.getFlag("darsh-loot", "trapMaskWas")).toBeUndefined();
+  });
+  it("an origin tile the masked region already owns (its image) is left to runtime/masked.mjs: one owner, no memo here", async () => {
+    const { maskTrapGroup } = await import("../module/scripts/runtime/trap-mask.mjs");
+    const { s, region, tile, trap } = scene();
+    withTiles(s);
+    const image = kept(tile("image"), "image");
+    const effect = writable(region("effect"), ["image"]);
+    trap(effect, { source: { uuid: image.uuid, hidden } });
+    const [h] = allTraps(s);
+    await maskTrapGroup(h, true);
+    expect(effect.hidden).toBe(true);
+    expect(image.hidden).toBe(false);
+    expect(image.getFlag("darsh-loot", "trapMaskWas")).toBeUndefined();
   });
 });

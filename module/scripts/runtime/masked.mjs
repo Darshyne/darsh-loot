@@ -26,7 +26,7 @@ export function objectTiles(region) {
 }
 
 /** A region that carries a Loot & Trade object: one of its behaviors, or a linked image. */
-const carriesObject = region => region.behaviors.some(b => b.type?.startsWith(`${MODULE_ID}.`))
+export const carriesObject = region => region.behaviors.some(b => b.type?.startsWith(`${MODULE_ID}.`))
   || !!region.getFlag(MODULE_ID, "pile") || !!region.getFlag(MODULE_ID, "tile");
 
 /** Active GM: the region was masked or shown again — its tiles follow. */

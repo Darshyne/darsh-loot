@@ -14,7 +14,10 @@
  *  9. lot 3a-4: « Disable (out of play) » from the GM's menu on Trap A masks its whole group (area, remote slab, origin tile); a token
  *     walking onto the masked slab sets nothing off; a forged disarm from « claude player » (trap spotted, token beside it) is refused;
  *     « Put back in play » shows the group again, the tile as it was;
- * 10. lot 3a-4: the slab's own core « Hidden » box masks the whole group too (area follows), and shows it back.
+ * 10. lot 3a-4: the slab's own core « Hidden » box masks the whole group too (area follows), and shows it back;
+ * 11. a zone whose image is both its linked tile and its origin: disabled, then put back in play — the player sees the image again;
+ * 12. a trap token out of play is invisible to players, and visible again once put back in play;
+ * 13. a trap sharing the slab with Trap A: disabling Trap A names it to the GM as out of play too.
  * Needs the bench's player client (step 9): without it, not applicable.
  * Restored: the viewed scene, the test scene and its stores, the messages.
  *
@@ -237,5 +240,54 @@ export default {
       const off = await until(() => !scene.regions.get(args.areaA)?.hidden, 5000);
       return { on: !!on, off: !!off };`, setup);
     ctx.expect(box?.on && box.off, `the slab's own Hidden box masks and shows the whole group (${JSON.stringify(box)})`);
+
+    // 11-13. Through the same function as the menu entry (runtime/trap-mask.mjs).
+    const more = await gm(`
+      const { maskTrapGroup } = await import("/modules/darsh-loot/scripts/runtime/trap-mask.mjs");
+      const { trapHandle } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
+      const shownTrap = { enabled: false, found: false };
+      // 11. Image = linked tile = origin.
+      const [idol] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/statue.svg" }, x: 1550, y: 450, width: 100, height: 100 }]);
+      const [shrine] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test shrine",
+        shapes: [{ type: "rectangle", x: 1500, y: 400, width: 200, height: 200 }], flags: { "darsh-loot": { tile: idol.id } } }]);
+      const [idolTrap] = await shrine.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap I",
+        system: { label: "Trap I", source: { uuid: idol.uuid, hidden: shownTrap }, hidden: shownTrap } }]);
+      await new Promise(r => setTimeout(r, 800));
+      const idolBefore = scene.tiles.get(idol.id).hidden;
+      await maskTrapGroup(trapHandle(idolTrap), true);
+      await until(() => scene.tiles.get(idol.id).hidden, 4000);
+      const idolOut = scene.tiles.get(idol.id).hidden;
+      await maskTrapGroup(trapHandle(idolTrap), false);
+      await until(() => !scene.tiles.get(idol.id).hidden, 4000);
+      await new Promise(r => setTimeout(r, 800));
+      // 12. A shown trap token.
+      const npc = game.actors.find(a => a.getFlag("darsh-loot", "test"));
+      const [statue] = await scene.createEmbeddedDocuments("Token", [{ name: "DAS test statue", actorId: npc.id, x: 1600, y: 1600,
+        flags: { "darsh-loot": { trap: { enabled: true, hidden: shownTrap } } } }]);
+      await new Promise(r => setTimeout(r, 1200));
+      const tokenBefore = scene.tokens.get(statue.id).hidden;
+      await maskTrapGroup(trapHandle(scene.tokens.get(statue.id)), true);
+      await new Promise(r => setTimeout(r, 1200));
+      const tokenOut = scene.tokens.get(statue.id).hidden;
+      await maskTrapGroup(trapHandle(scene.tokens.get(statue.id)), false);
+      await new Promise(r => setTimeout(r, 1200));
+      // 13. Trap D shares the slab with Trap A.
+      const [areaD] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test area D", shapes: [{ type: "rectangle", x: 300, y: 1300, width: 200, height: 200 }] }]);
+      await areaD.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap D",
+        system: { label: "Trap D", triggerRegion: scene.regions.get(args.slab).uuid, hidden: { enabled: true, found: false } } }]);
+      await new Promise(r => setTimeout(r, 800));
+      const others = await maskTrapGroup(trapHandle(fromUuidSync(args.trapA)), true);
+      const text = game.i18n.format("DLO.TrapMask.AlsoOut", { names: others.join(", ") });
+      await maskTrapGroup(trapHandle(fromUuidSync(args.trapA)), false);
+      return { idol: idol.id, idolBefore, idolOut, idolBack: scene.tiles.get(idol.id).hidden, idolMemo: scene.tiles.get(idol.id).getFlag("darsh-loot", "trapMaskWas") ?? null,
+        statue: statue.id, tokenBefore, tokenOut, tokenBack: scene.tokens.get(statue.id).hidden, others, text };`, setup);
+    ctx.expect(more && !more.idolBefore && more.idolOut && !more.idolBack && (more.idolMemo === null),
+      `an image that is both linked tile and origin: hidden out of play, visible again once put back (${JSON.stringify(more)})`);
+    const seen = await ctx.asPlayer(`
+      const scene = game.scenes.get(args.scene);
+      return { idol: scene.tiles.get(args.idol)?.hidden, statue: scene.tokens.get(args.statue)?.hidden };`, { scene: setup.scene, idol: more?.idol, statue: more?.statue });
+    ctx.expect(seen && (seen.idol === false) && (seen.statue === false), `the player sees the image and the trap token again (${JSON.stringify(seen)})`);
+    ctx.expect(more && !more.tokenBefore && more.tokenOut && !more.tokenBack, "a trap token out of play is invisible to players, visible again once put back");
+    ctx.expect(more?.others?.includes("Trap D") && !/DLO\./.test(more.text), `the GM is told Trap D is out of play too (${more?.text})`);
   }
 };

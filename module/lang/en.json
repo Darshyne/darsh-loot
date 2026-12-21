@@ -1148,6 +1148,9 @@
       "BackDone": "{name}: a pile again.",
       "Notice": "DAS · Loot: {count} pile(s) still locked or trapped ({list}). They still work; their settings window offers « Make it a container »."
     },
+    "TrapMask": {
+      "AlsoOut": "Also disabled (out of play), through an element they share with it: {names}."
+    },
     "TrapMenu": {
       "Fire": "Set off the trap",
       "Reset": "Reset the trap",

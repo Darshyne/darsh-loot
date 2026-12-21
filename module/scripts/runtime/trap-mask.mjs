@@ -4,41 +4,71 @@
  * right-click menu on a zone, a door or a token trap (a container has its own entry, runtime/container-menu.mjs). Showing it again
  * puts every element back.
  *
- * Regions: the core's `hidden` (their tiles follow, runtime/masked.mjs). Origin tiles: hidden, what they were kept in
- * `flags.darsh-loot.trapMaskWas`. A door or a token: `trap.masked` in its flags (a wall has no `hidden`, a token's serves « spotted »).
+ * Regions: the core's `hidden`; their tiles (anchored in them, or linked) follow through runtime/masked.mjs, which owns them — one
+ * owner per tile. An origin tile no masked region owns: hidden here, what it was kept in `flags.darsh-loot.trapMaskWas`. A token:
+ * `trap.masked` in its flags, and hidden from players while out of play (its `hidden` otherwise says « spotted »: the former value is
+ * kept in `trapMaskWas`, runtime/trap-tokens.mjs leaves it alone meanwhile). A door: only `trap.masked`; the door itself stays
+ * visible, it is part of the map — only its trap is out of play.
  * Our writes carry `dloTrapMask`, so a group is switched once and a slab shared with another trap does not spread further: the other
- * trap is masked through its trigger all the same (`trapMasked`).
+ * trap is out of play through its trigger all the same (`trapMasked`), and the GM is told which.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { trapHandle, trapMasked, maskingRegions } from "../adapter/trapped.mjs";
 import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
+import { objectTiles, carriesObject } from "./masked.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 const OPTIONS = () => ({ dloTrapMask: true });
 const WAS = "trapMaskWas";
 
-/** Mask (or show) every element of this trap. */
+/**
+ * Mask (or show) every element of this trap. Returns the names of the other traps now out of play too, through an element they share
+ * with this one (a slab), for the GM's message.
+ */
 export async function maskTrapGroup(h, masked) {
-  if ( !game.user.isGM || !h ) return;
+  if ( !game.user.isGM || !h ) return [];
   const elements = describeTrap(h).elements.map(e => ({ ...e, doc: fromUuidSync(e.uuid, { strict: false }) })).filter(e => e.doc);
+  const regions = elements.filter(e => e.doc.documentName === "Region").map(e => e.doc);
+  const owned = new Set(regions.filter(carriesObject).flatMap(r => objectTiles(r)));
   for ( const e of elements ) {
     const doc = e.doc;
     if ( (doc.documentName === "Region") && (doc.hidden !== masked) ) await doc.update({ hidden: masked }, OPTIONS());
-    else if ( (doc.documentName === "Tile") && e.roles.includes("origin") ) await maskTile(doc, masked);
-    else if ( ["Wall", "Token"].includes(doc.documentName) && e.roles.includes("carrier") ) {
+    else if ( (doc.documentName === "Tile") && e.roles.includes("origin") && !owned.has(doc) ) await hideKept(doc, masked);
+    else if ( (doc.documentName === "Token") && e.roles.includes("carrier") ) await hideKept(doc, masked, { [`flags.${MODULE_ID}.trap.masked`]: masked });
+    else if ( (doc.documentName === "Wall") && e.roles.includes("carrier") ) {
       await doc.update({ [`flags.${MODULE_ID}.trap.masked`]: masked }, OPTIONS());
     }
   }
-  log.info(`trap ${h.name || h.uuid}: ${masked ? "masked from" : "shown to"} the players, whole group (${elements.length} element(s))`);
+  log.info(`trap ${h.name || h.uuid}: ${masked ? "out of play" : "back in play"}, whole group (${elements.length} element(s))`);
+  return masked ? othersOutOfPlay(h, elements) : [];
 }
 
-/** An origin tile: hidden while masked, then what it was. */
-async function maskTile(tile, masked) {
-  const was = tile.getFlag(MODULE_ID, WAS);
-  if ( masked && (was === undefined) ) await tile.update({ hidden: true, [`flags.${MODULE_ID}.${WAS}`]: tile.hidden }, OPTIONS());
-  else if ( !masked && (was !== undefined) ) await tile.update({ hidden: was, [`flags.${MODULE_ID}.-=${WAS}`]: null }, OPTIONS());
+/** A tile or a token: hidden while out of play, then what it was (`trapMaskWas`). `extra`: written in the same update. */
+async function hideKept(doc, masked, extra={}) {
+  const was = doc.getFlag(MODULE_ID, WAS);
+  if ( masked && (was === undefined) ) await doc.update({ ...extra, hidden: true, [`flags.${MODULE_ID}.${WAS}`]: doc.hidden }, OPTIONS());
+  else if ( !masked && (was !== undefined) ) await doc.update({ ...extra, hidden: was, [`flags.${MODULE_ID}.-=${WAS}`]: null }, OPTIONS());
+  else if ( Object.keys(extra).length ) await doc.update(extra, OPTIONS());
+}
+
+/** The other traps that share an element with this group and are now out of play (by that element), by name. */
+function othersOutOfPlay(h, elements) {
+  const names = new Set();
+  for ( const e of elements ) {
+    for ( const t of trapsOfElement(e.doc) ) {
+      if ( t.uuid === h.uuid ) continue;
+      const other = trapHandle(fromUuidSync(t.uuid, { strict: false }));
+      if ( other && trapMasked(other) ) names.add(other.name || loc("TrapZone.ThisTrap"));
+    }
+  }
+  return [...names];
+}
+
+/** Tell the GM which other traps went out of play with this one. */
+function tellOthers(names) {
+  if ( names.length ) ui.notifications.warn(loc("TrapMask.AlsoOut", { names: names.join(", ") }));
 }
 
 /** Active GM: a masking region was hidden or shown by hand — its traps follow, whole. */
@@ -47,7 +77,7 @@ function onUpdateRegion(region, changes, options) {
   for ( const t of trapsOfElement(region) ) {
     const h = trapHandle(fromUuidSync(t.uuid, { strict: false }));
     if ( !h || !maskingRegions(h).includes(region) ) continue;
-    maskTrapGroup(h, region.hidden).catch(err => log.warn(`trap mask ${h.name || h.uuid}:`, err.message));
+    maskTrapGroup(h, region.hidden).then(tellOthers).catch(err => log.warn(`trap mask ${h.name || h.uuid}:`, err.message));
   }
 }
 
@@ -59,8 +89,9 @@ export function maskTrapEntries(h) {
   return [{ icon: masked ? "fa-solid fa-eye" : "fa-solid fa-eye-slash", label: loc(masked ? "ContainerMenu.Show" : "ContainerMenu.Hide"),
     run: async () => {
       try {
-        await maskTrapGroup(h, !masked);
+        const others = await maskTrapGroup(h, !masked);
         ui.notifications.info(loc(masked ? "ContainerMenu.ShownDone" : "ContainerMenu.HiddenDone", { name }));
+        tellOthers(others);
       } catch(err) {
         log.warn("trap mask:", err.message);
         ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
