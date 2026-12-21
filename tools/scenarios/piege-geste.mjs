@@ -11,6 +11,9 @@
  *  4. (5b-1, TRP-46) the regions tool « Create a trap » exists at the GM's; one click on the map makes a trap, Escape makes nothing.
  *  5. (5b-2, TRP-47, TRP-48) the GM's cell menu with no token in hand (Core #470): « Create a trap here » / « Create a chest here » on
  *     an empty square only; on a trap's element, its « Settings »; « Trap this chest » on a chest with no live trap.
+ *  6. (review of 5a/5b) a window already open on the chest: a creation on it makes nothing and brings that window forward; « Replace it
+ *     anyway » on the door's live trap, then « Cancel »: the former trap is back whole; « Save » with a change keeps the trap and the
+ *     change; a player: a dropped trap actor is not vetoed, the square menu holds nothing new, no regions tool.
  * Restored: viewed and active scene, the test scene, test actors and items, open windows.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/piege-geste.mjs"`
@@ -110,6 +113,64 @@ async function gestureBase(ctx, gm, setup) {
     `a live trap on the door: « Open its trap » opens it and writes nothing (${JSON.stringify(d?.buttons)})`);
 }
 
+/** Review of 5a/5b: the open-window collision, « Replace it anyway » and its cancel, « Save » with a change. */
+async function reviewCases(ctx, gm, setup) {
+  const r = await gm(`
+    const { openTrapEditor } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
+    const out = {};
+    // A window open on the chest (« Settings »), then a creation on it: nothing written, the window stays a plain one.
+    const chest = scene.regions.get(args.chest).behaviors.contents[0];
+    const before = foundry.utils.deepClone(chest._source.system.trap ?? null);
+    const open = openTrapEditor(chest);
+    await until(() => open?.rendered);
+    out.collision = (await createAndOpen({ carrier: chest })) === null;
+    out.chestSame = canon(chest._source.system.trap ?? null) === canon(before);
+    out.stillPlain = open?.rendered && !open.created;
+    await open?.close(); await closed(open);
+    // « Replace it anyway » on the door's live trap, then « Cancel »: the former trap back whole.
+    const door = scene.walls.get(args.door);
+    const doorBefore = foundry.utils.deepClone(door._source.flags["darsh-loot"] ?? null);
+    const pending = createAndOpen({ carrier: door });
+    out.replaceButtons = await answer("replace");
+    const made = await pending;
+    const app = await until(() => editorOf(door.uuid)?.rendered && editorOf(door.uuid));
+    out.replaced = !!made && !!app?.created && (door.getFlag("darsh-loot", "trap")?.label !== "Old needle");
+    app?.element.querySelector('[data-action="cancel"]')?.click(); await closed(app);
+    out.doorBack = !!(await until(() => canon(door._source.flags["darsh-loot"] ?? null) === canon(doorBefore), 5000));
+    // « Save » with a change: kept, with the change.
+    const kept = await createAndOpen({ point: { x: 1650, y: 650 } });
+    const keptApp = await until(() => editorOf(kept?.behavior?.uuid)?.rendered && editorOf(kept.behavior.uuid));
+    const el = keptApp?.element.querySelector('[data-draft="disarmDc"]');
+    if ( el ) { el.value = "18"; el.dispatchEvent(new Event("change", { bubbles: true })); }
+    await keptApp?.submit(); await closed(keptApp);
+    await new Promise(r => setTimeout(r, 1500));
+    out.savedChange = { kept: !!scene.regions.get(kept?.effect?.id), disarmDc: kept?.behavior?.system?.disarmDc ?? null };
+    if ( kept?.effect ) await scene.deleteEmbeddedDocuments("Region", [kept.trigger.id, kept.effect.id].filter(id => scene.regions.has(id)), { dloTrapDelete: true });
+    if ( kept?.origin && scene.tiles.has(kept.origin.id) ) await scene.deleteEmbeddedDocuments("Tile", [kept.origin.id], { dloTrapDelete: true });
+    return out;`, setup);
+  ctx.log(`review: ${JSON.stringify(r)}`);
+  ctx.expect(r?.collision && r.chestSame && r.stillPlain, `a window open on the chest: a creation on it makes nothing, the window stays (${JSON.stringify(r)})`);
+  ctx.expect(r?.replaceButtons?.includes("replace") && r.replaced, `« Replace it anyway »: a new trap on the door, its window a creation`);
+  ctx.expect(r?.doorBack, `« Cancel » after « Replace it anyway »: the door's former live trap is back whole`);
+  ctx.expect(r?.savedChange?.kept && r.savedChange.disarmDc === 18, `« Save » with a change: the trap kept, with the change (${JSON.stringify(r?.savedChange)})`);
+}
+
+/** A player: a trap actor dropped is left to Foundry, the square menu holds nothing of lot 5, no regions tool. */
+async function playerSide(ctx) {
+  if ( typeof ctx.asPlayer !== "function" ) { ctx.log("no player client: player side not checked"); return; }
+  const p = await ctx.asPlayer(`
+    const L = key => game.i18n.localize("DLO." + key);
+    const trap = game.actors.find(a => a.type === "npc") ?? null;
+    const vetoed = trap ? (Hooks.call("dropCanvasData", canvas, { type: "Actor", uuid: trap.uuid, x: 150, y: 150 }) === false) : null;
+    const entries = canvas.ready ? game.modules.get("dnd5e-combat").api.ui.groundMenu({ x: 150, y: 150 }) : [];
+    const mine = [L("PlaceMenu.CreateTrap"), L("PlaceMenu.CreateChest"), L("PlaceMenu.TrapChest"), L("PlaceMenu.TrapDoor")];
+    return { gm: game.user.isGM, vetoed, lot5: entries.map(e => e.label).filter(l => mine.includes(l)),
+      tool: !!ui.controls.controls?.regions?.tools?.["das-create-trap"] };`);
+  ctx.log(`player: ${JSON.stringify(p)}`);
+  ctx.expect(p && !p.gm && p.vetoed !== true && !p.lot5?.length && !p.tool,
+    `a player: a dropped actor is not vetoed, nothing of lot 5 in the square menu, no regions tool (${JSON.stringify(p)})`);
+}
+
 /** 5a-2: dropping a trap actor makes an image trap and opens its window; an ordinary NPC and a DMG hazard are left to Foundry. */
 async function actorDrop(ctx, gm, setup) {
   const r = await gm(`
@@ -184,8 +245,15 @@ async function itemDrop(ctx, gm, setup) {
     out.sameActor = (out.marked1.actor === carriers[0]?.uuid) && (out.marked2.actor === carriers[0]?.uuid);
     // The same marked item on a sheet: loot, not a trap.
     const holder = await Actor.create({ name: "DAS test holder", type: "npc", flags: TEST, items: [marked.toObject()] });
+    const regionsBefore = new Set(scene.regions.map(r => r.id));
     out.sheet = Hooks.call("dropCanvasData", canvas, { type: "Item", uuid: holder.items.contents[0].uuid, x: 1050, y: 1250 }) === false;
-    await new Promise(r => setTimeout(r, 500));
+    await new Promise(r => setTimeout(r, 1500));
+    // The ground pile that drop made, and its store actor, removed here (not left to the scene's deletion).
+    const piles = scene.regions.filter(r => !regionsBefore.has(r.id));
+    const pileStores = piles.flatMap(r => r.behaviors.contents.map(b => b.system?.actor)).filter(Boolean);
+    out.pile = piles.length;
+    if ( piles.length ) await scene.deleteEmbeddedDocuments("Region", piles.map(r => r.id), { dloTrapDelete: true });
+    for ( const uuid of pileStores ) { const a = fromUuidSync(uuid, { strict: false }); if ( a?.documentName === "Actor" && !a.pack ) await a.delete(); }
     for ( const a of carriers ) await a.delete();
     if ( !folderBefore ) await game.folders.find(f => f.getFlag("darsh-loot", "trapActors"))?.delete();
     return out;`, setup);
@@ -309,6 +377,7 @@ async function placeMenu(ctx, gm, setup) {
 
 export default {
   name: "loot — lot 5: the GM's gestures that make a trap (create and open, drop, regions tool, cell menu)",
+  players: true,
 
   async run(ctx) {
     const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;
@@ -346,9 +415,11 @@ export default {
     if ( !ctx.expect(setup?.scene && setup.viewed, `scene ready, the GM views the upper level (${JSON.stringify(setup)})`) ) return;
 
     await gestureBase(ctx, gm, setup);
+    await reviewCases(ctx, gm, setup);
     await actorDrop(ctx, gm, setup);
     await itemDrop(ctx, gm, setup);
     await regionsTool(ctx, gm, setup);
     await placeMenu(ctx, gm, setup);
+    await playerSide(ctx);
   }
 };
