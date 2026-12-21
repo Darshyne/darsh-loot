@@ -17,6 +17,7 @@
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route, routeClaim } from "./router.mjs";
 import { deletionPlan, RESTORE_ORDER, RESTORE_MS } from "../core/trap-group.mjs";
+import { carriesTrap } from "../core/trap-carrier.mjs";
 import { trapsOfElement, sceneTrapGroups, outsideUsers, sceneOf } from "../adapter/trap-group.mjs";
 import { rivalCopy } from "./trap-convert-writes.mjs";
 import { operation } from "../adapter/ledger.mjs";
@@ -207,8 +208,11 @@ export async function restoreTrap(id) {
     catch(err) { log.warn(`trap restore (${documentName}):`, err.message); failed.push(loc(`TrapDelete.Type.${documentName}`)); }
   }
   for ( const d of snapshot.disabled ) {
+    if ( d.restored ) continue;
     const doc = fromUuidSync(d.uuid, { strict: false });
-    try { if ( doc ) await doc.update(restoreTrapData(d.kind, d.data), options()); }
+    // TRP-110: a new trap was put on this door or container since; the old one does not overwrite it.
+    if ( doc && (d.kind !== "token") && carriesTrap(trapData(doc)) ) { failed.push(loc("TrapCreate.AlreadyTrapped")); continue; }
+    try { if ( doc ) await doc.update(restoreTrapData(d.kind, d.data), options()); d.restored = true; }
     catch(err) { log.warn("trap restore (turned off):", err.message); failed.push(d.name || d.uuid); }
   }
   if ( failed.length ) {

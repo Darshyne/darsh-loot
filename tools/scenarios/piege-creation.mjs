@@ -12,7 +12,7 @@
  *     armed again; gone off and re-armed by a 1-minute delay → the area comes back when the world clock moves, with no forced
  *     redraw; disarmed → nothing drawn.
  * Review of lot 3c (between 4 and 5): the origin tile spotted before or after the trigger, with « one » and « cell », ends shown;
- * a live trap on the chest is refused untouched, a spent one is replaced clean; a scene of two levels, not viewed, no level given,
+ * a trap on the chest, live or spent, is refused untouched; deleted, the new one is born clean; a scene of two levels, not viewed, no level given,
  * is refused; a created trap moved by its trigger, then by its tile, moves every element once. Secrecy (after 5, player side): a
  * decoration tile on the trigger stays shown; the origin stays hidden once disarmed and once removed from its trap; out of play then
  * found, it shows when back in play. Hazard round trip (player side): made a hazard, the origin shows and the kept trigger stays in the
@@ -76,7 +76,7 @@ async function originOrders(ctx, gm, setup) {
   }
 }
 
-/** Review point 2: a live trap on a carrier is refused and left as it is; a spent one is replaced by a clean new trap. */
+/** Review point 2, TRP-110: a carrier's trap, live or spent, is refused and left as it is; once deleted, the new trap is born clean. */
 async function carrierAgain(ctx, gm, setup) {
   const r = await gm(`
     const behavior = scene.regions.get(args.chest).behaviors.contents[0];
@@ -85,13 +85,17 @@ async function carrierAgain(ctx, gm, setup) {
     const kept = JSON.stringify(behavior.system.toObject().trap) === before;
     await behavior.update({ "system.trap.disarmed": true, "system.trap.armed": false, "system.trap.triggeredAt": 5, "system.trap.linked": false,
       "system.trap.hidden.found": true, "flags.darsh-loot.trapTried": { someone: true } });
+    const spent = JSON.stringify(behavior.system.toObject().trap);
+    const spentRefused = (await api.createTrap({ carrier: behavior })) === null && (JSON.stringify(behavior.system.toObject().trap) === spent);
+    await behavior.update({ "system.trap.enabled": false });   // what « Delete the trap » writes on a container
     const made = await api.createTrap({ carrier: behavior });
     const t = behavior.system.trap;
-    return { refused, kept, kind: made?.kind, armed: t.armed, disarmed: t.disarmed, triggeredAt: t.triggeredAt, linked: t.linked,
+    return { refused, kept, spentRefused, kind: made?.kind, armed: t.armed, disarmed: t.disarmed, triggeredAt: t.triggeredAt, linked: t.linked,
       found: t.hidden?.found ?? null, tried: behavior.getFlag("darsh-loot", "trapTried") ?? null };`, setup);
   ctx.expect(r && r.refused === null && r.kept, `a live trap on the chest: refused, nothing overwritten (${JSON.stringify(r)})`);
+  ctx.expect(r?.spentRefused, `a spent trap on the chest: refused too, nothing overwritten (TRP-110)`);
   ctx.expect(r?.kind === "container" && r.armed === true && r.disarmed === false && r.triggeredAt === null && r.linked === true
-    && r.found === false && r.tried === null, `a spent trap on the chest: the new one is armed, hidden, locked and clean (${JSON.stringify(r)})`);
+    && r.found === false && r.tried === null, `that trap deleted: the new one is armed, hidden, locked and clean (${JSON.stringify(r)})`);
 }
 
 /** Review point 5: a scene of several levels that is not viewed, no level given — refused, nothing made. */

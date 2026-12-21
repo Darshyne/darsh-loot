@@ -20,7 +20,7 @@ import { operation } from "../adapter/ledger.mjs";
 import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { isDoorWall } from "../adapter/trapped.mjs";
-import { carrierTrapLive, carrierTrapFields, CARRIER_TRAP_MARKS } from "../core/trap-carrier.mjs";
+import { carriesTrap, carrierTrapFields, CARRIER_TRAP_MARKS } from "../core/trap-carrier.mjs";
 import { levelBase } from "../adapter/sight.mjs";
 import { areaReach, squareArea, hexCubes, gridArea } from "../core/trap-shapes.mjs";
 
@@ -111,14 +111,14 @@ export function trapPlan(scene, { place, n, level, name, img, actor, system=null
 
 /**
  * A trapped container or door (core/trap-carrier.mjs): a new trap, born armed, hidden and locked with a clean state, and no effect area
- * (it hits whoever opens it). An object whose trap is still live is refused: nothing already placed is overwritten.
+ * (it hits whoever opens it). An object that already carries a trap, in any state, is refused (TRP-110): nothing already placed is overwritten.
  */
 async function trapCarrier(given, actor, outOfPlay=false) {
   const carrier = given?.document ?? given;   // a Wall placeable or its document
   const container = (carrier?.documentName === "RegionBehavior") && (carrier.type === CONTAINER_TYPE);
   if ( !container && !isDoorWall(carrier) ) throw new Error(loc("TrapCreate.NoCarrier"));
   const present = container ? carrier.system.trap : carrier.getFlag(MODULE_ID, "trap");
-  if ( carrierTrapLive(present) ) throw new Error(loc("TrapCreate.AlreadyTrapped"));
+  if ( carriesTrap(present) ) throw new Error(loc("TrapCreate.AlreadyTrapped"));
   const prefix = container ? "system.trap" : `flags.${MODULE_ID}.trap`;
   const marks = Object.fromEntries(CARRIER_TRAP_MARKS.map(k => [`flags.${MODULE_ID}.-=${k}`, null]));
   const before = carrierBefore(carrier, container);

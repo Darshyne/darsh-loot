@@ -1339,7 +1339,7 @@
       "NoActor": "Ce n’est pas un acteur.",
       "NoCarrier": "Seuls un conteneur ou une porte portent un piège.",
       "WhichLevel": "Cette scène a plusieurs niveaux : dites sur lequel créer le piège (ou affichez ce niveau).",
-      "AlreadyTrapped": "Cet objet a déjà un piège actif : désamorcez-le ou retirez-le d’abord, il n’est pas remplacé."
+      "AlreadyTrapped": "Cet objet porte déjà un piège et n’a de place que pour un seul : modifiez-le dans ses réglages, ou supprimez-le avant d’en créer un autre."
     },
     "TrapSections": {
       "SheetTrap": "DAS · Piège (en sections)",
@@ -2256,8 +2256,7 @@
       "GiveUp": "Renoncer",
       "CreateAnyway": "Créer quand même",
       "OpenIts": "Ouvrir son piège",
-      "Replace": "Le remplacer quand même",
-      "Live": "Cet objet a déjà un piège actif (armé, pas désamorcé). Ouvrir son piège, ou le remplacer par un nouveau ? Annuler la fenêtre du nouveau piège remet l’ancien.",
+      "Trapped": "Cet objet porte déjà un piège (armé, déclenché, désamorcé ou hors jeu) et n’a de place que pour un seul : un second effacerait le premier. Ouvrez son piège pour le modifier ou le réarmer, ou supprimez-le (« Supprimer le piège » dans son menu) avant d’en créer un autre.",
       "Occupied": {
         "trap": "Cette case porte déjà un élément du piège « {name} » (déclencheur, zone d’effet ou image). Un second piège ici les mêlerait.",
         "container": "Cette case porte déjà le conteneur « {name} ». Un piège ici partirait sur qui l’ouvre."

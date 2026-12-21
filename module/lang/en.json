@@ -1339,7 +1339,7 @@
       "NoActor": "This is not an actor.",
       "NoCarrier": "Only a container or a door can carry a trap.",
       "WhichLevel": "This scene has several levels: say on which one to create the trap (or view that level).",
-      "AlreadyTrapped": "This object already has a live trap: disarm or remove it first, it is not overwritten."
+      "AlreadyTrapped": "This object already carries a trap, and has room for one only: change it in its settings, or delete it before creating another."
     },
     "TrapSections": {
       "SheetTrap": "DAS · Trap (sections)",
@@ -2256,8 +2256,7 @@
       "GiveUp": "Give up",
       "CreateAnyway": "Create anyway",
       "OpenIts": "Open its trap",
-      "Replace": "Replace it anyway",
-      "Live": "This object already has a live trap (armed, not disarmed). Open its trap, or replace it with a new one? Cancelling the new trap's window puts the old one back.",
+      "Trapped": "This object already carries a trap (armed, gone off, disarmed or out of play), and has room for one only: a second would erase the first. Open its trap to change or rearm it, or delete it (« Delete the trap » in its menu) before creating another.",
       "Occupied": {
         "trap": "This square already holds an element of the trap « {name} » (trigger, effect area or image). A second trap here would mix them up.",
         "container": "This square already holds the container « {name} ». A trap here would go off on whoever opens it."

@@ -1,21 +1,20 @@
 /**
- * Lot 3c review: a new trap on a container or door is born clean, and a live trap there is not overwritten (core/trap-carrier.mjs).
+ * Lot 3c review: a new trap on a container or door is born clean, and a trap already there is not overwritten (core/trap-carrier.mjs).
  */
 import { describe, it, expect } from "vitest";
-import { carrierTrapLive, carrierTrapFields, CARRIER_TRAP_MARKS } from "../module/scripts/core/trap-carrier.mjs";
+import { carriesTrap, carrierTrapFields, CARRIER_TRAP_MARKS } from "../module/scripts/core/trap-carrier.mjs";
 
-describe("is the object's trap still live?", () => {
+describe("does the object already carry a trap? (TRP-110)", () => {
   it.each([
     ["none", undefined, false],
-    ["switched off", { enabled: false }, false],
+    ["switched off, or deleted", { enabled: false, armed: true }, false],
     ["armed", { enabled: true, armed: true }, true],
-    ["disarmed", { enabled: true, armed: true, disarmed: true }, false],
-    ["gone off, never rearmed", { enabled: true, armed: false, rearm: "never" }, false],
-    ["gone off, the GM rearms it", { enabled: true, armed: false, rearm: "gm" }, true],
-    ["gone off, rearms with time", { enabled: true, armed: false, rearm: "time" }, true],
-    ["a door's flag with no rearm written", { enabled: true, armed: false }, false]
-  ])("%s", (_, trap, live) => {
-    expect(carrierTrapLive(trap)).toBe(live);
+    ["disarmed", { enabled: true, armed: false, disarmed: true }, true],
+    ["gone off, never rearmed", { enabled: true, armed: false, rearm: "never" }, true],
+    ["out of play", { enabled: true, armed: true, masked: true }, true],
+    ["a door's flag with only its state written", { armed: true }, false]
+  ])("%s", (_, trap, carries) => {
+    expect(carriesTrap(trap)).toBe(carries);
   });
 });
 

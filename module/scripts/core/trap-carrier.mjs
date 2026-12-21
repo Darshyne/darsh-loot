@@ -1,17 +1,15 @@
 /**
  * Lot 3c review: a new trap put on a container or a door (`createTrap({ carrier })`), pure. The new trap is born as any new trap is:
  * armed, hidden (trigger and origin to discover), locked, with a clean state — not the leftovers of an earlier trap on that object
- * (disarmed, found, gone off). An object whose trap is still live keeps it: the creation is refused, nothing is overwritten.
+ * (disarmed, found, gone off). An object carries one trap at most (TRP-110): it has room for one, a second would overwrite the first.
  */
 
 /**
- * Is the object's present trap still live — switched on, not disarmed, and not spent for good (gone off with no rearm)?
+ * Does the object already carry a trap, whatever its state — armed, gone off, disarmed, out of play (TRP-110)? The same reading as
+ * `trapHandle` (adapter/trapped.mjs), so an object that shows a trap's entries is never offered a new one.
  * @param {object|null|undefined} trap   `system.trap` of a container, `flags.darsh-loot.trap` of a door.
  */
-export function carrierTrapLive(trap) {
-  if ( trap?.enabled !== true || trap.disarmed === true ) return false;
-  return !((trap.armed === false) && ((trap.rearm ?? "never") === "never"));
-}
+export const carriesTrap = trap => trap?.enabled === true;
 
 /**
  * The trap fields a new trap on a container or door writes, nested (the caller flattens them under its prefix). No effect area: it

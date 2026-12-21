@@ -2,18 +2,17 @@
  * Lot 5 (5a, 5b) — the GM's gestures that make a trap, GM side, on a temporary viewed scene of two levels (ground, upper):
  *  1. (5a-1, TRP-42, TRP-99) make a trap and open its window: the window is open on the new trap; the cross removes the tile and the
  *     regions it made, « Cancel » too; « Save » with nothing changed keeps it. A square already holding a trap element asks first:
- *     giving up makes nothing, « Create anyway » makes it. A door: its new trap cancelled puts back the spent trap it had, unchanged;
- *     a live trap on a door asks « Open its trap » / « Replace it anyway ».
+ *     giving up makes nothing, « Create anyway » makes it. A door whose trap was deleted: its new trap cancelled puts its former fields
+ *     back, unchanged. A door that carries a trap: refused, « Open its trap » offered (TRP-110; every state: piege-unique).
  *  2. (5a-2, TRP-44 replaced, TRP-45) the canvas drop of a trap actor (world, prototype ticked « Trap » with its settings; the DMG's
  *     compendium actor when the module is installed): an image trap and its window, no token; an ordinary NPC still gives a token.
  *  3. (5a-3, TRP-45, TRP-101) the drop of a DMG trap item from the compendium: a trap on its DMG actor, nothing on the ground; a DMG
  *     hazard actor still gives a token; an item of the GM's own marked « trap »: an actor « Trap — <name> » made once, reused.
  *  4. (5b-1, TRP-46) the regions tool « Create a trap » exists at the GM's; one click on the map makes a trap, Escape makes nothing.
  *  5. (5b-2, TRP-47, TRP-48) the GM's cell menu with no token in hand (Core #470): « Create a trap here » / « Create a chest here » on
- *     an empty square only; on a trap's element, its « Settings »; « Trap this chest » on a chest with no live trap.
- *  6. (review of 5a/5b) a window already open on the chest: a creation on it makes nothing and brings that window forward; « Replace it
- *     anyway » on the door's live trap, then « Cancel »: the former trap is back whole; « Save » with a change keeps the trap and the
- *     change; a player: a dropped trap actor is not vetoed, the square menu holds nothing new, no regions tool.
+ *     an empty square only; on a trap's element, its « Settings »; « Trap this chest » on a chest that carries no trap.
+ *  6. (review of 5a/5b) a window already open on the chest: a creation on it makes nothing and brings that window forward; « Save »
+ *     with a change keeps the trap and the change; a player: a dropped trap actor is not vetoed, the square menu holds nothing new, no regions tool.
  *  7. (TRP-42, owner's choice A) a creation is out of play until « Save »: its regions hidden, its door or chest trap `masked`; a token
  *     crossing its square while the window is open sets off nothing; « Save » puts it in play and the same crossing sets it off; a
  *     window lost without its close path (a reload before « Save ») leaves the trap there, out of play.
@@ -99,15 +98,17 @@ async function gestureBase(ctx, gm, setup) {
 
   const d = await gm(`
     const door = scene.walls.get(args.door);
+    // Its trap deleted (« Delete the trap » switches it off): the door can carry a new one.
+    await door.update({ "flags.darsh-loot.trap.enabled": false });
     const before = foundry.utils.deepClone(door._source.flags["darsh-loot"] ?? null);
     const made = await createAndOpen({ carrier: door });
     const app = await until(() => editorOf(door.uuid)?.rendered && editorOf(door.uuid));
     const during = door.getFlag("darsh-loot", "trap");
     await app?.close(); await closed(app);
-    await until(() => door.getFlag("darsh-loot", "trap")?.armed === false, 5000);
+    await until(() => door.getFlag("darsh-loot", "trap")?.enabled === false, 5000);
     const after = foundry.utils.deepClone(door._source.flags["darsh-loot"] ?? null);
-    // Armed again (live): asked « Open its trap » / « Replace it anyway »; « Open » writes nothing.
-    await door.update({ "flags.darsh-loot.trap.armed": true });
+    // Its trap back on, armed: refused; « Open its trap » opens its window and writes nothing.
+    await door.update({ "flags.darsh-loot.trap.enabled": true, "flags.darsh-loot.trap.armed": true });
     const pending = createAndOpen({ carrier: door });
     const buttons = await answer("open");
     const opened = await until(() => editorOf(door.uuid)?.rendered && editorOf(door.uuid));
@@ -119,12 +120,12 @@ async function gestureBase(ctx, gm, setup) {
   ctx.log(`door: ${JSON.stringify(d)}`);
   ctx.expect(d?.made && d.during.enabled && d.during.armed && d.during.found === false && d.during.masked === true,
     `a door: a new trap, armed and hidden, out of play while its window is open (${JSON.stringify(d?.during)})`);
-  ctx.expect(d?.same, `cancelled: the door's former spent trap is back unchanged (${JSON.stringify(d?.after)})`);
-  ctx.expect(d?.buttons?.includes("open") && d.buttons.includes("replace") && d.opened && d.res && d.armed === true,
-    `a live trap on the door: « Open its trap » opens it and writes nothing (${JSON.stringify(d?.buttons)})`);
+  ctx.expect(d?.same, `cancelled: the door's former fields are back unchanged (${JSON.stringify(d?.after)})`);
+  ctx.expect(d?.buttons?.includes("open") && !d.buttons.includes("replace") && d.opened && d.res && d.armed === true,
+    `a door that carries a trap: refused, no « replace »; « Open its trap » opens it and writes nothing (${JSON.stringify(d?.buttons)})`);
 }
 
-/** Review of 5a/5b: the open-window collision, « Replace it anyway » and its cancel, « Save » with a change. */
+/** Review of 5a/5b: the open-window collision, « Save » with a change. */
 async function reviewCases(ctx, gm, setup) {
   const r = await gm(`
     const { openTrapEditor } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
@@ -138,17 +139,6 @@ async function reviewCases(ctx, gm, setup) {
     out.chestSame = canon(chest._source.system.trap ?? null) === canon(before);
     out.stillPlain = open?.rendered && !open.created;
     await open?.close(); await closed(open);
-    // « Replace it anyway » on the door's live trap, then « Cancel »: the former trap back whole.
-    const door = scene.walls.get(args.door);
-    const doorBefore = foundry.utils.deepClone(door._source.flags["darsh-loot"] ?? null);
-    const pending = createAndOpen({ carrier: door });
-    out.replaceButtons = await answer("replace");
-    const made = await pending;
-    const app = await until(() => editorOf(door.uuid)?.rendered && editorOf(door.uuid));
-    // A door's new trap merges its fields into the door's flag (runtime/trap-create.mjs): a former label stays; the window is a creation.
-    out.replaced = (made?.kind === "door") && !!app?.created && (door.getFlag("darsh-loot", "trap")?.enabled === true);
-    app?.element.querySelector('[data-action="cancel"]')?.click(); await closed(app);
-    out.doorBack = !!(await until(() => canon(door._source.flags["darsh-loot"] ?? null) === canon(doorBefore), 5000));
     // « Save » with a change: kept, with the change.
     const kept = await createAndOpen({ point: { x: 1650, y: 650 } });
     const keptApp = await until(() => editorOf(kept?.behavior?.uuid)?.rendered && editorOf(kept.behavior.uuid));
@@ -162,8 +152,6 @@ async function reviewCases(ctx, gm, setup) {
     return out;`, setup);
   ctx.log(`review: ${JSON.stringify(r)}`);
   ctx.expect(r?.collision && r.chestSame && r.stillPlain, `a window open on the chest: a creation on it makes nothing, the window stays (${JSON.stringify(r)})`);
-  ctx.expect(r?.replaceButtons?.includes("replace") && r.replaced, `« Replace it anyway »: a new trap on the door, its window a creation`);
-  ctx.expect(r?.doorBack, `« Cancel » after « Replace it anyway »: the door's former live trap is back whole`);
   ctx.expect(r?.savedChange?.kept && r.savedChange.disarmDc === 18, `« Save » with a change: the trap kept, with the change (${JSON.stringify(r?.savedChange)})`);
 }
 
@@ -256,7 +244,7 @@ async function chestBackInPlay(ctx, gm, setup) {
   try {
     const lost = await run(`
       const before = chest().toObject().system.trap;
-      const made = await createAndOpen({ carrier: chest(), force: true });
+      const made = await createAndOpen({ carrier: chest() });
       const app = await until(() => editorOf(made?.carrier?.uuid ?? made?.behavior?.uuid)?.rendered && editorOf(made.carrier?.uuid ?? made.behavior.uuid));
       if ( app ) { app.created = false; await app.close(); await closed(app); }
       await pause(1000);

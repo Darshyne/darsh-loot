@@ -12,7 +12,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { createTrap } from "./trap-create.mjs";
 import { openTrapEditor, focusOpenTrapEditor } from "./trap-editor.mjs";
 import { occupiedAt } from "../adapter/trap-place.mjs";
-import { carrierTrapLive } from "../core/trap-carrier.mjs";
+import { carriesTrap } from "../core/trap-carrier.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { maskTrapGroup } from "./trap-mask.mjs";
 
@@ -22,7 +22,7 @@ let pendingUndo = Promise.resolve();
 /** What the undo deletes with: no trap-delete window, no « Restore », no follow, out of the layer's undo history (as lot 3c's rollback). */
 const UNDO = () => ({ dloTrapDelete: true, dloNoFollow: true, isUndo: true });
 
-/** A warning window (suite rule: a refusal can be forced). `buttons`: `{ action, label, icon }`; resolves to the action, or null. */
+/** A warning window: the reason, and what can be done instead. `buttons`: `{ action, label, icon }`; resolves to the action, or null. */
 async function ask(text, buttons) {
   const escape = foundry.utils.escapeHTML;
   return foundry.applications.api.DialogV2.wait({
@@ -45,16 +45,12 @@ async function confirmOccupied(point) {
 }
 
 /**
- * A chest or a door whose trap is still live (TRP-99): « Open its trap » (its window, nothing written) or « Replace it anyway » (its
- * trap fields switched off first, then the new trap is written over them; a cancel puts the old trap back).
- * @returns {Promise<"replace"|null>}
+ * A chest or a door that already carries a trap (TRP-110): the reason, and « Open its trap » (its window, nothing written). Not
+ * forceable: the object has room for one trap, a second one would overwrite the first.
  */
-async function confirmLiveCarrier(carrier, present) {
-  const choice = await ask(loc("TrapGesture.Live"), [
-    { action: "open", label: loc("TrapGesture.OpenIts"), icon: "fa-solid fa-gear" },
-    { action: "replace", label: loc("TrapGesture.Replace"), icon: "fa-solid fa-burst" }]);
+async function refuseTrapped(carrier) {
+  const choice = await ask(loc("TrapGesture.Trapped"), [{ action: "open", label: loc("TrapGesture.OpenIts"), icon: "fa-solid fa-gear" }]);
   if ( choice === "open" ) openTrapEditor(trapHandle(carrier)?.doc ?? carrier);
-  return (choice === "replace") && present ? "replace" : null;
 }
 
 /**
@@ -82,7 +78,8 @@ export async function undoCreate(made) {
  * GM: make a trap and open its window (TRP-42, TRP-45 to TRP-47).
  * @param {{ point?: {x: number, y: number}, level?: string|null, actor?: Actor|string|null, system?: object|null, carrier?: object,
  *   name?: string, img?: string, force?: boolean }} options  `point` on the viewed scene, or `carrier` (a container's behavior, a
- *   door); `force`: skip the « occupied » question (already answered)
+ *   door); `force`: skip the « occupied » question of a square (already answered);
+ *   it never forces a second trap on a carrier
  * @returns {Promise<object|null>}  what `createTrap` made, or null (refused, given up)
  */
 export async function createAndOpen({ point, level, actor=null, system=null, carrier=null, name, img, force=false }={}) {
@@ -98,7 +95,6 @@ export async function createAndOpen({ point, level, actor=null, system=null, car
     ui.notifications.warn(loc("TrapGesture.OutOfScene"));
     return null;
   }
-  let replaced = null;
   if ( carrier ) {
     const doc = carrier.document ?? carrier;
     // A window already open on this chest or door: it is brought forward and nothing is made under it (review, 1).
@@ -107,21 +103,15 @@ export async function createAndOpen({ point, level, actor=null, system=null, car
       return null;
     }
     const present = (doc.documentName === "RegionBehavior") ? doc._source.system?.trap : doc.getFlag?.(MODULE_ID, "trap");
-    if ( carrierTrapLive(present) && !force ) {
-      if ( (await confirmLiveCarrier(doc, present)) !== "replace" ) return null;
-      replaced = doc;
+    if ( carriesTrap(present) ) {
+      await refuseTrapped(doc);
+      return null;
     }
   } else if ( !force && !(await confirmOccupied(point)) ) return null;
   let made;
-  let before = null;
   try {
-    // « Replace it anyway »: the live trap is switched off first (createTrap refuses a live one); a cancel writes it back whole.
-    if ( replaced ) before = await switchOff(replaced);
     made = await createTrap({ scene, point, level: level ?? canvas.level?.id ?? null, actor, system, carrier, name, img, outOfPlay: true });
-    if ( before ) made.before = [...(made.before ?? []), ...before];
   } catch(err) {
-    // The old trap, switched off for nothing, is written back (review, 2).
-    if ( before ) await restore(replaced, before).catch(e => log.warn("trap gesture: old trap not written back:", e.message));
     log.warn("trap gesture: refused:", err.message);
     ui.notifications.warn(loc("TrapGesture.Refused", { reason: err.message }));
     return null;
@@ -135,15 +125,6 @@ export async function createAndOpen({ point, level, actor=null, system=null, car
     putInPlay: () => putInPlay(made)
   });
   return made;
-}
-
-/** « Replace it anyway »: the live trap switched off, and the updates that write it back as it was (runtime/trap-create.mjs `before`). */
-async function switchOff(doc) {
-  const container = doc.documentName === "RegionBehavior";
-  const path = container ? "system.trap" : `flags.${MODULE_ID}.trap`;
-  const raw = foundry.utils.deepClone(foundry.utils.getProperty(doc._source, path));
-  await doc.update({ [`${path}.enabled`]: false });
-  return container ? [{ [path]: raw }] : [{ [`flags.${MODULE_ID}.-=trap`]: null }, { [path]: raw }];
 }
 
 /** Writes a carrier's former trap back, update by update (a door needs its flag removed first, then set again). */

@@ -4,7 +4,7 @@
  * - With no token in hand, what runtime/pointer.mjs gives only with one: the GM's entries of each trap with an element under the point
  *   (« Settings » reopens its window) and of the container there.
  * - With or without a token: on an empty square (no trap element, no container, on the viewed level) « Create a trap here » and « Create
- *   a chest here »; on a container or a door whose trap is not live, « Trap this chest / door » (decision 6).
+ *   a chest here »; on a container or a door that carries no trap, « Trap this chest / door » (TRP-110).
  * A second listener on these hooks (the router takes several): pointer.mjs does not grow. Players see nothing new.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
@@ -12,7 +12,7 @@ import { route } from "./router.mjs";
 import { GROUND_MENU_HOOK, DOOR_MENU_HOOK } from "../adapter/engine.mjs";
 import { trapsUnder, containerUnder, occupiedAt } from "../adapter/trap-place.mjs";
 import { trapHandle, isDoorWall } from "../adapter/trapped.mjs";
-import { carrierTrapLive } from "../core/trap-carrier.mjs";
+import { carriesTrap } from "../core/trap-carrier.mjs";
 import { createPlacedContainer } from "../adapter/drop.mjs";
 import { levelBase } from "../adapter/sight.mjs";
 import { gmTrapEntries } from "./traps.mjs";
@@ -40,7 +40,7 @@ async function createChest(point) {
 /** The entries that make something on this square, or trap its container (with or without a token in hand). */
 function createEntries(point, chest) {
   if ( chest ) {
-    return carrierTrapLive(chest._source.system?.trap) ? []
+    return carriesTrap(chest._source.system?.trap) ? []
       : [{ icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapChest"), run: () => createAndOpen({ carrier: chest }) }];
   }
   if ( occupiedAt(point) ) return [];
@@ -66,10 +66,10 @@ function onPlaceMenu(entries, { token, point }={}) {
   entries.push(...createEntries(point, chest));
 }
 
-/** `doorMenu`: « Trap this door » when its trap is not live (a live one shows its own entries, runtime/traps.mjs). */
+/** `doorMenu`: « Trap this door » when it carries no trap (one that does shows its trap's entries, runtime/traps.mjs). */
 function onDoorPlaceMenu(entries, { wall }={}) {
   const door = wall?.document ?? wall;
-  if ( !game.user.isGM || !isDoorWall(door) || carrierTrapLive(door.getFlag(MODULE_ID, "trap")) ) return;
+  if ( !game.user.isGM || !isDoorWall(door) || carriesTrap(door.getFlag(MODULE_ID, "trap")) ) return;
   entries.push({ icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapDoor"), run: () => createAndOpen({ carrier: door }) });
 }
 
