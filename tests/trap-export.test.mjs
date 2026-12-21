@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { exportTrap, importPlan, parseTrapFile, actorEntry, exportedSettings, exportFileName, packageOf, FORMAT, VERSION,
-  keepChecks, valueFits, majorOf }
+  keepChecks, valueFits, majorOf, leftOutOf }
   from "../module/scripts/core/trap-export.mjs";
 import { toDraft, CARRIERS, fieldsFor, draftChanges } from "../module/scripts/core/trap-draft.mjs";
 import { trapActorData, stripPremiumText, premiumSource } from "../module/scripts/core/trap-export-actor.mjs";
@@ -341,5 +341,13 @@ describe("trap-export: lot 4c's animation and sound choices travel", () => {
     expect(out.settings.sound).toEqual({ mode: "auto", src: "" });
     expect(out.left).toContain("path:sound.src");
     expect(JSON.stringify(out)).not.toContain("paid-module");
+  });
+});
+
+describe("trap-export: what a file left out, for the GM", () => {
+  it("names the items, a removed path once, the dropped settings; ignores anything else a file may hold", () => {
+    expect(leftOutOf(["item:Bite", "path:img", "path:handout.src", "activity", "item:Bite", 7, "<b>x</b>"]))
+      .toEqual({ items: ["Bite"], paths: true, fields: ["activity"] });
+    expect(leftOutOf("nope")).toEqual({ items: [], paths: false, fields: [] });
   });
 });

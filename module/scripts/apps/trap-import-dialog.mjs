@@ -5,11 +5,18 @@
  * back, the trap window fills its draft, « Save » writes.
  */
 import { loc, log } from "../shared.mjs";
-import { parseTrapFile, importPlan } from "../core/trap-export.mjs";
+import { parseTrapFile, importPlan, leftOutOf } from "../core/trap-export.mjs";
 
 const KINDS = ["zone", "container", "door", "token", "prototype"];
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
 const field = key => loc(`TrapExport.Field.${key.replace(".", "_")}`);
+
+/** What a file left out (premium content, an activity without its item), in words, or "" when nothing was. Plain text. */
+export function leftOutText(left) {
+  const { items, paths, fields } = leftOutOf(left);
+  const names = [...items, ...(paths ? [loc("TrapExport.LeftPath")] : []), ...fields.map(field)];
+  return names.length ? loc("TrapExport.LeftOut", { list: names.join(", ") }) : "";
+}
 
 /** The summary of a plan, as HTML. */
 function summary(plan, file) {
@@ -19,6 +26,8 @@ function summary(plan, file) {
   if ( plan.kindDiffers && KINDS.includes(file.kind) ) notes.push(loc("TrapExport.KindDiffers", { kind: loc(`TrapExport.Kind.${file.kind}`) }));
   if ( plan.variantDiffers ) notes.push(loc("TrapExport.VariantDiffers"));
   if ( plan.embedded ) notes.push(loc("TrapExport.ActorCreated", { name: plan.embedded.name ?? "" }));
+  const left = leftOutText(file.left);
+  if ( left ) notes.push(left);
   const missing = plan.missing.map(m => loc("TrapExport.Missing", { name: m.name || m.uuid, module: m.module }));
   return `<p><strong>${esc(file.name || "—")}</strong></p>`
     + notes.map(n => `<p class="hint">${esc(n)}</p>`).join("")

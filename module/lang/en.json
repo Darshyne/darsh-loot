@@ -1815,6 +1815,8 @@
       "DoneData": "Trap « {name} » exported with your own actor. If you made it from premium content, do not share this file.",
       "Pending": "Save first: the actor this window imported is created at « Save », the file could not hold it yet.",
       "Set": "Will be set in the window",
+      "LeftOut": "Left out of the file (premium content, or not kept with its actor): {list}.",
+      "LeftPath": "a file path",
       "NotCarried": "Left aside: this place has no such setting",
       "Refused": "Refused: the file's value does not fit",
       "MissingTitle": "Missing in this world",

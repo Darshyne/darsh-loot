@@ -7,6 +7,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { exportTrap, exportFileName, keepChecks } from "../core/trap-export.mjs";
 import { draftChanges, setDraftValue } from "../core/trap-draft.mjs";
 import { trapActorData } from "../core/trap-export-actor.mjs";
+import { leftOutText } from "../apps/trap-import-dialog.mjs";
 
 /** A premium package: its manifest says `protected` (checked in the V14 core, `BasePackage` schema; true for the DMG, PHB, MM). */
 export const isPremium = id => !!(game.modules.get(id)?.protected || ((game.system.id === id) && game.system.protected));
@@ -41,7 +42,8 @@ export async function exportTrapFile(carrier, draft, name) {
   const how = file.actor?.link ? "link" : file.actor?.data ? "data" : "none";
   log.info(`trap export: ${carrier.kind} ${carrier.doc.uuid} → ${exportFileName(name)} (actor: ${how}; left out: ${file.left.join(", ") || "nothing"})`);
   const key = file.actor?.link ? "TrapExport.DoneLink" : file.actor?.data ? "TrapExport.DoneData" : "TrapExport.Done";
-  ui.notifications.info(loc(key, { name: name || "—" }), { permanent: !!file.actor?.data });
+  const left = leftOutText(file.left);
+  ui.notifications.info(`${loc(key, { name: name || "—" })}${left ? ` ${left}` : ""}`, { permanent: !!file.actor?.data || !!left });
   return file;
 }
 

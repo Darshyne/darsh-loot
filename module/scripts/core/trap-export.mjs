@@ -305,5 +305,22 @@ export function keepChecks(kind, changes, draft, { imported=false }={}) {
 }
 
 /** Every field an import summary may name (its label key is `DLO.TrapExport.Field.<key with _ for .>`). */
+/**
+ * What a file's `left` names, for the GM: the items left out by name, whether a file path was removed, the settings dropped. Read
+ * from a file too (untrusted): strings only, names cut to 120 characters, at most 50 entries.
+ * @returns {{ items: string[], paths: boolean, fields: string[] }}
+ */
+export function leftOutOf(left) {
+  const items = new Set(), fields = new Set();
+  let paths = false;
+  for ( const entry of (Array.isArray(left) ? left.slice(0, 50) : []) ) {
+    if ( typeof entry !== "string" ) continue;
+    if ( entry.startsWith("item:") ) items.add(entry.slice(5, 125));
+    else if ( entry.startsWith("path:") ) paths = true;
+    else if ( SUMMARY_FIELDS.includes(entry) ) fields.add(entry);
+  }
+  return { items: [...items], paths, fields: [...fields] };
+}
+
 const ALL_FIELDS = new Set(["zone", "container", "door", "token", "prototype"].flatMap(k => [...fieldsFor(k)]));
 export const SUMMARY_FIELDS = Object.freeze([...ALL_FIELDS].filter(k => !NOT_EXPORTED.has(k)).concat("actor", "handout"));

@@ -1815,6 +1815,8 @@
       "DoneData": "Piège « {name} » exporté avec ton propre acteur. Si tu l'as fait à partir d'un contenu premium, ne partage pas ce fichier.",
       "Pending": "Enregistre d'abord : l'acteur importé dans cette fenêtre n'est créé qu'à « Enregistrer », le fichier ne pourrait pas encore le contenir.",
       "Set": "Sera réglé dans la fenêtre",
+      "LeftOut": "Laissé hors du fichier (contenu premium, ou pas gardé avec son acteur) : {list}.",
+      "LeftPath": "un chemin de fichier",
       "NotCarried": "Laissé de côté : cet endroit n'a pas ce réglage",
       "Refused": "Refusé : la valeur du fichier ne convient pas",
       "MissingTitle": "Absent de ce monde",
