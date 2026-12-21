@@ -11,25 +11,31 @@ import { TrapEditor } from "../apps/trap-editor.mjs";
 import { pickOnMap } from "./pick.mjs";
 import { resetTrap } from "./traps.mjs";
 import { editOnScene, revertScene, stopSceneEdit } from "./trap-scene-edit.mjs";
+import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea } from "./trap-area.mjs";
 
 /**
  * Writes the window's changes on the carrier. Refused (false) without the right to; a failed write is undone and told to the GM.
  * @param {object} carrier
  * @param {object} changes  `{ path: value }`, paths relative to the written document (core/trap-draft.mjs `draftChanges`)
+ * @param {{ draft?: object, area?: object|null }} [extra]  lot 4b: a layout chosen in the « Area hit » block, written in the same
+ *   operation (runtime/trap-area.mjs), and the window's draft it starts from
  */
-export async function saveTrap(carrier, changes) {
+export async function saveTrap(carrier, changes, { draft, area }={}) {
   const target = carrier.target;
   if ( !game.user.isGM || !target?.canUserModify(game.user, "update") ) {
     log.warn("trap editor: no right to update", target?.uuid);
     ui.notifications.warn(loc("TrapEditor.NoRight"));
     return false;
   }
-  const before = Object.fromEntries(Object.keys(changes).map(k => [k, foundry.utils.getProperty(target._source, k) ?? null]));
+  let all = changes;
   await operation({ label: loc("TrapEditor.SaveLabel"), journal: false }, async op => {
-    await target.update(changes);
+    if ( area ) all = { ...changes, ...(await writeArea(carrier, draft, area, op)) };
+    if ( !Object.keys(all).length ) return;
+    const before = Object.fromEntries(Object.keys(all).map(k => [k, foundry.utils.getProperty(target._source, k) ?? null]));
+    await target.update(all);
     op.did(loc("TrapEditor.SaveLabel"), () => target.update(before));
   });
-  log.info(`trap editor: ${carrier.kind} ${target.uuid} saved (${Object.keys(changes).join(", ")})`);
+  log.info(`trap editor: ${carrier.kind} ${target.uuid} saved (${[...Object.keys(all), ...(area ? [`area ${area.id}`] : [])].join(", ")})`);
   ui.notifications.info(loc("TrapEditor.Saved"));
   return true;
 }
@@ -57,7 +63,10 @@ export function openTrapEditor(doc, { enabled=false }={}) {
   const carrier = carrierOf(doc);
   if ( !carrier ) { log.warn("trap editor: not a trap carrier", doc?.uuid); return null; }
   const actions = {
-    save: changes => saveTrap(carrier, changes),
+    save: (changes, extra) => saveTrap(carrier, changes, extra),
+    areaInfo: () => areaInfo(carrier),
+    preview: (draft, area) => drawAreaPreview(carrier, draft, area),
+    clearPreview: () => clearAreaPreview(),
     pick: (types, app) => pickElement(carrier, types, app),
     editOnScene: (uuid, app, keep) => editOnScene(carrier.doc, uuid, app, keep),
     stopSceneEdit: app => stopSceneEdit(app),

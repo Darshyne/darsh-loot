@@ -1697,8 +1697,64 @@
     "TrapArea": {
       "Layout": {
         "opener": "Seulement qui ouvre",
-        "openerAround": "Qui ouvre et ses voisins"
-      }
+        "openerAround": "Qui ouvre et ses voisins",
+        "single": "La case seule",
+        "area3": "1 case autour (3 × 3)",
+        "area5": "2 cases autour (5 × 5)",
+        "cross": "En croix",
+        "ring": "Autour, pas dessus (statue, autel)",
+        "pit": "Fosse de 2 × 2",
+        "line": "Ligne de {n} cases",
+        "corridor": "Couloir, {n} de chaque côté",
+        "cone": "Cône de {n} cases",
+        "custom": "Autre forme (vue avancée)",
+        "front": "Ligne de {n} cases devant {obj}",
+        "frontCone": "Cône de {n} cases devant {obj}",
+        "sides": "Des deux côtés de la porte",
+        "around3": "Autour {obj} (3 × 3)",
+        "around5": "Autour {obj} (5 × 5)"
+      },
+      "Legend": "Zone touchée",
+      "Hint": "Un clic dispose ce que le piège touche autour de son déclencheur, ou à partir de qui ouvre. Rien n'est écrit avant « Enregistrer ».",
+      "Hex": {
+        "single": "L'hexagone seul",
+        "area3": "1 hexagone autour",
+        "area5": "2 hexagones autour",
+        "around3": "1 hexagone autour {obj}",
+        "around5": "2 hexagones autour {obj}"
+      },
+      "Object": {
+        "container": {
+          "front": "le coffre",
+          "around": "du coffre"
+        },
+        "door": {
+          "front": "la porte",
+          "around": "de la porte"
+        }
+      },
+      "Length": {
+        "Label": "Longueur",
+        "line": "cases en tout, celle du déclencheur comprise",
+        "corridor": "cases de chaque côté",
+        "cone": "cases de long (gabarit de cône de dnd5e, 53°)",
+        "front": "cases, celle de qui ouvre comprise",
+        "frontCone": "cases de long, celle de qui ouvre comprise (gabarit de cône de dnd5e, 53°)"
+      },
+      "Rotate": "Tourner",
+      "Key": {
+        "hit": "touché",
+        "trigger": "déclencheur",
+        "object": "coffre ou porte",
+        "opener": "qui ouvre"
+      },
+      "AroundHint": "Calculé quand le piège part : qui ouvre et toute créature sur une case à côté.",
+      "Blocked": {
+        "trigger": "Le déclencheur est la zone elle-même. Choisissez-lui un déclencheur à part dans la vue avancée, ou dessinez la zone avec « Autre forme ».",
+        "scene": "Affichez la scène du piège pour disposer sa zone."
+      },
+      "Undo": "Zone du piège",
+      "RegionName": "{name} — zone touchée"
     },
     "TrapEditor": {
       "Title": "Piège — {name}",

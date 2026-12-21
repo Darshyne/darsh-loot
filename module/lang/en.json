@@ -1697,8 +1697,64 @@
     "TrapArea": {
       "Layout": {
         "opener": "Only the opener",
-        "openerAround": "The opener and their neighbours"
-      }
+        "openerAround": "The opener and their neighbours",
+        "single": "The square alone",
+        "area3": "1 square around (3 × 3)",
+        "area5": "2 squares around (5 × 5)",
+        "cross": "A cross",
+        "ring": "Around, not on it (statue, altar)",
+        "pit": "2 × 2 pit",
+        "line": "Line of {n} squares",
+        "corridor": "Corridor, {n} on each side",
+        "cone": "Cone of {n} squares",
+        "custom": "Other shape (advanced view)",
+        "front": "Line of {n} squares in front of {obj}",
+        "frontCone": "Cone of {n} squares in front of {obj}",
+        "sides": "Both sides of the door",
+        "around3": "Around {obj} (3 × 3)",
+        "around5": "Around {obj} (5 × 5)"
+      },
+      "Legend": "Area hit",
+      "Hint": "One click lays out what the trap hits around its trigger, or from the opener. Nothing is written before « Save ».",
+      "Hex": {
+        "single": "The hex alone",
+        "area3": "1 hex around",
+        "area5": "2 hexes around",
+        "around3": "1 hex around {obj}",
+        "around5": "2 hexes around {obj}"
+      },
+      "Object": {
+        "container": {
+          "front": "the chest",
+          "around": "the chest"
+        },
+        "door": {
+          "front": "the door",
+          "around": "the door"
+        }
+      },
+      "Length": {
+        "Label": "Length",
+        "line": "squares in all, the trigger's included",
+        "corridor": "squares on each side",
+        "cone": "squares long (dnd5e cone, 53°)",
+        "front": "squares, the opener's included",
+        "frontCone": "squares long, the opener's included (dnd5e cone, 53°)"
+      },
+      "Rotate": "Rotate",
+      "Key": {
+        "hit": "hit",
+        "trigger": "trigger",
+        "object": "chest or door",
+        "opener": "opener"
+      },
+      "AroundHint": "Worked out when the trap goes off: the opener and every creature on a square next to them.",
+      "Blocked": {
+        "trigger": "The trigger is the area itself. Pick a trigger of its own in the advanced view, or draw the area with « Other shape ».",
+        "scene": "Show the trap's scene to lay out its area."
+      },
+      "Undo": "Trap area",
+      "RegionName": "{name} — area hit"
     },
     "TrapEditor": {
       "Title": "Trap — {name}",

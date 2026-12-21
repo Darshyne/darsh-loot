@@ -586,3 +586,22 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 
 /* Lot 4: a number out of its bounds in the trap window (the draft keeps the old value). */
 .dlo-trap-editor input.dlo-invalid { outline: 2px solid var(--dlo-warn); }
+
+/* Lot 4b: the « Area hit » block of the trap window (one-click layouts, small grids, legend) */
+.dlo-trap-editor .dlo-trap-sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.dlo-trap-editor .dlo-trap-sizes button { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px;
+  min-height: 92px; height: auto; padding: 6px 4px; line-height: 1.2; white-space: normal; font-size: var(--font-size-12, 12px); }
+.dlo-trap-editor .dlo-trap-sizes button.active { box-shadow: 0 0 0 2px var(--dnd5e-color-gold) inset; font-weight: bold; }
+.dlo-trap-editor .dlo-trap-sizes button:disabled { opacity: .5; }
+.dlo-trap-editor .dlo-trap-area-custom { font-size: 28px; color: var(--dnd5e-color-gold); }
+.dlo-trap-editor .dlo-trap-legend { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; margin-top: 6px; font-size: var(--font-size-12, 12px); }
+.dlo-trap-editor .dlo-trap-legend > span { display: inline-flex; align-items: center; gap: 4px; }
+.dlo-trap-editor .dlo-trap-legend button { margin-left: auto; width: auto; flex: 0 0 auto; padding: 0 10px; }
+.dlo-trap-editor .dlo-grid { display: grid; gap: 1px; }
+.dlo-trap-editor .dlo-grid i, .dlo-trap-editor .dlo-c { width: 9px; height: 9px; border: 1px solid var(--dnd5e-color-gold); display: block; }
+.dlo-trap-editor .dlo-c { display: inline-block; }
+.dlo-trap-editor .dlo-grid i.on, .dlo-trap-editor .dlo-c.on { background: var(--dnd5e-color-maroon); border-color: var(--dnd5e-color-maroon); }
+.dlo-trap-editor .dlo-grid i.trig, .dlo-trap-editor .dlo-c.trig { background: var(--dnd5e-color-gold); }
+.dlo-trap-editor .dlo-grid i.on.trig { background: var(--dnd5e-color-maroon); box-shadow: inset 0 0 0 2px var(--dnd5e-color-gold); }
+.dlo-trap-editor .dlo-grid i.obj, .dlo-trap-editor .dlo-c.obj { background: var(--dnd5e-color-gold); border-radius: 2px; box-shadow: inset 0 0 0 2px var(--dnd5e-color-dark, #222); }
+.dlo-trap-editor .dlo-grid i.opener, .dlo-trap-editor .dlo-c.opener { border-radius: 50%; }

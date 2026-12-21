@@ -1,0 +1,38 @@
+{{!-- Lot 4b (TRP-76 to TRP-82): the « Area hit » block of the simple view, one-click layouts drawn as small grids. --}}
+<fieldset class="dlo-trap-area">
+  <legend>{{localize "DLO.TrapArea.Legend"}}</legend>
+  {{#if area.blocked}}<p class="hint dlo-trap-area-blocked"><i class="fa-solid fa-circle-info" inert></i> {{area.blocked}}</p>{{/if}}
+  <div class="dlo-trap-sizes">
+    {{#each area.layouts}}
+      <button type="button" data-action="areaLayout" data-layout="{{id}}" aria-pressed="{{#if chosen}}true{{else}}false{{/if}}"
+              class="{{#if chosen}}active{{/if}}" {{#if disabled}}disabled{{/if}}>
+        {{#if custom}}
+          <i class="fa-solid fa-pen-ruler dlo-trap-area-custom" inert></i>
+        {{else}}
+          <span class="dlo-grid" style="grid-template-columns:repeat({{thumb.cols}},{{size}}px)" inert>
+            {{#each thumb.cells}}<i class="{{this}}" style="width:{{../size}}px;height:{{../size}}px"></i>{{/each}}
+          </span>
+        {{/if}}
+        <span>{{label}}</span>
+      </button>
+    {{/each}}
+  </div>
+  <div class="dlo-trap-legend">
+    <span><i class="dlo-c on" inert></i> {{localize "DLO.TrapArea.Key.hit"}}</span>
+    {{#if area.opener}}
+      <span><i class="dlo-c obj" inert></i> {{localize "DLO.TrapArea.Key.object"}}</span>
+      <span><i class="dlo-c on opener" inert></i> {{localize "DLO.TrapArea.Key.opener"}}</span>
+    {{else}}
+      <span><i class="dlo-c trig" inert></i> {{localize "DLO.TrapArea.Key.trigger"}}</span>
+    {{/if}}
+    {{#if area.length}}
+      <span><label>{{localize "DLO.TrapArea.Length.Label"}}
+        <input type="number" class="dlo-trap-short" data-area="length" value="{{area.length.value}}" min="{{area.length.min}}"
+               max="{{area.length.max}}" step="1"></label> {{area.length.unit}}</span>
+    {{/if}}
+    <button type="button" data-action="areaRotate" {{#unless area.canRotate}}disabled{{/unless}}>
+      <i class="fa-solid fa-rotate-right" inert></i> {{localize "DLO.TrapArea.Rotate"}}
+    </button>
+  </div>
+  <p class="hint">{{#if area.aroundHint}}{{localize "DLO.TrapArea.AroundHint"}}{{else}}{{localize "DLO.TrapArea.Hint"}}{{/if}}</p>
+</fieldset>

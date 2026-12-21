@@ -8,6 +8,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { setDraftValue, setSpotDc, draftChanges, numberProblem } from "../core/trap-draft.mjs";
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
+import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength } from "./trap-editor-area.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const TEMPLATES = `modules/${MODULE_ID}/templates/trap-editor`;
@@ -35,6 +36,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     this.which = (!this.draft.actor || isDmgActor(this.draft.actor)) ? "dmg" : "own";
     /** What each element edited on the scene was before (UUID → `toObject()`): « Cancel » writes it back (TRP-42). */
     this.sceneSnapshots = new Map();
+    initArea(this);   // lot 4b: the « Area hit » block
   }
 
   static DEFAULT_OPTIONS = {
@@ -51,13 +53,15 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       goCard: TrapEditor.#onGoCard,
       editOnScene: TrapEditor.#onEditOnScene,
       reset: TrapEditor.#onReset,
-      cancel: TrapEditor.#onCancel
+      cancel: TrapEditor.#onCancel,
+      areaLayout: TrapEditor.#onAreaLayout,
+      areaRotate: TrapEditor.#onAreaRotate
     }
   };
 
   static PARTS = {
     header: { template: `${TEMPLATES}/header.hbs` },
-    simple: { template: `${TEMPLATES}/simple.hbs`, scrollable: [""] },
+    simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/area.hbs`], scrollable: [""] },
     advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`], scrollable: [""] },
     footer: { template: `${TEMPLATES}/footer.hbs` }
   };
@@ -103,6 +107,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Each field change updates the draft; the other view and the banner are redrawn from it. */
   _onChangeForm(formConfig, event) {
     super._onChangeForm(formConfig, event);
+    if ( event.target.dataset?.area === "length" ) return setLayoutLength(this, event.target.value);
     const el = event.target.closest?.("[data-draft]");
     if ( !el ) return;
     const path = el.dataset.draft;
@@ -138,6 +143,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onRender(context, options) {
     super._onRender(context, options);
+    if ( options.isFirstRender ) this.actions.preview?.(this.draft, this.area);
     this.#applyToggles();
     for ( const zone of this.element.querySelectorAll("[data-dlo-drop]") ) {
       zone.addEventListener("dragover", event => event.preventDefault());
@@ -170,6 +176,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     super._onClose(options);
     TrapEditor.open.delete(this.carrier.doc.uuid);
     this.actions.stopSceneEdit?.(this);
+    this.actions.clearPreview?.();
     if ( this.sceneSnapshots.size ) this.actions.revert?.(new Map(this.sceneSnapshots));
   }
 
@@ -227,6 +234,10 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render();
   }
 
+  /** Lot 4b: a layout of the « Area hit » block, « Rotate » (apps/trap-editor-area.mjs). */
+  static #onAreaLayout(event, target) { chooseLayout(this, target.dataset.layout); }
+  static #onAreaRotate() { rotateLayout(this); }
+
   /** « Cancel »: the draft is thrown away; nothing was written. */
   static #onCancel() {
     this.close();
@@ -239,9 +250,10 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       return;
     }
     const changes = draftChanges(this.carrier.kind, this.initial, this.draft);
-    if ( !Object.keys(changes).length ) { this.sceneSnapshots.clear(); return this.close(); }
+    const area = areaChanged(this);
+    if ( !Object.keys(changes).length && !area ) { this.sceneSnapshots.clear(); return this.close(); }
     let saved = false;
-    try { saved = await this.actions.save(changes); }
+    try { saved = await this.actions.save(changes, { draft: this.draft, area }); }
     catch(err) { log.warn("trap editor: save failed:", err.message); }
     if ( saved ) { this.sceneSnapshots.clear(); return this.close(); }
     ui.notifications.warn(loc("TrapEditor.SaveFailed"));

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   CONE_ANGLE, layoutsFor, clampLength, normalizeRotation, coneCells, layoutCells, cellsToRects, layoutShapes, hexRing,
-  gridKind, layoutRule
+  gridKind, layoutRule, layoutThumb, doorRotations, doorAnchorPoint, sameShapes
 } from "../module/scripts/core/trap-layouts.mjs";
 
 const SQUARE = 1, HEX = 2, GRIDLESS = 0;
@@ -269,5 +269,36 @@ describe("hex grid", () => {
 
   it("no converters: nothing written", () => {
     expect(layoutShapes("area3", {}, { anchor: { i: 0, j: 0 }, size: 100, gridType: HEX })).toBeNull();
+  });
+});
+
+describe("window helpers", () => {
+  it("a thumbnail is at least 3 × 3, marks the trigger, the object and the opener", () => {
+    expect(layoutThumb("single")).toEqual({ cols: 3, cells: ["", "", "", "", "on trig", "", "", "", ""] });
+    const ring = layoutThumb("ring");
+    expect(ring.cells[4]).toBe("trig");
+    const chest = layoutThumb("openerAround", { carrier: "container" });
+    expect(chest.cells.filter(c => c.includes("obj"))).toHaveLength(1);
+    expect(chest.cells.filter(c => c === "on opener")).toHaveLength(1);
+    expect(layoutThumb("line", { length: 12 }).cols).toBe(12);
+    expect(layoutThumb("custom")).toBeNull();
+  });
+
+  it("a door turns across its wall only", () => {
+    expect(doorRotations([0, 100, 100, 100])).toEqual([0, 2]);
+    expect(doorRotations([100, 0, 100, 100])).toEqual([1, 3]);
+  });
+
+  it("a door's object square is on the side away from the opener", () => {
+    expect(doorAnchorPoint([0, 100, 100, 100], 0, 100)).toEqual({ x: 50, y: 75 });    // opener south: the square above
+    expect(doorAnchorPoint([0, 100, 100, 100], 2, 100)).toEqual({ x: 50, y: 125 });   // opener north: the square below
+    expect(doorAnchorPoint([100, 0, 100, 100], 1, 100)).toEqual({ x: 125, y: 50 });   // opener west: the square east
+  });
+
+  it("shapes still match the layout they were made with, to the pixel", () => {
+    const grid = { anchor: { i: 2, j: 2 }, size: 100 };
+    const a = layoutShapes("cross", {}, grid);
+    expect(sameShapes(a, a.map(s => ({ ...s, x: s.x + 0.2 })))).toBe(true);
+    expect(sameShapes(a, layoutShapes("area3", {}, grid))).toBe(false);
   });
 });

@@ -85,6 +85,8 @@
   </fieldset>
   {{/if}}
 
+  {{#if area}}{{> "modules/darsh-loot/templates/trap-editor/area.hbs"}}{{/if}}
+
   {{#if has.handout}}
   <fieldset>
     <legend><i class="fa-solid fa-image" inert></i> {{localize "DLO.TrapSections.Handout.Legend"}}</legend>

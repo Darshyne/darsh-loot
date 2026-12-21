@@ -289,3 +289,65 @@ export function aroundOpener(opener, others, size) {
     && (b.y < grown.y + grown.height - eps) && (grown.y < b.y + b.height - eps);
   return [opener.id, ...others.filter(b => (b.id !== opener.id) && overlaps(b)).map(b => b.id)];
 }
+
+/* -------------------------------------------- */
+/*  The window's thumbnails and a door's sides  */
+/* -------------------------------------------- */
+
+/**
+ * A layout drawn as a small grid for its thumbnail (at least 3 × 3, centred): each square's class — `on` hit, `trig` the trigger,
+ * `obj` the container or door, `opener` the opener, combined (`on trig`: the trigger is hit too), "" nothing.
+ * @returns {{ cols: number, cells: string[] }|null}  null for "custom"
+ */
+export function layoutThumb(id, options={}) {
+  const c = layoutCells(id, options);
+  if ( !c ) return null;
+  const marks = new Map();
+  const add = (cell, cls) => { if ( cell ) marks.set(`${cell.i},${cell.j}`, [...(marks.get(`${cell.i},${cell.j}`) ?? []), cls]); };
+  for ( const cell of c.hit ) add(cell, "on");
+  add(c.trigger, "trig");
+  add(c.object, "obj");
+  add(c.opener, "opener");
+  const all = [...marks.keys()].map(k => k.split(",").map(Number));
+  let [i0, i1, j0, j1] = [Math.min(...all.map(a => a[0])), Math.max(...all.map(a => a[0])), Math.min(...all.map(a => a[1])), Math.max(...all.map(a => a[1]))];
+  while ( (i1 - i0) < 2 ) { if ( (i1 - i0) % 2 ) i1++; else i0--; }
+  while ( (j1 - j0) < 2 ) { if ( (j1 - j0) % 2 ) j1++; else j0--; }
+  const cells = [];
+  for ( let i = i0; i <= i1; i++ ) for ( let j = j0; j <= j1; j++ ) cells.push((marks.get(`${i},${j}`) ?? []).join(" "));
+  return { cols: j1 - j0 + 1, cells };
+}
+
+/**
+ * The rotations that make sense for a door (TRP-79): across the wall only — a horizontal door faces south or north (0, 2), a vertical
+ * one east or west (1, 3 — west first, as « Rotate » turns clockwise from south).
+ * @param {number[]} c  the wall's `[x0, y0, x1, y1]`
+ */
+export function doorRotations(c) {
+  const [x0, y0, x1, y1] = c;
+  return (Math.abs(x1 - x0) >= Math.abs(y1 - y0)) ? [0, 2] : [1, 3];
+}
+
+/**
+ * A point inside the square a door's layout starts from, the « object » square: on the side of the wall away from the opener, a
+ * quarter of a square from the wall's middle (rotation 0 = the opener stands south of the door).
+ * @param {number[]} c       the wall's `[x0, y0, x1, y1]`
+ * @param {number} rotation  quarter turns
+ * @param {number} size      grid size in pixels
+ */
+export function doorAnchorPoint(c, rotation, size) {
+  const [x0, y0, x1, y1] = c;
+  const [di, dj] = turn([1, 0], normalizeRotation(rotation));
+  return { x: ((x0 + x1) / 2) - (dj * size / 4), y: ((y0 + y1) / 2) - (di * size / 4) };
+}
+
+/**
+ * Whether a region's shapes are what a layout writes (the layout it was made with still holds: its thumbnail shows as chosen).
+ * Compares the written keys only, to the pixel.
+ */
+export function sameShapes(a=[], b=[]) {
+  if ( a.length !== b.length ) return false;
+  const keys = ["type", "x", "y", "width", "height", "radius", "angle", "rotation", "hole"];
+  const norm = s => keys.map(k => (typeof s[k] === "number") ? Math.round(s[k]) : (s[k] ?? null)).join("|")
+    + (s.offsets ? JSON.stringify(s.offsets.map(o => [o.i, o.j])) : "");
+  return a.every((s, k) => norm(s) === norm(b[k]));
+}

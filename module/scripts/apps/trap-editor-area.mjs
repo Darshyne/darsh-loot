@@ -1,0 +1,108 @@
+/**
+ * Lot 4b (TRP-76 to TRP-82): the « Area hit » block of the trap window's simple view — one-click layouts drawn as small grids with a
+ * legend, « Rotate » and « Length ». The window's side only: the choice lives on the window (`app.area`), the scene side (where a
+ * layout starts, the local preview, the writes on « Save ») comes in through `app.actions` (runtime/trap-area.mjs). Kept apart so that
+ * apps/trap-editor.mjs stays small.
+ */
+import { loc } from "../shared.mjs";
+import { layoutThumb, layoutRule, clampLength, LAYOUT_LENGTHS, gridKind } from "../core/trap-layouts.mjs";
+import { setDraftValue } from "../core/trap-draft.mjs";
+
+/** Label key of each layout (written out, for the translation tests); a hex grid has its own words for the sizes. */
+const LABELS = {
+  single: "TrapArea.Layout.single", area3: "TrapArea.Layout.area3", area5: "TrapArea.Layout.area5", cross: "TrapArea.Layout.cross",
+  ring: "TrapArea.Layout.ring", pit: "TrapArea.Layout.pit", line: "TrapArea.Layout.line", corridor: "TrapArea.Layout.corridor",
+  cone: "TrapArea.Layout.cone", custom: "TrapArea.Layout.custom", opener: "TrapArea.Layout.opener",
+  openerAround: "TrapArea.Layout.openerAround", front: "TrapArea.Layout.front", frontCone: "TrapArea.Layout.frontCone",
+  sides: "TrapArea.Layout.sides", around3: "TrapArea.Layout.around3", around5: "TrapArea.Layout.around5"
+};
+const HEX_LABELS = { single: "TrapArea.Hex.single", area3: "TrapArea.Hex.area3", area5: "TrapArea.Hex.area5",
+  around3: "TrapArea.Hex.around3", around5: "TrapArea.Hex.around5" };
+const UNITS = { line: "TrapArea.Length.line", corridor: "TrapArea.Length.corridor", cone: "TrapArea.Length.cone",
+  front: "TrapArea.Length.front", frontCone: "TrapArea.Length.frontCone" };
+const OBJECTS = { container: { front: "TrapArea.Object.container.front", around: "TrapArea.Object.container.around" },
+  door: { front: "TrapArea.Object.door.front", around: "TrapArea.Object.door.around" } };
+const BLOCKED = { trigger: "TrapArea.Blocked.trigger", scene: "TrapArea.Blocked.scene" };
+
+/** Reads, once, what the block may show; the layout the trap has now is the starting choice. */
+export function initArea(app) {
+  app.areaInfo = app.actions.areaInfo?.() ?? null;
+  app.area = app.areaInfo?.current ? { ...app.areaInfo.current } : null;
+  app.areaStart = JSON.stringify(app.area);
+}
+
+/** The layout chosen, if it differs from the one the trap had when the window opened (what « Save » writes). */
+export function areaChanged(app) {
+  return (app.area && (JSON.stringify(app.area) !== app.areaStart)) ? { ...app.area } : null;
+}
+
+/** One thumbnail: its label (with its length and the object's name), its small grid, chosen or not. */
+function thumbContext(app, layout) {
+  const info = app.areaInfo;
+  const chosen = app.area?.id === layout.id;
+  const length = chosen ? app.area.length : layout.length?.default;
+  const rotation = chosen ? app.area.rotation : info.rotations[0];
+  const objects = OBJECTS[info.carrier];
+  const obj = objects ? loc(layout.id.startsWith("around") ? objects.around : objects.front) : "";
+  const key = ((gridKind(app.carrier.scene?.grid.type) === "hex") && HEX_LABELS[layout.id]) || LABELS[layout.id];
+  const thumb = layoutThumb(layout.id, { carrier: info.carrier, rotation, length });
+  const size = thumb ? Math.max(5, Math.min(11, Math.floor(70 / Math.max(thumb.cols, thumb.cells.length / thumb.cols)))) : 0;
+  return { id: layout.id, chosen, disabled: !!info.blocked && (layout.rule === "region"), label: loc(key, { n: length ?? "", obj }), thumb, size, custom: layout.id === "custom" };
+}
+
+/** The block's context, or null when the carrier has none (a prototype token: no scene). */
+export function areaContext(app) {
+  const info = app.areaInfo;
+  if ( !info ) return null;
+  const id = app.area?.id;
+  const chosen = info.layouts.find(l => l.id === id);
+  return {
+    blocked: info.blocked ? loc(BLOCKED[info.blocked]) : "",
+    layouts: info.layouts.map(l => thumbContext(app, l)),
+    canRotate: !!chosen?.rotates && (info.rotations.length > 1),
+    length: chosen?.length ? { value: app.area.length, min: chosen.length.min, max: chosen.length.max, unit: loc(UNITS[id]) } : null,
+    aroundHint: id === "openerAround",
+    opener: ["container", "door"].includes(info.carrier)
+  };
+}
+
+/** Shows the choice on the scene (the GM's client only) and redraws the simple view. */
+function refresh(app) {
+  app.actions.preview?.(app.draft, app.area);
+  app.render({ parts: ["simple"] });
+}
+
+/**
+ * A thumbnail clicked. « Other shape » opens the advanced view on the effect area card; « only the opener » and « the opener and
+ * their neighbours » set the draft's effect mode and clear its effect area (TRP-82); any other layout is shown, written on « Save ».
+ */
+export function chooseLayout(app, id) {
+  const info = app.areaInfo;
+  if ( !info || (info.blocked && (layoutRule(id) === "region")) ) return;
+  if ( layoutRule(id) === "custom" ) {
+    app.changeTab("advanced", "view");
+    app.element.querySelector('fieldset[data-card="area"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  const keep = app.area?.id === id;
+  app.area = { id, rotation: keep ? app.area.rotation : info.rotations[0], length: keep ? app.area.length : (LAYOUT_LENGTHS[id]?.default ?? null) };
+  if ( layoutRule(id) !== "region" ) app.draft = setDraftValue(setDraftValue(app.draft, "effectMode", id), "effectRegion", null);
+  else if ( info.carrier === "container" || info.carrier === "door" ) app.draft = setDraftValue(app.draft, "effectMode", "opener");
+  refresh(app);
+}
+
+/** « Rotate »: a quarter turn clockwise, among the rotations this carrier has (a door: across its wall only). */
+export function rotateLayout(app) {
+  const rotations = app.areaInfo?.rotations ?? [];
+  if ( !app.area || (rotations.length < 2) ) return;
+  const k = rotations.indexOf(app.area.rotation);
+  app.area = { ...app.area, rotation: rotations[(k + 1) % rotations.length] };
+  refresh(app);
+}
+
+/** « Length » typed: kept inside the layout's bounds (TRP-80), the field shows the value kept. */
+export function setLayoutLength(app, value) {
+  if ( !app.area ) return;
+  app.area = { ...app.area, length: clampLength(app.area.id, value) };
+  refresh(app);
+}
