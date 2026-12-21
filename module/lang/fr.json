@@ -188,8 +188,8 @@
       },
       "FreeMode": {
         "Name": "Mode libre des scènes",
-        "Hint": "Pour les scènes jouées sans grille ou sans tokens (théâtre de l'esprit, une illustration en guise de scène) : un joueur ouvre un tas, un conteneur ou un marchand d'un clic, sans distance ni token, et ce qu'il prend va à son personnage attribué. Les objets hors jeu ou à découvrir, les serrures et les pièges restent en vigueur. Automatique : une scène sans grille, ou un joueur sans token sur la scène. Chaque scène peut choisir autrement dans sa fenêtre de configuration (onglet Grille).",
-        "Auto": "Automatique (scène sans grille, ou joueur sans token)",
+        "Hint": "Pour les scènes jouées sans grille ou sans tokens (théâtre de l'esprit, une illustration en guise de scène) : un joueur ouvre un tas, un conteneur ou un marchand d'un clic, sans distance ni token, et ce qu'il prend va à son personnage attribué. Les objets hors jeu ou à découvrir, les serrures et les pièges restent en vigueur. Automatique : une scène sans grille. Chaque scène peut choisir autrement dans sa fenêtre de configuration (onglet Grille) : « Toujours » pour une scène quadrillée jouée sans tokens.",
+        "Auto": "Automatique (scène sans grille)",
         "Always": "Toujours",
         "Never": "Jamais"
       }

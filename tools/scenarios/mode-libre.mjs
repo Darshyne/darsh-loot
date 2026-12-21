@@ -14,8 +14,9 @@
  *  6. an UNLINKED token of the character on the scene: a click on T2 sets the trap off on it, no GM window (TRP-58, review 3e);
  *  7. the scene set to « never » through its configuration window (Grid tab field): the cursor over F says too far and the GM refuses
  *     a request (as before free mode);
- *  8. scene B, gridded, the character's token far away: « too far », as before; and, viewing B, a forged request on scene A's chest
- *     and merchant (A back to « always ») is refused (review, point 1).
+ *  8. scene B, gridded, the character's token far away: « too far », as before; with no token there either (« automatic » is a
+ *     gridless scene only, owner 2026-12-21); and, viewing B, a forged request on scene A's chest and merchant (A back to « always »)
+ *     is refused (review, point 1).
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/mode-libre.mjs"` (on the
  * bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<that path>"`). Without the bench's player client: not
  * applicable. Restored: active scene, the player's assigned character, the settings `advancedTraps`, `freeModeDefault`, `playerDeposit`, both
@@ -251,7 +252,7 @@ export default {
       const fm = await import("/modules/darsh-loot/scripts/adapter/free-mode.mjs");
       const scene = game.scenes.get(args.scene);
       const diag = { free: fm.freeModeFor(scene, game.user), gridless: scene.grid?.isGridless, choice: fm.sceneFreeChoice(scene),
-        hasToken: fm.userHasToken(scene, game.user), viewed: canvas.scene?.id === scene.id, layer: canvas.activeLayer?.name };
+        viewed: canvas.scene?.id === scene.id, layer: canvas.activeLayer?.name };
       const cursor = await hover(args.centres.T2);
       await click(args.centres.T2);
       for ( const w of windows() ) await w.close();
@@ -322,6 +323,16 @@ export default {
     ctx.log(`gridded scene with a token: ${JSON.stringify(gridded)}`);
     ctx.expect(["far", "go"].includes(gridded?.cursor), `compatibility: a gridded scene with the character's token, the chest far away shows « too far » (${gridded?.cursor})`);
     ctx.expect(gridded?.take?.error === setup.texts["Refus.Loin"], `compatibility: and the GM refuses it as too far (${JSON.stringify(gridded?.take)})`);
+    // 8b. The character's token taken off scene B (gridded, « automatic »): no free mode there, refused as before lot 6 (owner 2026-12-21).
+    await gm(`const b = game.scenes.get(args.gridded); await b.deleteEmbeddedDocuments("Token", b.tokens.filter(t => t.actorId === args.actor).map(t => t.id)); return true;`, setup);
+    await pause(1500);
+    const noToken = await asPlayer(`
+      const cursor = await hover(args.farCentre);
+      const take = await ask("darsh-loot.take", { source: { kind: "container", uuid: args.far }, looter: game.actors.get(args.actor).uuid, itemIds: [], coins: true });
+      return { cursor, take };`);
+    ctx.log(`gridded scene, no token: ${JSON.stringify(noToken)}`);
+    ctx.expect(["far", "go"].includes(noToken?.cursor) && (noToken?.take?.error === setup.texts["Refus.Introuvable"]),
+      `OBJ-42: a gridded scene under « automatic », the player with no token: not free mode, refused as before (${JSON.stringify(noToken)})`);
     const kept = await storeF();
     ctx.expect(gridded?.otherTake?.error && gridded?.otherDeal?.error && (kept.lantern === 1) && (await actorHas("DAS test rope") === 1),
       `security: viewing scene B, a forged request on scene A's chest and merchant (A set to « always ») is refused, nothing moves (${JSON.stringify({ take: gridded?.otherTake, deal: gridded?.otherDeal })})`);

@@ -188,8 +188,8 @@
       },
       "FreeMode": {
         "Name": "Free mode of the scenes",
-        "Hint": "For scenes played without a grid or without tokens (theatre of the mind, an illustration as scene): a player opens a pile, a container or a merchant with one click, with no distance and no token, and what they take goes to their assigned character. Objects out of play or to discover, locks and traps still apply. Automatic: a scene without a grid, or a player with no token on the scene. Each scene may choose otherwise in its configuration window (Grid tab).",
-        "Auto": "Automatic (scene without a grid, or player without a token)",
+        "Hint": "For scenes played without a grid or without tokens (theatre of the mind, an illustration as scene): a player opens a pile, a container or a merchant with one click, with no distance and no token, and what they take goes to their assigned character. Objects out of play or to discover, locks and traps still apply. Automatic: a scene without a grid. Each scene may choose otherwise in its configuration window (Grid tab): « Always » for a gridded scene played without tokens.",
+        "Auto": "Automatic (scene without a grid)",
         "Always": "Always",
         "Never": "Never"
       }

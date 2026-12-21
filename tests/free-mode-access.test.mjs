@@ -69,15 +69,15 @@ beforeEach(() => {
 });
 
 describe("the decision, read from documents", () => {
-  it("automatic: gridless, or no token of the player; a GM is never in free mode", () => {
+  it("automatic: a gridless scene only (owner 2026-12-21, « Scène sans grille seulement »); a GM is never in free mode", () => {
     expect(freeModeFor(scene({ gridless: true }), alice)).toBe(true);
-    expect(freeModeFor(scene(), alice)).toBe(true);
+    expect(freeModeFor(scene(), alice)).toBe(false);
     const where = scene();
     tokenOn(where, pc, 0);
     expect(freeModeFor(where, alice)).toBe(false);
     expect(freeModeFor(scene({ gridless: true }), GM)).toBe(false);
   });
-  it("a token the player owns counts as theirs, even when it is not the assigned character", () => {
+  it("a gridded scene under « automatic »: not free mode, with any token of the player or none", () => {
     const where = scene();
     tokenOn(where, other, 0);
     expect(freeModeFor(where, alice)).toBe(false);
@@ -129,6 +129,12 @@ describe("taking from a container in free mode (OBJ-40)", () => {
 });
 
 describe("out of free mode: refused exactly as before (compatibility)", () => {
+  it("default gridded scene, the player viewing it with no token: the character given without its token is refused, as before lot 6", async () => {
+    const where = scene();
+    const { behavior } = chest(where);
+    await expect(take(behavior, pc.uuid)).rejects.toThrow("DLO.Refus.Introuvable");
+    expect(pc.count(sword.name)).toBe(0);
+  });
   it("gridded scene, automatic, the character's token too far: « too far »", async () => {
     const where = scene();
     const { behavior } = chest(where);
@@ -239,6 +245,13 @@ describe("a merchant in free mode (OBJ-40)", () => {
     const where = scene({ gridless: true });
     const stall = tokenOn(where, merchantActor(), 5000, { link: false });
     alice.viewedScene = "other";
+    pc.system.currency.gp = 50;
+    await expect(deal(stall, pc.uuid)).rejects.toThrow("DLO.Shop.TooFar");
+    expect(pc.system.currency.gp).toBe(50);
+  });
+  it("default gridded scene, the player viewing it with no token: « too far », as before lot 6 (security.test defect 10's guarantee)", async () => {
+    const where = scene();
+    const stall = tokenOn(where, merchantActor(), 5000, { link: false });
     pc.system.currency.gp = 50;
     await expect(deal(stall, pc.uuid)).rejects.toThrow("DLO.Shop.TooFar");
     expect(pc.system.currency.gp).toBe(50);

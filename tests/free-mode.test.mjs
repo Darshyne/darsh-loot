@@ -21,13 +21,13 @@ describe("freeModeChoice: the scene's own choice wins, else the world's, else au
   }
 });
 
-describe("isFreeMode: every combination of choice, grid and token", () => {
+describe("isFreeMode: every combination of choice, grid and token (a token of the player changes nothing, owner 2026-12-21)", () => {
   const cases = [
     // choice, gridless, hasToken, expected
     ["never", false, false, false], ["never", false, true, false], ["never", true, false, false], ["never", true, true, false],
     ["always", false, false, true], ["always", false, true, true], ["always", true, false, true], ["always", true, true, true],
     ["auto", false, true, false],   // a gridded scene where the player has a token: exactly as before
-    ["auto", false, false, true],   // a gridded scene, no token of the player
+    ["auto", false, false, false],  // a gridded scene, no token of the player: as before too (« Scène sans grille seulement »)
     ["auto", true, true, true],     // a gridless scene, token or not
     ["auto", true, false, true]
   ];

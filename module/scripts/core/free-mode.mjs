@@ -24,16 +24,17 @@ export function freeModeChoice(sceneValue, worldValue) {
 /**
  * Is this scene in free mode for this player? Never on a scene the player is not viewing (review of lot 6, point 1: a request naming
  * a chest on another scene, an unvisited dungeon, is refused). Then « always » and « never » decide alone; « automatic »: a scene
- * without a grid, or a player with no token on the scene — the one line that says what « automatic » means.
- * @param {{ choice: string, gridless: boolean, hasToken: boolean, viewing?: boolean }} facts
+ * without a grid, and nothing else — owner's decision 2026-12-21, « Scène sans grille seulement » (a gridded scene played without
+ * tokens is set to « always » by the GM). The last line is the one that says what « automatic » means.
+ * @param {{ choice: string, gridless: boolean, viewing?: boolean }} facts
  *   viewing: the player is viewing this scene (`false` refuses; the GM client always passes it, read from the user document).
  * @returns {boolean}
  */
-export function isFreeMode({ choice, gridless, hasToken, viewing=true }) {
+export function isFreeMode({ choice, gridless, viewing=true }) {
   if ( viewing === false ) return false;
   if ( choice === "never" ) return false;
   if ( choice === "always" ) return true;
-  return !!gridless || !hasToken;
+  return !!gridless;
 }
 
 /** The source kinds a player opens in free mode (OBJ-40): piles and containers (both "container"), merchants. */

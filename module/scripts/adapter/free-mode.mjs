@@ -17,23 +17,13 @@ export function sceneFreeChoice(scene) {
 }
 
 /**
- * Does this user have a token on the scene? Their assigned character's, or any token they own (a second character, a companion):
- * such a player keeps playing with tokens as before on a gridded scene (lot 6, compatibility).
- */
-export function userHasToken(scene, user) {
-  const character = user?.character ?? null;
-  return !!scene?.tokens?.some(t => (character && (t.actorId === character.id))
-    || (t.actor && t.actor.testUserPermission(user, "OWNER")));
-}
-
-/**
  * Is this scene in free mode for this user? A GM is never in free mode (the GM already opens from afar). Only on the scene the user is
  * viewing: `User#viewedScene`, which Foundry keeps from the user's activity (on this client: the canvas' scene).
  */
 export function freeModeFor(scene, user) {
   if ( !scene || !user || user.isGM ) return false;
   return isFreeMode({ choice: sceneFreeChoice(scene), gridless: !!scene.grid?.isGridless,
-    hasToken: userHasToken(scene, user), viewing: !!scene.id && (user.viewedScene === scene.id) });
+    viewing: !!scene.id && (user.viewedScene === scene.id) });
 }
 
 /** Free mode for this source and this user: a pile, a container or a merchant on a scene in free mode (OBJ-40). */

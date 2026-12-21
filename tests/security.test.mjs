@@ -167,8 +167,8 @@ describe("defect 10 — a merchant addressed by its actor", () => {
     expect([pc.system.currency.gp, pc.count("Corde")]).toEqual([40, 1]);
   });
 
-  it("a merchant token with a character given without its token: refused, not a crash (scene out of free mode, lot 6)", async () => {
-    const where = { ...scene(), getFlag: (scope, key) => ((key === "freeMode") ? "never" : undefined) };
+  it("a merchant token with a character given without its token: refused, not a crash", async () => {
+    const where = scene();
     const merchant = merchantActor();
     const stall = tokenOn(where, merchant, 100);
     const pc = new FakeActor({ id: "pj", name: "Clerc", currency: { gp: 50 }, owners: ["uA"] });
