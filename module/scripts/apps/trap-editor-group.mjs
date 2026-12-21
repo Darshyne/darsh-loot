@@ -9,11 +9,13 @@ import { trapLinked } from "../core/traps.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 
 /** What « Trap / Hazard » writes again in the draft (core/hazards.mjs `toHazard`, `toTrap`): read back from the carrier after it. */
-const VARIANT_PATHS = ["variant", "hidden.enabled", "hidden.found", "minSize", "triggerRegion"];
+const VARIANT_PATHS = ["variant", "hidden.enabled", "hidden.found", "minSize", "triggerRegion",
+  "source.hidden.enabled", "source.hidden.found"];   // the origin's spotting: lot 3c's setHazard writes it too
 
 /** Those of them the GM may have changed in the window, with the name the warning gives them. */
 const UNSAVED_NAMES = { "hidden.enabled": "TrapEditor.Kind.Unsaved.Fields.hidden", "hidden.found": "TrapEditor.Kind.Unsaved.Fields.hidden",
-  minSize: "TrapEditor.Kind.Unsaved.Fields.minSize", triggerRegion: "TrapEditor.Kind.Unsaved.Fields.triggerRegion" };
+  "source.hidden.enabled": "TrapEditor.Kind.Unsaved.Fields.hidden",
+  "source.hidden.found": "TrapEditor.Kind.Unsaved.Fields.hidden", minSize: "TrapEditor.Kind.Unsaved.Fields.minSize", triggerRegion: "TrapEditor.Kind.Unsaved.Fields.triggerRegion" };
 
 /** The key under which the window keeps the banner tile's former image, beside the « Edit on the scene » snapshots. */
 export const BANNER_KEY = "banner:";
