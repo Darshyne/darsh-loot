@@ -52,6 +52,13 @@ describe("the message about trap tokens", () => {
     world(scene("Hall", 1));
     expect(await tellTrapTokens()).toBe(false);
   });
+  it("sent by a GM who left before noting it: noted, not sent again", async () => {
+    world(scene("Crypt", 1));
+    game.messages.set("m", { getFlag: (_s, key) => ((key === "trapNotice") ? true : undefined) });
+    expect(await tellTrapTokens()).toBe(false);
+    expect([chat.length, told()]).toEqual([0, true]);
+    game.messages.clear();
+  });
   it("not the active GM: nothing sent, nothing remembered", async () => {
     world(scene("Crypt", 1));
     game.users.activeGM = { isSelf: false };
