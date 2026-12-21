@@ -4,7 +4,7 @@
  * - With no token in hand, what runtime/pointer.mjs gives only with one: the GM's entries of each trap with an element under the point
  *   (« Settings » reopens its window) and of the container there.
  * - With or without a token: on an empty square (no trap element, no container, on the viewed level) « Create a trap here » and « Create
- *   a chest here »; on a container or a door that carries no trap, « Trap this chest / door » (TRP-110).
+ *   a chest here »; on a container or a door that carries no trap, « Trap this chest / door » (TRP-110); never on a ground pile (OBJ-50).
  * A second listener on these hooks (the router takes several): pointer.mjs does not grow. Players see nothing new.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
@@ -12,8 +12,8 @@ import { route } from "./router.mjs";
 import { GROUND_MENU_HOOK, DOOR_MENU_HOOK } from "../adapter/engine.mjs";
 import { trapsUnder, containerUnder, occupiedAt } from "../adapter/trap-place.mjs";
 import { trapHandle, isDoorWall } from "../adapter/trapped.mjs";
-import { carriesTrap } from "../core/trap-carrier.mjs";
-import { createPlacedContainer } from "../adapter/drop.mjs";
+import { carriesTrap, newTrapRefusal } from "../core/trap-carrier.mjs";
+import { createPlacedContainer, isPileRegion } from "../adapter/drop.mjs";
 import { levelBase } from "../adapter/sight.mjs";
 import { gmTrapEntries } from "./traps.mjs";
 import { gmContainerEntries } from "./container-menu.mjs";
@@ -40,7 +40,7 @@ async function createChest(point) {
 /** The entries that make something on this square, or trap its container (with or without a token in hand). */
 function createEntries(point, chest) {
   if ( chest ) {
-    return carriesTrap(chest._source.system?.trap) ? []
+    return newTrapRefusal({ trap: chest._source.system?.trap, pile: isPileRegion(chest.region) }) ? []
       : [{ icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapChest"), run: () => createAndOpen({ carrier: chest }) }];
   }
   if ( occupiedAt(point) ) return [];

@@ -1337,6 +1337,7 @@
       "NoPlace": "Aucune case donnée pour créer le piège.",
       "NoLevel": "Ce niveau n’est pas dans la scène.",
       "NoActor": "Ce n’est pas un acteur.",
+      "Pile": "Un tas posé au sol ne porte pas de piège. Piégez plutôt un conteneur, ou créez le piège au sol, sur une autre case.",
       "NoCarrier": "Seuls un conteneur ou une porte portent un piège.",
       "WhichLevel": "Cette scène a plusieurs niveaux : dites sur lequel créer le piège (ou affichez ce niveau).",
       "AlreadyTrapped": "Cet objet porte déjà un piège et n’a de place que pour un seul : modifiez-le dans ses réglages, ou supprimez-le avant d’en créer un autre."

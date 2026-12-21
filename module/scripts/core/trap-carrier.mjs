@@ -12,6 +12,14 @@
 export const carriesTrap = trap => trap?.enabled === true;
 
 /**
+ * Why this object takes no new trap: it carries one already (TRP-110), or it is a ground pile (OBJ-07, OBJ-50: a pile has neither
+ * lock nor trap; one trapped in an older world keeps its trap, OBJ-08). Null: it takes one.
+ * @param {{ trap?: object|null, pile?: boolean }} object
+ * @returns {"trapped"|"pile"|null}
+ */
+export const newTrapRefusal = ({ trap=null, pile=false }={}) => (carriesTrap(trap) ? "trapped" : (pile ? "pile" : null));
+
+/**
  * The trap fields a new trap on a container or door writes, nested (the caller flattens them under its prefix). No effect area: it
  * hits only whoever opens it (TRP-07). Its origin is the object itself.
  * @param {string|null} actor   The trap actor's UUID.

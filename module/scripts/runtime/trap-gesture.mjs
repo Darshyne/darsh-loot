@@ -12,7 +12,8 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { createTrap } from "./trap-create.mjs";
 import { openTrapEditor, focusOpenTrapEditor } from "./trap-editor.mjs";
 import { occupiedAt } from "../adapter/trap-place.mjs";
-import { carriesTrap } from "../core/trap-carrier.mjs";
+import { isPileRegion } from "../adapter/drop.mjs";
+import { newTrapRefusal } from "../core/trap-carrier.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { maskTrapGroup } from "./trap-mask.mjs";
 
@@ -103,8 +104,10 @@ export async function createAndOpen({ point, level, actor=null, system=null, car
       return null;
     }
     const present = (doc.documentName === "RegionBehavior") ? doc._source.system?.trap : doc.getFlag?.(MODULE_ID, "trap");
-    if ( carriesTrap(present) ) {
-      await refuseTrapped(doc);
+    const refusal = newTrapRefusal({ trap: present, pile: isPileRegion(doc.region) });
+    if ( refusal ) {
+      if ( refusal === "pile" ) await ask(loc("TrapCreate.Pile"), []);   // OBJ-50: the reason, nothing to force
+      else await refuseTrapped(doc);
       return null;
     }
   } else if ( !force && !(await confirmOccupied(point)) ) return null;

@@ -1337,6 +1337,7 @@
       "NoPlace": "No square given to create the trap on.",
       "NoLevel": "This level is not in the scene.",
       "NoActor": "This is not an actor.",
+      "Pile": "A pile on the ground does not carry a trap. Trap a container instead, or create the trap on the floor, on another square.",
       "NoCarrier": "Only a container or a door can carry a trap.",
       "WhichLevel": "This scene has several levels: say on which one to create the trap (or view that level).",
       "AlreadyTrapped": "This object already carries a trap, and has room for one only: change it in its settings, or delete it before creating another."
