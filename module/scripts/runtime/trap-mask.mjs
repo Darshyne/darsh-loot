@@ -19,6 +19,7 @@ import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
 import { objectTiles, carriesObject } from "./masked.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
 import { lockTrapEntry } from "./trap-menu.mjs";
+import { syncTrapParts } from "./hidden.mjs";
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 const OPTIONS = () => ({ dloTrapMask: true });
@@ -42,6 +43,8 @@ export async function maskTrapGroup(h, masked) {
       await doc.update({ [`flags.${MODULE_ID}.trap.masked`]: masked }, OPTIONS());
     }
   }
+  // Lot 3c review: back in play, the origin tile takes the state its trap has now (found or disarmed meanwhile: adapter/trap-origin.mjs).
+  if ( !masked ) await syncTrapParts(elements.map(e => e.doc.parent).find(p => p?.documentName === "Scene"));
   log.info(`trap ${h.name || h.uuid}: ${masked ? "out of play" : "back in play"}, whole group (${elements.length} element(s))`);
   return masked ? othersOutOfPlay(h, elements) : [];
 }

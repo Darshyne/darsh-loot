@@ -8,7 +8,8 @@ import { installFakeFoundry, documents } from "./fake-foundry.mjs";
 
 installFakeFoundry();
 foundry.utils.deepClone = value => structuredClone(value);
-const { regionHiddenByTraps, tilesHiddenByTraps } = await import("../module/scripts/adapter/trapped.mjs");
+const { regionHiddenByTraps } = await import("../module/scripts/adapter/trapped.mjs");
+const { originTileUpdates } = await import("../module/scripts/adapter/trap-origin.mjs");
 const { TRAP_ZONE } = await import("../module/scripts/adapter/trap-behavior.mjs");
 const { CONTAINER_TYPE } = await import("../module/scripts/adapter/container-behavior.mjs");
 const { syncTrapParts } = await import("../module/scripts/runtime/hidden.mjs");
@@ -59,7 +60,7 @@ describe("régions cachées par les pièges", () => {
   it("le déclencheur d'un piège caché et la source pas encore repérée ; ni désamorcé, ni levier, ni coffre", () => {
     const { scene } = trappedScene();
     expect(scene.regions.filter(regionHiddenByTraps).map(r => r.id)).toEqual(["r2", "r4"]);
-    expect(tilesHiddenByTraps(scene)).toEqual([]);
+    expect(originTileUpdates(scene)).toEqual([]);
   });
 
   it("syncTrapParts cache ces régions-là, et elles seules", async () => {

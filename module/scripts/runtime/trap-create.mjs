@@ -27,8 +27,14 @@ import { areaReach, squareArea, hexCubes, gridArea } from "../core/trap-shapes.m
 /** The origin's image when the trap has no actor, or an actor without its own image (a core icon). */
 export const TRAP_ICON = "icons/svg/trap.svg";
 
-/** What the undo of a failed creation deletes with: no trap-delete confirmation, no follow. */
-const UNDO = Object.freeze({ dloTrapDelete: true, dloNoFollow: true });
+/** What the undo of a failed creation deletes with: no trap-delete confirmation, no follow, nothing in the layer's undo history. */
+const UNDO = Object.freeze({ dloTrapDelete: true, dloNoFollow: true, isUndo: true });
+
+/**
+ * The creations stay out of the layer's undo history (`isUndo`, core client/documents/scene.mjs): a Ctrl+Z on the tiles layer would
+ * delete the origin alone and leave the trap naming a missing tile. The whole trap is deleted through its own entry (lot 3a).
+ */
+const CREATE = Object.freeze({ keepId: true, isUndo: true });
 
 /**
  * The trap actor (a document or a UUID), or null. Read with `fromUuid`: an actor of a compendium that is not loaded yet (lot 5 drags
@@ -82,14 +88,17 @@ export function trapPlan(scene, { place, n, level, name, img, actor }) {
   const tile = {
     _id: ids.tile, texture: { src: img, anchorX: 0.5, anchorY: 0.5 }, x: Math.round(place.center.x), y: Math.round(place.center.y),
     width: grid.sizeX ?? grid.size, height: grid.sizeY ?? grid.size, elevation: levelBase(scene, level) ?? 0, levels,
-    // Hidden until the origin is spotted, with the memo `syncTrapParts` restores from (its first state: shown).
-    hidden: true, flags: { [MODULE_ID]: { concealedTile: false } }
+    // Hidden until the origin is spotted, with the memo `syncTrapParts` restores from (its first state: shown). `trapOrigin`: made
+    // here, so it never shows while its origin is unspotted, nor once it is no longer an origin (adapter/trap-origin.mjs).
+    hidden: true, flags: { [MODULE_ID]: { concealedTile: false, trapOrigin: true } }
   };
   const behavior = { name, type: TRAP_ZONE,
     system: { label: name, actor: actor?.uuid ?? null, triggerRegion: n ? uuid("Region", ids.trigger) : null, source: { uuid: uuid("Tile", ids.tile) } } };
   const region = (id, regionName, color, shape, behaviors) => ({ _id: id, name: regionName, color, levels, shapes: [shape], behaviors,
     // Seen by the GM on the regions layer only: players see the red outline once spotted (runtime/highlight.mjs).
-    visibility: CONST.REGION_VISIBILITY.LAYER });
+    visibility: CONST.REGION_VISIBILITY.LAYER,
+    // Made here: hides no tile anchored on its square (adapter/trap-origin.mjs `regionOwnTiles`).
+    flags: { [MODULE_ID]: { createdTrap: true } } });
   const trigger = region(ids.trigger, loc("TrapCreate.TriggerName", { name }), "#e0312b", areaShape(scene, place, 0), n ? [] : [behavior]);
   const regions = n ? [trigger, region(ids.effect, loc("TrapCreate.EffectName", { name }), "#f08c2b", areaShape(scene, place, n), [behavior])] : [trigger];
   return { tile, regions, ids };
@@ -134,9 +143,9 @@ export async function createTrap({ scene, point, cell, level, actor=null, area, 
   const plan = trapPlan(scene, { place: placeOf(scene, { point, cell }), n, level: levelOf(scene, level), name, img: img || own || TRAP_ICON,
     actor: actorDoc });
   return operation({ label: loc("TrapCreate.Label", { name }), journal: false }, async op => {
-    const [tile] = await scene.createEmbeddedDocuments("Tile", [plan.tile], { keepId: true });
+    const [tile] = await scene.createEmbeddedDocuments("Tile", [plan.tile], CREATE);
     op.did(loc("TrapCreate.DidOrigin"), () => scene.deleteEmbeddedDocuments("Tile", [tile.id], UNDO));
-    const regions = await scene.createEmbeddedDocuments("Region", plan.regions, { keepId: true });
+    const regions = await scene.createEmbeddedDocuments("Region", plan.regions, CREATE);
     op.did(loc("TrapCreate.DidRegions"), () => scene.deleteEmbeddedDocuments("Region", regions.map(r => r.id), UNDO));
     const effect = scene.regions.get(plan.ids.effect);
     return { kind: "zone", behavior: effect?.behaviors.find(b => b.type === TRAP_ZONE) ?? null,

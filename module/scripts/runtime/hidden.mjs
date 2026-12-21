@@ -19,7 +19,8 @@ import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWal
 import { concealedThings, regionConcealed, reaches, passiveScore, playerToken, wallHidden,
   readersOf } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch } from "../adapter/engine.mjs";
-import { concealedTraps, regionHiddenByTraps, hiddenByTraps, tilesHiddenByTraps, regionOwnTiles, restoredTiles } from "../adapter/trapped.mjs";
+import { concealedTraps, regionHiddenByTraps, hiddenByTraps } from "../adapter/trapped.mjs";
+import { regionOwnTiles, restoredTiles, originTileUpdates } from "../adapter/trap-origin.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage, diceShown } from "../adapter/dice.mjs";
 
@@ -84,13 +85,7 @@ export async function syncTrapParts(scene) {
   for ( const region of scene.regions ) {
     if ( region.getFlag(MODULE_ID, "concealed") || hidden.has(region) ) await syncRegion(region);
   }
-  const hide = new Set(tilesHiddenByTraps(scene));
-  const updates = [];
-  for ( const tile of scene.tiles ) {
-    const memo = tile.getFlag(MODULE_ID, "concealedTile");
-    if ( hide.has(tile) && (memo === undefined) ) updates.push({ _id: tile.id, hidden: true, [`flags.${MODULE_ID}.concealedTile`]: tile.hidden });
-    else if ( !hide.has(tile) && (memo !== undefined) ) updates.push({ _id: tile.id, hidden: memo === true, [`flags.${MODULE_ID}.-=concealedTile`]: null });
-  }
+  const updates = originTileUpdates(scene);   // lot 3c review: origin tiles, one owner (adapter/trap-origin.mjs)
   try { if ( updates.length ) await scene.updateEmbeddedDocuments("Tile", updates); }
   catch(err) { log.warn("trap source tiles:", err.message); }
 }

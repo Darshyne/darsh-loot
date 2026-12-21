@@ -17,7 +17,7 @@ import { normalizeHidden, concealed, pointSegmentDistance, closestOnSegment, ste
 import { TRAP_ZONE, TRAP_RELAY, sceneTraps } from "./trap-behavior.mjs";
 import { CONTAINER_TYPE } from "./container-behavior.mjs";
 import { regionDistance, tokenDistance } from "./dnd5e.mjs";
-import { tokenCenter, tilesIn } from "./hidden.mjs";
+import { tokenCenter } from "./hidden.mjs";
 
 /** Une porte (porte ou porte secrète du cœur) ? */
 export const isDoorWall = wall => (wall?.documentName === "Wall") && (Number(wall.door) > 0);
@@ -356,41 +356,4 @@ export function hiddenByTraps(scene) {
     if ( h.source.doc && concealed(h.source.hidden) ) out.add(h.source.doc);
   }
   return out;
-}
-
-/** Les tuiles sources que les pièges cachent encore. */
-export function tilesHiddenByTraps(scene) {
-  return allTraps(scene).filter(h => !h.trap.disarmed && (h.source.doc?.documentName === "Tile") && concealed(h.source.hidden))
-    .map(h => h.source.doc);
-}
-
-/* ---- Lot 3c review: one owner for a trap's origin tile ---- */
-
-/** The tiles that are the origin of a trap of this scene: their hidden state follows the origin's own detection (`syncTrapParts`). */
-export const trapSourceTiles = scene => new Set(allTraps(scene).map(h => h.source.doc).filter(d => d?.documentName === "Tile"));
-
-/**
- * The tiles a concealed region hides with it (runtime/hidden.mjs `syncRegion`): those in it, except a trap's origin tile. An origin
- * tile on its trigger (every trap `createTrap` makes) would otherwise be hidden again, from the trigger's memo, once the trigger is
- * spotted after the origin.
- */
-export function regionOwnTiles(region) {
-  const tiles = tilesIn(region);
-  if ( !tiles.length ) return tiles;   // the traps are read only when there is a tile to sort (tests/trap-regions.test.mjs counts reads)
-  const sources = trapSourceTiles(region.parent);
-  return tiles.filter(t => !sources.has(t));
-}
-
-/**
- * The tile writes that put back a region's memo `[[id, hidden]]` once it is no longer concealed. A trap's origin tile kept in an older
- * memo, while that origin is still to discover (its `concealedTile` memo is set): only that memo takes the value, so the tile stays
- * hidden until the origin is spotted, then shows as it was.
- */
-export function restoredTiles(scene, entries) {
-  const sources = trapSourceTiles(scene);
-  return entries.map(([id, hidden]) => {
-    const tile = scene.tiles.get(id);
-    if ( sources.has(tile) && (tile.getFlag(MODULE_ID, "concealedTile") !== undefined) ) return { _id: id, [`flags.${MODULE_ID}.concealedTile`]: hidden };
-    return { _id: id, hidden };
-  });
 }
