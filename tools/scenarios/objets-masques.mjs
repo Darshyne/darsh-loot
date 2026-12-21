@@ -37,7 +37,12 @@ export default {
 
   async run(ctx) {
     const gm = async (code, args) => (await ctx.call("run-script", { code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;
-    const api = async (fn, args) => (await ctx.call("call-module-api", { moduleId: "darsh-loot", fn, args, waitMs: 15000 }))?.result;
+    /** A module test function, asked then polled until it has settled (the connector waits 8 s at most per call). */
+    async function api(fn, args) {
+      let r = await ctx.call("call-module-api", { moduleId: "darsh-loot", fn, args, waitMs: 8000 });
+      for ( let i = 0; r && (r.settled === false) && (i < 10); i++ ) r = await ctx.call("call-module-api", { callId: r.callId, waitMs: 8000 });
+      return r?.result;
+    }
 
     // The scene: the player's character, a chest tile turned into a container, a trap zone beside it.
     const setup = await gm(`
@@ -149,6 +154,12 @@ export default {
       found = await gm(`${IMPORTS} return { found: chest.system.hidden.found, tileHidden: scene.tiles.get(args.tile).hidden };`, setup);
     }
     ctx.expect(found?.found && !found.tileHidden, `found: the tile comes back (${JSON.stringify(found)})`);
+    // Witness: the same forged take, now that the chest is shown and found, is no longer refused as « not found ».
+    const witness = await ctx.asPlayer(`
+      try { await game.users.activeGM.query("darsh-loot.take", { source: { kind: "container", uuid: args.chest }, looter: args.tokenUuid,
+        itemIds: [args.item], coins: false }, { timeout: 15000 }); return "accepted"; }
+      catch(err) { return "refused: " + err.message; }`, setup);
+    ctx.expect(witness !== player.take, `witness: shown and found, the same take gets another answer (${witness})`);
 
     // 4. The region's own « Hidden » box.
     const box = await gm(`${IMPORTS}
