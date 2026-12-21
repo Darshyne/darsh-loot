@@ -3,13 +3,14 @@
  * scene, and its settings read into a draft (core/trap-draft.mjs). Also what the window lists: the DMG 2024 traps (by their pack
  * index, never their text), the activities of a trap actor, the party level that picks a DMG trap's band (TRP-62).
  */
-import { MODULE_ID } from "../shared.mjs";
+import { MODULE_ID, log } from "../shared.mjs";
 import { toDraft, prototypeSystem } from "../core/trap-draft.mjs";
 import { isTrapCreatureType, targetsLevel, pickTier, tierRange } from "../core/traps.mjs";
 import { TRAP_ZONE } from "./trap-behavior.mjs";
 import { CONTAINER_TYPE } from "./container-behavior.mjs";
 import { isDoorWall, isTrapActor } from "./trapped.mjs";
 import { trapLevelOf } from "./dnd5e.mjs";
+import { isDmgTrapActor } from "../core/dmg-traps.mjs";
 
 /** The premium module whose actors are the DMG 2024 traps (read by identifier only). */
 const DMG = "dnd-dungeon-masters-guide";
@@ -85,9 +86,15 @@ export async function warmTrapActorIndex() {
  */
 export function actorDropFacts(uuid) {
   const doc = fromUuidSync(uuid, { strict: false });
-  if ( !doc ) return null;
+  if ( !doc ) return isDmgTrapActor(uuid) ? { trap: true, system: null } : null;
   const pack = uuid.startsWith("Compendium.") ? game.packs.get(uuid.split(".").slice(1, 3).join(".")) : null;
   if ( pack && (pack.metadata.packageName !== DMG) && (pack.metadata.packageType !== "world") ) return null;
+  // An index entry without the creature type (a drop before the index is warmed): indexed again for the next drop; meanwhile a DMG
+  // trap actor is known by its id, another stays unknown (a token, as before).
+  if ( pack && !foundry.utils.hasProperty(doc, "system.details.type") ) {
+    pack.getIndex({ fields: DROP_INDEX_FIELDS }).catch(err => log.warn("trap drop: actor index:", err.message));
+    return isDmgTrapActor(uuid) ? { trap: true, system: null } : null;
+  }
   return { trap: isTrapActor(doc), system: prototypeSystem(doc.prototypeToken?.flags?.[MODULE_ID]?.trap) };
 }
 

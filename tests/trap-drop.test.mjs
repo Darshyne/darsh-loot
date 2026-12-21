@@ -40,7 +40,7 @@ describe("an item dropped", () => {
   });
 });
 
-import { DMG_TRAP_ITEMS, dmgTrapActorOf } from "../module/scripts/core/dmg-traps.mjs";
+import { DMG_TRAP_ITEMS, dmgTrapActorOf, isDmgTrapActor } from "../module/scripts/core/dmg-traps.mjs";
 
 describe("the DMG's trap items (core/dmg-traps.mjs)", () => {
   const item = id => `Compendium.dnd-dungeon-masters-guide.equipment.Item.${id}`;
@@ -55,5 +55,15 @@ describe("the DMG's trap items (core/dmg-traps.mjs)", () => {
       "Actor.A.Item.dmgFallingNet000", "Compendium.other.equipment.Item.dmgFallingNet000", item("hasOwnProperty00"), null, undefined] ) {
       expect(dmgTrapActorOf(uuid)).toBeNull();
     }
+  });
+});
+
+describe("a DMG trap actor known by its id (review, 6)", () => {
+  it("the eight trap actors, and nothing else", () => {
+    for ( const id of Object.values(DMG_TRAP_ITEMS) ) expect(isDmgTrapActor(`Compendium.dnd-dungeon-masters-guide.actors.Actor.${id}`)).toBe(true);
+    expect(isDmgTrapActor("Compendium.dnd-dungeon-masters-guide.actors.Actor.dmgWebs000000000")).toBe(false);
+    expect(isDmgTrapActor("Compendium.dnd-dungeon-masters-guide.equipment.Item.dmgCollapsingRoo")).toBe(false);
+    expect(isDmgTrapActor("Compendium.other.actors.Actor.dmgCollapsingRoo")).toBe(false);
+    expect(isDmgTrapActor(null)).toBe(false);
   });
 });

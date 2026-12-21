@@ -30,3 +30,15 @@ export function dmgTrapActorOf(uuid) {
   const id = match?.[1];
   return (id && Object.hasOwn(DMG_TRAP_ITEMS, id)) ? `Compendium.${DMG}.actors.Actor.${DMG_TRAP_ITEMS[id]}` : null;
 }
+
+const DMG_TRAP_ACTORS = new Set(Object.values(DMG_TRAP_ITEMS));
+
+/**
+ * Is this UUID one of the DMG's eight trap actors? Read from the id alone: the answer when the pack's index does not hold the
+ * creature type yet (review, 6: a drop before the index is warmed).
+ * @param {string} uuid
+ */
+export function isDmgTrapActor(uuid) {
+  const match = /^Compendium\.dnd-dungeon-masters-guide\.actors\.Actor\.([A-Za-z0-9]{16})$/.exec(String(uuid ?? ""));
+  return !!match && DMG_TRAP_ACTORS.has(match[1]);
+}
