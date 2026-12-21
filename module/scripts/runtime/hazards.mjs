@@ -3,7 +3,7 @@
  * pure rules are in core/hazards.mjs; here, what happens at the table.
  *
  * - **One area**: a hazard is its own region; it has no separate trigger (`toHazard` clears it, and gives it back with the rest when the
- *   zone becomes a trap again) — a default to be confirmed by the owner, set in one place: core/hazards.mjs `HAZARD_ONE_AREA`.
+ *   zone becomes a trap again) — the owner's decision (2026-12-21), set in one place: core/hazards.mjs `HAZARD_ONE_AREA`.
  * - **Entry**: runtime/traps.mjs `entered` does not stop a token entering a hazard, and its `fireTrap` hands a hazard over to
  *   `hazardStrike`: no pause, no combat, no advanced mode, no `armed: false` written (TRP-54, TRP-55). It hits only the creature that
  *   entered (TRP-87), at most once per combat turn (`hazardHits`, written by the GM who strikes).

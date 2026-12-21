@@ -51,7 +51,7 @@ export function hitsAfter(hits, tokenId, key) {
 /**
  * A hazard is ONE area, its own region: a trigger region named on the zone is cleared when it becomes a hazard (kept in the memo, given
  * back as a trap), and entry and turn start judge the creature against that region alone. The spec says « enters it or starts its turn
- * inside » and is silent on a separate trigger: this is a DEFAULT chosen by the pilot session (2026-12-21), to be confirmed by the owner.
+ * inside » and is silent on a separate trigger: the owner's decision (2026-12-21), first proposed as a default in the lot 3d review.
  * To change it, this is the one place: `false` keeps the named trigger on a hazard (runtime/hazards.mjs `turnStartStrike` then acts on
  * that trigger region, as the entry already does).
  */

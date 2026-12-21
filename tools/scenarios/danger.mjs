@@ -10,7 +10,7 @@
  *      in that turn: nothing (review, points 3 and 4);
  *  4d. made a trap again: hidden and Small again, as it was before (review, point 2); then a hazard once more;
  *  4e. a zone with a distant trigger made a hazard: stepping on the old trigger does nothing; a trap again: the trigger works again
- *      (one area per hazard: a default chosen by the pilot, to be confirmed by the owner);
+ *      (one area per hazard: the owner's decision, 2026-12-21);
  *  5. the box « can be disarmed » unticked: a disarm from « claude player » is refused; ticked: accepted (TRP-56).
  * Needs the bench's player client (steps 1 and 5): without it, those parts are not applicable.
  * Restored: the viewed scene, the test scene, its combat, actors and messages.
@@ -187,8 +187,8 @@ export default {
       && back.trap.memo === null, `made a trap again: hidden and Small as before, the memo forgotten (${JSON.stringify(back)})`);
     ctx.expect(back?.again === "hazard", "then a hazard once more");
 
-    // 4e. A zone whose trigger is elsewhere: made a hazard, the old trigger does nothing; a trap again, it works again (one area: a
-    // default chosen by the pilot, to be confirmed by the owner — core/hazards.mjs HAZARD_ONE_AREA).
+    // 4e. A zone whose trigger is elsewhere: made a hazard, the old trigger does nothing; a trap again, it works again (one area:
+    // the owner's decision, 2026-12-21 — core/hazards.mjs HAZARD_ONE_AREA).
     // (one short call per action, each logged: the connector waits 30 s at most per call)
     const step = async (label, code, extra={}) => { const t0 = Date.now(); const r = await gm(code, { ...setup, ...extra });
       ctx.log(`4e ${label}: ${Date.now() - t0} ms ${JSON.stringify(r)}`); return r; };
