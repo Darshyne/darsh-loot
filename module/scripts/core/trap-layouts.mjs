@@ -272,3 +272,20 @@ function hexShapes(id, carrier, anchor, hex) {
   });
   return [{ type: "grid", hole: false, offsets, origin: null }];
 }
+
+/**
+ * « The opener and their neighbours » (TRP-82): who is hit when the trap goes off. The opener, and every creature standing on one of
+ * the squares around the opener's squares — its box overlaps the opener's box grown by one square on each side. A Large opener has
+ * twelve squares around it; a Large creature next to the opener is hit even though its centre is on a grid corner.
+ * @param {{ id: string, x: number, y: number, width: number, height: number }} opener  box in pixels
+ * @param {{ id: string, x: number, y: number, width: number, height: number }[]} others  boxes of the other creatures (same level)
+ * @param {number} size  grid size in pixels
+ * @returns {string[]} ids hit, the opener first
+ */
+export function aroundOpener(opener, others, size) {
+  const eps = 0.5;
+  const grown = { x: opener.x - size, y: opener.y - size, width: opener.width + (2 * size), height: opener.height + (2 * size) };
+  const overlaps = b => (b.x < grown.x + grown.width - eps) && (grown.x < b.x + b.width - eps)
+    && (b.y < grown.y + grown.height - eps) && (grown.y < b.y + b.height - eps);
+  return [opener.id, ...others.filter(b => (b.id !== opener.id) && overlaps(b)).map(b => b.id)];
+}

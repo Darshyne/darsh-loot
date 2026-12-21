@@ -200,3 +200,18 @@ describe("trap draft: one DC to spot (TRP-64)", () => {
     expect([t.hidden.dc, t.source.hidden.dc]).toEqual([16, 11]);
   });
 });
+
+describe("effect mode without an effect area (lot 4b, TRP-82)", () => {
+  it("a container or a door carries it, absent reads « only the opener »", () => {
+    expect(toDraft("container", {}).effectMode).toBe("opener");
+    const door = toDraft("door", { effectMode: "openerAround" });
+    expect(door.effectMode).toBe("openerAround");
+    expect(fromDraft("door", door)["flags.darsh-loot.trap.effectMode"]).toBe("openerAround");
+    expect(setDraftValue(door, "effectMode", "nonsense").effectMode).toBe("opener");
+  });
+
+  it("a zone or a token never writes it", () => {
+    expect(Object.keys(fromDraft("zone", toDraft("zone", {}))).some(k => k.endsWith("effectMode"))).toBe(false);
+    expect(Object.keys(fromDraft("token", toDraft("token", {}))).some(k => k.endsWith("effectMode"))).toBe(false);
+  });
+});

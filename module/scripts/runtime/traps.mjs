@@ -39,6 +39,7 @@ import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass } from "../apps/trap-config.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
+import { openerTargets } from "../adapter/trap-targets.mjs";
 import { engineUsageConfig, engineGivenTargetsMessage, setEngineAvoid, engineCombatEvents, engineObjectToken,
   LOCK_ATTEMPT_HOOK,
   DOOR_MENU_HOOK, EVENT_TURN_HOOK } from "../adapter/engine.mjs";
@@ -88,7 +89,7 @@ function tokensIn(region) {
 function targetsOf(h, triggerer) {
   const region = effectRegionOf(h);
   if ( region ) return tokensIn(region);
-  return triggerer ? [triggerer] : [];
+  return triggerer ? openerTargets(h, triggerer) : [];
 }
 
 /**

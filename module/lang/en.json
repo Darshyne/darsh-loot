@@ -1694,6 +1694,12 @@
       "Op": "{who} puts something in {container}",
       "ForcedWhat": "{who} put something in {container}"
     },
+    "TrapArea": {
+      "Layout": {
+        "opener": "Only the opener",
+        "openerAround": "The opener and their neighbours"
+      }
+    },
     "TrapEditor": {
       "Title": "Trap — {name}",
       "TitleBare": "Trap",

@@ -128,6 +128,9 @@ export function trapField() {
     actor: new fields.DocumentUUIDField({ type: "Actor", nullable: true, initial: null }),
     activity: new fields.StringField({ required: true, blank: true, initial: d.activity }),
     effectRegion: new fields.DocumentUUIDField({ type: "Region", nullable: true, initial: null }),
+    // Lot 4b (TRP-82): without an effect area, the trap hits the opener alone, or the opener and every creature around them.
+    effectMode: new fields.StringField({ required: true, blank: false, initial: "opener", choices: { opener: "DLO.TrapArea.Layout.opener",
+      openerAround: "DLO.TrapArea.Layout.openerAround" } }),
     trigger: new fields.StringField({ required: true, blank: false, initial: d.trigger,
       choices: { open: "DLO.TrappedTrap.Trigger.Open", pick: "DLO.TrappedTrap.Trigger.Pick", both: "DLO.TrappedTrap.Trigger.Both" } }),
     armed: new fields.BooleanField({ initial: d.armed }),

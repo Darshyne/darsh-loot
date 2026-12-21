@@ -1694,6 +1694,12 @@
       "Op": "Dépôt de {who} dans {container}",
       "ForcedWhat": "{who} a rangé quelque chose dans {container}"
     },
+    "TrapArea": {
+      "Layout": {
+        "opener": "Seulement qui ouvre",
+        "openerAround": "Qui ouvre et ses voisins"
+      }
+    },
     "TrapEditor": {
       "Title": "Piège — {name}",
       "TitleBare": "Piège",

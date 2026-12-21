@@ -43,8 +43,8 @@ const COMMON = ["activity", "initiative", "minSize", "hidden", "source.hidden", 
 const STATE = ["armed", "disarmed", "triggeredAt"];
 const BY_KIND = {
   zone: ["label", "actor", "triggerRegion", "activation", "height", "source.uuid", "handout", ...STATE],
-  container: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", ...STATE],
-  door: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "handout", ...STATE],
+  container: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "effectMode", ...STATE],
+  door: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "effectMode", "handout", ...STATE],
   token: ["enabled", "triggerRegion", "height", "source.uuid", "effectRegion", "handout", ...STATE],
   prototype: ["enabled", "height"]
 };
@@ -102,6 +102,7 @@ export function toDraft(kind, raw={}, { handout=null, enabled=false }={}) {
     hidden: normalizeHidden({ enabled: true, ...(raw.hidden ?? {}) }),
     source: { uuid: t.source.uuid, hidden: normalizeHidden({ enabled: true, ...(t.source.hidden ?? {}) }) },
     effectRegion: t.effectRegion,
+    effectMode: t.effectMode,   // lot 4b (TRP-82)
     armed: t.armed,
     rearm: t.rearm,
     delay: t.delay,
@@ -205,6 +206,7 @@ export function setDraftValue(draft, path, value) {
   } else if ( BOOLEANS.has(path) ) v = (value === true) || (value === "true") || (value === "on");
   else if ( UUIDS.has(path) ) v = (typeof value === "string" && value.trim()) ? value.trim() : null;
   else if ( path === "disarmCheck" ) v = disarmCheckOf({ disarmCheck: value });
+  else if ( path === "effectMode" ) v = (value === "openerAround") ? "openerAround" : "opener";
   else v = (value === null || value === undefined) ? "" : String(value);
   const next = structuredClone(draft);
   const keys = path.split(".");

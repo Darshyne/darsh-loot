@@ -97,7 +97,7 @@ export function targetsLevel(targets) {
  * part : à l'ouverture, au crochetage raté, ou les deux). Sans zone d'effet, il ne touche que celui qui ouvre.
  */
 export const TRAP_DEFAULTS = Object.freeze({
-  enabled: false, actor: null, activity: "", effectRegion: null, triggerRegion: null, trigger: "open", armed: true, rearm: "never", delay: 60,
+  enabled: false, actor: null, activity: "", effectRegion: null, effectMode: "opener", triggerRegion: null, trigger: "open", armed: true, rearm: "never", delay: 60,
   triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {} }),
   linked: true, disarmCheck: "thief"
 });
@@ -121,6 +121,7 @@ export function normalizeTrap(raw={}) {
     actor: uuid(raw.actor),
     activity: (typeof raw.activity === "string") ? raw.activity.trim() : "",
     effectRegion: uuid(raw.effectRegion),
+    effectMode: (raw.effectMode === "openerAround") ? "openerAround" : d.effectMode,   // lot 4b (TRP-82): without an effect area
     triggerRegion: uuid(raw.triggerRegion),
     trigger: TRIGGERS.includes(raw.trigger) ? raw.trigger : d.trigger,
     armed: raw.armed !== false,
