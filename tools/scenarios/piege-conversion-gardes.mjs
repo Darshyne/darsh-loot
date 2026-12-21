@@ -43,13 +43,13 @@ export default {
       const square = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 100 }];
       const V = CONST.REGION_VISIBILITY;
       const region = async (name, x, y, more={}) => (await made.createEmbeddedDocuments("Region", [{ name, shapes: square(x, y), levels: [level], ...more }]))[0];
-      const token = async (name, x, y, trap={}, more={}) => (await made.createEmbeddedDocuments("Token", [{ name, actorId: npc.id, actorLink: false, level, x, y,
+      const place = async (name, x, y, trap={}, more={}) => (await made.createEmbeddedDocuments("Token", [{ name, actorId: npc.id, actorLink: false, level, x, y,
         flags: { "darsh-loot": { trap: { enabled: true, disarmDc: 23, rearm: "never", ...trap } } }, ...more }]))[0];
       const area = await region("DAS test area", 1500, 300);
       const veiled = await region("DAS test veiled", 1500, 700, { hidden: true, visibility: V.ALWAYS });
-      const docs = { plain: await token("DAS trap plain", 400, 300), held: await token("DAS trap held", 1200, 300, { effectRegion: area.uuid }),
-        veil: await token("DAS trap veil", 1200, 700, { effectRegion: veiled.uuid }), high: await token("DAS trap high", 400, 700, {}, { level: upper.id }),
-        orphan: await token("DAS trap orphan", 400, 1100, {}, { actorId: lost.id }) };
+      const docs = { plain: await place("DAS trap plain", 400, 300), held: await place("DAS trap held", 1200, 300, { effectRegion: area.uuid }),
+        veil: await place("DAS trap veil", 1200, 700, { effectRegion: veiled.uuid }), high: await place("DAS trap high", 400, 700, {}, { level: upper.id }),
+        orphan: await place("DAS trap orphan", 400, 1100, {}, { actorId: lost.id }) };
       const aura = await region("DAS test aura", 1200, 200, { attachment: { token: docs.held.id } });
       await area.update({ attachment: { token: docs.held.id } });
       return { previous, scene: made.id, level, upper: upper.id, npc: npc.id, lost: lost.id, area: area.id, aura: aura.id, veiled: veiled.id,
