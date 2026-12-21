@@ -20,6 +20,7 @@ import { deletionPlan, RESTORE_ORDER, RESTORE_MS } from "../core/trap-group.mjs"
 import { trapsOfElement, sceneTrapGroups, outsideUsers, sceneOf } from "../adapter/trap-group.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { confirmTrapDelete } from "../apps/trap-delete-dialog.mjs";
+import { copiesOf, tellCopies } from "./trap-copies.mjs";
 
 /** What our own writes carry: a fresh object per write, since the core writes into the options it is given. */
 const options = () => ({ dloTrapDelete: true, dloNoFollow: true });
@@ -61,7 +62,7 @@ export function planTrapDeletion(scene, { starts=[], whole=[] }={}) {
 export async function askAndDelete(scene, what) {
   const plan = planTrapDeletion(scene, what);
   if ( !plan ) return false;
-  if ( !(await confirmTrapDelete(plan)) ) {
+  if ( !(await confirmTrapDelete(plan, copiesOf(scene, plan.traps).map(c => c.name))) ) {
     ui.notifications.info(loc("TrapDelete.Cancelled"));
     return false;
   }
@@ -92,6 +93,8 @@ export async function deleteTrapPlan(scene, plan) {
     docs: docs.map(d => ({ documentName: d.documentName, parent: (d.documentName === "RegionBehavior") ? d.parent.id : null, data: d.toObject() })),
     disabled: disabled.map(d => ({ uuid: d.uuid, kind: d.kind, data: d.data }))
   };
+  const copies = copiesOf(scene, plan.traps);   // lot 5d: traps made from a token whose copy is kept
+  snapshot.converted = copies.map(c => ({ token: c.token._id, ids: [c.id, c.made.tile, c.made.area] }));
   snapshots.set(id, snapshot);
   setTimeout(() => snapshots.delete(id), RESTORE_MS);
   try {
@@ -113,6 +116,7 @@ export async function deleteTrapPlan(scene, plan) {
   log.info(`trap deleted: ${snapshot.names.join(", ") || plan.traps.length} (${docs.length} document(s), ${disabled.length} turned off)`);
   ui.notifications.info(loc("TrapDelete.Done", { count: plan.traps.length }));
   await restoreMessage(id, snapshot);
+  await tellCopies(scene, copies);
   return id;
 }
 
@@ -178,6 +182,14 @@ async function restoreMessage(id, snapshot) {
   });
 }
 
+/** Lot 5d: a deleted zone trap whose trap token was put back meanwhile is not restored beside it. */
+function dropPutBack(scene, snapshot) {
+  const ids = new Set((snapshot.converted ?? []).filter(c => scene.tokens.has(c.token)).flatMap(c => c.ids).filter(Boolean));
+  if ( !ids.size ) return;
+  snapshot.docs = snapshot.docs.filter(d => !ids.has(d.data._id));
+  for ( const { data } of snapshot.docs ) if ( data.behaviors ) data.behaviors = data.behaviors.filter(b => !ids.has(b._id));
+}
+
 /** Recreates what a deletion removed, with the same ids, and puts the containers' and doors' traps back. */
 export async function restoreTrap(id) {
   const snapshot = snapshots.get(id);
@@ -186,6 +198,7 @@ export async function restoreTrap(id) {
     ui.notifications.warn(loc("TrapDelete.Expired"));
     return false;
   }
+  dropPutBack(scene, snapshot);
   // The copy is dropped only once everything is back: a failed restore can be tried again (each step skips what exists).
   const failed = [];
   for ( const documentName of RESTORE_ORDER ) {

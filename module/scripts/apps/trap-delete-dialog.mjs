@@ -20,8 +20,8 @@ function section(title, rows) {
   return `<p><strong>${escape(title)}</strong></p><ul>${rows.map(r => `<li>${r}</li>`).join("")}</ul>`;
 }
 
-/** The text of the window, from core/trap-group.mjs `deletionPlan`. */
-export function trapDeleteContent(plan) {
+/** The text of the window, from core/trap-group.mjs `deletionPlan`. `copies` (lot 5d): the trap tokens whose copy stays, by name. */
+export function trapDeleteContent(plan, copies=[]) {
   const trapName = t => escape(t.name || loc(`TrapDelete.Kind.${t.kind}`));
   return [
     section(loc("TrapDelete.Traps"), plan.traps.map(trapName)),
@@ -29,16 +29,17 @@ export function trapDeleteContent(plan) {
     section(loc("TrapDelete.TurnedOff"), plan.disable.map(d => `${escape(d.name || loc(`TrapDelete.Kind.${d.kind}`))}`)),
     section(loc("TrapDelete.Kept"), plan.kept.map(k => `${label(k)} — ${escape(loc(`TrapDelete.Reason.${k.reason}`))}${by(k.by)}`)),
     section(loc("TrapDelete.Warn"), plan.warn.map(w => `${label(w)}${by(w.by)}`)),
+    ...copies.map(name => `<p>${escape(loc("TrapConvert.DeleteKeepsCopy", { name }))}</p>`),
     `<p class="hint">${escape(loc("TrapDelete.Restore"))}</p>`
   ].join("");
 }
 
 /** @returns {Promise<boolean>} */
-export async function confirmTrapDelete(plan) {
+export async function confirmTrapDelete(plan, copies=[]) {
   const answer = await foundry.applications.api.DialogV2.confirm({
     classes: ["dlo-loot", "das-themed", "dlo-trap-delete"],
     window: { title: loc("TrapDelete.Title"), icon: "fa-solid fa-trash" },
-    content: trapDeleteContent(plan),
+    content: trapDeleteContent(plan, copies),
     yes: { label: loc("TrapDelete.Yes"), icon: "fa-solid fa-trash" },
     no: { label: loc("TrapDelete.No"), default: true },
     rejectClose: false

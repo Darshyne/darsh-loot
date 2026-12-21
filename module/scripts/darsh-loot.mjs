@@ -36,6 +36,8 @@ import { registerTrapEntryInit, registerTrapEntry } from "./runtime/trap-entry.m
 import { createTrap } from "./runtime/trap-create.mjs";
 import { registerTrapGroups } from "./runtime/trap-groups.mjs";
 import { registerTrapDelete } from "./runtime/trap-delete.mjs";
+import { registerTrapCopies } from "./runtime/trap-copies.mjs";
+import { repairConversions } from "./runtime/trap-convert-back.mjs";
 import { registerTrapSound } from "./runtime/trap-sound.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
@@ -119,6 +121,7 @@ Hooks.once("ready", () => {
   registerSearchMerged();
   registerTrapGroups();
   registerTrapDelete();
+  registerTrapCopies();   // lot 5d: the message naming the copy kept of a converted trap token
   registerTrapSound();
   registerTrapMask();
   registerTraps();
@@ -139,6 +142,8 @@ Hooks.once("ready", () => {
   registerTheftMenu(visitSource);
   registerShop({ open: openSource, visit: visitSource });
   registerRewards();
+  // Lot 5d, once every hook listens: a trap token half replaced when the page was reloaded is put back.
+  repairConversions().catch(err => log.warn("trap token conversions:", err.message));
   game.modules.get(MODULE_ID).api = {
     /* ---- marchands (SPEC §3.7) ---- */
     /**

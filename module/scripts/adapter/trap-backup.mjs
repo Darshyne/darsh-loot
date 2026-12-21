@@ -20,14 +20,16 @@ const VERSION = 1;
  * @param {RegionDocument|null} [o.region]   the region laid under the token (its trigger and area by default)
  * @param {object} [o.made]     what the conversion makes, removed when going back: `{ region, tile, area }` (ids: the region carrying
  *   the behavior, the image, a region made for the area; null when none)
- * @param {{ id: string, hidden: boolean }[]} [o.named]  the named regions, with their « Hidden » box now
+ * @param {Document[]} [o.named]  the trap's own named elements (regions, tiles): their place and « Hidden » box, and enough to make
+ *   them again when they were deleted with the converted trap
+ * @param {string|null} [o.pending]  the user whose conversion is under way (`markTrapBackup`)
  */
-export async function writeTrapBackup(token, trapId, { region=null, made={}, named=[] }={}) {
+export async function writeTrapBackup(token, trapId, { region=null, made={}, named=[], pending=null }={}) {
   const scene = token.parent;
   const entry = { version: VERSION, name: token.name ?? "", x: token._source.x, y: token._source.y, level: token._source.level ?? null,
     token: JSON.stringify(token.toObject()), region: region ? JSON.stringify(region.toObject()) : null,
     made: { region: made.region ?? null, tile: made.tile ?? null, area: made.area ?? null },
-    named: named.map(({ id, hidden }) => ({ id, hidden: hidden === true })) };
+    named: named.map(doc => ({ type: doc.documentName, data: JSON.stringify(doc.toObject()) })), pending };
   await scene.update({ [`flags.${MODULE_ID}.${KEY}.${trapId}`]: entry });
   return readTrapBackup(scene, trapId);
 }
@@ -35,7 +37,8 @@ export async function writeTrapBackup(token, trapId, { region=null, made={}, nam
 /**
  * The copy of this converted trap, its documents read back; null when there is none, or when it cannot be read (logged, left there).
  * @returns {{ id: string, name: string, x: number, y: number, level: string|null, token: object, region: object|null,
- *   made: { region: string|null, tile: string|null, area: string|null }, named: { id: string, hidden: boolean }[] }|null}
+ *   made: { region: string|null, tile: string|null, area: string|null }, named: { type: string, data: object }[],
+ *   pending: string|null }|null}
  */
 export function readTrapBackup(scene, trapId) {
   const entry = scene?.getFlag(MODULE_ID, KEY)?.[trapId];
@@ -46,11 +49,19 @@ export function readTrapBackup(scene, trapId) {
     if ( !token?._id ) throw new Error("no token in it");
     return { id: trapId, name: entry.name ?? "", x: entry.x, y: entry.y, level: entry.level ?? null, token,
       region: entry.region ? JSON.parse(entry.region) : null, made: { region: null, tile: null, area: null, ...entry.made },
-      named: (entry.named ?? []).map(n => ({ ...n })) };
+      named: (entry.named ?? []).map(n => ({ type: n.type, data: JSON.parse(n.data) })), pending: entry.pending ?? null };
   } catch(err) {
     log.warn(`trap token copy ${trapId} of scene ${scene.name}:`, err.message);
     return null;
   }
+}
+
+/**
+ * A conversion, or a way back, is under way (`user`: whose), or over (null). A copy found marked when a world loads was cut short by a
+ * reload: runtime/trap-convert-back.mjs then puts the trap token back.
+ */
+export async function markTrapBackup(scene, trapId, user) {
+  await scene.update({ [`flags.${MODULE_ID}.${KEY}.${trapId}.pending`]: user });
 }
 
 /** The zone trap made from a token, or null when it was deleted since (its region may have been too). */

@@ -29,11 +29,11 @@ const write = (id="b1", o={}) => writeTrapBackup(doc(TOKEN, scene), id, { region
 
 describe("the copy of a converted trap token", () => {
   it("gives back the token and its region exactly, whatever their keys", async () => {
-    const back = await write("b1", { named: [{ id: "hall", hidden: true }] });
+    const back = await write("b1", { named: [{ ...doc({ _id: "hall", hidden: true }, scene), documentName: "Region" }] });
     expect(back.token).toEqual(TOKEN);
     expect(back.region).toEqual(REGION);
     expect(back).toMatchObject({ id: "b1", name: "Darts", x: 100, y: 200, level: "l1", made: { region: "auto", tile: "t1", area: null },
-      named: [{ id: "hall", hidden: true }] });
+      named: [{ type: "Region", data: { _id: "hall", hidden: true } }], pending: null });
   });
   it("one per trap, each forgotten alone", async () => {
     await write("b1");

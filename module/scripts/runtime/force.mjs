@@ -36,9 +36,12 @@ export async function askForce(name, handler, payload, options={}) {
   return askGM(name, handler, { ...payload, force: true }, options);
 }
 
-/** At the active GM: a whispered note that `user` overrode a rule — what was done, and the reason that was set aside. */
-export function tellForced(user, what, reason) {
-  if ( !reason || user?.isGM ) return null;
+/**
+ * A whispered note to the GMs that `user` overrode a rule — what was done, and the reason that was set aside. A GM's own is not told,
+ * unless `gm` (lot 5d: a GM's gesture the other GMs must know of).
+ */
+export function tellForced(user, what, reason, { gm=false }={}) {
+  if ( !reason || (user?.isGM && !gm) ) return null;
   return ChatMessage.implementation.create({
     content: `<p><i class="fa-solid fa-triangle-exclamation"></i> ${foundry.utils.escapeHTML(loc("Force.Told", { user: user.name, what, reason }))}</p>`,
     whisper: game.users.filter(u => u.isGM).map(u => u.id),

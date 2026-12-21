@@ -16,6 +16,9 @@ import { normalizeAction } from "./mechanisms.mjs";
 
 const FLAG = "darsh-loot";
 
+/** What a conversion may leave behind, said by the confirmation (lang `TrapConvert.NotCarried`). */
+export const NOT_CARRIED = ["actor", "activity", "picture", "shownByHand", "ring"];
+
 /** `{ "a.b": 1 }` → `{ a: { b: 1 } }`, for the paths that start with `prefix` (removed). */
 function nest(writes, prefix) {
   const out = {};

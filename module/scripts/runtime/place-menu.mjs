@@ -18,6 +18,7 @@ import { levelBase } from "../adapter/sight.mjs";
 import { gmTrapEntries } from "./traps.mjs";
 import { gmContainerEntries } from "./container-menu.mjs";
 import { createAndOpen } from "./trap-gesture.mjs";
+import { orphanEntries } from "./trap-copies.mjs";
 
 /** The core's chest icon (by its path only). */
 const CHEST_ICON = "icons/svg/chest.svg";
@@ -61,6 +62,7 @@ function onPlaceMenu(entries, { token, point }={}) {
       entries.push(...gmContainerEntries(chest));
     }
   }
+  entries.push(...orphanEntries(canvas.scene, point));   // lot 5d: the copy of a trap token whose converted trap was deleted
   entries.push(...createEntries(point, chest));
 }
 

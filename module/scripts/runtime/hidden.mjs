@@ -91,8 +91,8 @@ async function syncTrapPartsNow(scene) {
 }
 
 /** Une zone DAS change : recachée par le MJ (« trouvée » décoché), ses essais s'effacent ; puis la région suit. */
-function onUpdateBehavior(behavior, changes) {
-  if ( !isActiveGM() || !isDasZone(behavior) ) return;
+function onUpdateBehavior(behavior, changes, options) {
+  if ( !isActiveGM() || !isDasZone(behavior) || options?.dloTrapSwap ) return;   // lot 5d: its trap token is coming back
   // Un piège (ou un coffre piégé) : sa source recachée efface ses essais ; ses régions et tuiles suivent.
   const sourceHidden = foundry.utils.getProperty(changes, "system.source.hidden") ?? foundry.utils.getProperty(changes, "system.trap.source.hidden");
   if ( sourceHidden && ((sourceHidden.found === false) || (sourceHidden.enabled === false)) && behavior.getFlag(MODULE_ID, "sourceTried") ) {

@@ -17,6 +17,7 @@ import { ACTIVATIONS, MECHANISM_MODES, ACTION_TYPES, ACTION_MODES } from "../mod
 import { DIFFICULTIES, XP_SPLIT } from "../module/scripts/core/xp.mjs";
 import { LOOT_MODES, RULE_EFFECTS } from "../module/scripts/core/end-loot.mjs";
 import { COLOR_KEYS } from "../module/scripts/core/object-look.mjs";
+import { NOT_CARRIED } from "../module/scripts/core/trap-convert.mjs";
 import { RESTORE_ORDER, TRAP_KINDS, KEEP_REASONS } from "../module/scripts/core/trap-group.mjs";
 import { SUMMARY_FIELDS } from "../module/scripts/core/trap-export.mjs";
 import { CARRIERS } from "../module/scripts/core/trap-draft.mjs";
@@ -79,6 +80,8 @@ const DYNAMIC = {
   "DLO.Rewards.Challenge": [...DIFFICULTIES],
   "DLO.Rewards.SplitMode": [...XP_SPLIT],
   "DLO.Rewards.Off": ["das", "dnd5e"],
+  // Lot 5d: the window that replaces a trap token (apps/trap-convert-dialog.mjs).
+  "DLO.TrapConvert.NotCarried": [...NOT_CARRIED],
   // Lot 3a: the whole-trap deletion window (apps/trap-delete-dialog.mjs).
   "DLO.TrapDelete.Type": [...RESTORE_ORDER],
   "DLO.TrapDelete.Kind": [...TRAP_KINDS],
