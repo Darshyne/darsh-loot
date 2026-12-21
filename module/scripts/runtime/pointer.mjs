@@ -14,7 +14,8 @@ import { searchableCorpse, actingToken, lootView } from "../adapter/dnd5e.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { corpseSource, containerSource, merchantSource, zoneSource, trapSource, leverSource } from "../adapter/sources.mjs";
 import { knownTrapPlaces, requestDisarm, gmTrapEntries } from "./traps.mjs";
-import { trapHandle, anyKnown, allTraps, isTrapToken, clickTrapsOn } from "../adapter/trapped.mjs";
+import { trapHandle, anyKnown, isTrapToken, clickTrapsOn } from "../adapter/trapped.mjs";
+import { trapsUnder } from "../adapter/trap-place.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
 import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting } from "../adapter/engine.mjs";
@@ -464,12 +465,9 @@ function trapGroundEntries(entries, token, point) {
     entries.push(...gmTrapEntries(known.h));
   }
   if ( !game.user.isGM ) return;
-  for ( const h of allTraps(canvas.scene) ) {
-    if ( done.has(h.uuid) || (h.kind === "door") || (h.kind === "container") ) continue;
-    const places = [h.token, h.triggerRegion, h.source.doc, h.effectRegion].filter(Boolean);
-    const under = places.some(place => (["Tile", "Token"].includes(place.documentName)
-      ? !!place.object?.bounds?.contains(point.x, point.y) : (place.viewed && place.polygonTree?.testPoint(point))));
-    if ( !under ) continue;
+  // Lot 5b: the traps with an element under the point, on the viewed level (adapter/trap-place.mjs, shared with runtime/place-menu.mjs).
+  for ( const h of trapsUnder(point) ) {
+    if ( done.has(h.uuid) ) continue;
     done.add(h.uuid);
     entries.push(...gmTrapEntries(h));
   }

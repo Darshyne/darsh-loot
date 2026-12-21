@@ -2196,6 +2196,14 @@
     "TrapTool": {
       "Title": "Create a trap (DAS)",
       "Prompt": "Click a square to create a trap there (right click or Escape: give up)."
+    },
+    "PlaceMenu": {
+      "CreateTrap": "Create a trap here",
+      "CreateChest": "Create a chest here",
+      "TrapChest": "Trap this chest",
+      "TrapDoor": "Trap this door",
+      "ChestName": "Chest",
+      "ChestCreated": "Chest created: its window is open."
     }
   },
   "TYPES": {

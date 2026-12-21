@@ -21,6 +21,7 @@ import { registerDepositInit, requestDeposit, acceptsDeposit } from "./runtime/d
 import { registerRewardsInit, registerRewards, rewardsApi } from "./runtime/rewards.mjs";
 import { registerEndLootInit, endLootApi } from "./runtime/end-loot.mjs";
 import { registerPointer } from "./runtime/pointer.mjs";
+import { registerPlaceMenu } from "./runtime/place-menu.mjs";
 import { registerZonesInit, runZone } from "./runtime/zones.mjs";
 import { registerMechanismsInit, actuate, resetMechanism } from "./runtime/mechanisms.mjs";
 import { registerTileZone, tileToZone } from "./runtime/tile-zone.mjs";
@@ -110,6 +111,7 @@ Hooks.once("ready", () => {
   registerCorpses();
   registerContainers();
   registerPointer();
+  registerPlaceMenu();   // lot 5b: the GM's square and door menus (create a trap or a chest, reopen with no token in hand)
   registerTileZone();
   registerMasked();
   registerPileConvert();

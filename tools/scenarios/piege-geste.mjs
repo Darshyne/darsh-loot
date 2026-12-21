@@ -239,6 +239,74 @@ async function regionsTool(ctx, gm, setup) {
   ctx.expect(r?.after === 0, `its window closed without « Save »: nothing left`);
 }
 
+/** 5b-2: the GM's cell and door menus, with no token in hand (Core #470) and with one. */
+async function placeMenu(ctx, gm, setup) {
+  const r = await gm(`
+    const ui5 = game.modules.get("dnd5e-combat").api.ui;
+    const L = key => game.i18n.localize("DLO." + key);
+    const labels = entries => entries.map(e => e.label);
+    const run = async (entries, key) => { const e = entries.find(x => x.label === L(key)); if ( e ) await e.run(new Event("click")); return !!e; };
+    canvas.tokens.releaseAll();
+    const out = {};
+    // An empty square, no token in hand.
+    let entries = ui5.groundMenu({ x: 250, y: 250 });
+    out.empty = labels(entries);
+    let start = count();
+    await run(entries, "PlaceMenu.CreateTrap");
+    let made = await until(() => [...TrapEditor.open.values()].find(a => a.rendered && a.created));
+    out.created = !!made && (count().regions === start.regions + 2);
+    await made?.close(); await closed(made);
+    out.createdAfter = (await until(() => count().regions === start.regions, 4000)) ? 0 : count().regions - start.regions;
+    entries = ui5.groundMenu({ x: 250, y: 250 });
+    start = count();
+    await run(entries, "PlaceMenu.CreateChest");
+    await new Promise(r => setTimeout(r, 1000));
+    const chestRegion = scene.regions.contents.find(r => r.behaviors.contents.some(b => b.type === "darsh-loot.container") && r.id !== args.chest);
+    out.chest = { regions: count().regions - start.regions, tiles: count().tiles - start.tiles, levels: [...(chestRegion?.levels ?? [])] };
+    for ( const app of foundry.applications.instances.values() ) if ( app.document?.parent === chestRegion ) await app.close();
+    if ( chestRegion ) await scene.deleteEmbeddedDocuments("Region", [chestRegion.id], { dloTrapDelete: true });
+    // A trap's element (the trap kept in step 1): its entries, « Settings » reopens it; nothing to create.
+    entries = ui5.groundMenu({ x: 850, y: 450 });
+    out.onTrap = labels(entries);
+    await run(entries, "TrapMenu.Configure");
+    const reopened = await until(() => [...TrapEditor.open.values()].find(a => a.rendered));
+    out.reopened = !!reopened && !reopened.created;
+    await reopened?.close(); await closed(reopened);
+    // The chest with no trap: « Trap this chest ».
+    entries = ui5.groundMenu({ x: 1550, y: 350 });
+    out.onChest = labels(entries);
+    const chest = scene.regions.get(args.chest).behaviors.contents[0];
+    await run(entries, "PlaceMenu.TrapChest");
+    const chestApp = await until(() => editorOf(chest.uuid)?.rendered && editorOf(chest.uuid));
+    out.chestTrapped = chest.system.trap.enabled === true;
+    await chestApp?.close(); await closed(chestApp);
+    await until(() => chest.system.trap.enabled === false, 4000);
+    out.chestBack = chest.system.trap.enabled;
+    // The door (its trap live since step 1): its own entries, no « Trap this door ».
+    out.door = labels(ui5.doorMenu(args.door));
+    // With a token in hand: the same creation entries on an empty square.
+    const actor = game.actors.find(a => a.getFlag("darsh-loot", "test") && a.type === "npc");
+    const [tok] = actor ? await scene.createEmbeddedDocuments("Token", [{ name: "DAS test hand", actorId: actor.id, x: 1700, y: 1300, level: args.upper }]) : [];
+    if ( tok ) { await until(() => tok.object, 3000); tok.object?.control({ releaseOthers: true }); }
+    out.withToken = tok ? labels(ui5.groundMenu({ x: 250, y: 650 })) : null;
+    canvas.tokens.releaseAll();
+    if ( tok ) await tok.delete();
+    out.L = { create: L("PlaceMenu.CreateTrap"), chest: L("PlaceMenu.CreateChest"), trapChest: L("PlaceMenu.TrapChest"),
+      trapDoor: L("PlaceMenu.TrapDoor"), configure: L("TrapMenu.Configure") };
+    return out;`, setup);
+  ctx.log(`place menu: ${JSON.stringify(r)}`);
+  const L = r?.L ?? {};
+  ctx.expect(r?.empty?.includes(L.create) && r.empty.includes(L.chest), `an empty square, no token in hand: create a trap / a chest (${r?.empty})`);
+  ctx.expect(r?.created && r.createdAfter === 0, `« Create a trap here »: made, its window open; closed: nothing left`);
+  ctx.expect(r?.chest?.regions === 1 && r.chest.tiles === 1 && r.chest.levels[0] === setup.upper, `« Create a chest here »: a chest on the viewed level (${JSON.stringify(r?.chest)})`);
+  ctx.expect(r?.onTrap?.includes(L.configure) && !r.onTrap.includes(L.create), `on a trap element: its entries, nothing to create (${r?.onTrap})`);
+  ctx.expect(r?.reopened, `« Settings » reopens the trap's window (not as a creation)`);
+  ctx.expect(r?.onChest?.includes(L.trapChest) && !r.onChest.includes(L.create), `a chest with no trap: « Trap this chest » (${r?.onChest})`);
+  ctx.expect(r?.chestTrapped && r.chestBack === false, `trapped, then its window closed without « Save »: the chest is as it was`);
+  ctx.expect(r?.door?.includes(L.configure) && !r.door.includes(L.trapDoor), `a door with a live trap: its entries, no « Trap this door » (${r?.door})`);
+  if ( r?.withToken ) ctx.expect(r.withToken.includes(L.create), `with a token in hand: the same creation entries (${r.withToken})`);
+}
+
 export default {
   name: "loot — lot 5: the GM's gestures that make a trap (create and open, drop, regions tool, cell menu)",
 
@@ -281,5 +349,6 @@ export default {
     await actorDrop(ctx, gm, setup);
     await itemDrop(ctx, gm, setup);
     await regionsTool(ctx, gm, setup);
+    await placeMenu(ctx, gm, setup);
   }
 };
