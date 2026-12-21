@@ -13,6 +13,7 @@ import { resetTrap } from "./traps.mjs";
 import { editOnScene, revertScene, stopSceneEdit } from "./trap-scene-edit.mjs";
 import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea } from "./trap-area.mjs";
 import { groupActions } from "./trap-editor-group.mjs";
+import { exportTrapFile, resolveImport, saveDraft } from "./trap-export.mjs";
 
 /**
  * Writes the window's changes on the carrier. Refused (false) without the right to; a failed write is undone and told to the GM.
@@ -69,7 +70,7 @@ export function openTrapEditor(doc, { enabled=false }={}) {
   if ( !carrier ) { log.warn("trap editor: not a trap carrier", doc?.uuid); return null; }
   const actions = {
     ...groupActions(carrier),   // lot 4c: lock, out of play, trash, trap / hazard
-    save: (changes, extra) => saveTrap(carrier, changes, extra),
+    saveDraft: (initial, draft, options) => saveDraft(carrier, initial, draft, options, (changes, extra) => saveTrap(carrier, changes, extra)),
     areaInfo: () => areaInfo(carrier),
     preview: (draft, area) => drawAreaPreview(carrier, draft, area),
     clearPreview: () => clearAreaPreview(),
@@ -77,6 +78,8 @@ export function openTrapEditor(doc, { enabled=false }={}) {
     editOnScene: (uuid, app, keep) => editOnScene(carrier.doc, uuid, app, keep),
     stopSceneEdit: app => stopSceneEdit(app),
     revert: snapshots => revertScene(snapshots).catch(err => log.warn("trap editor: revert failed:", err.message)),
+    exportFile: (draft, name) => exportTrapFile(carrier, draft, name),
+    resolveImport,
     reset: async () => { await resetTrap(carrier.doc); return carrierOf(carrier.doc)?.draft ?? null; }
   };
   return TrapEditor.show(carrier, actions, { enabled });

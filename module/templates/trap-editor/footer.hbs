@@ -4,6 +4,8 @@
     <i class="fa-solid {{#if group.linked}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i> <span>{{group.lockLabel}}</span>
   </button>
   {{/if}}
+  <button type="button" data-action="importTrap" data-tooltip="DLO.TrapExport.ImportHint"><i class="fa-solid fa-file-import" inert></i> <span>{{localize "DLO.TrapExport.Import"}}</span></button>
+  <button type="button" data-action="exportTrap" data-tooltip="DLO.TrapExport.ExportHint"><i class="fa-solid fa-file-export" inert></i> <span>{{localize "DLO.TrapExport.Export"}}</span></button>
   <button type="button" data-action="cancel"><i class="fa-solid fa-xmark" inert></i> <span>{{localize "DLO.TrapEditor.Cancel"}}</span></button>
   <button type="submit"><i class="fa-solid fa-floppy-disk" inert></i> <span>{{localize "DLO.TrapEditor.Save"}}</span></button>
 </footer>

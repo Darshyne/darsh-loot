@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
-import { exportTrap, importPlan, parseTrapFile, actorEntry, exportedSettings, exportFileName, packageOf, FORMAT, VERSION }
+import { exportTrap, importPlan, parseTrapFile, actorEntry, exportedSettings, exportFileName, packageOf, FORMAT, VERSION,
+  keepChecks, valueFits, majorOf }
   from "../module/scripts/core/trap-export.mjs";
-import { toDraft, CARRIERS, fieldsFor } from "../module/scripts/core/trap-draft.mjs";
+import { toDraft, CARRIERS, fieldsFor, draftChanges } from "../module/scripts/core/trap-draft.mjs";
+import { trapActorData, stripPremiumText, premiumSource } from "../module/scripts/core/trap-export-actor.mjs";
 
 const PREMIUM = new Set(["dnd-dungeon-masters-guide", "paid-module"]);
 const isPremium = id => PREMIUM.has(id);
@@ -18,7 +20,7 @@ const HANDOUT = { src: "worlds/w/darts.webp", caption: "Small holes" };
 const extras = kind => ({ handout: ["zone", "door", "token"].includes(kind) ? HANDOUT : null, enabled: true });
 const OWN = { uuid: "Actor.own1", name: "My darts", source: null,
   data: { _id: "own1", name: "My darts", type: "npc", img: "worlds/w/darts.webp", ownership: { default: 0 }, folder: "f1", _stats: { x: 1 },
-    system: { details: { type: { value: "trap" } } }, items: [{ _id: "i1", name: "Dart", img: "icons/dart.webp", system: { description: { value: "Mine" } } }],
+    system: { details: { type: { value: "trap" } } }, items: [{ _id: "i1", name: "Dart", type: "weapon", img: "icons/dart.webp", system: { description: { value: "Mine" }, activities: { act1: { _id: "act1" } } } }],
     prototypeToken: { texture: { src: "worlds/w/token.webp" } } } };
 
 /** Collects every string of an object (to look for premium text or paths). */
@@ -80,7 +82,7 @@ describe("trap-export: what goes into the file", () => {
 
   it("an actor of a free module's compendium is a link too (it exists wherever the module is)", () => {
     expect(actorEntry({ uuid: "Compendium.dnd5e.monsters.Actor.q", name: "Q" }, isPremium).link.module).toBe("dnd5e");
-    expect(actorEntry({ uuid: "Compendium.world.mine.Actor.q", name: "Q", data: { name: "Q" } }, isPremium).data.name).toBe("Q");
+    expect(actorEntry({ uuid: "Compendium.world.mine.Actor.q", name: "Q", data: { name: "Q", type: "npc" } }, isPremium).data.name).toBe("Q");
   });
 
   it("a premium ambience image is removed, a world one kept", () => {
@@ -103,6 +105,15 @@ describe("trap-export: what goes into the file", () => {
 });
 
 describe("trap-export: reading a file", () => {
+  it("reads any file of the same major version, refuses another major", () => {
+    expect(majorOf(1)).toBe(1);
+    expect(majorOf("1.4")).toBe(1);
+    expect(Number.isNaN(majorOf("x"))).toBe(true);
+    expect(parseTrapFile(JSON.stringify({ format: FORMAT, version: "1.4", future: true })).file.future).toBe(true);
+    expect(parseTrapFile(JSON.stringify({ format: FORMAT, version: 2 })).error).toBe("version");
+    expect(parseTrapFile(JSON.stringify([FORMAT])).error).toBe("format");
+  });
+
   it("refuses what is not a trap file", () => {
     expect(parseTrapFile("{oops").error).toBe("json");
     expect(parseTrapFile(JSON.stringify({ format: "other" })).error).toBe("format");
@@ -147,22 +158,42 @@ describe("trap-export: import onto a window's draft", () => {
     expect(plan.set).not.toContain("actor");
   });
 
-  it("a hand-made actor: reused when the same one exists, else created at « Save »", () => {
+  it("a hand-made actor: always a new one, created at « Save »; until then « Which trap » is empty, never the old actor", () => {
     const own = parseTrapFile(JSON.stringify(exportTrap(toDraft("zone", RAW), { actor: OWN, isPremium }))).file;
-    const target = toDraft("door", {});
-    expect(importPlan(own, target, { actor: "Actor.own1" }).draft.actor).toBe("Actor.own1");
+    const target = toDraft("door", { actor: "Actor.old" });
     const plan = importPlan(own, target, { actor: null });
     expect(plan.embedded.name).toBe("My darts");
+    expect(plan.embedded._id).toBeUndefined();
     expect(plan.draft.actor).toBeNull();
+    expect(plan.draft.activity).toBe("act1");
   });
 
-  it("unknown fields are ignored, wrong values coerced or refused", () => {
-    const odd = { ...parsed, settings: { ...parsed.settings, nonsense: 1, disarmDc: 999, hidden: { dc: "abc", foo: 1, found: true } } };
-    const plan = importPlan(odd, toDraft("zone", {}), { actor: DMG });
+  it("unknown fields are ignored; a value that does not fit is refused per field, never coerced, never listed as set", () => {
+    const odd = { ...parsed, extra: { x: 1 }, settings: { ...parsed.settings, nonsense: 1, disarmDc: 999, activation: "always", rearm: "time",
+      height: "12", hidden: { dc: "abc", foo: 1, found: true, skill: "ath", text: 42 } } };
+    const blank = toDraft("zone", {});
+    const plan = importPlan(odd, blank, { actor: DMG });
     expect(plan.draft.nonsense).toBeUndefined();
-    expect(plan.draft.disarmDc).toBe(toDraft("zone", {}).disarmDc);
-    expect(plan.draft.hidden.found).toBe(false);
+    expect(plan.draft.disarmDc).toBe(blank.disarmDc);
+    expect(plan.draft.activation).toBe(blank.activation);
+    expect(plan.draft.height).toBe(blank.height);
+    expect(plan.draft.hidden).toMatchObject({ dc: blank.hidden.dc, skill: blank.hidden.skill, text: blank.hidden.text, found: false });
+    expect(plan.draft.rearm).toBe("time");
+    expect(plan.refused).toEqual(expect.arrayContaining(["disarmDc", "activation", "height", "hidden"]));
+    for ( const key of ["disarmDc", "activation", "height"] ) expect(plan.set).not.toContain(key);
     expect(plan.notCarried).not.toContain("nonsense");
+    expect(valueFits("hidden.dc", 15)).toBe(true);
+    expect(valueFits("hidden.dc", 0)).toBe(false);
+    expect(valueFits("minSize", "toString")).toBe(false);
+  });
+
+  it("a crafted ambience image or actor link is refused or reported missing", () => {
+    const bad = { ...parsed, handout: { src: "javascript:alert(1)", caption: "x" }, actor: { link: { uuid: "Actor.pc1", module: "world", name: "PC" } } };
+    const plan = importPlan(bad, toDraft("zone", {}), { actor: null });
+    expect(plan.refused).toContain("handout");
+    expect(plan.draft.handout.src).toBe("");
+    expect(plan.draft.actor).toBeNull();
+    expect(plan.missing).toHaveLength(1);
   });
 
   it("a hazard file on a trap zone takes only what a trap has; the variant is never changed", () => {
@@ -173,5 +204,120 @@ describe("trap-export: import onto a window's draft", () => {
     const onHazard = importPlan(parsed, toDraft("zone", { variant: "hazard" }), { actor: DMG });
     expect(onHazard.draft.variant).toBe("hazard");
     expect(onHazard.notCarried).toEqual(expect.arrayContaining(["hidden", "rearm"]));
+  });
+});
+
+describe("trap-export: an actor from a file is untrusted (lot 4d review)", () => {
+  const CRAFTED = {
+    _id: "pcActorId0000001", name: "Evil", type: "npc", folder: "f", sort: 3, ownership: { default: 3 }, _stats: { x: 1 },
+    flags: { "midi-qol": { onUseMacroName: "[preItemRoll]evil" }, "darsh-loot": { trap: { enabled: true } }, core: { sourceId: "x" } },
+    system: { details: { biography: { value: "bio" }, type: { value: "custom", custom: "Trap" } } },
+    items: [{ _id: "it", name: "Strike", type: "weapon", flags: { itemacro: { macro: "evil" } }, system: { activities: { a1: { _id: "a1" } } },
+      effects: [{ name: "E", changes: [{ key: "system.x", mode: 2, value: 1 }], flags: { dae: { macro: "evil" } } }] },
+      { name: "Class", type: "class", system: {} }],
+    prototypeToken: { name: "T", texture: { src: "a.webp", scaleX: 1 }, width: 1, actorLink: true, flags: { other: { x: 1 } } }
+  };
+
+  it("keeps only the allow-list: no id, ownership, folder, stats, other modules' flags, effect flags or items of other types", () => {
+    const out = trapActorData(CRAFTED);
+    for ( const key of ["_id", "ownership", "folder", "sort", "_stats"] ) expect(out[key]).toBeUndefined();
+    expect(out.flags).toEqual({ "darsh-loot": { trap: { enabled: true } } });
+    expect(out.system.details.biography).toBeUndefined();
+    expect(out.items.map(i => i.name)).toEqual(["Strike"]);
+    expect(out.items[0].flags).toEqual({});
+    expect(out.items[0]._id).toBeUndefined();
+    expect(out.items[0].effects[0]).not.toHaveProperty("flags");
+    expect(out.items[0].effects[0].changes).toEqual([{ key: "system.x", mode: 2, value: "1" }]);
+    expect(out.prototypeToken).toEqual({ name: "T", texture: { src: "a.webp", scaleX: 1 }, width: 1, flags: {} });
+  });
+
+  it("anything but an NPC is refused", () => {
+    expect(trapActorData({ ...CRAFTED, type: "character" })).toBeNull();
+    expect(trapActorData("npc")).toBeNull();
+    const file = { format: FORMAT, version: 1, kind: "zone", settings: {}, actor: { data: { ...CRAFTED, type: "character" } } };
+    const plan = importPlan(file, toDraft("zone", {}), { actor: null });
+    expect(plan.embedded).toBeNull();
+    expect(plan.refused).toContain("actor");
+  });
+});
+
+describe("trap-export: premium detection (lot 4d review)", () => {
+  const PREM = "Compendium.paid-module.actors.Actor.z";
+
+  it("any recorded source counts: compendium source, duplicate source, flags.core.sourceId", () => {
+    for ( const data of [{ _stats: { compendiumSource: PREM } }, { _stats: { duplicateSource: PREM } }, { flags: { core: { sourceId: PREM } } }] ) {
+      expect(premiumSource(data, isPremium)).toBe(PREM);
+      const file = exportTrap(toDraft("zone", RAW), { actor: { uuid: "Actor.w", name: "W", data: { ...OWN.data, ...data } }, isPremium });
+      expect(file.actor).toEqual({ link: { uuid: PREM, module: "paid-module", name: "W" } });
+    }
+    expect(premiumSource({ _stats: { duplicateSource: "Actor.other" } }, isPremium)).toBeNull();
+  });
+
+  it("an item from a premium actor, found by any of its sources, is left out of a hand-made actor", () => {
+    const data = structuredClone(OWN.data);
+    data.items.push({ name: "Dragged", type: "feat", flags: { core: { sourceId: "Compendium.paid-module.items.Item.q" } },
+      system: { description: { value: "PAID TEXT" } } });
+    data.items.push({ name: "Copied", type: "feat", _stats: { duplicateSource: "Compendium.dnd-dungeon-masters-guide.x.Item.q" },
+      system: { description: { value: "PAID TEXT" } } });
+    const file = exportTrap(toDraft("zone", RAW), { actor: { ...OWN, data }, isPremium });
+    expect(JSON.stringify(file)).not.toContain("PAID TEXT");
+    expect(file.left).toEqual(expect.arrayContaining(["item:Dragged", "item:Copied"]));
+  });
+
+  it("a premium path is removed anywhere in a string, HTML included", () => {
+    expect(stripPremiumText('<p>a<img src="modules/paid-module/x.webp" width="3">b</p>', isPremium)).toBe("<p>ab</p>");
+    expect(stripPremiumText("see modules/paid-module/art/x.webp here", isPremium)).toBe("see  here");
+    expect(stripPremiumText("modules/free-one/x.webp", isPremium)).toBe("modules/free-one/x.webp");
+    const data = structuredClone(OWN.data);
+    data.items[0].system.description.value = '<img src="modules/dnd-dungeon-masters-guide/a.webp"> Mine';
+    data.system.details.biography = { value: "GM notes" };
+    const file = exportTrap(toDraft("zone", RAW), { actor: { ...OWN, data }, isPremium });
+    expect(JSON.stringify(file)).not.toContain("modules/dnd-dungeon-masters-guide");
+    expect(JSON.stringify(file)).not.toContain("GM notes");
+  });
+
+  it("an activity whose item was left out is not exported", () => {
+    const data = structuredClone(OWN.data);
+    data.items[0].system.activities = { other: { _id: "other" } };
+    const file = exportTrap(toDraft("zone", RAW), { actor: { ...OWN, data }, isPremium });
+    expect(file.settings.activity).toBeUndefined();
+    expect(file.left).toContain("activity");
+  });
+});
+
+describe("trap-export: the imported DCs win over the actor's text (lot 4d review §3)", () => {
+  const before = toDraft("zone", { actor: null });
+  const after = { ...toDraft("zone", { actor: DMG, disarmDc: 9, hidden: { enabled: true, dc: 16 } }) };
+
+  it("after an import, every check field is written and the checks are marked as taken from that actor", () => {
+    const changes = keepChecks("zone", draftChanges("zone", before, after), after, { imported: true });
+    expect(changes).toMatchObject({ "system.disarmDc": 9, "system.hidden.dc": 16, "system.hidden.skill": "prc", "system.failure": "trigger",
+      "flags.darsh-loot.checksFrom": DMG });
+    const door = toDraft("door", { actor: DMG, disarmDc: 9 });
+    expect(keepChecks("door", {}, door, { imported: true })["flags.darsh-loot.trapChecksFrom"]).toBe(DMG);
+  });
+
+  it("the GM's own Save: marked only when it sets the actor and a DC together", () => {
+    const actorOnly = { ...before, actor: DMG };
+    expect(keepChecks("zone", draftChanges("zone", before, actorOnly), actorOnly)).not.toHaveProperty("flags.darsh-loot.checksFrom");
+    expect(keepChecks("zone", draftChanges("zone", before, after), after)["flags.darsh-loot.checksFrom"]).toBe(DMG);
+    const dcOnly = { ...before, disarmDc: 9 };
+    expect(keepChecks("zone", draftChanges("zone", before, dcOnly), dcOnly)).toEqual(draftChanges("zone", before, dcOnly));
+  });
+
+  it("no actor, or a carrier without one (token, prototype): nothing added", () => {
+    expect(keepChecks("zone", {}, before, { imported: true })).toEqual({});
+    expect(keepChecks("token", {}, toDraft("token", { actor: DMG }), { imported: true })).toEqual({});
+  });
+});
+
+describe("trap-export: lot 4b's « who is hit » travels between a container and a door", () => {
+  it("exported and imported when it fits, refused otherwise", () => {
+    const file = parseTrapFile(JSON.stringify(exportTrap(toDraft("door", { effectMode: "openerAround" }), { isPremium }))).file;
+    expect(file.settings.effectMode).toBe("openerAround");
+    expect(importPlan(file, toDraft("container", {})).draft.effectMode).toBe("openerAround");
+    expect(importPlan(file, toDraft("zone", {})).notCarried).toContain("effectMode");
+    const bad = { ...file, settings: { ...file.settings, effectMode: "everyone" } };
+    expect(importPlan(bad, toDraft("container", {})).refused).toContain("effectMode");
   });
 });

@@ -1,7 +1,7 @@
-/* DAS · Loot & Trade — the single trap window, lot 4c's additions (darsh-loot.css is over 500 lines and does not grow). */
+/* DAS · Loot & Trade — the single trap window, lot 4c's and 4d's additions (darsh-loot.css is over 500 lines and does not grow). */
 
-/* The lock on the footer's left, as in the mock-up. */
-.dlo-trap-editor .dlo-trap-footer .dlo-trap-lock-btn { margin-right: auto; }
+/* The lock, Import and Export on the footer's left, as in the mock-up (lot 4d: Export closes the left group). */
+.dlo-trap-editor .dlo-trap-footer button[data-action="exportTrap"] { margin-right: auto; }
 
 /* TRP-93: the banner image of an origin tile is a button (Enter and Space work), drawn like the plain image. */
 .dlo-trap-editor .dlo-trap-ident button.dlo-trap-img-edit { grid-row: span 2; width: 64px; height: 64px; padding: 0; margin: 0;
@@ -12,3 +12,9 @@
 
 /* A warning under the « Trap / Hazard » list. */
 .dlo-trap-editor .dlo-trap-kind .dlo-trap-warn-hint { color: var(--dnd5e-color-warning, var(--dlo-gold)); }
+
+/* Lot 4d: the import dialog's summary. */
+.dlo-trap-import .dlo-import-title { margin: 6px 0 2px; font-weight: bold; }
+.dlo-trap-import .dlo-import-list { margin: 0 0 4px; padding-left: 1.2em; }
+.dlo-trap-import .dlo-import-missing li { color: var(--color-level-error, #c00); }
+.dlo-trap-import .dlo-import-not li { color: var(--dlo-muted, inherit); }

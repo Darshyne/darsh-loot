@@ -1,16 +1,18 @@
 /**
  * Lot 4 (TRP-40 to TRP-75): the single trap window, in dnd5e's look, for the five carriers (zone, container, door, token, prototype
  * token). A simple view and an advanced view, two tabs of one form. The window never works on the document: it edits a draft
- * (core/trap-draft.mjs) and « Save » hands only what changed to `actions.save`. It writes nothing itself and does not know
- * `runtime/`: its gestures are passed in (`actions.save(changes)`, `actions.pick(types, app)`, `actions.reset()`).
+ * (core/trap-draft.mjs) and « Save » hands it to `actions.saveDraft`, which writes only what changed. It writes nothing itself and does
+ * not know `runtime/`: its gestures are passed in (`actions.saveDraft(initial, draft, options)`, `actions.pick(types, app)`,
+ * `actions.reset()`, lot 4d's `exportFile` and `resolveImport`).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
-import { setDraftValue, setSpotDc, draftChanges, numberProblem } from "../core/trap-draft.mjs";
+import { setDraftValue, setSpotDc, numberProblem } from "../core/trap-draft.mjs";
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
 import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength } from "./trap-editor-area.mjs";
 import { GROUP_ACTIONS, addTrashButton, applyNow } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
+import { importTrapDialog } from "./trap-import-dialog.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const TEMPLATES = `modules/${MODULE_ID}/templates/trap-editor`;
@@ -59,7 +61,9 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       areaLayout: TrapEditor.#onAreaLayout,
       areaRotate: TrapEditor.#onAreaRotate,
       ...GROUP_ACTIONS,   // lot 4c: lock, trash
-      ...FX_ACTIONS
+      ...FX_ACTIONS,
+      exportTrap: TrapEditor.#onExport,
+      importTrap: TrapEditor.#onImport
     }
   };
 
@@ -123,6 +127,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     else if ( path === "dmgActor" ) this.draft = setDraftValue(setDraftValue(this.draft, "actor", value), "activity", "");
     else if ( path === "actor" ) this.draft = setDraftValue(setDraftValue(this.draft, "actor", value), "activity", "");
     else this.draft = setDraftValue(this.draft, path, value);
+    if ( (path === "actor") || (path === "dmgActor") ) this.#forgetImport();
     this.#applyToggles();
     this.#redraw(path, el);
   }
@@ -181,6 +186,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     event.preventDefault();
     event.stopPropagation();
     this.draft = setDraftValue(setDraftValue(this.draft, "actor", data.uuid), "activity", "");
+    this.#forgetImport();
     this.which = isDmgActor(data.uuid) ? "dmg" : "own";
     this.render();
   }
@@ -201,6 +207,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   static #onRemoveActor() {
+    this.#forgetImport();
     this.draft = setDraftValue(setDraftValue(this.draft, "actor", null), "activity", "");
     this.render();
   }
@@ -252,24 +259,51 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   static #onAreaLayout(event, target) { chooseLayout(this, target.dataset.layout); }
   static #onAreaRotate() { rotateLayout(this); }
 
+  /** Another actor chosen after an import: its actor is no longer created, its DCs no longer win over the new actor's. */
+  #forgetImport() {
+    this.pendingActor = null;
+    this.imported = false;
+  }
+
+  /** « Export » (lot 4d, TRP-43): the trap as the window shows it now, saved or not — refused while an imported actor waits for « Save ». */
+  static async #onExport() {
+    if ( this.pendingActor ) return ui.notifications.warn(loc("TrapExport.Pending"));
+    await this.actions.exportFile?.(this.draft, this.draft.label || defaultName(this.carrier));
+  }
+
+  /** « Import » (lot 4d): a file fills the draft; a hand-made actor it carries is created at « Save » (TRP-94). */
+  static async #onImport() {
+    const plan = await importTrapDialog(this.draft, file => this.actions.resolveImport(file));
+    if ( !plan ) return;
+    this.draft = plan.draft;
+    this.pendingActor = plan.embedded ?? null;
+    this.imported = true;
+    this.which = (this.pendingActor || (this.draft.actor && !isDmgActor(this.draft.actor))) ? "own" : "dmg";
+    for ( const m of plan.missing ) ui.notifications.warn(loc("TrapExport.Missing", { name: m.name || m.uuid, module: m.module }));
+    this.render();
+  }
+
   /** « Cancel »: the draft is thrown away; nothing was written. */
   static #onCancel() {
     this.close();
   }
 
-  /** « Save »: only what changed since the window opened (core/trap-draft.mjs `draftChanges`). */
+  /**
+   * « Save »: only what changed since the window opened (core/trap-draft.mjs `draftChanges`) and the area (lot 4b); after an import, the
+   * actor it carried is created first and the imported DCs win over the actor's text (runtime/trap-export.mjs `saveDraft`).
+   */
   static async #onSubmit() {
     if ( this.element.querySelector(".dlo-invalid") ) {
       ui.notifications.warn(loc("TrapEditor.Invalid.Save"));
       return;
     }
-    const changes = draftChanges(this.carrier.kind, this.initial, this.draft);
-    const area = areaChanged(this);
-    if ( !Object.keys(changes).length && !area ) { this.sceneSnapshots.clear(); return this.close(); }
     let saved = false;
-    try { saved = await this.actions.save(changes, { draft: this.draft, area }); }
+    try {
+      saved = await this.actions.saveDraft(this.initial, this.draft,
+        { area: areaChanged(this), pending: this.pendingActor, imported: !!this.imported });
+    }
     catch(err) { log.warn("trap editor: save failed:", err.message); }
-    if ( saved ) { this.sceneSnapshots.clear(); return this.close(); }
+    if ( saved ) { this.#forgetImport(); this.sceneSnapshots.clear(); return this.close(); }
     ui.notifications.warn(loc("TrapEditor.SaveFailed"));
   }
 }

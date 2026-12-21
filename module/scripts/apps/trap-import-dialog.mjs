@@ -1,0 +1,80 @@
+/**
+ * Lot 4d (TRP-42): the trap window's « Import » — a small dialog in dnd5e's look: a file field, then what the file will set in the window,
+ * what this place does not have, what is refused (a value that does not fit the field: the file is untrusted), and what is missing
+ * (a premium trap not installed here). Nothing is written: « Import » hands the plan
+ * back, the trap window fills its draft, « Save » writes.
+ */
+import { loc, log } from "../shared.mjs";
+import { parseTrapFile, importPlan } from "../core/trap-export.mjs";
+
+const KINDS = ["zone", "container", "door", "token", "prototype"];
+const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
+const field = key => loc(`TrapExport.Field.${key.replace(".", "_")}`);
+
+/** The summary of a plan, as HTML. */
+function summary(plan, file) {
+  const list = (title, items, cls) => items.length
+    ? `<p class="dlo-import-title">${esc(title)}</p><ul class="dlo-import-list ${cls}">${items.map(i => `<li>${esc(i)}</li>`).join("")}</ul>` : "";
+  const notes = [];
+  if ( plan.kindDiffers && KINDS.includes(file.kind) ) notes.push(loc("TrapExport.KindDiffers", { kind: loc(`TrapExport.Kind.${file.kind}`) }));
+  if ( plan.variantDiffers ) notes.push(loc("TrapExport.VariantDiffers"));
+  if ( plan.embedded ) notes.push(loc("TrapExport.ActorCreated", { name: plan.embedded.name ?? "" }));
+  const missing = plan.missing.map(m => loc("TrapExport.Missing", { name: m.name || m.uuid, module: m.module }));
+  return `<p><strong>${esc(file.name || "—")}</strong></p>`
+    + notes.map(n => `<p class="hint">${esc(n)}</p>`).join("")
+    + list(loc("TrapExport.Set"), plan.set.map(field), "dlo-import-set")
+    + list(loc("TrapExport.NotCarried"), plan.notCarried.map(field), "dlo-import-not")
+    + list(loc("TrapExport.Refused"), plan.refused.map(field), "dlo-import-missing")
+    + list(loc("TrapExport.MissingTitle"), missing, "dlo-import-missing");
+}
+
+/**
+ * Asks for a trap file and shows what it will do.
+ * @param {object} draft                       the trap window's draft
+ * @param {(file: object) => Promise<{ actor: string|null }>} resolve  looks up the file's actor in this world
+ * @returns {Promise<object|null>}  core/trap-export.mjs `importPlan` (with `file`), or null if dismissed
+ */
+export async function importTrapDialog(draft, resolve) {
+  let current = null;
+  const content = `<div class="form-group stacked"><label>${esc(loc("TrapExport.File"))}</label>`
+    + `<input type="file" name="file" accept=".json,application/json"></div><div class="dlo-import-summary"></div>`;
+  const onFile = async (input, dialog) => {
+    const out = dialog.element.querySelector(".dlo-import-summary");
+    const button = dialog.element.querySelector('button[data-action="import"]');
+    current = null;
+    button.disabled = true;
+    const chosen = input.files?.[0];
+    if ( !chosen ) { out.innerHTML = ""; return; }
+    const text = await foundry.utils.readTextFromFile(chosen);
+    const { file, error, detail } = parseTrapFile(text);
+    if ( error ) {
+      log.info(`trap import: ${chosen.name} refused (${error}${detail ? `: ${detail}` : ""})`);
+      out.innerHTML = `<p class="notification error">${esc(loc(`TrapExport.Error.${error}`))}</p>`;
+      return;
+    }
+    const plan = importPlan(file, draft, await resolve(file));
+    current = { ...plan, file };
+    out.innerHTML = summary(plan, file);
+    button.disabled = false;
+  };
+  const result = await foundry.applications.api.DialogV2.wait({
+    // No `dnd5e2` class here: it hides a DialogV2's title (suite rule); the trap window around it carries the theme.
+    classes: ["dlo-loot", "das-themed", "dlo-trap-import"],
+    window: { title: loc("TrapExport.ImportTitle"), icon: "fa-solid fa-file-import" },
+    position: { width: 440 },
+    content,
+    buttons: [
+      { action: "import", label: loc("TrapExport.Import"), icon: "fa-solid fa-file-import", disabled: true, callback: () => current },
+      { action: "cancel", label: loc("TrapEditor.Cancel"), icon: "fa-solid fa-xmark", type: "button", callback: () => null }
+    ],
+    render: (event, dialog) => {
+      const input = dialog.element.querySelector('input[name="file"]');
+      input?.addEventListener("change", () => onFile(input, dialog).catch(err => {
+        log.warn("trap import: file not read:", err?.message ?? err);
+        dialog.element.querySelector(".dlo-import-summary").innerHTML = `<p class="notification error">${esc(loc("TrapExport.Error.read"))}</p>`;
+      }));
+    },
+    rejectClose: false
+  });
+  return (result && (typeof result === "object")) ? result : null;
+}
