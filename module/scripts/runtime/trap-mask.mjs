@@ -21,6 +21,7 @@ import { objectTiles, carriesObject } from "./masked.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
 import { lockTrapEntry } from "./trap-menu.mjs";
 import { syncTrapParts } from "./hidden.mjs";
+import { trapSourceTiles, objectImages } from "../adapter/trap-origin.mjs";
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 const OPTIONS = () => ({ dloTrapMask: true });
@@ -81,7 +82,9 @@ function tellOthers(names) {
 function onUpdateRegion(region, changes, options) {
   if ( !isActiveGM() || !("hidden" in changes) || !region.parent ) return;
   // Any GM's switch, ours included: the origin tiles follow on the active GM (queued per scene, runtime/hidden.mjs).
-  if ( trapsOfElement(region).length ) syncTrapParts(region.parent);
+  // An object's own mask (lot 1a) reaches its image when that image is a trap's origin, of its own trap or of another one.
+  const sources = trapSourceTiles(region.parent);
+  if ( trapsOfElement(region).length || objectImages(region).some(t => sources.has(t)) ) syncTrapParts(region.parent);
   if ( options?.dloTrapMask ) return;
   for ( const t of trapsOfElement(region) ) {
     const h = trapHandle(fromUuidSync(t.uuid, { strict: false }));

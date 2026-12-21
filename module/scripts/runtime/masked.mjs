@@ -11,10 +11,10 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { tilesIn } from "../adapter/hidden.mjs";
-import { pileTile } from "../adapter/drop.mjs";
 import { tileOrigin, tileHidden } from "../core/hidden.mjs";
-import { trapSourceTiles } from "../adapter/trap-origin.mjs";
+import { trapSourceTiles, objectImages, carriesObject } from "../adapter/trap-origin.mjs";
+
+export { carriesObject };
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
@@ -23,16 +23,9 @@ const isActiveGM = () => game.users.activeGM?.isSelf === true;
  * trap's origin tile, whose one owner is adapter/trap-origin.mjs (lot 3c review: two writers raced when a trap came back in play).
  */
 export function objectTiles(region) {
-  const tiles = new Set(tilesIn(region));
-  const linked = pileTile(region) ?? region.parent.tiles.get(region.getFlag(MODULE_ID, "tile") ?? "");
-  if ( linked ) tiles.add(linked);
   const sources = trapSourceTiles(region.parent);
-  return [...tiles].filter(t => !sources.has(t));
+  return objectImages(region).filter(t => !sources.has(t));
 }
-
-/** A region that carries a Loot & Trade object: one of its behaviors, or a linked image. */
-export const carriesObject = region => region.behaviors.some(b => b.type?.startsWith(`${MODULE_ID}.`))
-  || !!region.getFlag(MODULE_ID, "pile") || !!region.getFlag(MODULE_ID, "tile");
 
 /** Active GM: the region was masked or shown again — its tiles follow. */
 async function syncMaskedTiles(region) {

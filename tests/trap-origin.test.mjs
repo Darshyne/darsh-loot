@@ -36,13 +36,14 @@ const flagged = (doc, flags) => Object.assign(doc, { flags: { "darsh-loot": { ..
 function scene({ created=true, found=false, disarmed=false, masked=false, source="t1", memo=false }={}) {
   documents.clear();
   const s = { regions: [], walls: [], tokens: [], tiles: [] };
+  s.tiles.get = id => s.tiles.find(t => t.id === id);
   const tile = (id, flags) => {
     const doc = flagged({ id, uuid: `Scene.s.Tile.${id}`, documentName: "Tile", parent: s, hidden: true }, flags);
     s.tiles.push(doc);
     documents.set(doc.uuid, doc);
     return doc;
   };
-  tile("t1", created ? { trapOrigin: true, ...(memo === "none" ? {} : { concealedTile: memo }) } : { concealedTile: memo });
+  tile("t1", { ...(created ? { trapOrigin: true } : {}), ...(memo === "none" ? {} : { concealedTile: memo }) });
   tile("t2", {});
   const r1 = flagged({ id: "r1", uuid: "Scene.s.Region.r1", documentName: "Region", name: "r1", parent: s, behaviors: [], hidden: false,
     polygonTree: { testPoint: () => false } }, created ? { createdTrap: true } : {});
@@ -105,6 +106,21 @@ describe("origin tile of a trap (lot 3c review)", () => {
     expect({ minSize: settings.minSize, triggerRegion: settings.triggerRegion, hidden: settings.hidden, source: settings.source }).toEqual(before);
     expect(tile.hidden).toBe(true);
     expect(tile.getFlag("darsh-loot", "concealedTile")).toBe(false);
+  });
+
+  it("a chest masked from players hides its image even as another, spotted trap's origin; shown again with it", () => {
+    const { s: sc } = scene({ found: true, memo: "none", created: false });
+    const tile = sc.tiles[0];
+    tile.hidden = false;
+    const chest = flagged({ id: "c", uuid: "Scene.s.Region.c", documentName: "Region", name: "chest", parent: sc, hidden: true,
+      polygonTree: { testPoint: () => false }, behaviors: [{ type: "darsh-loot.container", disabled: false, system: { trap: { enabled: false } } }] },
+    { tile: "t1" });
+    sc.regions.push(chest);
+    documents.set(chest.uuid, chest);
+    expect(originTileUpdates(sc)).toEqual([{ _id: "t1", hidden: true, "flags.darsh-loot.concealedTile": false }]);
+    tile.hidden = true; tile.flags["darsh-loot"].concealedTile = false;
+    chest.hidden = false;
+    expect(originTileUpdates(sc)).toEqual([{ _id: "t1", hidden: false, "flags.darsh-loot.-=concealedTile": null }]);
   });
 
   it("a region createTrap made hides no tile anchored on it", () => {

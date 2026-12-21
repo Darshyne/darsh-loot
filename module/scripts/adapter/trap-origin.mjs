@@ -5,6 +5,8 @@
  *   hides no tile at all: a decoration anchored on its square is not a tell;
  * - a trap out of play (lot 3a-4) hides it, with the same memo, and coming back in play gives it the state its trap has then (found or
  *   disarmed meanwhile); runtime/masked.mjs and runtime/trap-mask.mjs leave it alone, so no other write can come after this one;
+ * - an object masked from players (lot 1a: the core's Hidden box on a region carrying a container, a pile, a DAS zone) hides it too
+ *   when it is that object's image, even as another trap's origin (`objectMaskedTiles`);
  * - a tile made by `createTrap` (`flags.darsh-loot.trapOrigin`) stays hidden while its origin is unspotted, even once the trap is
  *   disarmed, and stays hidden when it is no longer any trap's origin (the GM removed or swapped it in the trap window): the GM sees it,
  *   may delete it or pick it again. Its memo always reads « shown once found ».
@@ -21,6 +23,21 @@ const MEMO = "concealedTile";
 /** A tile `createTrap` made as a trap's origin; a region it made as trigger or effect area. */
 export const createdOrigin = tile => tile?.getFlag?.(MODULE_ID, "trapOrigin") === true;
 export const createdTrapRegion = region => region?.getFlag?.(MODULE_ID, "createdTrap") === true;
+
+/** A region that carries a Loot & Trade object (lot 1a): one of its behaviors, or a linked image (a pile's, a placed container's). */
+export const carriesObject = region => region.behaviors.some(b => b.type?.startsWith(`${MODULE_ID}.`))
+  || !!region.getFlag(MODULE_ID, "pile") || !!region.getFlag(MODULE_ID, "tile");
+
+/** The tiles that draw a region's object: its linked image and the tiles anchored in it. */
+export function objectImages(region) {
+  const tiles = new Set(tilesIn(region));
+  const linked = region.parent.tiles.get(region.getFlag(MODULE_ID, "pile")?.tile ?? region.getFlag(MODULE_ID, "tile") ?? "");
+  if ( linked ) tiles.add(linked);
+  return [...tiles];
+}
+
+/** The tiles of the objects masked from players on this scene (their region hidden by the GM). */
+const objectMaskedTiles = scene => new Set(scene.regions.filter(r => r.hidden && carriesObject(r)).flatMap(objectImages));
 
 /** The tiles that are the origin of a trap of this scene. */
 export const trapSourceTiles = scene => new Set(allTraps(scene).map(h => h.source.doc).filter(d => d?.documentName === "Tile"));
@@ -52,12 +69,12 @@ export function restoredTiles(scene, entries) {
 
 /** The origin tiles of the scene's traps: those to hide (origin unspotted, or the trap out of play), and every origin tile. */
 function originStates(scene) {
-  const hide = new Set(), sources = new Set();
+  const hide = new Set(), sources = new Set(), objects = objectMaskedTiles(scene);
   for ( const h of allTraps(scene) ) {
     const tile = h.source.doc;
     if ( tile?.documentName !== "Tile" ) continue;
     sources.add(tile);
-    if ( trapMasked(h) ) hide.add(tile);
+    if ( trapMasked(h) || objects.has(tile) ) hide.add(tile);
     else if ( concealed(h.source.hidden) && (!h.trap.disarmed || createdOrigin(tile)) ) hide.add(tile);
   }
   return { hide, sources };
