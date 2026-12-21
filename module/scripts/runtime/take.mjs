@@ -17,7 +17,7 @@ import { isPileRegion } from "../adapter/drop.mjs";
 import { engineBudgetIssues, engineSpend } from "../adapter/engine.mjs";
 import { combatLootMode, lootableInCombat, takeCost, paidKey } from "../core/combat-loot.mjs";
 import { askForce, tellForced } from "./force.mjs";
-import { freeSource, freeLooter, looterActor, speakerOf } from "../adapter/free-mode.mjs";
+import { freeSource, freeLooter, freeConcealed, looterActor, speakerOf } from "../adapter/free-mode.mjs";
 import { sceneOfSource } from "../adapter/party.mjs";
 
 const TAKE_QUERY = `${MODULE_ID}.take`;
@@ -85,8 +85,8 @@ export function checkAccess({ source: ref, looter: looterUuid, force=false }, us
   const source = resolveSource(ref);
   // Out of play (masked) and to discover stay refused in free mode (OBJ-41); the lock and the trap are each caller's, as before.
   if ( free && source?.exists() && freeSource(source, user) ) {
-    if ( concealedFrom(source) ) throw new Error(loc("Refus.Introuvable"));
-    return { source, looter: freeReceiver(sceneOfSource(source), user), free: true };
+    if ( freePending.has(source.doc.uuid) ) throw new Error(loc("FreeMode.TrapPending"));   // the GM decides its trap (TRP-58)
+    return { source, looter: freeReceiverFor(source, user), free: true };
   }
   const looter = fromUuidSync(looterUuid, { strict: false });
   if ( !source || !looter?.actor || !source.exists() ) throw new Error(loc("Refus.Introuvable"));
@@ -108,6 +108,9 @@ export function checkAccess({ source: ref, looter: looterUuid, force=false }, us
 const concealedFrom = source => ["container", "zone"].includes(source.kind)
   && (behaviorConcealed(source.doc) || !!source.doc.parent?.hidden);
 
+/** At the GM: containers whose trap, opened in free mode with no token, waits for the GM's choice (runtime/free-trap.mjs). */
+export const freePending = new Set();
+
 /**
  * At the GM, in free mode: the user's assigned character (its linked token on the scene when there is one), which they must own.
  * No character assigned: the refusal says so (OBJ-43).
@@ -117,6 +120,16 @@ export function freeReceiver(scene, user) {
   if ( !looter ) throw new Error(loc("FreeMode.NoCharacter"));
   if ( !looterActor(looter).testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
   return looter;
+}
+
+/**
+ * At the GM, in free mode, for this source: refused when players cannot see it (`freeConcealed`: hidden merchant token, region or tile,
+ * out of play, to discover — review of lot 6, point 2), else the receiving character (`freeReceiver`).
+ * @param {string} gone  The refusal's key when the source is hidden from players.
+ */
+export function freeReceiverFor(source, user, gone="Refus.Introuvable") {
+  if ( freeConcealed(source) ) throw new Error(loc(gone));
+  return freeReceiver(sceneOfSource(source), user);
 }
 
 /**

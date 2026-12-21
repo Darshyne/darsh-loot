@@ -22,12 +22,15 @@ export function freeModeChoice(sceneValue, worldValue) {
 }
 
 /**
- * Is this scene in free mode for this player? « always » and « never » decide alone; « automatic »: a scene without a grid, or a
- * player with no token on the scene.
- * @param {{ choice: string, gridless: boolean, hasToken: boolean }} facts
+ * Is this scene in free mode for this player? Never on a scene the player is not viewing (review of lot 6, point 1: a request naming
+ * a chest on another scene, an unvisited dungeon, is refused). Then « always » and « never » decide alone; « automatic »: a scene
+ * without a grid, or a player with no token on the scene — the one line that says what « automatic » means.
+ * @param {{ choice: string, gridless: boolean, hasToken: boolean, viewing?: boolean }} facts
+ *   viewing: the player is viewing this scene (`false` refuses; the GM client always passes it, read from the user document).
  * @returns {boolean}
  */
-export function isFreeMode({ choice, gridless, hasToken }) {
+export function isFreeMode({ choice, gridless, hasToken, viewing=true }) {
+  if ( viewing === false ) return false;
   if ( choice === "never" ) return false;
   if ( choice === "always" ) return true;
   return !!gridless || !hasToken;

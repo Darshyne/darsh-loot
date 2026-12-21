@@ -6,6 +6,7 @@
 import { MODULE_ID, setting } from "../shared.mjs";
 import { freeModeChoice, isFreeMode, freeKind } from "../core/free-mode.mjs";
 import { sceneOfSource } from "./party.mjs";
+import { behaviorConcealed } from "./hidden.mjs";
 
 /** The scene flag holding the scene's choice. */
 export const FREE_MODE_FLAG = "freeMode";
@@ -25,16 +26,35 @@ export function userHasToken(scene, user) {
     || (t.actor && t.actor.testUserPermission(user, "OWNER")));
 }
 
-/** Is this scene in free mode for this user? A GM is never in free mode (the GM already opens from afar). */
+/**
+ * Is this scene in free mode for this user? A GM is never in free mode (the GM already opens from afar). Only on the scene the user is
+ * viewing: `User#viewedScene`, which Foundry keeps from the user's activity (on this client: the canvas' scene).
+ */
 export function freeModeFor(scene, user) {
   if ( !scene || !user || user.isGM ) return false;
   return isFreeMode({ choice: sceneFreeChoice(scene), gridless: !!scene.grid?.isGridless,
-    hasToken: userHasToken(scene, user) });
+    hasToken: userHasToken(scene, user), viewing: !!scene.id && (user.viewedScene === scene.id) });
 }
 
 /** Free mode for this source and this user: a pile, a container or a merchant on a scene in free mode (OBJ-40). */
 export function freeSource(source, user) {
   return !!source && freeKind(source.kind) && freeModeFor(sceneOfSource(source), user);
+}
+
+/**
+ * Hidden from players, so refused in free mode as it is with a token (review of lot 6, point 2): a merchant whose token the GM hid;
+ * a container or pile out of play or still to discover, whose region is hidden, or whose linked tile (`flags.darsh-loot.pile.tile`,
+ * `flags.darsh-loot.tile`) is hidden.
+ */
+export function freeConcealed(source) {
+  const doc = source?.doc;
+  if ( !doc ) return true;
+  if ( source.kind === "merchant" ) return (doc.documentName === "Token") && !!doc.hidden;
+  const region = doc.parent;
+  if ( behaviorConcealed(doc) || region?.hidden ) return true;
+  const flags = region?.flags?.[MODULE_ID];
+  const tileId = flags?.pile?.tile ?? flags?.tile;
+  return !!(tileId && region.parent?.tiles?.get(tileId)?.hidden);
 }
 
 /** On this client: free mode for this source and the player at the keyboard (cursor, click, window). Never for a GM. */

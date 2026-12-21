@@ -8,7 +8,7 @@ import { installFakeFoundry, FakeActor, FakeCollection, documents, settings } fr
 
 installFakeFoundry();
 const { CONTAINER_TYPE } = await import("../module/scripts/adapter/container-behavior.mjs");
-const { registerTake } = await import("../module/scripts/runtime/take.mjs");
+const { registerTake, freePending } = await import("../module/scripts/runtime/take.mjs");
 const { registerShopInit } = await import("../module/scripts/runtime/shop.mjs");
 const { freeModeFor, freeLooter } = await import("../module/scripts/adapter/free-mode.mjs");
 
@@ -59,7 +59,8 @@ beforeEach(() => {
   documents.clear();
   pc = new FakeActor({ id: "pj", name: "Clerc", owners: ["uA"] });
   other = new FakeActor({ id: "autre", name: "Roublard", owners: ["uA", "uB"] });
-  alice = { id: "uA", isGM: false, name: "Alice", active: true, character: pc };
+  alice = { id: "uA", isGM: false, name: "Alice", active: true, character: pc, viewedScene: "s" };
+  freePending.clear();
   game.users.splice(0, game.users.length, GM, alice);
   game.users.activeGM = GM;
   game.user = GM;
@@ -177,6 +178,42 @@ describe("what still applies in free mode (OBJ-41, OBJ-43)", () => {
   });
 });
 
+describe("lot 6 review: the viewed scene, what players cannot see, a trap the GM is deciding", () => {
+  it("free mode only on the scene the player is viewing", () => {
+    const where = scene({ gridless: true });
+    alice.viewedScene = "other";
+    expect(freeModeFor(where, alice)).toBe(false);
+    alice.viewedScene = null;
+    expect(freeModeFor(where, alice)).toBe(false);
+  });
+  it("a chest on a scene the player is not viewing (an unvisited dungeon): refused, nothing taken (security)", async () => {
+    const where = scene({ gridless: true });
+    const { behavior } = chest(where);
+    alice.viewedScene = "other";
+    await expect(take(behavior, pc.uuid)).rejects.toThrow("DLO.Refus.Introuvable");
+    expect(pc.count(sword.name)).toBe(0);
+  });
+  it("a pile or container whose linked tile is hidden: not found", async () => {
+    const where = scene({ gridless: true });
+    const { behavior } = chest(where);
+    behavior.region.flags = { "darsh-loot": { tile: "tl" } };
+    where.tiles.set("tl", { id: "tl", hidden: true });
+    await expect(take(behavior, pc.uuid)).rejects.toThrow("DLO.Refus.Introuvable");
+    where.tiles.get("tl").hidden = false;
+    await take(behavior, pc.uuid);
+    expect(pc.count(sword.name)).toBe(1);
+  });
+  it("a container whose trap the GM is deciding: nothing is taken until the answer", async () => {
+    const where = scene({ gridless: true });
+    const { behavior } = chest(where);
+    freePending.add(behavior.uuid);
+    await expect(take(behavior, pc.uuid)).rejects.toThrow("DLO.FreeMode.TrapPending");
+    freePending.delete(behavior.uuid);
+    await take(behavior, pc.uuid);
+    expect(pc.count(sword.name)).toBe(1);
+  });
+});
+
 describe("a merchant in free mode (OBJ-40)", () => {
   const merchantActor = () => new FakeActor({ id: "marchand", name: "Marchand", type: "npc", currency: { gp: 100 },
     items: [{ ...rope, flags: { "darsh-loot": { shop: { price: 1000 } } } }], flags: { "darsh-loot": { merchant: { enabled: true } } } });
@@ -189,6 +226,22 @@ describe("a merchant in free mode (OBJ-40)", () => {
     pc.system.currency.gp = 50;
     await deal(stall, other.uuid);
     expect([pc.system.currency.gp, pc.count("Corde"), other.count("Corde")]).toEqual([40, 1, 0]);
+  });
+  it("a merchant whose token the GM hid: refused, nothing paid (lot 6 review)", async () => {
+    const where = scene({ gridless: true });
+    const stall = tokenOn(where, merchantActor(), 5000, { link: false });
+    stall.hidden = true;
+    pc.system.currency.gp = 50;
+    await expect(deal(stall, null)).rejects.toThrow("DLO.Shop.Gone");
+    expect([pc.system.currency.gp, pc.count("Corde")]).toEqual([50, 0]);
+  });
+  it("a merchant on a scene the player is not viewing: « too far », nothing paid", async () => {
+    const where = scene({ gridless: true });
+    const stall = tokenOn(where, merchantActor(), 5000, { link: false });
+    alice.viewedScene = "other";
+    pc.system.currency.gp = 50;
+    await expect(deal(stall, pc.uuid)).rejects.toThrow("DLO.Shop.TooFar");
+    expect(pc.system.currency.gp).toBe(50);
   });
   it("gridded scene with the character's token too far: « too far », as before", async () => {
     const where = scene();

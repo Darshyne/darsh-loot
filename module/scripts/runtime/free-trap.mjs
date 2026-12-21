@@ -1,16 +1,21 @@
 /**
  * The trap of a container opened in free mode (lot 6, TRP-58). The opener is the player's assigned character: when it has a token on
  * the scene, the trap goes off on that token exactly as for any opener (runtime/traps.mjs `springTrap`); with no token, nothing goes off
- * by itself — the active GM is told and decides (set it off, or not). Kept apart from runtime/traps.mjs, which it only calls.
+ * by itself — the active GM is told and decides (set it off, or not), and the container opens only once the GM has answered (review of
+ * lot 6, point 3). Kept apart from runtime/traps.mjs, which it only calls.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
-import { askGM, freeReceiver } from "./take.mjs";
+import { askGM, freeReceiverFor, freePending } from "./take.mjs";
 import { springTrap, trapArmed, fireTrap } from "./traps.mjs";
 import { trapHandle, anyKnown, trapMasked } from "../adapter/trapped.mjs";
-import { freeModeFor } from "../adapter/free-mode.mjs";
+import { freeSource } from "../adapter/free-mode.mjs";
+import { resolveSource } from "../adapter/sources.mjs";
 import { triggersOn } from "../core/traps.mjs";
 
 const FREE_SPRING_QUERY = `${MODULE_ID}.freeSpring`;
+
+/** How long a player's client waits for the GM's choice (the GM may be busy at the table). */
+const DECISION_WAIT_MS = 600000;
 
 const asHandle = x => ((x?.kind && x.doc) ? x : trapHandle(x));
 
@@ -22,8 +27,9 @@ const wouldFire = (h, moment) => !!h && (h.kind !== "zone") && !trapMasked(h) &&
 /* -------------------------------------------- */
 
 /**
- * At the GM: the trap of this container, opened (or failed to pick) by `looter`. A token: as for any opener. A character with no token
- * (free mode): the GM is asked, and nothing goes off meanwhile. Returns true when the trap went off now.
+ * At the GM: the trap of this container, opened (or failed to pick) by `looter`. A token: as for any opener. A character with no
+ * linked token: a token of it on the scene (an unlinked one) takes the trap like any opener; with none at all (free mode), the GM is
+ * asked and nothing goes off meanwhile — this waits for the answer. Returns true when the trap went off.
  * @param {RegionBehavior|object} target  The trapped container, or its handle.
  * @param {TokenDocument|Actor} looter
  * @param {"open"|"pick"} moment
@@ -31,53 +37,76 @@ const wouldFire = (h, moment) => !!h && (h.kind !== "zone") && !trapMasked(h) &&
 export async function springFor(target, looter, moment) {
   if ( !(looter instanceof Actor) ) return springTrap(target, looter, moment);
   const h = asHandle(target);
-  if ( wouldFire(h, moment) ) askGMToDecide(h, looter);
-  return false;
+  if ( !h ) return false;
+  const token = h.scene?.tokens.find(t => t.actorId === looter.id) ?? null;
+  if ( token ) return springTrap(target, token, moment);
+  if ( !wouldFire(h, moment) ) return false;
+  return decideInTurn(h, looter, moment);
 }
 
-/** The traps the GM is being asked about now (one window per trap). */
-const asking = new Set();
+/** Per trap, the GM's decisions in progress: a second opener waits for the first answer, then is asked if the trap is still armed. */
+const queues = new Map();
 
-/** The GM's window: set the trap off (as the GM's own « Fire », no target) or leave it armed. Does not hold the player's gesture. */
-function askGMToDecide(h, actor) {
-  if ( asking.has(h.uuid) ) return;
-  asking.add(h.uuid);
+function decideInTurn(h, actor, moment) {
+  const key = h.uuid;
+  const behind = queues.has(key);
+  if ( behind ) log.info(`trap ${h.name || h.kind}: ${actor.name} opened it too, in free mode — asked after the GM's current answer`);
+  const container = h.doc?.uuid ?? key;
+  freePending.add(container);
+  const run = (queues.get(key) ?? Promise.resolve()).then(() => {
+    const fresh = asHandle(h.doc) ?? h;
+    return wouldFire(fresh, moment) ? askGMToDecide(fresh, actor) : false;
+  });
+  const tail = run.catch(err => { log.warn("free-mode trap:", err.message); return false; });
+  queues.set(key, tail);
+  tail.then(() => {
+    if ( queues.get(key) !== tail ) return;
+    queues.delete(key);
+    freePending.delete(container);
+  });
+  return tail;
+}
+
+/** The GM's window: set the trap off (as the GM's own « Fire », no target: the character has no token) or leave it armed. */
+async function askGMToDecide(h, actor) {
   const esc = text => foundry.utils.escapeHTML(String(text ?? ""));
   const container = h.name || loc("TrappedTrap.ThisContainer");
-  foundry.applications.api.DialogV2.wait({
+  const choice = await foundry.applications.api.DialogV2.wait({
     classes: ["dlo-loot", "das-themed"],
     window: { title: loc("FreeMode.TrapTitle"), icon: "fa-solid fa-burst" },
-    content: `<p>${esc(loc("FreeMode.TrapText", { name: actor.name, container }))}</p>`,
+    content: `<p>${esc(loc("FreeMode.TrapText", { name: actor.name, container }))}</p>
+      <p class="hint">${esc(loc("FreeMode.TrapFireNote"))}</p>`,
     buttons: [
       { action: "fire", label: loc("FreeMode.TrapFire"), icon: "fa-solid fa-burst" },
       { action: "hold", label: loc("FreeMode.TrapHold"), icon: "fa-solid fa-hand", default: true }
     ],
     rejectClose: false
-  }).then(choice => {
-    log.info(`trap ${h.name || h.kind}: opened in free mode by ${actor.name} with no token — the GM chose « ${choice ?? "hold"} »`);
-    if ( choice === "fire" ) return fireTrap(h, null, { gm: true });
-    return null;
-  }).catch(err => log.warn("free-mode trap:", err.message))
-    .finally(() => asking.delete(h.uuid));
+  });
+  log.info(`trap ${h.name || h.kind}: opened in free mode by ${actor.name} with no token — the GM chose « ${choice ?? "hold"} »`);
+  return (choice === "fire") ? fireTrap(h, null, { gm: true }) : false;
 }
 
-/** At the GM: a player opened this trapped container in free mode. The GM checks free mode and the opener itself. */
+/** At the GM: a player opens this trapped container in free mode. The GM checks free mode, the container and the opener itself. */
 async function handleFreeSpring({ target }, { user }) {
-  const h = asHandle(fromUuidSync(target, { strict: false }));
-  const scene = h?.scene ?? null;
-  if ( !h || !scene || !freeModeFor(scene, user) ) throw new Error(loc("Refus.Introuvable"));
-  return { fired: await springFor(h, freeReceiver(scene, user), "open") };
+  const source = resolveSource({ kind: "container", uuid: target });
+  if ( !source?.exists() || !freeSource(source, user) ) throw new Error(loc("Refus.Introuvable"));
+  return { fired: await springFor(source.doc, freeReceiverFor(source, user), "open") };
 }
 
 /* -------------------------------------------- */
 /*  At the player                               */
 /* -------------------------------------------- */
 
-/** At the player, in free mode: tell the GM a trapped container was opened (the GM decides who opened and what happens). */
-export function requestFreeSpring(target) {
+/**
+ * At the player, in free mode: tell the GM a trapped container is being opened, and wait for the GM's answer before opening (the GM
+ * decides who opened and what happens). With no GM connected, askGM says so and the container opens with nothing to take.
+ */
+export async function requestFreeSpring(target) {
   const h = asHandle(target);
-  if ( !h || !wouldFire(h, "open") ) return Promise.resolve(null);
-  return askGM(FREE_SPRING_QUERY, handleFreeSpring, { target: h.uuid });
+  if ( !h || !wouldFire(h, "open") ) return null;
+  const notice = game.user.isGM ? null : ui.notifications.info(loc("FreeMode.TrapWait"), { permanent: true });
+  try { return await askGM(FREE_SPRING_QUERY, handleFreeSpring, { target: h.doc?.uuid ?? h.uuid }, { timeout: DECISION_WAIT_MS }); }
+  finally { if ( notice ) ui.notifications.remove?.(notice); }
 }
 
 /**

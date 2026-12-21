@@ -188,7 +188,7 @@
       },
       "FreeMode": {
         "Name": "Mode libre des scènes",
-        "Hint": "Pour les scènes jouées sans grille ou sans tokens (théâtre de l’esprit, une illustration en guise de scène) : un joueur ouvre un tas, un conteneur ou un marchand d’un clic, sans distance ni token, et ce qu’il prend va à son personnage attribué. Désactivé (hors jeu), à découvrir, serrures et pièges restent valables. Automatique : une scène sans grille, ou un joueur sans token sur la scène. Chaque scène peut choisir autrement dans sa fenêtre de configuration (onglet Grille).",
+        "Hint": "Pour les scènes jouées sans grille ou sans tokens (théâtre de l'esprit, une illustration en guise de scène) : un joueur ouvre un tas, un conteneur ou un marchand d'un clic, sans distance ni token, et ce qu'il prend va à son personnage attribué. Les objets hors jeu ou à découvrir, les serrures et les pièges restent en vigueur. Automatique : une scène sans grille, ou un joueur sans token sur la scène. Chaque scène peut choisir autrement dans sa fenêtre de configuration (onglet Grille).",
         "Auto": "Automatique (scène sans grille, ou joueur sans token)",
         "Always": "Toujours",
         "Never": "Jamais"
@@ -2095,12 +2095,15 @@
     "FreeMode": {
       "NoCharacter": "Aucun personnage ne vous est attribué : demandez au MJ de vous en attribuer un.",
       "SceneField": "Mode libre (Loot & Trade)",
-      "SceneHint": "Un joueur ouvre les tas, conteneurs et marchands de cette scène d’un clic, sans distance ni token ; ce qu’il prend va à son personnage attribué.",
+      "SceneHint": "Un joueur ouvre les tas, conteneurs et marchands de cette scène d'un clic, sans distance ni token ; ce qu'il prend va à son personnage attribué.",
       "SceneDefault": "Réglage du monde ({choice})",
       "TrapTitle": "Piège en mode libre",
-      "TrapText": "{name} a ouvert {container}, qui est piégé. Son personnage n’a pas de token sur cette scène : le piège n’est pas parti.",
+      "TrapText": "Ouverture de {container} par {name} : il y a un piège. {name} n'a pas de token sur cette scène, le piège n'est pas parti. Le joueur attend votre choix pour ouvrir.",
       "TrapFire": "Faire partir le piège",
-      "TrapHold": "Ne pas le faire partir"
+      "TrapHold": "Ne pas le faire partir",
+      "TrapFireNote": "Faire partir le piège : il part sans cible, car le personnage n'a pas de token. Aucun dégât n'est appliqué tout seul : reportez-les sur sa fiche.",
+      "TrapWait": "Ce contenant a un piège : le MJ décide de la suite.",
+      "TrapPending": "Le MJ décide du piège de ce contenant : attendez sa réponse."
     }
   },
   "TYPES": {

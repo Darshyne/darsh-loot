@@ -188,7 +188,7 @@
       },
       "FreeMode": {
         "Name": "Free mode of the scenes",
-        "Hint": "For scenes played without a grid or without tokens (theatre of the mind, an illustration as scene): a player opens a pile, a container or a merchant with one click, with no distance and no token, and what they take goes to their assigned character. Disabled (out of play), to discover, locks and traps still apply. Automatic: a scene without a grid, or a player with no token on the scene. Each scene may choose otherwise in its configuration window (Grid tab).",
+        "Hint": "For scenes played without a grid or without tokens (theatre of the mind, an illustration as scene): a player opens a pile, a container or a merchant with one click, with no distance and no token, and what they take goes to their assigned character. Objects out of play or to discover, locks and traps still apply. Automatic: a scene without a grid, or a player with no token on the scene. Each scene may choose otherwise in its configuration window (Grid tab).",
         "Auto": "Automatic (scene without a grid, or player without a token)",
         "Always": "Always",
         "Never": "Never"
@@ -2098,9 +2098,12 @@
       "SceneHint": "A player opens piles, containers and merchants of this scene with one click, with no distance and no token; what they take goes to their assigned character.",
       "SceneDefault": "World setting ({choice})",
       "TrapTitle": "Trap in free mode",
-      "TrapText": "{name} opened {container}, which is trapped. Their character has no token on this scene: the trap did not go off.",
+      "TrapText": "{name} is opening {container}, which has a trap. {name} has no token on this scene: the trap has not gone off. The player waits for your choice before it opens.",
       "TrapFire": "Set off the trap",
-      "TrapHold": "Do not set it off"
+      "TrapHold": "Do not set it off",
+      "TrapFireNote": "Set off the trap: it goes off with no target, since the character has no token. No damage is applied by itself: apply it on the character's sheet.",
+      "TrapWait": "This container has a trap: the GM decides what happens.",
+      "TrapPending": "The GM is deciding about this container's trap: wait for the answer."
     }
   },
   "TYPES": {

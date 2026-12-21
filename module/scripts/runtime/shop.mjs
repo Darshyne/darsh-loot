@@ -6,7 +6,7 @@
  */
 import { MODULE_ID, loc, setting, sceneSetting, log } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { askGM, sourceRef, freeReceiver } from "./take.mjs";
+import { askGM, sourceRef, freeReceiverFor } from "./take.mjs";
 import { freeSource, looterActor as actorOf } from "../adapter/free-mode.mjs";
 import { requestSteal } from "./theft.mjs";
 import { landingSound } from "./drop-fx.mjs";
@@ -54,7 +54,7 @@ function dealFeedback(looter, result) {
 async function handleDeal(payload, { user }) {
   const source = resolveSource(payload.source);
   const free = !!source?.exists() && freeSource(source, user);   // lot 6 (OBJ-40): the GM decides; the assigned character buys
-  const looter = free ? freeReceiver(source.doc.parent, user) : fromUuidSync(payload.looter, { strict: false });
+  const looter = free ? freeReceiverFor(source, user, "Shop.Gone") : fromUuidSync(payload.looter, { strict: false });
   const buyer = actorOf(looter);
   if ( !source || (source.kind !== "merchant") || !source.exists() || !buyer ) throw new Error(loc("Shop.Gone"));
   if ( !buyer.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));

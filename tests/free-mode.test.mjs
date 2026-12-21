@@ -39,6 +39,11 @@ describe("isFreeMode: every combination of choice, grid and token", () => {
     expect(isFreeMode({ choice: undefined, gridless: false, hasToken: true })).toBe(false);
     expect(isFreeMode({ choice: undefined, gridless: true, hasToken: true })).toBe(true);
   });
+  it.each(["auto", "always", "never"])("a scene the player is not viewing is never in free mode (%s)", choice => {
+    for ( const gridless of [true, false] ) for ( const hasToken of [true, false] ) {
+      expect(isFreeMode({ choice, gridless, hasToken, viewing: false })).toBe(false);
+    }
+  });
 });
 
 describe("freeKind: piles, containers and merchants only", () => {
