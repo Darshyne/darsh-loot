@@ -1,0 +1,140 @@
+import { describe, it, expect } from "vitest";
+import { toDraft, fromDraft, fieldsFor, draftChanges, setDraftValue, spotDc, setSpotDc, PREFIX, CARRIERS }
+  from "../module/scripts/core/trap-draft.mjs";
+import { normalizeTrap } from "../module/scripts/core/traps.mjs";
+import { normalizeHidden } from "../module/scripts/core/hidden.mjs";
+
+/** Writes `{ path: value }` (prefix stripped) onto a copy of the stored settings, as `doc.update` would. */
+function applyWrites(kind, raw, writes) {
+  const out = structuredClone(raw ?? {});
+  const handout = {};
+  for ( const [path, value] of Object.entries(writes) ) {
+    const [target, rel] = path.startsWith("flags.darsh-loot.handout.") ? [handout, path.slice(25)] : [out, path.slice(PREFIX[kind].length)];
+    const keys = rel.split(".");
+    const last = keys.pop();
+    keys.reduce((o, k) => (o[k] ??= {}), target)[last] = value;
+  }
+  return { raw: out, handout };
+}
+
+const roundTrip = (kind, raw, extras) => {
+  const draft = toDraft(kind, raw, extras);
+  const { raw: written, handout } = applyWrites(kind, raw, fromDraft(kind, draft));
+  return { draft, again: toDraft(kind, written, { ...extras, handout: Object.keys(handout).length ? handout : extras?.handout }), written };
+};
+
+const ZONE = {
+  label: "Darts", actor: "Compendium.x.y.Actor.a", activity: "act1", triggerRegion: "Scene.s.Region.t", activation: "click",
+  minSize: "med", height: 5, source: { uuid: "Scene.s.Tile.u", hidden: { enabled: true, skill: "inv", dc: 12, passive: 15, radius: 10, found: false, text: "src" } },
+  initiative: 18, effectRegion: null, armed: false, rearm: "time", delay: 30, triggeredAt: 1234, disarmDc: 13, failure: "nothing", disarmed: false,
+  hidden: { enabled: true, skill: "prc", dc: 15, passive: 10, radius: 15, found: true, text: "found it" }
+};
+
+describe("trap draft: lossless round trip for the five carriers", () => {
+  it("a zone keeps every setting, state included", () => {
+    const { draft, again } = roundTrip("zone", ZONE, { handout: { src: "a.webp", caption: "Cap" } });
+    expect(again).toEqual(draft);
+    expect(draft).toMatchObject({ label: "Darts", activation: "click", height: 5, armed: false, triggeredAt: 1234, handout: { src: "a.webp", caption: "Cap" } });
+    expect(draft.source.hidden).toEqual(normalizeHidden(ZONE.source.hidden));
+  });
+  it("a 0.16.0 zone carries its old effect area untouched", () => {
+    const old = { ...ZONE, effectRegion: "Scene.s.Region.old" };
+    const { draft, written } = roundTrip("zone", old);
+    expect(draft.effectRegion).toBe("Scene.s.Region.old");
+    expect(written.effectRegion).toBe("Scene.s.Region.old");
+    expect(fieldsFor("zone").has("effectRegion")).toBe(false);   // never shown (TRP-49)
+  });
+  it("a 0.16.0 container (no origin, an effect area elsewhere)", () => {
+    const raw = { enabled: true, actor: "Actor.n", activity: "", effectRegion: "Scene.s.Region.e", trigger: "pick", armed: true, rearm: "gm",
+      delay: 60, triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, hidden: { enabled: false } };
+    const { draft, again, written } = roundTrip("container", raw);
+    expect(again).toEqual(draft);
+    // Same trap as the handle reads it (adapter/trapped.mjs): the origin's detection now written out, with the same values.
+    const { source: s1, ...t1 } = normalizeTrap(written), { source: s2, ...t2 } = normalizeTrap(raw);
+    expect(t1).toEqual(t2);
+    expect(normalizeHidden({ enabled: true, ...s1.hidden })).toEqual(normalizeHidden({ enabled: true, ...s2.hidden }));
+    expect(draft).toMatchObject({ enabled: true, trigger: "pick", effectRegion: "Scene.s.Region.e", source: { uuid: null } });
+    expect(draft.hidden.enabled).toBe(false);
+  });
+  it("a door with nothing but its box: today's defaults, hidden by nature", () => {
+    const { draft, again } = roundTrip("door", { enabled: true });
+    expect(again).toEqual(draft);
+    expect(draft).toMatchObject({ enabled: true, trigger: "open", armed: true, rearm: "never", disarmDc: 15, failure: "trigger", minSize: "sm", initiative: 20 });
+    expect(draft.hidden.enabled).toBe(true);
+    expect(draft.source.hidden.enabled).toBe(true);
+  });
+  it("a token with no settings is a trap by its actor", () => {
+    expect(toDraft("token", {}, { enabled: true }).enabled).toBe(true);
+    expect(toDraft("token", {}, { enabled: false }).enabled).toBe(false);
+    expect(toDraft("token", { enabled: false }, { enabled: true }).enabled).toBe(false);   // unticked on the token wins
+    const { draft, again } = roundTrip("token", { height: 10, triggerRegion: "Scene.s.Region.t" }, { enabled: true });
+    expect(again).toEqual(draft);
+    expect(draft.height).toBe(10);
+  });
+  it("a prototype token: no state, no scene element written", () => {
+    const writes = fromDraft("prototype", toDraft("prototype", { enabled: true, armed: false, effectRegion: "Scene.s.Region.e" }));
+    expect(Object.keys(writes).every(k => k.startsWith("prototypeToken.flags.darsh-loot.trap."))).toBe(true);
+    for ( const key of ["armed", "disarmed", "triggeredAt", "effectRegion", "source.uuid", "triggerRegion"] ) {
+      expect(writes).not.toHaveProperty(`prototypeToken.flags.darsh-loot.trap.${key}`);
+    }
+  });
+});
+
+describe("trap draft: what each carrier has", () => {
+  it("prefixes", () => {
+    expect(Object.keys(fromDraft("container", toDraft("container", {}))).every(k => k.startsWith("system.trap.") || k.startsWith("flags.darsh-loot.handout."))).toBe(true);
+    expect(fromDraft("door", toDraft("door", {}))).toHaveProperty(["flags.darsh-loot.trap.trigger"]);
+    expect(fromDraft("zone", toDraft("zone", {}))).toHaveProperty(["system.activation"]);
+  });
+  it("a door or container has no trigger region nor height; a zone has no trigger moment nor « enabled »", () => {
+    for ( const kind of ["door", "container"] ) {
+      expect(fieldsFor(kind).has("triggerRegion")).toBe(false);
+      expect(fieldsFor(kind).has("height")).toBe(false);
+    }
+    expect(fieldsFor("zone").has("trigger")).toBe(false);
+    expect(fieldsFor("zone").has("enabled")).toBe(false);
+    expect(fieldsFor("token").has("actor")).toBe(false);   // the token's own actor
+  });
+  it("the last time it went off is never written", () => {
+    for ( const kind of CARRIERS ) expect(Object.keys(fromDraft(kind, toDraft(kind, ZONE))).some(k => k.endsWith("triggeredAt"))).toBe(false);
+  });
+  it("a hazard has nothing to discover, no initiative, nothing to rearm", () => {
+    const f = fieldsFor("zone", "hazard");
+    for ( const key of ["hidden", "source.hidden", "initiative", "rearm", "delay"] ) expect(f.has(key)).toBe(false);
+  });
+});
+
+describe("trap draft: editing", () => {
+  const base = toDraft("zone", ZONE);
+  it("coerces form values", () => {
+    expect(setDraftValue(base, "disarmDc", "17").disarmDc).toBe(17);
+    expect(setDraftValue(base, "disarmDc", "").disarmDc).toBe(13);   // emptied: kept
+    expect(setDraftValue(base, "hidden.found", false).hidden.found).toBe(false);
+    expect(setDraftValue(base, "source.uuid", "  ").source.uuid).toBeNull();
+    expect(setDraftValue(base, "label", "New").label).toBe("New");
+    expect(base.label).toBe("Darts");   // a copy
+  });
+  it("refuses an unknown path or the carrier", () => {
+    expect(setDraftValue(base, "kind", "door")).toBe(base);
+    expect(setDraftValue(base, "nope.x", 1)).toBe(base);
+  });
+  it("only what changed is written", () => {
+    const after = setDraftValue(setDraftValue(base, "rearm", "gm"), "hidden.text", "x");
+    expect(draftChanges("zone", base, after)).toEqual({ "system.rearm": "gm", "system.hidden.text": "x" });
+    expect(draftChanges("zone", base, base)).toEqual({});
+  });
+});
+
+describe("trap draft: one DC to spot (TRP-64)", () => {
+  it("the trigger's DC; « differs » only with an origin of its own", () => {
+    expect(spotDc(toDraft("zone", { ...ZONE }))).toEqual({ value: 15, differs: true });
+    expect(spotDc(toDraft("zone", { ...ZONE, source: { uuid: null, hidden: { dc: 12 } } }))).toEqual({ value: 15, differs: false });
+    expect(spotDc(toDraft("token", { triggerRegion: "Scene.s.Region.t", hidden: { dc: 14 }, source: { hidden: { dc: 11 } } }))).toEqual({ value: 14, differs: true });
+    expect(spotDc(toDraft("door", { hidden: { dc: 14 }, source: { uuid: "Scene.s.Tile.u", hidden: { dc: 14 } } }))).toEqual({ value: 14, differs: false });
+  });
+  it("setting it writes both", () => {
+    const d = setSpotDc(toDraft("zone", ZONE), 18);
+    expect([d.hidden.dc, d.source.hidden.dc]).toEqual([18, 18]);
+    expect(spotDc(d).differs).toBe(false);
+  });
+});

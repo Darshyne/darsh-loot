@@ -1,0 +1,195 @@
+/**
+ * Lot 4 (TRP-40, TRP-60): the **draft** of a trap's settings, one shape for the five carriers. The single trap window never works on
+ * a document: it reads the carrier into a draft when it opens, every field change updates the draft, every render starts from it,
+ * and « Save » turns it back into writes. Pure: no Foundry global.
+ *
+ * Carriers and where their settings live (paths relative to the document, see `PREFIX`):
+ * - `zone`      a « DAS · Trap » region behavior, `system.*` (its region is the effect area; `effectRegion` is the 0.16.0 field,
+ *               carried untouched, never shown — TRP-49);
+ * - `container` a « DAS · Container » behavior, `system.trap.*` (the container is the trigger);
+ * - `door`      a door wall, `flags.darsh-loot.trap.*` (the door is the trigger);
+ * - `token`     a placed trap token, `flags.darsh-loot.trap.*` (its actor strikes; its squares are trigger and area by default);
+ * - `prototype` a trap actor's prototype token, `prototypeToken.flags.darsh-loot.trap.*` (a model copied at each drop: no scene
+ *               element, no state).
+ * The ambience image (lot 2) is `flags.darsh-loot.handout` of the same document (not of a prototype).
+ *
+ * Every field absent from a carrier reads as today's default (`normalizeTrap`, `normalizeHidden`): an old world needs no migration.
+ */
+import { normalizeTrap } from "./traps.mjs";
+import { normalizeHidden } from "./hidden.mjs";
+
+export const CARRIERS = Object.freeze(["zone", "container", "door", "token", "prototype"]);
+
+const FLAG = "flags.darsh-loot";
+export const PREFIX = Object.freeze({
+  zone: "system.",
+  container: "system.trap.",
+  door: `${FLAG}.trap.`,
+  token: `${FLAG}.trap.`,
+  prototype: `prototypeToken.${FLAG}.trap.`
+});
+export const HANDOUT_PREFIX = `${FLAG}.handout.`;
+
+const ACTIVATIONS = ["enter", "click", "both"];
+const HIDDEN_KEYS = ["enabled", "skill", "dc", "passive", "radius", "found", "text"];
+
+/* -------------------------------------------- */
+/*  Which settings each carrier has             */
+/* -------------------------------------------- */
+
+const COMMON = ["activity", "initiative", "minSize", "hidden", "source.hidden", "rearm", "delay", "disarmDc", "failure"];
+const STATE = ["armed", "disarmed", "triggeredAt"];
+const BY_KIND = {
+  zone: ["label", "actor", "triggerRegion", "activation", "height", "source.uuid", "handout", ...STATE],
+  container: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "handout", ...STATE],
+  door: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "handout", ...STATE],
+  token: ["enabled", "triggerRegion", "height", "source.uuid", "effectRegion", "handout", ...STATE],
+  prototype: ["enabled", "height"]
+};
+/** What a hazard (lot 3d) does not have: nothing to discover, no initiative, nothing to rearm. */
+const NOT_HAZARD = new Set(["hidden", "source.hidden", "initiative", "rearm", "delay"]);
+
+/**
+ * The settings the window shows for this carrier (NOTES.md §2 is the checklist).
+ * @param {string} kind     a carrier of `CARRIERS`
+ * @param {string} [variant] "trap" (default) or "hazard" (lot 3d)
+ * @returns {Set<string>}   draft paths: `label`, `hidden`, `source.uuid`, `handout`…
+ */
+export function fieldsFor(kind, variant="trap") {
+  const out = new Set([...COMMON, ...(BY_KIND[kind] ?? [])]);
+  if ( variant === "hazard" ) for ( const key of NOT_HAZARD ) out.delete(key);
+  return out;
+}
+
+/* -------------------------------------------- */
+/*  Reading                                     */
+/* -------------------------------------------- */
+
+const text = v => (typeof v === "string") ? v : "";
+const height = v => (Number.isFinite(Number(v)) && (v !== null) && (v !== "") && (Number(v) >= 0)) ? Number(v) : 0;
+
+/**
+ * The draft of a carrier's settings.
+ * @param {string} kind
+ * @param {object} raw     the carrier's trap settings as stored: a zone's `system` (source object), a container's `system.trap`, a
+ *                         door's, token's or prototype's `flags.darsh-loot.trap` (may be empty)
+ * @param {object} [extras]
+ * @param {object} [extras.handout]  the document's `flags.darsh-loot.handout`
+ * @param {boolean} [extras.enabled] a token or prototype without a written « Trap » box: is it a trap by its actor (a DMG trap)?
+ */
+export function toDraft(kind, raw={}, { handout=null, enabled=false }={}) {
+  raw ??= {};
+  const t = normalizeTrap(raw);
+  const on = (kind === "zone") || ((typeof raw.enabled === "boolean") ? raw.enabled : (["token", "prototype"].includes(kind) && enabled === true));
+  return {
+    kind,
+    label: text(raw.label),
+    enabled: on,
+    actor: t.actor,
+    activity: t.activity,
+    initiative: t.initiative,
+    triggerRegion: t.triggerRegion,
+    activation: ACTIVATIONS.includes(raw.activation) ? raw.activation : "enter",
+    trigger: t.trigger,
+    minSize: t.minSize,
+    height: height(raw.height),
+    hidden: normalizeHidden({ enabled: true, ...(raw.hidden ?? {}) }),
+    source: { uuid: t.source.uuid, hidden: normalizeHidden({ enabled: true, ...(t.source.hidden ?? {}) }) },
+    effectRegion: t.effectRegion,
+    armed: t.armed,
+    rearm: t.rearm,
+    delay: t.delay,
+    triggeredAt: t.triggeredAt,
+    disarmDc: t.disarmDc,
+    failure: t.failure,
+    disarmed: t.disarmed,
+    handout: { src: text(handout?.src), caption: text(handout?.caption) }
+  };
+}
+
+/* -------------------------------------------- */
+/*  Writing                                     */
+/* -------------------------------------------- */
+
+/** The draft paths that are written back (`triggeredAt` is only shown: the trap writes it when it goes off). */
+function writtenPaths(kind) {
+  const shown = fieldsFor(kind);
+  const out = [];
+  for ( const key of shown ) {
+    if ( key === "triggeredAt" ) continue;
+    if ( (key === "hidden") || (key === "source.hidden") ) out.push(...HIDDEN_KEYS.map(k => `${key}.${k}`));
+    else if ( key === "handout" ) out.push("handout.src", "handout.caption");
+    else out.push(key);
+  }
+  // A zone carries its 0.16.0 effect area untouched (read once by the data migration).
+  if ( kind === "zone" ) out.push("effectRegion");
+  return out;
+}
+
+const getPath = (obj, path) => path.split(".").reduce((o, k) => o?.[k], obj);
+
+/**
+ * The writes of a draft on its carrier: `{ path: value }`, paths relative to the document, prefix included (`system.trap.armed`,
+ * `flags.darsh-loot.handout.src`…). Only the carrier's own fields: nothing another carrier has.
+ */
+export function fromDraft(kind, draft) {
+  const out = {};
+  for ( const path of writtenPaths(kind) ) {
+    const value = getPath(draft, path);
+    if ( path.startsWith("handout.") ) out[HANDOUT_PREFIX + path.slice(8)] = value;
+    else out[PREFIX[kind] + path] = value;
+  }
+  return out;
+}
+
+/**
+ * What changed between the draft read at opening and the one to save: only those writes. A field the window did not touch is never
+ * written back — the trap going off meanwhile (armed, last time) or the DCs read from a new actor (TRP-16) are not overwritten.
+ */
+export function draftChanges(kind, before, after) {
+  const a = fromDraft(kind, before), b = fromDraft(kind, after);
+  return Object.fromEntries(Object.entries(b).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(a[k])));
+}
+
+/* -------------------------------------------- */
+/*  Editing                                     */
+/* -------------------------------------------- */
+
+const NUMBERS = new Set(["initiative", "height", "delay", "disarmDc", "hidden.dc", "hidden.passive", "hidden.radius",
+  "source.hidden.dc", "source.hidden.passive", "source.hidden.radius"]);
+const BOOLEANS = new Set(["enabled", "armed", "disarmed", "hidden.enabled", "hidden.found", "source.hidden.enabled", "source.hidden.found"]);
+const UUIDS = new Set(["actor", "triggerRegion", "source.uuid", "effectRegion"]);
+
+/**
+ * A copy of the draft with one field set from a form value, coerced to the field's type (a number left empty keeps the old value;
+ * an emptied id becomes null). An unknown path or the carrier itself is refused (the draft is returned as is).
+ */
+export function setDraftValue(draft, path, value) {
+  if ( (path === "kind") || (getPath(draft, path) === undefined && !UUIDS.has(path)) ) return draft;
+  let v = value;
+  if ( NUMBERS.has(path) ) {
+    v = (value === "" || value === null || !Number.isFinite(Number(value))) ? getPath(draft, path) : Number(value);
+  } else if ( BOOLEANS.has(path) ) v = (value === true) || (value === "true") || (value === "on");
+  else if ( UUIDS.has(path) ) v = (typeof value === "string" && value.trim()) ? value.trim() : null;
+  else v = (value === null || value === undefined) ? "" : String(value);
+  const next = structuredClone(draft);
+  const keys = path.split(".");
+  const last = keys.pop();
+  keys.reduce((o, k) => o[k], next)[last] = v;
+  return next;
+}
+
+/**
+ * The simple view's single DC to spot (TRP-64): the trigger's. It « differs » when an origin of its own exists (an origin chosen, or a
+ * token whose trigger is elsewhere: the token is then the origin) and has another DC.
+ * @returns {{ value: number, differs: boolean }}
+ */
+export function spotDc(draft) {
+  const ownOrigin = !!draft.source?.uuid || ((draft.kind === "token") && !!draft.triggerRegion);
+  return { value: draft.hidden.dc, differs: ownOrigin && (draft.source.hidden.dc !== draft.hidden.dc) };
+}
+
+/** The simple view's DC to spot, written to the trigger and the origin alike (TRP-64). */
+export function setSpotDc(draft, value) {
+  return setDraftValue(setDraftValue(draft, "hidden.dc", value), "source.hidden.dc", value);
+}
