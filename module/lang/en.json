@@ -685,7 +685,7 @@
         "hidden": {
           "enabled": {
             "label": "To discover",
-            "hint": "Invisible and unusable for players until a character finds it (passive Perception when passing by, or \"Search the surroundings\"). Its tiles are hidden and its core behaviors disabled until then."
+            "hint": "Invisible and unusable for players until a character finds it (passive Perception when passing by, or \"Search the surroundings\"). Its tiles are hidden and its core behaviors have no effect until then."
           },
           "skill": {
             "label": "Skill",
@@ -1129,14 +1129,14 @@
     "ContainerMenu": {
       "Reveal": "To discover: mark as found",
       "Conceal": "Set back to « To discover »",
-      "Hide": "Mask from players",
-      "Show": "Show to players",
+      "Hide": "Disable (out of play)",
+      "Show": "Put back in play",
       "Lock": "Lock the container",
       "Unlock": "Unlock the container (GM)",
       "Configure": "Container settings",
       "Region": "Region settings",
-      "HiddenDone": "{name}: masked from players.",
-      "ShownDone": "{name}: shown to players.",
+      "HiddenDone": "{name}: disabled (out of play), invisible to players.",
+      "ShownDone": "{name}: put back in play.",
       "LockedDone": "{name}: locked."
     },
     "PileConvert": {
@@ -1153,8 +1153,8 @@
       "Reset": "Reset the trap",
       "ResetDone": "{name}: reset (armed, hidden again).",
       "GmDisarm": "Disarm (GM, no roll)",
-      "Reveal": "Show the trap to players",
-      "Conceal": "Hide the trap from players",
+      "Reveal": "Mark the trap as found",
+      "Conceal": "Hide the trap (stays active)",
       "Configure": "Trap settings"
     },
     "TrapDelete": {

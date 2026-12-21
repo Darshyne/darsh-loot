@@ -685,7 +685,7 @@
         "hidden": {
           "enabled": {
             "label": "À découvrir",
-            "hint": "Invisible et inutilisable pour les joueurs tant qu'un personnage ne l'a pas trouvée (Perception passive en passant, ou « Fouiller les environs »). Ses tuiles sont cachées et ses comportements du cœur désactivés jusque-là."
+            "hint": "Invisible et inutilisable pour les joueurs tant qu'un personnage ne l'a pas trouvée (Perception passive en passant, ou « Fouiller les environs »). Ses tuiles sont cachées et ses comportements du cœur sont sans effet jusque-là."
           },
           "skill": {
             "label": "Compétence",
@@ -1129,14 +1129,14 @@
     "ContainerMenu": {
       "Reveal": "À découvrir : marquer comme trouvé",
       "Conceal": "Remettre « À découvrir »",
-      "Hide": "Masquer aux joueurs",
-      "Show": "Montrer aux joueurs",
+      "Hide": "Désactiver (hors jeu)",
+      "Show": "Remettre en jeu",
       "Lock": "Verrouiller le conteneur",
       "Unlock": "Déverrouiller le conteneur (MJ)",
       "Configure": "Réglages du conteneur",
       "Region": "Réglages de la région",
-      "HiddenDone": "{name} : masqué aux joueurs.",
-      "ShownDone": "{name} : montré aux joueurs.",
+      "HiddenDone": "{name} : désactivé (hors jeu), invisible aux joueurs.",
+      "ShownDone": "{name} : remis en jeu.",
       "LockedDone": "{name} : verrouillé."
     },
     "PileConvert": {
@@ -1153,8 +1153,8 @@
       "Reset": "Réinitialiser le piège",
       "ResetDone": "{name} : réinitialisé (armé, de nouveau caché).",
       "GmDisarm": "Désamorcer (MJ, sans jet)",
-      "Reveal": "Montrer le piège aux joueurs",
-      "Conceal": "Cacher le piège aux joueurs",
+      "Reveal": "Marquer le piège comme trouvé",
+      "Conceal": "Cacher le piège (il reste actif)",
       "Configure": "Réglages du piège"
     },
     "TrapDelete": {
