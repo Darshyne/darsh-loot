@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { checksIn, trapChecks, tierRange, pickTier, targetsLevel, normalizeTrap, triggersOn, armedAt, TRAP_DEFAULTS,
-  bigEnough, sizeOfSpan, normalizeInitiative, migrateZoneTrap, isTrapCreatureType, objectImmunities }
+  bigEnough, sizeOfSpan, normalizeInitiative, migrateZoneTrap, isTrapCreatureType, objectImmunities, trapLinked }
   from "../module/scripts/core/traps.mjs";
 
 describe("tests d'un texte", () => {
@@ -201,5 +201,16 @@ describe("objectImmunities", () => {
   });
   it("n'écrit pas un état inconnu du système", () => {
     expect(objectImmunities(["poison", "psychic"], [], ["charmed"])["system.traits.ci.value"]).toEqual(["charmed"]);
+  });
+});
+
+describe("lot 3b: locked by default (TRP-08)", () => {
+  it("absent reads as locked, so traps made before keep their offsets", () => {
+    expect(TRAP_DEFAULTS.linked).toBe(true);
+    expect(normalizeTrap({}).linked).toBe(true);
+    expect(normalizeTrap({ linked: undefined }).linked).toBe(true);
+    expect(normalizeTrap({ linked: false }).linked).toBe(false);
+    expect(trapLinked(undefined)).toBe(true);
+    expect(trapLinked({ linked: false })).toBe(false);
   });
 });

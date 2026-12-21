@@ -8,6 +8,7 @@
 import { MODULE_ID } from "../shared.mjs";
 import { trapElements, elementIndex } from "../core/trap-group.mjs";
 import { prettyName } from "../core/outline.mjs";
+import { trapLinked } from "../core/traps.mjs";
 import { allTraps } from "./trapped.mjs";
 import { TRAP_ZONE, TRAP_RELAY } from "./trap-behavior.mjs";
 import { MECHANISM_ZONE } from "./zone-behaviors.mjs";
@@ -48,7 +49,8 @@ export function describeTrap(h) {
   if ( h.triggerRegion && (h.kind !== "container") ) raw.push(element("trigger", h.triggerRegion), imageOf(h.triggerRegion));
   if ( h.effectRegion ) raw.push(element("effect", h.effectRegion), imageOf(h.effectRegion));
   if ( h.source?.doc ) raw.push(element("origin", h.source.doc));
-  return { uuid: h.uuid, kind: h.kind, name: h.name || docName(h.doc), elements: trapElements(raw.filter(Boolean)) };
+  return { uuid: h.uuid, kind: h.kind, name: h.name || docName(h.doc), linked: trapLinked(h.trap),
+    elements: trapElements(raw.filter(Boolean)) };
 }
 
 /* -------------------------------------------- */

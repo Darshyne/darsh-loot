@@ -1158,7 +1158,11 @@
       "GmDisarm": "Désamorcer (MJ, sans jet)",
       "Reveal": "Marquer le piège comme trouvé",
       "Conceal": "Cacher le piège (il reste actif)",
-      "Configure": "Réglages du piège"
+      "Configure": "Réglages du piège",
+      "Lock": "Verrouiller le piège",
+      "Unlock": "Déverrouiller le piège",
+      "LockDone": "{name} : verrouillé — ses éléments (déclencheur, zone d’effet, origine) se déplacent ensemble.",
+      "UnlockDone": "{name} : déverrouillé — chaque élément se déplace seul."
     },
     "TrapDelete": {
       "Menu": "Supprimer le piège",

@@ -96,8 +96,15 @@ export function targetsLevel(targets) {
  */
 export const TRAP_DEFAULTS = Object.freeze({
   enabled: false, actor: null, activity: "", effectRegion: null, triggerRegion: null, trigger: "open", armed: true, rearm: "never", delay: 60,
-  triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {} })
+  triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {} }),
+  linked: true
 });
+
+/**
+ * Lot 3b (TRP-08): a trap is locked unless the GM unlocked it — its elements (trigger, effect area, origin) move together. Absent
+ * (every trap made before lot 3b) reads as locked: nothing is written on existing traps, and they keep their offsets.
+ */
+export const trapLinked = trap => trap?.linked !== false;
 
 const TRIGGERS = ["open", "pick", "both"];
 const REARMS = ["never", "gm", "time"];
@@ -123,7 +130,8 @@ export function normalizeTrap(raw={}) {
     disarmed: raw.disarmed === true,
     minSize: SIZES.includes(raw.minSize) ? raw.minSize : d.minSize,
     initiative: normalizeInitiative(raw.initiative),
-    source: { uuid: uuid(raw.source?.uuid), hidden: raw.source?.hidden ?? {} }
+    source: { uuid: uuid(raw.source?.uuid), hidden: raw.source?.hidden ?? {} },
+    linked: trapLinked(raw)
   };
 }
 

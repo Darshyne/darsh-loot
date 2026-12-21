@@ -73,6 +73,8 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
       failure: new fields.StringField({ required: true, blank: false, initial: "trigger",
         choices: { nothing: "DLO.TrapZone.Failure.Nothing", trigger: "DLO.TrapZone.Failure.Trigger" } }),
       disarmed: new fields.BooleanField({ initial: false }),
+      // Lot 3b (TRP-08): locked, its elements move together. A behavior written before has no value and reads `true`.
+      linked: new fields.BooleanField({ initial: true }),
       hidden
     };
   }
@@ -121,7 +123,8 @@ export function trapField() {
     minSize: new fields.StringField({ required: true, blank: false, initial: d.minSize, choices: SIZE_CHOICES }),
     initiative: new fields.NumberField({ required: true, integer: true, min: 1, max: 40, initial: d.initiative }),
     hidden,
-    source: sourceField()
+    source: sourceField(),
+    linked: new fields.BooleanField({ initial: d.linked })   // lot 3b (TRP-08)
   });
 }
 

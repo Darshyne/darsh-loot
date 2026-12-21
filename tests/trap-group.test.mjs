@@ -214,6 +214,13 @@ describe("groups read from the carriers (TRP-50, TRP-51: nothing written)", () =
     expect(t.elements.filter(e => e.keep === "container").map(e => e.uuid.split(".").pop()).sort()).toEqual(["chest", "chest-img", "store"]);
     expect(t.elements.find(e => e.uuid === effect.uuid).keep).toBeNull();
   });
+  it("lot 3b: the block says whether the trap is locked (absent = locked)", () => {
+    const { s, region, trap } = scene();
+    const a = region("a"); const b = region("b");
+    trap(a, {});
+    trap(b, { linked: false });
+    expect(allTraps(s).map(describeTrap).map(t => t.linked)).toEqual([true, false]);
+  });
   it("an element shared by two traps; the scene index is kept until cleared", () => {
     const { s, region, trap } = scene();
     const slab = region("slab"); const a = region("a"); const b = region("b");

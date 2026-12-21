@@ -1158,7 +1158,11 @@
       "GmDisarm": "Disarm (GM, no roll)",
       "Reveal": "Mark the trap as found",
       "Conceal": "Hide the trap (stays active)",
-      "Configure": "Trap settings"
+      "Configure": "Trap settings",
+      "Lock": "Lock the trap",
+      "Unlock": "Unlock the trap",
+      "LockDone": "{name}: locked — its elements (trigger, effect area, origin) move together.",
+      "UnlockDone": "{name}: unlocked — each element moves alone."
     },
     "TrapDelete": {
       "Menu": "Delete the trap",

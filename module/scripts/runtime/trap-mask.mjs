@@ -18,6 +18,7 @@ import { trapHandle, trapMasked, maskingRegions } from "../adapter/trapped.mjs";
 import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
 import { objectTiles, carriesObject } from "./masked.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
+import { lockTrapEntry } from "./trap-menu.mjs";
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 const OPTIONS = () => ({ dloTrapMask: true });
@@ -99,8 +100,8 @@ export function maskTrapEntries(h) {
     } }];
 }
 
-/** The whole-group entries of the GM's trap menu: mask / show (lot 3a-4), delete the whole trap (lot 3a-3). */
-export const trapGroupEntries = h => [...maskTrapEntries(h), deleteTrapEntry(h)];
+/** The whole-group entries of the GM's trap menu: mask / show (lot 3a-4), lock / unlock (lot 3b), delete the whole trap (lot 3a-3). */
+export const trapGroupEntries = h => [...maskTrapEntries(h), lockTrapEntry(h), deleteTrapEntry(h)];
 
 export function registerTrapMask() {
   route("updateRegion", "trap: mask the whole group", onUpdateRegion);

@@ -1,0 +1,36 @@
+/**
+ * Lot 3b (TRP-08): the GM's « Lock / Unlock the trap » entry, added to the trap entries of the right-click menu (runtime/traps.mjs
+ * `gmTrapEntries`, which already shows nothing to a player).
+ *
+ * Locked (the default, and every trap made before lot 3b): moving one of its elements — trigger, effect area, origin — moves the others
+ * by the same amount (runtime/follow.mjs). Unlocked: each moves alone. Locking again keeps the offsets of the moment: nothing to store,
+ * the offset is where the elements are. A door never moves (TRP-85): on a trapped door, the lock ties its effect area and origin together.
+ *
+ * A GM gesture with nothing for the players to see: a notification to the GM, no sound.
+ */
+import { loc, log } from "../shared.mjs";
+import { trapLinked } from "../core/traps.mjs";
+
+/** The lock entry of a trap handle (adapter/trapped.mjs). */
+export function lockTrapEntry(h) {
+  const linked = trapLinked(h.trap);
+  return {
+    icon: linked ? "fa-solid fa-lock-open" : "fa-solid fa-lock",
+    label: loc(linked ? "TrapMenu.Unlock" : "TrapMenu.Lock"),
+    run: () => setTrapLinked(h, !linked)
+  };
+}
+
+/** Lock or unlock a trap; the GM is told what it changes. */
+export async function setTrapLinked(h, linked) {
+  try {
+    await h.update({ linked });
+  } catch(err) {
+    log.warn("trap lock:", err.message);
+    ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
+    return;
+  }
+  const name = h.name || loc("TrapZone.ThisTrap");
+  log.info(`trap ${name}: ${linked ? "locked" : "unlocked"} by the GM`);
+  ui.notifications.info(loc(linked ? "TrapMenu.LockDone" : "TrapMenu.UnlockDone", { name }));
+}
