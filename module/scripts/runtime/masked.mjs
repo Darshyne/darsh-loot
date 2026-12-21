@@ -46,9 +46,21 @@ async function syncMaskedTiles(region) {
   }
 }
 
+/**
+ * One sync at a time per region (lot 1a review): Mask then Show clicked quickly would let the second sync run while the first
+ * still writes its memo — it would see no memo, do nothing, and the first would then hide the tiles of a shown object. Queued,
+ * each sync reads the region's current state when its turn comes, so the last one wins.
+ */
+const queues = new Map();
+
 function onUpdateRegion(region, changes) {
   if ( !isActiveGM() || !("hidden" in changes) || !region.parent || !carriesObject(region) ) return;
-  syncMaskedTiles(region).catch(err => log.warn(`masked region ${region.name}:`, err.message));
+  const id = region.uuid;
+  const next = (queues.get(id) ?? Promise.resolve())
+    .then(() => syncMaskedTiles(region))
+    .catch(err => log.warn(`masked region ${region.name}:`, err.message));
+  queues.set(id, next);
+  next.then(() => { if ( queues.get(id) === next ) queues.delete(id); });
 }
 
 /**
