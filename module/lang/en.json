@@ -1853,9 +1853,12 @@
         "height": "Height",
         "handout": "Ambience image",
         "effectMode": "Who is hit",
+        "animation": "Animation when it goes off",
+        "sound": "Sound when it goes off",
         "enabled": "Trapped"
       }
-    },    "TrapEditor": {
+    },
+    "TrapEditor": {
       "Title": "Trap — {name}",
       "TitleBare": "Trap",
       "Name": "Name of the trap",

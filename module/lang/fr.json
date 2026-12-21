@@ -1853,9 +1853,12 @@
         "height": "Hauteur",
         "handout": "Image d'ambiance",
         "effectMode": "Qui est touché",
+        "animation": "Animation au déclenchement",
+        "sound": "Son au déclenchement",
         "enabled": "Piégé"
       }
-    },    "TrapEditor": {
+    },
+    "TrapEditor": {
       "Title": "Piège — {name}",
       "TitleBare": "Piège",
       "Name": "Nom du piège",

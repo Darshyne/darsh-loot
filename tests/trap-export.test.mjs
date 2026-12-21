@@ -321,3 +321,25 @@ describe("trap-export: lot 4b's « who is hit » travels between a container and
     expect(importPlan(bad, toDraft("container", {})).refused).toContain("effectMode");
   });
 });
+
+describe("trap-export: lot 4c's animation and sound choices travel", () => {
+  it("exported and imported when they fit, refused otherwise", () => {
+    const raw = { animation: { mode: "none", src: "" }, sound: { mode: "pick", src: "worlds/w/click.ogg" } };
+    const file = parseTrapFile(JSON.stringify(exportTrap(toDraft("zone", raw), { isPremium }))).file;
+    expect(file.settings.sound).toEqual({ mode: "pick", src: "worlds/w/click.ogg" });
+    const plan = importPlan(file, toDraft("door", {}));
+    expect(plan.draft.animation).toEqual({ mode: "none", src: "" });
+    expect(plan.draft.sound).toEqual({ mode: "pick", src: "worlds/w/click.ogg" });
+    expect(plan.set).toEqual(expect.arrayContaining(["animation", "sound"]));
+    const bad = { ...file, settings: { ...file.settings, sound: { mode: "loud", src: "javascript:alert(1)" } } };
+    expect(importPlan(bad, toDraft("door", {})).refused).toContain("sound");
+  });
+
+  it("a chosen file from premium content goes back to « Automatic » and the export says so", () => {
+    const raw = { sound: { mode: "pick", src: "modules/paid-module/sounds/trap.ogg" } };
+    const out = exportTrap(toDraft("zone", raw), { isPremium });
+    expect(out.settings.sound).toEqual({ mode: "auto", src: "" });
+    expect(out.left).toContain("path:sound.src");
+    expect(JSON.stringify(out)).not.toContain("paid-module");
+  });
+});

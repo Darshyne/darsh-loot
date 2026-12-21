@@ -26,6 +26,7 @@
 import { fieldsFor, fromDraft, setDraftValue, numberProblem, PREFIX } from "./trap-draft.mjs";
 import { normalizeTrap, SIZES } from "./traps.mjs";
 import { HIDDEN_SKILLS } from "./hidden.mjs";
+import { FX_MODES } from "./trap-fx.mjs";
 import { packageOf, premiumSource, stripPremiumText, trapActorData, activityIdsOf } from "./trap-export-actor.mjs";
 
 export { packageOf };
@@ -107,6 +108,13 @@ export function exportTrap(draft, { name="", actor=null, isPremium=() => false, 
   }
   const settings = exportedSettings(draft);
   for ( const key of ["hidden", "source"] ) if ( settings[key] ) stripTexts(settings[key], isPremium);
+  // Lot 4c: a chosen animation or sound file from premium content goes back to « Automatic » (a path is never carried).
+  for ( const key of FX_KEYS ) {
+    const fx = settings[key];
+    if ( !fx?.src || (stripPremiumText(fx.src, isPremium) === fx.src) ) continue;
+    settings[key] = { mode: "auto", src: "" };
+    left.push(`path:${key}.src`);
+  }
   // An activity means nothing without its actor, nor once its item was left out.
   if ( !entry.link && !entry.data ) delete settings.activity;
   else if ( entry.data && settings.activity && !activityIdsOf(entry.data).has(settings.activity) ) { delete settings.activity; left.push("activity"); }
@@ -118,6 +126,8 @@ export function exportTrap(draft, { name="", actor=null, isPremium=() => false, 
     left
   };
 }
+
+const FX_KEYS = ["animation", "sound"];
 
 function stripTexts(obj, isPremium) {
   for ( const [k, v] of Object.entries(obj) ) {
@@ -169,6 +179,8 @@ const ENUMS = {
   minSize: v => SIZES.includes(v),
   disarmCheck: v => ["thief", "arc"].includes(v),
   effectMode: v => ["opener", "openerAround"].includes(v),   // lot 4b (TRP-82)
+  "animation.mode": v => FX_MODES.includes(v),   // lot 4c (TRP-70)
+  "sound.mode": v => FX_MODES.includes(v),
   "hidden.skill": v => Object.hasOwn(HIDDEN_SKILLS, v),
   "source.hidden.skill": v => Object.hasOwn(HIDDEN_SKILLS, v)
 };
@@ -181,6 +193,7 @@ export function valueFits(path, value) {
   if ( BOOLEANS.has(path) ) return typeof value === "boolean";
   if ( path in ENUMS ) return (typeof value === "string") && ENUMS[path](value);
   if ( path in STRINGS ) return (typeof value === "string") && (value.length <= STRINGS[path]);
+  if ( (path === "animation.src") || (path === "sound.src") ) return safeSrc(value);
   return false;
 }
 
@@ -201,6 +214,9 @@ function flatSettings(settings) {
       if ( hidden && (typeof hidden === "object") ) for ( const [k, v] of Object.entries(hidden) ) out.push([`source.hidden.${k}`, v, "source.hidden"]);
     } else if ( key === "hidden" ) {
       if ( value && (typeof value === "object") ) for ( const [k, v] of Object.entries(value) ) out.push([`hidden.${k}`, v, "hidden"]);
+    } else if ( FX_KEYS.includes(key) ) {
+      if ( value && (typeof value === "object") ) for ( const [k, v] of Object.entries(value) ) out.push([`${key}.${k}`, v, key]);
+      else out.push([key, value, key]);
     } else out.push([key, value, key]);
   }
   return out;
