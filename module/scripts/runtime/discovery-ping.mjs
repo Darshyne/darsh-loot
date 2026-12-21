@@ -26,9 +26,21 @@ function spotCenter(place) {
   return b ? { x: b.x + (b.width / 2), y: b.y + (b.height / 2) } : null;
 }
 
-/** On each client: a local pulse ping on what was just found, if this scene is the one shown. */
-function handleSpot({ scene, x, y }) {
+/**
+ * V14 levels (review of 5c37c41, point 6): is what was found drawn on the level this client shows? The core decides — a document
+ * with no level is on every one, and a level that sees another one shows it too (CanvasDocument#includedInLevel).
+ */
+function onShownLevel(uuid) {
+  if ( !canvas.level || !uuid ) return true;
+  const doc = fromUuidSync(uuid, { strict: false });
+  if ( typeof doc?.includedInLevel !== "function" ) return true;
+  return doc.includedInLevel(canvas.level.id);
+}
+
+/** On each client: a local pulse ping on what was just found, if this scene and its level are the ones shown. */
+function handleSpot({ scene, x, y, uuid=null }) {
   if ( !canvas.ready || (canvas.scene?.id !== scene) || !Number.isFinite(x) || !Number.isFinite(y) ) return false;
+  if ( !onShownLevel(uuid) ) return false;
   const shown = canvas.controls.drawPing({ x, y }, { style: CONFIG.Canvas.pings.types.PULSE, user: game.user,
     size: 2 * canvas.grid.size, duration: 2000, rings: 3 });
   if ( shown instanceof Promise ) shown.catch(err => log.warn("spot ping:", err.message));
@@ -41,12 +53,13 @@ function handleSpot({ scene, x, y }) {
  * @param {TokenDocument} finder
  */
 export async function pingDiscovery(thing, finder) {
-  const point = spotCenter(thing?.level ?? thing?.doc);
+  const place = thing?.level ?? thing?.doc;
+  const point = spotCenter(place);
   const scene = finder?.parent;
   if ( !point || !scene ) return;
   const owners = game.users.filter(u => !u.isGM && finder.actor?.testUserPermission(u, "OWNER")).map(u => u.id);
   const mark = spottedMark(setting("discoveryVisibility"), owners);
-  const payload = { scene: scene.id, ...point };
+  const payload = { scene: scene.id, ...point, uuid: place.uuid ?? null };
   for ( const user of game.users.filter(u => u.active && spottedFor(mark, u.id, u.isGM)) ) {
     if ( user.isSelf ) handleSpot(payload);
     else user.query(SPOT_QUERY, payload, { timeout: 5000 }).catch(err => log.warn("spot ping:", err.message));
