@@ -751,6 +751,12 @@
       "FloatFound": "Found!",
       "FloatNothing": "Nothing"
     },
+    "Hazard": {
+      "ThisHazard": "this hazard",
+      "HitCard": "{name} is caught by {hazard}.",
+      "FloatHit": "Hazard!",
+      "NotDisarmable": "{hazard} cannot be disarmed."
+    },
     "TrapZone": {
       "Hint": "Put it on the trap's effect area (the corridor the fire sweeps, or the plate itself): it holds the whole trap. A token entering its trigger (this region, or another one picked on the map) sets it off: the trap actor uses its activity on the tokens in the effect area (resolved by the combat engine). Trigger and source are each found on their own; a spotted trigger shows in red and the combat engine's pathfinding avoids it, a spotted source shows in red with the effect area in orange; either can be disarmed with a click (thieves' tools, or Arcana for a magical trap).",
       "FIELDS": {
