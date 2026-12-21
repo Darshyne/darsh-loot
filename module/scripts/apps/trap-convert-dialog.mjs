@@ -40,7 +40,7 @@ export const confirmBack = ({ name, deleted, added }) => ask({
   list: added, listTitle: loc("TrapConvert.BackAdded")
 });
 
-export const confirmForget = ({ name }) => ask({
+export const confirmForget = ({ name, pending=false }) => ask({
   title: loc("TrapConvert.ForgetTitle"), icon: "fa-solid fa-eraser", yes: loc("TrapConvert.ForgetYes"),
-  paragraphs: [loc("TrapConvert.ForgetText", { name })]
+  paragraphs: [loc("TrapConvert.ForgetText", { name }), ...(pending ? [loc("TrapConvert.ForgetPending")] : [])]
 });

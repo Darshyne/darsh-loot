@@ -23,9 +23,7 @@ import { confirmConvert } from "../apps/trap-convert-dialog.mjs";
 import { syncTrapParts } from "./concealed-regions.mjs";
 import { tellForced } from "./force.mjs";
 import { combatGate, settingsWindow, putTokenBack } from "./trap-convert-back.mjs";
-import { WRITE, sure, make, remove, mark, dropCopy, retargetLevers, attachedRegions, detachRegions, asleep, rivalCopy } from "./trap-convert-writes.mjs";
-
-const FLAGS = `flags.${MODULE_ID}`;
+import { WRITE, sure, make, dropCopy, finishZone, running, retargetLevers, attachedRegions, detachRegions, asleep, rivalCopy } from "./trap-convert-writes.mjs";
 
 /** The chosen activity is not on the world actor (it was added to the token's own copy only). */
 const lacksActivity = (actor, id) => !!id && !actor.items.some(i => i.system.activities?.get?.(id));
@@ -77,7 +75,7 @@ function areaCopy(area, id) {
   return { _id: id, name, color, shapes, levels, elevation, visibility: CONST.REGION_VISIBILITY.LAYER, hidden: false, flags: { [MODULE_ID]: { createdTrap: true } } };
 }
 
-/** The image, the area's copy if any, and the zone trap, switched off. Returns `{ region, behavior, tile }`. */
+/** The image, the area's copy if any, and the zone trap, switched off; returns its behavior. */
 async function makeZone(scene, { area, plan }, ids) {
   if ( plan.tile ) await make(scene, "Tile", { _id: ids.tile, ...plan.tile });
   if ( ids.area ) await make(scene, "Region", areaCopy(area, ids.area));
@@ -88,17 +86,7 @@ async function makeZone(scene, { area, plan }, ids) {
   await sure(() => region.createEmbeddedDocuments("RegionBehavior",
     [{ _id: ids.trap, type: TRAP_ZONE, name: plan.behavior.name, disabled: true, system, flags: plan.behavior.flags }], WRITE({ keepId: true })),
   () => region.behaviors.has(ids.trap));
-  return { region, behavior: region.behaviors.get(ids.trap), tile };
-}
-
-/** The zone trap takes over, the token being gone. */
-async function switchOn({ behavior, tile }, { plan }) {
-  // Another client, the active GM, may have synced the scene while the image was no trap's origin yet: no memo then (adapter/trap-origin.mjs).
-  if ( tile ) {
-    await sure(() => tile.update({ hidden: true, [`${FLAGS}.concealedTile`]: plan.tile.flags[MODULE_ID].concealedTile }, WRITE()),
-      () => tile.getFlag(MODULE_ID, "concealedTile") !== undefined);
-  }
-  await sure(() => behavior.update({ disabled: false }, WRITE()), () => !behavior.disabled);
+  return region.behaviors.get(ids.trap);
 }
 
 /**
@@ -126,24 +114,23 @@ export async function convertToken(token) {
   const ids = { trap: foundry.utils.randomID(), tile: plan.tile ? foundry.utils.randomID() : null,
     area: (plan.links.area === "copy") ? foundry.utils.randomID() : null };
   ids.region = { auto: auto.id, named: area?.id, copy: ids.area }[plan.links.area];
+  running.add(ids.trap);
   const behavior = await operation({ label: loc("TrapConvert.Label", { name: token.name }), journal: false }, async op => {
     const backup = await writeCopy(token, ids.trap, { region: auto, made: ids, named, attached, slept, pending: game.user.id });
     // The one undo of the whole gesture: whatever was written after the copy, the way back finds and removes it.
-    op.did(loc("TrapConvert.DidCopy"), () => putTokenBack(scene, ids.trap, backup));
-    const zone = await makeZone(scene, read, ids);
+    op.did(loc("TrapConvert.DidCopy"), async () => {
+      if ( !(await putTokenBack(scene, ids.trap, backup)) ) throw new Error(loc("TrapConvert.LeftOver"));
+    });
+    const behavior = await makeZone(scene, read, ids);
     op.did(loc("TrapConvert.DidZone"), () => {});
-    await retargetLevers(from, zone.behavior.uuid);
+    await retargetLevers(from, behavior.uuid);
     await detachRegions(token);
     if ( !readTrapBackup(scene, ids.trap) ) throw new Error(loc("TrapConvert.NoCopy"));
     await sure(() => token.delete(WRITE()), () => !scene.tokens.has(token.id));
     op.did(loc("TrapConvert.DidToken"), () => {});
-    await switchOn(zone, read);
-    if ( plan.links.keepsAuto ) {
-      await sure(() => auto.update({ [`${FLAGS}.-=trapToken`]: null }, WRITE()), () => auto.getFlag(MODULE_ID, "trapToken") === undefined);
-    } else await remove(scene, "Region", auto.id);
-    await mark(scene, ids.trap, null);
-    return zone.behavior;
-  });
+    await finishZone(scene, backup);
+    return behavior;
+  }).finally(() => running.delete(ids.trap));
   if ( game.users.activeGM?.isSelf ) await syncTrapParts(scene);
   return behavior;
 }
@@ -152,10 +139,14 @@ export async function convertToken(token) {
 export async function askConvert(token) {
   if ( !game.user.isGM ) return null;
   try {
-    const unsaved = settingsWindow(token)?.unsaved === true;
+    const unsaved = () => settingsWindow(token)?.unsaved === true;
+    const told = unsaved();
     const { plan } = readTrapToken(token);
     const gate = await combatGate(token.parent, combat => (combat.combatants?.some(c => c.tokenId === token.id) ? loc("TrapConvert.LeavesInitiative") : ""));
-    if ( !gate.go || !(await confirmConvert({ name: token.name, notCarried: plan.notCarried, unsaved })) ) return null;
+    const ask = said => confirmConvert({ name: token.name, notCarried: plan.notCarried, unsaved: said });
+    if ( !gate.go || !(await ask(told)) ) return null;
+    // The window can still be filled in while the question is open: what was typed meanwhile is lost only once it was said.
+    if ( unsaved() && !told && !(await ask(true)) ) return null;
     await settingsWindow(token)?.cancel();   // its draft would be about a token that is gone; what it moved on the scene is back first
     const { name } = token;
     const behavior = await convertToken(token);

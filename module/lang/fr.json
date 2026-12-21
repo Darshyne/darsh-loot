@@ -1281,6 +1281,7 @@
       "FollowerInUse": "La région « {region} » est attachée à ce token caché, et un piège ou un objet s’en sert : elle serait hors jeu une fois le token retiré. Détachez-la d’abord dans ses réglages, puis recommencez.",
       "Vetoed": "Un autre module a refusé un des changements.",
       "NoCopy": "Il ne reste aucune copie utilisable du token piège.",
+      "LeftOver": "une partie du piège en zone n’a pas pu être retirée ; elle le sera au prochain chargement du monde",
       "UnderWay": "Ce token est déjà en cours de remplacement (par un autre MJ, ou après un échec). Attendez un instant ; si le refus dure, rechargez le monde.",
       "BackNoActor": "L’acteur du token « {name} » a été supprimé : le token reviendrait vide et ne déclencherait rien. Rien n’a été changé.",
       "BackNoLevel": "Le niveau où se trouvait le token « {name} », ou un élément de son piège, a été supprimé : il n’y a plus de place où le remettre. Rien n’a été changé.",
@@ -1307,11 +1308,14 @@
       "ForgetTitle": "Oublier l’ancien token ?",
       "ForgetYes": "Oublier",
       "ForgetText": "La copie du token « {name} » sera effacée : « Revenir au token piège » ne sera plus possible. Le piège en zone, s’il est encore là, ne change pas.",
+      "ForgetPending": "Son remplacement n’a pas été terminé. Il sera d’abord remis en ordre pour qu’un piège fonctionne : le token s’il est encore là, sinon le piège en zone.",
+      "ForgetOff": "Cette copie est illisible et le piège en zone qui en vient est éteint : l’oublier pourrait ne laisser aucun piège. Dans les réglages de sa région, activez ou supprimez d’abord ce piège.",
       "ForgetDone": "La copie du token « {name} » est effacée.",
       "DeleteKeepsCopy": "La copie du token « {name} », que ce piège avait remplacé, reste dans la scène. Un message privé vous permettra de remettre le token ou de l’oublier.",
       "CopyKept": "Le piège en zone « {name} » (scène « {scene} ») a été supprimé. La copie du token qu’il avait remplacé est toujours gardée.",
       "Repaired": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement. Le token piège a été remis et fonctionne.",
       "RepairedPartly": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement. Le token piège fonctionne, mais une partie du piège en zone n’a pas pu être retirée : un nouvel essai aura lieu au prochain chargement du monde.",
+      "RepairedZone": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement. Son token ne peut pas être remis : son acteur ou son niveau a été supprimé. Le piège en zone prend sa place et fonctionne.",
       "NotRepaired": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement et le token piège n’a pas pu être remis. Vérifiez ce piège ; un nouvel essai aura lieu au prochain chargement du monde."
     },
     "TrapCreate": {

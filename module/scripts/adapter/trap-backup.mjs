@@ -91,7 +91,8 @@ export function convertedTrap(scene, trapId) {
 }
 
 /**
- * The ids of the regions and tiles of the traps now taking another's place on this scene, at the moment when neither is live. Read from
+ * The ids of the regions and tiles of the traps now taking another's place on this scene, at the moment when neither is live (and the
+ * image of a zone trap not finished yet). Read from
  * the scene, so the same at every client: whichever GM converts, the active GM's client must leave these as they are then
  * (runtime/concealed-regions.mjs). A swap cut short holds its own elements only, not the scene's other traps.
  */
@@ -100,7 +101,10 @@ export function swapElements(scene) {
   const all = scene?.getFlag(MODULE_ID, KEY) ?? {};
   for ( const id of Object.keys(all) ) {
     const backup = all[id]?.pending ? readTrapBackup(scene, id) : null;
-    if ( !backup || scene.tokens.has(backup.token._id) ) continue;
+    if ( !backup ) continue;
+    // Until the zone trap is on, no trap names its image: what the image is to show later stays written on it.
+    if ( backup.made.tile ) ids.add(backup.made.tile);
+    if ( scene.tokens.has(backup.token._id) ) continue;
     const trap = convertedTrap(scene, id);
     if ( trap?.disabled === false ) continue;
     const { triggerRegion, source } = trap?.system ?? {};   // given to the zone trap since: hidden with it, too

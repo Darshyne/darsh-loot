@@ -20,7 +20,8 @@ export async function tellTrapTokens() {
   const scenes = game.scenes.map(scene => ({ name: scene.name, count: sceneTrapTokens(scene).length })).filter(s => s.count);
   const copies = game.scenes.map(scene => trapBackups(scene).map(b => ({ name: b.name, scene: scene.name }))).flat();
   const total = scenes.reduce((sum, s) => sum + s.count, 0);
-  const send = (total + copies.length) > 0;
+  // Sent already by a GM who left before noting it: noted only. (Two GMs' clients within the same second are not told apart.)
+  const send = ((total + copies.length) > 0) && ![...game.messages.values()].some(m => m.getFlag?.(MODULE_ID, "trapNotice"));
   if ( send ) {
     const escape = foundry.utils.escapeHTML;
     const list = rows => `<ul>${rows.map(r => `<li>${escape(r)}</li>`).join("")}</ul>`;

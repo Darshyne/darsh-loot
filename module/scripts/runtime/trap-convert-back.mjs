@@ -15,7 +15,7 @@ import { confirmBack, confirmForget } from "../apps/trap-convert-dialog.mjs";
 import { openWindowOf } from "./trap-editor.mjs";
 import { syncTrapParts } from "./concealed-regions.mjs";
 import { confirmForce, tellForced } from "./force.mjs";
-import { WRITE, sure, make, remove, mark, dropCopy, retargetLevers, levelsLeft, attachRegionsBack, rivalCopy } from "./trap-convert-writes.mjs";
+import { WRITE, sure, make, remove, mark, dropCopy, finishZone, running, underWay, retargetLevers, levelsLeft, attachRegionsBack, rivalCopy } from "./trap-convert-writes.mjs";
 
 const TRAP_TOKEN = `flags.${MODULE_ID}.trapToken`;
 
@@ -105,7 +105,7 @@ async function restoreToken(scene, backup, trap) {
   const was = (trap && !backup.pending) ? trap.disabled : false;
   const reason = cannotRestore(scene, backup);
   if ( reason ) {
-    if ( trap ) await switchTo(was);
+    if ( trap && backup.pending ) await finishZone(scene, backup);   // the zone trap is the only one left: it stays the trap for good
     throw new Error(reason);
   }
   await operation({ label: loc("TrapConvert.BackLabel", { name: backup.name }), journal: false }, async op => {
@@ -116,7 +116,7 @@ async function restoreToken(scene, backup, trap) {
     }
     if ( trap ) {
       // No trap until the token is back: what this one conceals stays so meanwhile (`swapElements`).
-      op.did(loc("TrapConvert.DidOff"), () => switchTo(was));
+      op.did(loc("TrapConvert.DidOff"), () => (scene.tokens.has(backup.token._id) ? null : switchTo(was)));
       await switchTo(true);
     }
     for ( const { type, data } of backup.named ) {
@@ -158,6 +158,12 @@ async function removeZone(scene, backup, trapUuid, uuid) {
  * of the zone trap; throws when the token could not be put back. `kept`: the copy in memory, should the scene's have been lost.
  */
 export async function putTokenBack(scene, trapId, kept=null) {
+  running.add(trapId);
+  try { return await bringBack(scene, trapId, kept); }
+  finally { running.delete(trapId); }
+}
+
+async function bringBack(scene, trapId, kept) {
   const backup = readTrapBackup(scene, trapId) ?? kept;
   if ( !backup ) throw new Error(loc("TrapConvert.NoCopy"));
   // Two GMs replaced this token at the same time and the other's zone trap took over: the token does not come back beside it.
@@ -169,18 +175,28 @@ export async function putTokenBack(scene, trapId, kept=null) {
   return clean;
 }
 
+/** Refused while this copy's replacement, or its way back, is being written. Asked before the question, and again after the yes. */
+function notUnderWay(scene, trapId) {
+  if ( underWay(trapCopy(scene, trapId)) ) throw new Error(loc("TrapConvert.UnderWay"));
+}
+
 /** The GM's « Back to the trap token »: combat (refused, forceable), window, way back. */
 export async function askBack(scene, trapId) {
   try {
     const backup = readTrapBackup(scene, trapId);
     if ( !backup ) throw new Error(loc("TrapConvert.NoCopy"));
+    notUnderWay(scene, trapId);
     const reason = scene.tokens.has(backup.token._id) ? null : cannotRestore(scene, backup);
-    if ( reason ) throw new Error(reason);
+    if ( reason ) {
+      if ( backup.pending ) await putTokenBack(scene, trapId);   // cut short: refused all the same, once its zone trap works
+      throw new Error(reason);
+    }
     const trap = convertedTrap(scene, trapId);
     if ( trap ) settingsWindow(trap);
     // Its turn still to come names the zone trap; the other way round, the token's finds the zone trap (runtime/traps.mjs `onEventTurn`).
     const gate = await combatGate(scene, () => (trap ? loc("TrapConvert.LosesTurn") : ""));
     if ( !gate.go || !(await confirmBack({ name: backup.name, deleted: !trap, added: addedElements(scene, trapId) })) ) return false;
+    notUnderWay(scene, trapId);
     if ( trap ) await settingsWindow(trap)?.cancel();
     const clean = await putTokenBack(scene, trapId);
     tellForced(game.user, loc("TrapConvert.BackLabel", { name: backup.name }), gate.reason, { gm: true });
@@ -196,12 +212,30 @@ export async function askBack(scene, trapId) {
   }
 }
 
-/** The GM's « Forget the old token »: the copy goes, the zone trap stays as it is. */
+/**
+ * A copy marked « under way » by nobody any more, before it goes: what it says is left to do is done, or no trap at all could be left.
+ * The token is there: what was made of its zone trap goes. The zone trap alone: it is switched on and stays the trap.
+ */
+async function settle(scene, trapId) {
+  if ( !trapCopy(scene, trapId)?.pending ) return;
+  const trap = convertedTrap(scene, trapId);
+  const backup = readTrapBackup(scene, trapId);
+  if ( backup && scene.tokens.has(backup.token._id) ) {
+    if ( !(await putTokenBack(scene, trapId)) ) throw new Error(loc("TrapConvert.LeftOver"));
+  }
+  else if ( backup && trap ) await finishZone(scene, backup);
+  else if ( trap?.disabled ) throw new Error(loc("TrapConvert.ForgetOff"));   // unreadable: which of the two is to work, only the GM can say
+}
+
+/** The GM's « Forget the old token »: the copy goes, the zone trap stays as it is. One cut short is finished first. */
 export async function askForget(scene, trapId) {
   try {
     const backup = trapCopy(scene, trapId);   // one that cannot be read any more can still be forgotten
     if ( !backup ) throw new Error(loc("TrapConvert.NoCopy"));
-    if ( !(await confirmForget({ name: backup.name })) ) return false;
+    notUnderWay(scene, trapId);
+    if ( !(await confirmForget({ name: backup.name, pending: !!backup.pending })) ) return false;
+    notUnderWay(scene, trapId);
+    await settle(scene, trapId);
     await dropCopy(scene, trapId);
     ui.notifications.info(loc("TrapConvert.ForgetDone", { name: foundry.utils.escapeHTML(backup.name) }));
     return true;
@@ -227,7 +261,11 @@ export async function repairConversions() {
       const data = { name, scene: scene.name };
       let text;
       try { text = (await putTokenBack(scene, id)) ? loc("TrapConvert.Repaired", data) : loc("TrapConvert.RepairedPartly", data); }
-      catch(err) { text = loc("TrapConvert.NotRepaired", data); log.warn(`trap token ${name}: not put back:`, err.message); }
+      catch(err) {
+        // Its token has no place to come back to: the zone trap was finished instead (`restoreToken`), and nothing is left to try.
+        text = loc(trapCopy(scene, id)?.pending ? "TrapConvert.NotRepaired" : "TrapConvert.RepairedZone", data); 
+        log.warn(`trap token ${name}: not put back:`, err.message);
+      }
       count++;
       await ChatMessage.implementation.create({
         whisper: game.users.filter(u => u.isGM).map(u => u.id), flags: { [MODULE_ID]: { trapRepaired: id } },

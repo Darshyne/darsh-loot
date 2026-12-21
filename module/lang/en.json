@@ -1281,6 +1281,7 @@
       "FollowerInUse": "The region « {region} » is attached to this hidden token, and a trap or an object uses it: it would be out of play once the token is removed. Detach it in its settings first, then try again.",
       "Vetoed": "Another module refused one of the changes.",
       "NoCopy": "No usable copy of the trap token is left.",
+      "LeftOver": "part of the zone trap could not be removed; it will be when the world is next loaded",
       "UnderWay": "This token is already being replaced (by another GM, or after a failure). Wait a moment; if this lasts, reload the world.",
       "BackNoActor": "The actor of the token « {name} » was deleted: the token would come back empty and set nothing off. Nothing was changed.",
       "BackNoLevel": "The level where the token « {name} » or an element of its trap stood was deleted: there is no place left to put it back. Nothing was changed.",
@@ -1307,11 +1308,14 @@
       "ForgetTitle": "Forget the old token?",
       "ForgetYes": "Forget",
       "ForgetText": "The copy of the token « {name} » will be erased: « Back to the trap token » will no longer be possible. The zone trap, if it is still there, does not change.",
+      "ForgetPending": "Its replacement was not finished. It will be tidied up first, so that one trap works: the token if it is still there, else the zone trap.",
+      "ForgetOff": "This copy cannot be read and the zone trap made from it is switched off: forgetting it could leave no trap at all. In its region's settings, enable or delete that trap first.",
       "ForgetDone": "The copy of the token « {name} » is erased.",
       "DeleteKeepsCopy": "The copy of the token « {name} », which this trap replaced, stays in the scene. A private message will let you put the token back or forget it.",
       "CopyKept": "The zone trap « {name} » (scene « {scene} ») was deleted. The copy of the token it had replaced is still kept.",
       "Repaired": "The change of the trap « {name} » (scene « {scene} ») was cut short by a reload. The trap token has been put back and works.",
       "RepairedPartly": "The change of the trap « {name} » (scene « {scene} ») was cut short by a reload. The trap token works, but part of the zone trap could not be removed: it will be tried again when the world is next loaded.",
+      "RepairedZone": "The change of the trap « {name} » (scene « {scene} ») was cut short by a reload. Its token cannot be put back: its actor or its level was deleted. The zone trap takes its place and works.",
       "NotRepaired": "The change of the trap « {name} » (scene « {scene} ») was cut short by a reload, and the trap token could not be put back. Check this trap; it will be tried again when the world is next loaded."
     },
     "TrapCreate": {

@@ -505,15 +505,16 @@ describe("a way back that would bring nothing sane", () => {
     scene.levels.clear();
     expect(cannotRestore(scene, backup)).toContain("BackNoLevel");
   });
-  it("cut short, and its actor deleted since: the zone trap works, said and tried again", async () => {
+  it("cut short, and its actor deleted since: the zone trap works, and says so", async () => {
     const scene = await world();
     const behavior = await convertToken(scene.tokens.get("tok"));
     await behavior.update({ disabled: true });
     await scene.update({ [`flags.${DAS}.trapBackups.${behavior.id}.pending`]: game.user.id });
     documents.delete("Actor.npc");
     expect(await repairConversions()).toBe(1);
-    expect(chat.at(-1).content).toContain("NotRepaired");
+    expect(chat.at(-1).content).toContain("RepairedZone");
     expect(working(scene).map(h => h.uuid)).toEqual([behavior.uuid]);
+    expect(await repairConversions()).toBe(0);
   });
 });
 
