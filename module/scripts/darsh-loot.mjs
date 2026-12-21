@@ -30,6 +30,7 @@ import { registerHighlight } from "./runtime/highlight.mjs";
 import { registerTrapsInit, registerTraps, fireTrap } from "./runtime/traps.mjs";
 import { registerTrapGroups } from "./runtime/trap-groups.mjs";
 import { registerTrapDelete } from "./runtime/trap-delete.mjs";
+import { registerTrapMask } from "./runtime/trap-mask.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
 import { registerHandoutInit, registerHandout, showHandout } from "./runtime/handout.mjs";
 import { registerPick } from "./runtime/pick.mjs";
@@ -99,6 +100,7 @@ Hooks.once("ready", () => {
   registerSearchMerged();
   registerTrapGroups();
   registerTrapDelete();
+  registerTrapMask();
   registerTraps();
   registerHandout();
   registerFeedback();

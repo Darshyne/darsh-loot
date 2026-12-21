@@ -258,3 +258,46 @@ describe("the GM's « Delete the trap » entry (whole trap, no document named)",
     expect(deletionPlan({ whole: ["nope"], traps: [zone] })).toBeNull();
   });
 });
+
+describe("masking a trap = its whole group (lot 3a-4)", () => {
+  const writable = doc => Object.assign(doc, { hidden: false, writes: [],
+    async update(data) { this.writes.push(data); if ( "hidden" in data ) this.hidden = data.hidden; } });
+  it("a zone: its effect area or its trigger masks it (main's lot 1a rule, kept); its origin tile does not", async () => {
+    const { trapMasked: masked, maskingRegions: regions } = await import("../module/scripts/adapter/trapped.mjs");
+    const { s, region, tile, trap } = scene();
+    const effect = writable(region("effect")); const slab = writable(region("slab")); const statue = tile("statue");
+    trap(effect, { triggerRegion: slab.uuid, source: { uuid: statue.uuid, hidden } });
+    const [h] = allTraps(s);
+    expect(regions(h).map(r => r.id)).toEqual(["effect", "slab"]);
+    expect(masked(h)).toBe(false);
+    slab.hidden = true;
+    expect(masked(h)).toBe(true);
+    slab.hidden = false; effect.hidden = true;
+    expect(masked(h)).toBe(true);
+  });
+  it("a door or a token: its `trap.masked` flag", async () => {
+    const { trapMasked: masked } = await import("../module/scripts/adapter/trapped.mjs");
+    expect(masked({ trap: { masked: true } })).toBe(true);
+    expect(masked({ trap: {} })).toBe(false);
+    expect(masked(null)).toBe(false);
+  });
+  it("masking writes every region of the group, hides the origin tile with its memo, and shows them back", async () => {
+    const { maskTrapGroup } = await import("../module/scripts/runtime/trap-mask.mjs");
+    const { s, region, tile, trap } = scene();
+    const effect = writable(region("effect")); const slab = writable(region("slab"));
+    const statue = Object.assign(tile("statue"), { hidden: false, flags: {}, getFlag(scope, key) { return this.flags[scope]?.[key]; },
+      async update(data) {
+        if ( "hidden" in data ) this.hidden = data.hidden;
+        const was = data["flags.darsh-loot.trapMaskWas"];
+        this.flags["darsh-loot"] = (was === undefined) ? {} : { trapMaskWas: was };
+      } });
+    trap(effect, { triggerRegion: slab.uuid, source: { uuid: statue.uuid, hidden } });
+    const [h] = allTraps(s);
+    await maskTrapGroup(h, true);
+    expect([effect.hidden, slab.hidden, statue.hidden]).toEqual([true, true, true]);
+    expect(statue.getFlag("darsh-loot", "trapMaskWas")).toBe(false);
+    await maskTrapGroup(h, false);
+    expect([effect.hidden, slab.hidden, statue.hidden]).toEqual([false, false, false]);
+    expect(statue.getFlag("darsh-loot", "trapMaskWas")).toBeUndefined();
+  });
+});

@@ -21,7 +21,7 @@ import { behaviorConcealed, tilesIn } from "../adapter/hidden.mjs";
 import { tileShape } from "../adapter/tile-outline.mjs";
 import { searchableCorpse, lootView } from "../adapter/dnd5e.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
-import { trappedThings, handleKnown, sourceKnown, allTraps, wallEnds, clickTrapsOn } from "../adapter/trapped.mjs";
+import { trappedThings, handleKnown, sourceKnown, allTraps, wallEnds, clickTrapsOn, trapMasked } from "../adapter/trapped.mjs";
 import { concealed } from "../core/hidden.mjs";
 import { coalesce } from "../core/pace.mjs";
 import { regionSeen, placeSeen, doorSeen } from "../adapter/sight.mjs";
@@ -84,7 +84,7 @@ function trapsToDraw(concealedToo=false) {
     if ( place && placeViewed(place) && placeSeen(place) && !out.some(o => o.place === place) ) out.push({ place, color });
   };
   for ( const h of allTraps(canvas.scene) ) {
-    if ( h.trap.disarmed ) continue;
+    if ( h.trap.disarmed || (trapMasked(h) && !concealedToo) ) continue;   // Lot 3a-4: a masked trap is not drawn for players.
     const trigger = h.wall ? null : h.triggerRegion;
     if ( handleKnown(h) ) add(trigger, COLORS.trap);
     else if ( concealedToo ) add(trigger, COLORS.concealed);
@@ -113,7 +113,7 @@ const wallViewed = wall => !canvas.level || (typeof wall.includedInLevel !== "fu
 
 /** Les portes au piège repéré (rouge permanent) ; avec `concealedToo`, le MJ voit aussi celles au piège encore caché. */
 function doorsToDraw(concealedToo=false) {
-  return trappedThings(canvas.scene).filter(h => h.wall && !h.trap.disarmed && wallViewed(h.wall) && doorSeen(h.wall)
+  return trappedThings(canvas.scene).filter(h => h.wall && !h.trap.disarmed && (concealedToo || !trapMasked(h)) && wallViewed(h.wall) && doorSeen(h.wall)
     && (handleKnown(h) || (concealedToo && concealed(h.hidden))));
 }
 

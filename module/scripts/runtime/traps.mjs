@@ -32,7 +32,7 @@ import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, b
 import { addPickButtons, DOOR_PICKS } from "./pick.mjs";
 import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
-import { deleteTrapEntry } from "./trap-delete.mjs";
+import { trapGroupEntries } from "./trap-mask.mjs";
 import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass, bindActivityPicker } from "../apps/trap-config.mjs";
 import { trapFieldset } from "../apps/trap-fieldset.mjs";
@@ -715,7 +715,7 @@ export function gmTrapEntries(target) {
     ? { icon: "fa-solid fa-eye-slash", label: loc("TrapMenu.Conceal"), run: () => h.update({ "hidden.found": false, "source.hidden.found": false }) }
     : { icon: "fa-solid fa-eye", label: loc("TrapMenu.Reveal"), run: () => h.update({ "hidden.found": true, "source.hidden.found": true }) });
   entries.push({ icon: "fa-solid fa-gear", label: loc("TrapMenu.Configure"), run: () => h.doc.sheet?.render(true) });
-  entries.push(deleteTrapEntry(h));   // lot 3a (runtime/trap-delete.mjs)
+  entries.push(...trapGroupEntries(h));   // lot 3a: mask the group, delete the whole trap (runtime/trap-mask.mjs)
   return entries;
 }
 

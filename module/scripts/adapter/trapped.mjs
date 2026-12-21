@@ -180,11 +180,18 @@ export const sourceKnown = h => !!h && !h.trap.disarmed && (h.source.doc ? !conc
 export const anyKnown = h => handleKnown(h) || sourceKnown(h);
 
 /**
- * Lot 1a (OBJ-30): the trap belongs to an object masked from players — the region it is set on (a container, a trap zone) or its
- * trigger region is hidden with the core's switch. Such a trap cannot be found or disarmed by a player and goes off neither on entry,
- * nor on a click, nor from a lever. (Masking a whole trap group — trigger, effect, source — is lot 3.)
+ * Lot 1a (OBJ-30): the regions whose core « Hidden » switch masks the trap — the region it is set on (a container, a trap zone: its
+ * effect area) and its trigger region. Lot 3a-4: hiding one of them masks the whole group (runtime/trap-mask.mjs). The one place that
+ * says which regions count (owner, 2026-12-21: a zone hidden by its effect area is out of play too, as lot 1a has it).
  */
-export const trapMasked = h => !!(h?.region?.hidden || h?.triggerRegion?.hidden);
+export const maskingRegions = h => [h?.region, h?.triggerRegion].filter(Boolean);
+
+/**
+ * Lot 1a (OBJ-30), lot 3a-4: the trap is masked from players — one of its masking regions is hidden, or (a door, a token: no core
+ * switch of their own) its `trap.masked` flag is set. Such a trap cannot be found or disarmed by a player and goes off neither on
+ * entry, nor on a click, nor from a lever.
+ */
+export const trapMasked = h => !!h && (maskingRegions(h).some(r => r.hidden) || (h.trap?.masked === true));
 
 /** Tous les pièges d'une scène, sous forme de poignées : zones, coffres, portes, et (0.17.0) tokens pièges. */
 export function allTraps(scene) {

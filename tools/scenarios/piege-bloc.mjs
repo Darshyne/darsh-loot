@@ -10,7 +10,12 @@
  *  6. the slab and the second trap's area deleted together: one confirmation for both, naming both traps;
  *  7. the GM's right-click menu on a trap has « Delete the trap »; it goes through the same confirmation;
  *  8. a zone whose trigger is a chest's region (the chest made from a tile): deleting the zone keeps the chest's region AND its tile
- *     (review of 2026-12-21: a kept block element keeps what it uses).
+ *     (review of 2026-12-21: a kept block element keeps what it uses);
+ *  9. lot 3a-4: « Disable (out of play) » from the GM's menu on Trap A masks its whole group (area, remote slab, origin tile); a token
+ *     walking onto the masked slab sets nothing off; a forged disarm from « claude player » (trap spotted, token beside it) is refused;
+ *     « Put back in play » shows the group again, the tile as it was;
+ * 10. lot 3a-4: the slab's own core « Hidden » box masks the whole group too (area follows), and shows it back.
+ * Needs the bench's player client (step 9): without it, not applicable.
  * Restored: the viewed scene, the test scene and its stores, the messages.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/piege-bloc.mjs"`
@@ -34,7 +39,8 @@ const TOOLS = `
   const trapOf = uuid => { const b = fromUuidSync(uuid, { strict: false }); return b ? { trigger: b.system.triggerRegion, source: b.system.source?.uuid } : null; };`;
 
 export default {
-  name: "loot — lot 3a: a trap is one block (delete the whole trap, keep the chest and the shared slab, restore)",
+  name: "loot — lot 3a: a trap is one block (delete the whole trap, keep the chest and the shared slab, restore, mask the group)",
+  players: true,
 
   async run(ctx) {
     const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;
@@ -180,5 +186,56 @@ export default {
         container: scene.regions.get(box.id)?.behaviors.some(b => b.type === "darsh-loot.container") ?? false };`, setup);
     ctx.expect(onChest?.dialog === 1 && !onChest.gas, `the zone triggered by a chest is deleted (${JSON.stringify(onChest)})`);
     ctx.expect(onChest?.box && onChest.container && onChest.image, "the chest keeps its region, its container and its image tile");
+
+    // 9. Mask Trap A from the GM's menu: the whole group; its remote trigger does not set it off; a player's disarm is refused.
+    const masked = await gm(`
+      const trapped = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
+      const player = game.users.find(u => u.name === "claude player");
+      const actor = game.actors.find(a => (a.type === "character") && player && a.testUserPermission(player, "OWNER"));
+      if ( !actor ) return { missing: true };
+      const [pc] = await scene.createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, x: 600, y: 500 }]);
+      const behavior = fromUuidSync(args.trapA);
+      await behavior.update({ "system.hidden.found": true });   // spotted: only the mask can refuse the disarm
+      const tileBefore = scene.tiles.get(args.tile).hidden;
+      const label = game.i18n.localize("DLO.ContainerMenu.Hide");
+      const entries = [];
+      Hooks.callAll("dnd5e-combat.groundMenu", entries, { token: fromUuidSync(args.hand), point: { x: 450, y: 450 } });
+      const entry = entries.find(e => e.label === label);
+      if ( !entry ) return { found: false, labels: entries.map(e => e.label) };
+      await entry.run();
+      const all = await until(() => scene.regions.get(args.slab)?.hidden && scene.regions.get(args.areaA)?.hidden && scene.tiles.get(args.tile)?.hidden, 5000);
+      const armedBefore = behavior.system.armed;
+      await fromUuidSync(args.hand).update({ x: 500, y: 500 });
+      await new Promise(r => setTimeout(r, 2500));
+      return { found: true, all: !!all, tileBefore, armedBefore, armed: behavior.system.armed, masked: trapped.trapMasked(trapped.trapHandle(behavior)),
+        pc: pc.uuid };`, setup);
+    if ( masked?.missing ) { ctx.log("no character owned by « claude player »: steps 9-10 not applicable"); return; }
+    ctx.expect(masked?.found && masked.all && masked.masked, `« Disable (out of play) » masks area, remote slab and origin tile (${JSON.stringify(masked)})`);
+    ctx.expect(masked?.armedBefore && masked.armed, "a token walking onto the masked remote slab sets nothing off");
+    const forged = await ctx.asPlayer(`
+      try { await game.users.activeGM.query("darsh-loot.disarm", { behavior: args.trapA, looter: args.pc, total: 40 }, { timeout: 15000 }); return "accepted"; }
+      catch(err) { return "refused: " + err.message; }`, { trapA: setup.trapA, pc: masked?.pc });
+    ctx.expect(String(forged).startsWith("refused"), `a forged disarm of the masked trap is refused (${forged})`);
+    const shown = await gm(`
+      const label = game.i18n.localize("DLO.ContainerMenu.Show");
+      const entries = [];
+      Hooks.callAll("dnd5e-combat.groundMenu", entries, { token: fromUuidSync(args.hand), point: { x: 450, y: 450 } });
+      const entry = entries.find(e => e.label === label);
+      if ( !entry ) return { found: false, labels: entries.map(e => e.label) };
+      await entry.run();
+      const back = await until(() => !scene.regions.get(args.slab)?.hidden && !scene.regions.get(args.areaA)?.hidden, 5000);
+      await new Promise(r => setTimeout(r, 500));
+      return { found: true, back: !!back, tile: scene.tiles.get(args.tile).hidden, memo: scene.tiles.get(args.tile).getFlag("darsh-loot", "trapMaskWas") ?? null };`, setup);
+    ctx.expect(shown?.found && shown.back && (shown.tile === masked?.tileBefore) && (shown.memo === null),
+      `« Put back in play »: the group is shown, the tile as it was (${JSON.stringify(shown)})`);
+
+    // 10. The slab's own core « Hidden » box: the whole group follows.
+    const box = await gm(`
+      await scene.regions.get(args.slab).update({ hidden: true });
+      const on = await until(() => scene.regions.get(args.areaA)?.hidden, 5000);
+      await scene.regions.get(args.slab).update({ hidden: false });
+      const off = await until(() => !scene.regions.get(args.areaA)?.hidden, 5000);
+      return { on: !!on, off: !!off };`, setup);
+    ctx.expect(box?.on && box.off, `the slab's own Hidden box masks and shows the whole group (${JSON.stringify(box)})`);
   }
 };
