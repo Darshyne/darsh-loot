@@ -10,6 +10,7 @@ import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
 import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength } from "./trap-editor-area.mjs";
 import { GROUP_ACTIONS, addTrashButton, applyNow } from "./trap-editor-group.mjs";
+import { FX_ACTIONS } from "./trap-editor-fx.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const TEMPLATES = `modules/${MODULE_ID}/templates/trap-editor`;
@@ -57,13 +58,14 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       cancel: TrapEditor.#onCancel,
       areaLayout: TrapEditor.#onAreaLayout,
       areaRotate: TrapEditor.#onAreaRotate,
-      ...GROUP_ACTIONS   // lot 4c: lock, trash
+      ...GROUP_ACTIONS,   // lot 4c: lock, trash
+      ...FX_ACTIONS
     }
   };
 
   static PARTS = {
     header: { template: `${TEMPLATES}/header.hbs` },
-    simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/area.hbs`], scrollable: [""] },
+    simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/area.hbs`, `${TEMPLATES}/fx.hbs`], scrollable: [""] },
     advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`, `${TEMPLATES}/kind.hbs`], scrollable: [""] },
     footer: { template: `${TEMPLATES}/footer.hbs` }
   };
@@ -167,6 +169,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const root = this.element;
     if ( !root ) return;
     for ( const el of root.querySelectorAll("[data-show-rearm]") ) el.hidden = this.draft.rearm !== el.dataset.showRearm;
+    for ( const el of root.querySelectorAll("[data-show-pick]") ) el.hidden = foundry.utils.getProperty(this.draft, el.dataset.showPick) !== "pick";
     for ( const el of root.querySelectorAll("[data-fold]") ) el.hidden = !foundry.utils.getProperty(this.draft, el.dataset.fold);
   }
 

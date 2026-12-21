@@ -2006,6 +2006,24 @@
         "TrapDone": "{name}: a trap again, with its earlier settings.",
         "DisarmableOn": "{name}: the hazard can be disarmed.",
         "DisarmableOff": "{name}: the hazard cannot be disarmed."
+      },
+      "Fx": {
+        "Legend": "Animation and sound",
+        "Animation": "Animation",
+        "Sound": "Sound",
+        "Hear": "Listen",
+        "Mode": {
+          "autoAnimation": "Automatic (DAS · Animations, by the trap)",
+          "noneAnimation": "None",
+          "pickAnimation": "Choose an animation…",
+          "autoSound": "The trap's sound (default)",
+          "noneSound": "None",
+          "pickSound": "Choose a file…"
+        },
+        "AnimationHint": "Automatic: DAS · Animations plays this trap's animation when it goes off, if it is active.",
+        "SoundHint": "The trap's sound: DAS · Animations' when it is active, otherwise one of Foundry's sounds, heard by everyone. « None »: Loot & Trade plays nothing.",
+        "HearNone": "No sound: the trap goes off in silence.",
+        "HearAnimations": "The trap's sound: DAS · Animations plays it, by the trap; this window cannot play it."
       }
     },
     "ObjectColors": {

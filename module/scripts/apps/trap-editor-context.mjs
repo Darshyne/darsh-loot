@@ -11,6 +11,7 @@ import { dmgTraps, isDmgActor, activitiesOf, autoBand } from "../adapter/trap-ca
 import { cardsContext } from "./trap-editor-cards.mjs";
 import { areaContext } from "./trap-editor-area.mjs";
 import { groupContext } from "./trap-editor-group.mjs";
+import { fxContext } from "./trap-editor-fx.mjs";
 
 /** Pictogram and label key of each carrier (the banner's first pill, the banner's image without an actor). */
 const CARRIER = {
@@ -123,6 +124,7 @@ export async function editorContext(app) {
     cards: cardsContext(app),
     area: areaContext(app),   // lot 4b
     group: groupContext(app),   // lot 4c
+    fx: fxContext(),
     spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: hasOwnOrigin(app.draft) },   // only when the origin's DC is really written
     arcana: app.draft.disarmCheck === "arc",
     moduleId: MODULE_ID

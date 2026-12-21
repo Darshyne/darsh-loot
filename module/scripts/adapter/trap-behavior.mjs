@@ -18,6 +18,7 @@ import { MODULE_ID } from "../shared.mjs";
 import { hiddenField } from "./hidden.mjs";
 import { TRAP_DEFAULTS, SIZES } from "../core/traps.mjs";
 import { disarmCheckChoices } from "../core/trap-disarm.mjs";
+import { FX_MODES } from "../core/trap-fx.mjs";
 
 export const TRAP_ZONE = `${MODULE_ID}.trap`;
 export const TRAP_RELAY = `${MODULE_ID}.trapTrigger`;
@@ -82,6 +83,9 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
       variant: new fields.StringField({ required: true, blank: false, initial: "trap",
         choices: { trap: "DLO.TrapZone.Variant.trap", hazard: "DLO.TrapZone.Variant.hazard" } }),
       disarmable: new fields.BooleanField({ initial: false }),
+      // Lot 4c (TRP-70): the animation and the sound when it goes off (core/trap-fx.mjs).
+      animation: fxField(),
+      sound: fxField(),
       // The « once per turn » memory (core/hazards.mjs) `{ turn, ids }`: an object field, so no form shows it.
       hazardHits: new fields.ObjectField({ initial: () => ({ turn: "", ids: [] }) }),
       hidden
@@ -117,6 +121,14 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
  * zone d'effet, le piège ne touche que celui qui ouvre ; la zone d'effet peut être ailleurs (le mur aux fléchettes en face).
  * Son option « cachée » est la sienne : un coffre bien visible peut cacher son aiguille.
  */
+/** Lot 4c (TRP-70): « Automatic », « None » or a chosen file (core/trap-fx.mjs). */
+function fxField() {
+  return new fields.SchemaField({
+    mode: new fields.StringField({ required: true, blank: false, initial: "auto", choices: [...FX_MODES] }),
+    src: new fields.StringField({ required: true, blank: true, initial: "" })
+  });
+}
+
 export function trapField() {
   const d = TRAP_DEFAULTS;
   const hidden = hiddenField();
@@ -147,7 +159,9 @@ export function trapField() {
     initiative: new fields.NumberField({ required: true, integer: true, min: 1, max: 40, initial: d.initiative }),
     hidden,
     source: sourceField(),
-    linked: new fields.BooleanField({ initial: d.linked })   // lot 3b (TRP-08)
+    linked: new fields.BooleanField({ initial: d.linked }),   // lot 3b (TRP-08)
+    animation: fxField(),   // lot 4c (TRP-70)
+    sound: fxField()
   });
 }
 

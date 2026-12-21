@@ -1,0 +1,22 @@
+{{!-- Lot 4c (TRP-70): the trap's animation and sound when it goes off — « Automatic », « None » or a chosen file --}}
+<fieldset class="dlo-trap-fx">
+  <legend><i class="fa-solid fa-volume-high" inert></i> {{localize "DLO.TrapEditor.Fx.Legend"}}</legend>
+  <div class="form-group">
+    <label>{{localize "DLO.TrapEditor.Fx.Animation"}}</label>
+    <div class="form-fields">
+      <select data-draft="animation.mode">{{selectOptions fx.animationModes selected=draft.animation.mode}}</select>
+      <file-picker type="imagevideo" data-draft="animation.src" value="{{draft.animation.src}}" data-show-pick="animation.mode"></file-picker>
+    </div>
+    <p class="hint">{{localize "DLO.TrapEditor.Fx.AnimationHint"}}</p>
+  </div>
+  <div class="form-group">
+    <label>{{localize "DLO.TrapEditor.Fx.Sound"}}</label>
+    <div class="form-fields">
+      <select data-draft="sound.mode">{{selectOptions fx.soundModes selected=draft.sound.mode}}</select>
+      <file-picker type="audio" data-draft="sound.src" value="{{draft.sound.src}}" data-show-pick="sound.mode"></file-picker>
+      <button type="button" class="icon fa-solid fa-play" data-action="hearSound"
+              data-tooltip="DLO.TrapEditor.Fx.Hear" aria-label="{{localize "DLO.TrapEditor.Fx.Hear"}}"></button>
+    </div>
+    <p class="hint">{{localize "DLO.TrapEditor.Fx.SoundHint"}}</p>
+  </div>
+</fieldset>

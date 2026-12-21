@@ -2006,6 +2006,24 @@
         "TrapDone": "{name} : c’est de nouveau un piège, avec ses réglages d’avant.",
         "DisarmableOn": "{name} : le danger peut être désamorcé.",
         "DisarmableOff": "{name} : le danger ne peut pas être désamorcé."
+      },
+      "Fx": {
+        "Legend": "Animation et son",
+        "Animation": "Animation",
+        "Sound": "Son",
+        "Hear": "Écouter",
+        "Mode": {
+          "autoAnimation": "Automatique (DAS · Animations, selon le piège)",
+          "noneAnimation": "Aucune",
+          "pickAnimation": "Choisir une animation…",
+          "autoSound": "Son du piège (par défaut)",
+          "noneSound": "Aucun",
+          "pickSound": "Choisir un fichier…"
+        },
+        "AnimationHint": "Automatique : DAS · Animations joue l’animation de ce piège quand il part, s’il est actif.",
+        "SoundHint": "Son du piège : celui de DAS · Animations s’il est actif, sinon un son de Foundry, entendu de tous. « Aucun » : Butin et commerce ne joue rien.",
+        "HearNone": "Aucun son : le piège part en silence.",
+        "HearAnimations": "Son du piège : c’est DAS · Animations qui le joue, selon le piège ; cette fenêtre ne peut pas le faire entendre."
       }
     },
     "ObjectColors": {

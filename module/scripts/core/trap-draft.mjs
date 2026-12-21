@@ -19,6 +19,9 @@
 import { normalizeTrap } from "./traps.mjs";
 import { normalizeHidden } from "./hidden.mjs";
 import { disarmCheckOf } from "./trap-disarm.mjs";
+import { normalizeFx, FX_MODES } from "./trap-fx.mjs";
+
+export { normalizeFx };
 
 export const CARRIERS = Object.freeze(["zone", "container", "door", "token", "prototype"]);
 
@@ -39,7 +42,8 @@ const HIDDEN_KEYS = ["enabled", "skill", "dc", "passive", "radius", "found", "te
 /*  Which settings each carrier has             */
 /* -------------------------------------------- */
 
-const COMMON = ["activity", "initiative", "minSize", "hidden", "source.hidden", "rearm", "delay", "disarmDc", "disarmCheck", "failure"];
+const COMMON = ["activity", "initiative", "minSize", "hidden", "source.hidden", "rearm", "delay", "disarmDc", "disarmCheck", "failure",
+  "animation", "sound"];   // lot 4c (TRP-70): « Automatic », « None » or a chosen file
 const STATE = ["armed", "disarmed", "triggeredAt"];
 const BY_KIND = {
   zone: ["label", "actor", "triggerRegion", "activation", "height", "source.uuid", "handout", ...STATE],
@@ -111,6 +115,8 @@ export function toDraft(kind, raw={}, { handout=null, enabled=false }={}) {
     disarmCheck: t.disarmCheck,   // lot 3e: thieves' tools or Arcana
     failure: t.failure,
     disarmed: t.disarmed,
+    animation: normalizeFx(raw.animation),
+    sound: normalizeFx(raw.sound),
     handout: { src: text(handout?.src), caption: text(handout?.caption) }
   };
 }
@@ -130,6 +136,7 @@ function writtenPaths(kind, variant) {
     if ( key === "triggeredAt" ) continue;
     if ( (key === "hidden") || (key === "source.hidden") ) out.push(...HIDDEN_KEYS.map(k => `${key}.${k}`));
     else if ( key === "handout" ) out.push("handout.src", "handout.caption");
+    else if ( FX.has(key) ) out.push(`${key}.mode`, `${key}.src`);
     else out.push(key);
   }
   // A zone carries its 0.16.0 effect area untouched (read once by the data migration).
@@ -137,6 +144,7 @@ function writtenPaths(kind, variant) {
   return out;
 }
 
+const FX = new Set(["animation", "sound"]);
 const getPath = (obj, path) => path.split(".").reduce((o, k) => o?.[k], obj);
 
 /**
@@ -190,6 +198,7 @@ export function numberProblem(path, value) {
   return bad ? bounds : null;
 }
 
+const FX_PATHS = new Set(["animation.mode", "animation.src", "sound.mode", "sound.src"]);
 const BOOLEANS = new Set(["enabled", "armed", "disarmed", "hidden.enabled", "hidden.found", "source.hidden.enabled", "source.hidden.found"]);
 const UUIDS = new Set(["actor", "triggerRegion", "source.uuid", "effectRegion"]);
 
@@ -207,6 +216,7 @@ export function setDraftValue(draft, path, value) {
   else if ( UUIDS.has(path) ) v = (typeof value === "string" && value.trim()) ? value.trim() : null;
   else if ( path === "disarmCheck" ) v = disarmCheckOf({ disarmCheck: value });
   else if ( path === "effectMode" ) v = (value === "openerAround") ? "openerAround" : "opener";
+  else if ( FX_PATHS.has(path) && path.endsWith(".mode") ) v = FX_MODES.includes(value) ? value : "auto";
   else v = (value === null || value === undefined) ? "" : String(value);
   const next = structuredClone(draft);
   const keys = path.split(".");
