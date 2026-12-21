@@ -68,16 +68,18 @@ export default {
       const npc = await Actor.create({ name: "DAS test darts", type: "npc", flags: TEST });
       const walker = await Actor.create({ name: "DAS test walker", type: "npc", flags: TEST, system: { attributes: { hp: { value: 50, max: 50 } } } });
       const square = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 100 }];
-      const [slab, area, leverRegion] = await made.createEmbeddedDocuments("Region", [
+      // Several documents made in one call do not come back in the order asked (Foundry 14.371): found by name.
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const [slab, area, leverRegion] = named(await made.createEmbeddedDocuments("Region", [
         { name: "DAS test slab", shapes: square(1200, 300), levels: [level] }, { name: "DAS test area", shapes: square(1500, 300), levels: [level] },
-        { name: "DAS test lever", shapes: square(200, 1200), levels: [level] }]);
+        { name: "DAS test lever", shapes: square(200, 1200), levels: [level] }]), "DAS test slab", "DAS test area", "DAS test lever");
       const [statue] = await made.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/statue.svg" }, x: 1850, y: 350, width: 100, height: 100, levels: [level] }]);
       const trap = extra => ({ "darsh-loot": { trap: { enabled: true, disarmDc: 23, rearm: "never", ...extra } } });
       const base = { actorId: npc.id, actorLink: false, level };
-      const [alone, far, other] = await made.createEmbeddedDocuments("Token", [
+      const [alone, far, other] = named(await made.createEmbeddedDocuments("Token", [
         { ...base, name: "DAS trap alone", x: 400, y: 300, flags: trap({}) },
         { ...base, name: "DAS trap far", x: 1500, y: 800, flags: trap({ triggerRegion: slab.uuid, effectRegion: area.uuid, source: { uuid: statue.uuid } }) },
-        { ...base, name: "DAS trap other", x: 400, y: 800, flags: trap({}) }]);
+        { ...base, name: "DAS trap other", x: 400, y: 800, flags: trap({}) }]), "DAS trap alone", "DAS trap far", "DAS trap other");
       await leverRegion.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.mechanism", name: "Lever", system: { actions: [{ type: "trap", target: alone.uuid }] } }]);
       const [w] = await made.createEmbeddedDocuments("Token", [{ name: walker.name, actorId: walker.id, x: 100, y: 100, level }]);
       return { previous, scene: made.id, level, lever: leverRegion.id, statue: statue.id, alone: alone.id, far: far.id, other: other.id, walker: w.id, npc: npc.id, uuids: { alone: alone.uuid, far: far.uuid, other: other.uuid },
