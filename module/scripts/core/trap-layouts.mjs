@@ -103,7 +103,9 @@ function turn([di, dj], turns) {
  */
 export function footprintOf(anchor={}) {
   const size = v => Math.max(1, Math.round(Number(v) || 1));
-  return { i: Math.round(Number(anchor.i) || 0), j: Math.round(Number(anchor.j) || 0), rows: size(anchor.rows), cols: size(anchor.cols) };
+  // The square a corner stands in (floor, not round: a Tiny token at 2.5 squares sits in column 2); a hair of slack for float noise.
+  const at = v => Math.floor((Number(v) || 0) + 1e-6);
+  return { i: at(anchor.i), j: at(anchor.j), rows: size(anchor.rows), cols: size(anchor.cols) };
 }
 
 /**
@@ -397,4 +399,17 @@ export function sameShapes(a=[], b=[]) {
   const norm = s => keys.map(k => (typeof s[k] === "number") ? Math.round(s[k]) : (s[k] ?? null)).join("|")
     + (s.offsets ? JSON.stringify(s.offsets.map(o => [o.i, o.j])) : "");
   return a.every((s, k) => norm(s) === norm(b[k]));
+}
+
+/**
+ * Whether a region is shared, so the window must not reshape it (review of lot 4b, point 3): more than one trap uses it, or a behavior of
+ * this module other than the trap's own sits on it or names it (a container, a mechanism, another trap). Core and third-party behaviors
+ * do not count: a hazard with a « Modify Movement Cost » behavior is still the hazard's alone.
+ * @param {{ traps?: number, behaviors?: object[], users?: object[] }} uses  traps using it; behaviors on it; behaviors naming it
+ * @param {object|null} own       the trap's own behavior
+ * @param {string} moduleId
+ */
+export function regionShared({ traps=0, behaviors=[], users=[] }={}, own=null, moduleId="darsh-loot") {
+  const ours = b => !!b && (b !== own) && String(b.type ?? "").startsWith(`${moduleId}.`);
+  return (traps > 1) || behaviors.some(ours) || users.some(ours);
 }

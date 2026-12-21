@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   CONE_ANGLE, layoutsFor, clampLength, normalizeRotation, coneCells, layoutCells, cellsToRects, layoutShapes, hexRing,
-  gridKind, layoutRule, layoutThumb, doorRotations, doorAnchorPoint, sameShapes
+  gridKind, layoutRule, layoutThumb, doorRotations, doorAnchorPoint, sameShapes, footprintOf, regionShared
 } from "../module/scripts/core/trap-layouts.mjs";
 
 const SQUARE = 1, HEX = 2, GRIDLESS = 0;
@@ -367,5 +367,22 @@ describe("footprints of several squares (review of lot 4b, point 2)", () => {
     for ( const id of ["area3", "line", "cone", "cross"] ) {
       expect(layoutCells(id, { rotation: 1 }, { i: 2, j: 2, rows: 1, cols: 1 })).toEqual(layoutCells(id, { rotation: 1 }, { i: 2, j: 2 }));
     }
+  });
+});
+
+describe("second review of lot 4b", () => {
+  it("a footprint's corner is the square it stands in (floor): a Tiny token at 2.5 squares is in column 2", () => {
+    expect(footprintOf({ i: 1.5, j: 2.5, rows: 0.5, cols: 0.5 })).toEqual({ i: 1, j: 2, rows: 1, cols: 1 });
+    expect(footprintOf({ i: 2.9999999, j: 3 })).toEqual({ i: 3, j: 3, rows: 1, cols: 1 });
+  });
+
+  it("a region is shared only by this module's own users, never by a core or third-party behavior", () => {
+    const own = { type: "darsh-loot.trap" };
+    const movement = { type: "modifyMovementCost" }, teleport = { type: "teleportToken" }, other = { type: "some-module.thing" };
+    expect(regionShared({ traps: 1, behaviors: [own, movement, teleport, other] }, own, "darsh-loot")).toBe(false);
+    expect(regionShared({ traps: 1, behaviors: [own, { type: "darsh-loot.container" }] }, own, "darsh-loot")).toBe(true);
+    expect(regionShared({ traps: 2, behaviors: [own] }, own, "darsh-loot")).toBe(true);
+    expect(regionShared({ traps: 1, behaviors: [own], users: [{ type: "darsh-loot.mechanism" }] }, own, "darsh-loot")).toBe(true);
+    expect(regionShared({ traps: 1, behaviors: [own], users: [movement] }, own, "darsh-loot")).toBe(false);
   });
 });
