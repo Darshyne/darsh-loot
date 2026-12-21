@@ -29,11 +29,15 @@ export async function saveTrap(carrier, changes, { draft, area }={}) {
   }
   let all = changes;
   await operation({ label: loc("TrapEditor.SaveLabel"), journal: false }, async op => {
-    if ( area ) all = { ...changes, ...(await writeArea(carrier, draft, area, op)) };
+    const written = area ? await writeArea(carrier, draft, area, op) : null;
+    all = { ...changes, ...(written?.changes ?? {}) };
     if ( !Object.keys(all).length ) return;
+    // A region written in this « Save » is out of Ctrl+Z (runtime/trap-area.mjs): the trap's own update goes out with it, or Ctrl+Z
+    // on a door or a token would undo the link alone and leave a region owned by nobody (lot 4b, second review, A).
+    const options = written?.wrote ? { isUndo: true } : {};
     const before = Object.fromEntries(Object.keys(all).map(k => [k, foundry.utils.getProperty(target._source, k) ?? null]));
-    await target.update(all);
-    op.did(loc("TrapEditor.SaveLabel"), () => target.update(before));
+    await target.update(all, options);
+    op.did(loc("TrapEditor.SaveLabel"), () => target.update(before, options));
   });
   log.info(`trap editor: ${carrier.kind} ${target.uuid} saved (${[...Object.keys(all), ...(area ? [`area ${area.id}`] : [])].join(", ")})`);
   ui.notifications.info(loc("TrapEditor.Saved"));

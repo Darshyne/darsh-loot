@@ -8,15 +8,17 @@
  * marked `flags.darsh-loot.layout` (the layout and the footprint it started from). « Only the opener » and « the opener and their
  * neighbours » write no region (TRP-82). A region that is not the trap's alone is never reshaped (review of lot 4b, point 3).
  *
- * Undo (review of lot 4b, point 4): every write here stays out of the core's Ctrl+Z history (`isUndo`), the creation as the reshape
- * and the removal; the window's own operation undoes them together with the trap's link to its area. In the core history, Ctrl+Z
- * would delete a made area and leave the trap pointing to nothing.
+ * Undo (review of lot 4b, point 4 and second pass, A): every write here stays out of the core's Ctrl+Z history (`isUndo`) — the
+ * creation, the reshape, the removal — and so does the carrier's own update in the same « Save » (runtime/trap-editor.mjs): in the
+ * history, Ctrl+Z on the Walls or Tokens layer would empty the trap's link and leave its red region on the scene, owned by nobody.
+ * The window's operation only rolls these writes back when the « Save » fails part way; once it succeeds, an area change is NOT
+ * undoable (accepted: lay out again, or pick « Only the opener »).
  * Not here yet: splitting a zone whose trigger is its own region (lot 3c's shape function does it): its block says so.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { PREFIX } from "../core/trap-draft.mjs";
 import { layoutsFor, layoutShapes, layoutCells, layoutRule, doorRotations, doorAnchorPoint, sameShapes, clampLength,
-  footprintOf, CONE_ANGLE } from "../core/trap-layouts.mjs";
+  footprintOf, regionShared, CONE_ANGLE } from "../core/trap-layouts.mjs";
 import { autoRegionOf, trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { trapsOfElement, outsideUsers } from "../adapter/trap-group.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
@@ -26,6 +28,9 @@ const AREA_COLOR = "#c62828";
 
 /** Out of the core's Ctrl+Z history: the window's operation undoes these writes (see above). */
 const OUT_OF_HISTORY = Object.freeze({ isUndo: true });
+
+/** writeArea when nothing is written. */
+const NOTHING = Object.freeze({ changes: {}, wrote: false });
 
 const uuidDoc = uuid => (uuid ? fromUuidSync(uuid, { strict: false }) : null);
 const coneAngle = () => Number(CONFIG.MeasuredTemplate?.defaults?.angle) || CONE_ANGLE;
@@ -91,12 +96,14 @@ function hazardFootprint(region, scene) {
   return shift ? { ...anchor, i: anchor.i + shift.di, j: anchor.j + shift.dj } : own;
 }
 
-/** Whether a region is used by something else than this trap: another trap, a container, a mechanism, any other behavior. */
-function sharedRegion(region, own) {
+/**
+ * Whether a region is used by this module for something else than this trap: another trap, a container, a mechanism (core/trap-layouts.mjs
+ * `regionShared`). A core or third-party behavior the GM added (movement cost, teleport, darkness) does not make it shared.
+ */
+function sharedRegion(region, own=null) {
   if ( !region ) return false;
-  if ( trapsOfElement(region).length > 1 ) return true;
-  if ( outsideUsers(region.parent).get(region.uuid)?.length ) return true;
-  return region.behaviors.some(b => b !== own);
+  const users = (outsideUsers(region.parent).get(region.uuid) ?? []).map(u => uuidDoc(u.uuid));
+  return regionShared({ traps: trapsOfElement(region).length, behaviors: [...region.behaviors], users }, own, MODULE_ID);
 }
 
 /**
@@ -119,7 +126,7 @@ function placeOf(carrier, draft, rotation) {
   }
   const effect = uuidDoc(draft.effectRegion);
   const own = (effect?.documentName === "Region") && (effect.parent === scene) && (effect !== doc.region)
-    && !effect.behaviors.size && !sharedRegion(effect) ? effect : null;
+    && !sharedRegion(effect) ? effect : null;
   if ( kind === "token" ) return { anchor: footprintFrom(doc, grid), target: (own !== autoRegionOf(doc)) ? own : null, blocked: null };
   if ( kind === "container" ) return { anchor: footprintFrom(doc.region, grid), target: own, blocked: null };
   if ( kind === "door" ) {
@@ -216,7 +223,7 @@ function levelsOf(carrier) {
  * @param {object} draft     the window's draft, as it is saved
  * @param {{ id: string, rotation: number, length: number|null }} area
  * @param {object} op  adapter/ledger.mjs operation (`op.did(label, undo)`)
- * @returns {Promise<object>} `{ path: value }`
+ * @returns {Promise<{ changes: object, wrote: boolean }>}  the carrier's extra writes `{ path: value }`, and whether a region was written
  */
 export async function writeArea(carrier, draft, area, op) {
   const lc = layoutCarrier(carrier);
@@ -224,10 +231,10 @@ export async function writeArea(carrier, draft, area, op) {
   const place = placeOf(carrier, draft, area.rotation);
   const label = loc("TrapArea.Undo");
   if ( rule !== "region" ) return dropMadeArea(uuidDoc(carrier.draft.effectRegion), op, label);
-  if ( place.blocked || !place.anchor ) return {};
+  if ( place.blocked || !place.anchor ) return NOTHING;
   const length = clampLength(area.id, area.length);
   const shapes = layoutShapes(area.id, { carrier: lc, rotation: area.rotation, length }, gridOf(carrier.scene, place.anchor));
-  if ( !shapes?.length ) return {};
+  if ( !shapes?.length ) return NOTHING;
   const layout = { id: area.id, rotation: area.rotation, length, anchor: footprintOf(place.anchor) };
   if ( place.target ) {
     const before = { shapes: place.target.toObject().shapes, [`flags.${MODULE_ID}.layout`]: place.target.getFlag(MODULE_ID, "layout") ?? null };
@@ -235,24 +242,26 @@ export async function writeArea(carrier, draft, area, op) {
     await place.target.update({ shapes, [`flags.${MODULE_ID}.layout`]: layout }, { ...NO_FOLLOW });
     op.did(label, () => place.target.update(before, { ...NO_FOLLOW }));
     log.info(`trap area: ${area.id} written on ${place.target.uuid}`);
-    return {};
+    return { changes: {}, wrote: true };
   }
   const name = loc("TrapArea.RegionName", { name: draft.label || carrier.doc.name || loc("TrapEditor.TitleBare") });
-  // A masked trap's new area is hidden too, or it would show the trap to the players (review of lot 4b, point 5).
-  const hidden = trapMasked(trapHandle(carrier.doc));
+  // A masked trap's new area is hidden too, or it would show the trap to the players (review of lot 4b, point 5). This reads the SAVED
+  // state: the window does not edit « masked » today. Lot 4c (« Disabled (out of play) » in the same window) must read its draft
+  // value here too, or a mask changed in the same « Save » is missed — `draft.masked` is read already, should it come.
+  const hidden = (draft.masked === true) || trapMasked(trapHandle(carrier.doc));
   const [region] = await carrier.scene.createEmbeddedDocuments("Region", [{ name, color: AREA_COLOR, shapes, levels: levelsOf(carrier),
     hidden, flags: { [MODULE_ID]: { layout } } }], { ...OUT_OF_HISTORY });
   op.did(label, () => region.delete({ dloTrapAsk: false, ...OUT_OF_HISTORY }));
   log.info(`trap area: ${area.id} made as ${region.uuid}`);
-  return { [`${PREFIX[carrier.kind]}effectRegion`]: region.uuid };
+  return { changes: { [`${PREFIX[carrier.kind]}effectRegion`]: region.uuid }, wrote: true };
 }
 
 /** Back to « only the opener » (or « and their neighbours »): an effect area this window made is removed (put back on undo). */
 async function dropMadeArea(target, op, label) {
-  if ( !target?.getFlag(MODULE_ID, "layout") || target.behaviors?.size || sharedRegion(target) ) return {};
+  if ( !target?.getFlag(MODULE_ID, "layout") || target.behaviors?.size || sharedRegion(target) ) return NOTHING;
   const data = target.toObject();
   // On purpose, without lot 3a's « delete the whole trap » question: only this area goes, the trap stays.
   await target.delete({ dloTrapAsk: false, ...OUT_OF_HISTORY });
   op.did(label, () => target.parent.createEmbeddedDocuments("Region", [data], { keepId: true, ...OUT_OF_HISTORY }));
-  return {};
+  return { changes: {}, wrote: true };
 }
