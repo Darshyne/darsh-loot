@@ -187,3 +187,8 @@ function sameLevelDoc(tile, region) {
 
 /** Un personnage de joueur (un token qu'un joueur possède) : c'est lui qui découvre. */
 export const playerToken = token => !!token?.actor?.hasPlayerOwner;
+
+/** The users who read a discovery message: the character's players, and the GMs (moved from runtime/hidden.mjs, lot 1b). */
+export function readersOf(actor) {
+  return game.users.filter(u => u.isGM || actor?.testUserPermission(u, "OWNER")).map(u => u.id);
+}

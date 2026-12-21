@@ -16,7 +16,8 @@ import { feetToSceneUnits } from "../core/units.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden, tileOrigin, tileHidden, HIDDEN_SKILLS } from "../core/hidden.mjs";
-import { concealedThings, regionConcealed, reaches, passiveScore, tilesIn, playerToken, wallHidden } from "../adapter/hidden.mjs";
+import { concealedThings, regionConcealed, reaches, passiveScore, tilesIn, playerToken, wallHidden,
+  readersOf } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch } from "../adapter/engine.mjs";
 import { concealedTraps, regionHiddenByTraps, hiddenByTraps, tilesHiddenByTraps } from "../adapter/trapped.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
@@ -157,11 +158,6 @@ function onUpdateWall(wall, changes) {
 /* -------------------------------------------- */
 /*  Découverte                                  */
 /* -------------------------------------------- */
-
-/** Les utilisateurs qui lisent le message de découverte : les joueurs du personnage, et les MJ. */
-function readersOf(actor) {
-  return game.users.filter(u => u.isGM || (!u.isGM && actor?.testUserPermission(u, "OWNER"))).map(u => u.id);
-}
 
 /** Chez le MJ : l'objet est trouvé par ce personnage — révélé, message, et tous les déplacements de la scène s'arrêtent. */
 async function reveal(thing, finder) {
