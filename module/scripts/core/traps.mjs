@@ -99,7 +99,7 @@ export function targetsLevel(targets) {
 export const TRAP_DEFAULTS = Object.freeze({
   enabled: false, actor: null, activity: "", effectRegion: null, effectMode: "opener", triggerRegion: null, trigger: "open", armed: true, rearm: "never", delay: 60,
   triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {} }),
-  linked: true, disarmCheck: "thief"
+  linked: true, disarmCheck: "thief", masked: false
 });
 
 /**
@@ -135,6 +135,8 @@ export function normalizeTrap(raw={}) {
     initiative: normalizeInitiative(raw.initiative),
     source: { uuid: uuid(raw.source?.uuid), hidden: raw.source?.hidden ?? {} },
     linked: trapLinked(raw),
+    // Lot 3a-4: a door or a token trap out of play (adapter/trapped.mjs `trapMasked`); dropped here, it was never read as such.
+    masked: raw.masked === true,
     disarmCheck: disarmCheckOf(raw)   // lot 3e (TRP-89)
   };
 }
