@@ -9,6 +9,8 @@
  *  4c. two creatures entering together, in combat: struck one after the other, once each, both remembered; out and back in together
  *      in that turn: nothing (review, points 3 and 4);
  *  4d. made a trap again: hidden and Small again, as it was before (review, point 2); then a hazard once more;
+ *  4e. a zone with a distant trigger made a hazard: stepping on the old trigger does nothing; a trap again: the trigger works again
+ *      (one area per hazard: a default chosen by the pilot, to be confirmed by the owner);
  *  5. the box « can be disarmed » unticked: a disarm from « claude player » is refused; ticked: accepted (TRP-56).
  * Needs the bench's player client (steps 1 and 5): without it, those parts are not applicable.
  * Restored: the viewed scene, the test scene, its combat, actors and messages.
@@ -182,6 +184,38 @@ export default {
     ctx.expect(back?.trap?.variant === "trap" && back.trap.enabled === true && back.trap.found === false && back.trap.minSize === "sm"
       && back.trap.memo === null, `made a trap again: hidden and Small as before, the memo forgotten (${JSON.stringify(back)})`);
     ctx.expect(back?.again === "hazard", "then a hazard once more");
+
+    // 4e. A zone whose trigger is elsewhere: made a hazard, the old trigger does nothing; a trap again, it works again (one area: a
+    // default chosen by the pilot, to be confirmed by the owner — core/hazards.mjs HAZARD_ONE_AREA).
+    const distant = await gm(`
+      for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
+      await walk(1700, 1700);
+      const [slab] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test far trigger",
+        shapes: [{ type: "rectangle", x: 1200, y: 200, width: 200, height: 200 }] }]);
+      const [area] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test far area",
+        shapes: [{ type: "rectangle", x: 200, y: 1200, width: 200, height: 200 }],
+        behaviors: [{ type: "darsh-loot.trap", name: "Far trap", system: { label: "Far trap", triggerRegion: slab.uuid } }] }]);
+      const b = () => scene.regions.get(area.id).behaviors.contents[0];
+      const api = game.modules.get("darsh-loot").api;
+      await pause(1500);
+      await api.setHazard(b());
+      await pause(1500);
+      const asHazard = { trigger: b().system.triggerRegion, memo: b().getFlag("darsh-loot", "beforeHazard")?.triggerRegion ?? null };
+      const onOld = await walk(1250, 250);
+      await walk(1700, 250);
+      await api.setHazard(b(), { hazard: false });
+      await pause(1500);
+      const asTrap = b().system.triggerRegion;
+      const before = fired();
+      const onTrigger = await walk(1250, 250);
+      const last = globalThis.dloDangerFired.slice(before).map(f => f.kind);
+      if ( game.paused ) game.togglePause(false, { broadcast: true });
+      await walk(1700, 1700);
+      return { slab: slab.uuid, asHazard, onOld, asTrap, onTrigger, last };`, setup);
+    ctx.expect(distant?.asHazard?.trigger === null && distant.asHazard.memo === distant.slab && distant.onOld === 0,
+      `made a hazard: the distant trigger is cleared (kept in the memo) and stepping on it does nothing (${JSON.stringify(distant)})`);
+    ctx.expect(distant?.asTrap === distant?.slab && distant.onTrigger >= 1 && !distant.last.includes("hazard"),
+      "a trap again: its trigger is given back and sets the trap off");
 
     // 5. Disarm: refused while the box is unticked; accepted once ticked (TRP-56).
     const pc = await gm(`

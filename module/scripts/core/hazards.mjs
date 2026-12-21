@@ -48,19 +48,29 @@ export function hitsAfter(hits, tokenId, key) {
   return { turn: key, ids: [...ids, tokenId] };
 }
 
+/**
+ * A hazard is ONE area, its own region: a trigger region named on the zone is cleared when it becomes a hazard (kept in the memo, given
+ * back as a trap), and entry and turn start judge the creature against that region alone. The spec says « enters it or starts its turn
+ * inside » and is silent on a separate trigger: this is a DEFAULT chosen by the pilot session (2026-12-21), to be confirmed by the owner.
+ * To change it, this is the one place: `false` keeps the named trigger on a hazard (runtime/hazards.mjs `turnStartStrike` then acts on
+ * that trigger region, as the entry already does).
+ */
+export const HAZARD_ONE_AREA = true;
+
 /** What a trap gives up when it becomes a hazard, kept in its flags (`flags.darsh-loot.beforeHazard`) to give back later. */
 const memoOf = system => ({ hiddenEnabled: system?.hidden?.enabled !== false, hiddenFound: system?.hidden?.found === true,
   minSize: system?.minSize ?? "sm", triggerRegion: system?.triggerRegion ?? null });
 
 /**
  * Turning a trap zone into a hazard (TRP-53): `{ changes, memo }`. A hazard is one visible area: its detection is switched off and it
- * counts as found, any creature sets it off (the smallest size), it has no separate trigger, the « once per turn » memory starts empty.
+ * counts as found, any creature sets it off (the smallest size), it has no separate trigger (`HAZARD_ONE_AREA`), the « once per turn »
+ * memory starts empty.
  * `memo`: what the trap had, to give back when it becomes a trap again — only when it was not a hazard already (null then: the first
  * memo stays). `system`: its settings now.
  */
 export function toHazard(system, { disarmable=false }={}) {
   const changes = { variant: HAZARD, disarmable: disarmable === true, hazardHits: { turn: "", ids: [] }, "hidden.enabled": false,
-    "hidden.found": true, minSize: "tiny", triggerRegion: null };
+    "hidden.found": true, minSize: "tiny", ...(HAZARD_ONE_AREA ? { triggerRegion: null } : {}) };
   return { changes, memo: isHazard(system) ? null : memoOf(system) };
 }
 
