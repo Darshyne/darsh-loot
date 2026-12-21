@@ -8,7 +8,9 @@
  *  4. the button recreates the area and the tile with the same ids: the trap reads its trigger and origin again (TRP-84);
  *  5. deleting the chest's effect area: the area goes, the chest, its region, its behavior and its store stay; the trap is off (TRP-10);
  *  6. the slab and the second trap's area deleted together: one confirmation for both, naming both traps;
- *  7. the GM's right-click menu on a trap has « Delete the trap »; it goes through the same confirmation.
+ *  7. the GM's right-click menu on a trap has « Delete the trap »; it goes through the same confirmation;
+ *  8. a zone whose trigger is a chest's region (the chest made from a tile): deleting the zone keeps the chest's region AND its tile
+ *     (review of 2026-12-21: a kept block element keeps what it uses).
  * Restored: the viewed scene, the test scene and its stores, the messages.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/piege-bloc.mjs"`
@@ -161,5 +163,22 @@ export default {
       return { found: true, dialog: dialog.open, areaB: has("Region", args.areaB), slab: has("Region", args.slab) };`, setup);
     ctx.expect(menu?.found && menu.dialog === 1 && !menu.areaB, `the GM's « Delete the trap » entry, through the confirmation (${JSON.stringify(menu)})`);
     ctx.expect(menu?.slab, "the slab is still Trap A's: it stays");
+
+    // 8. A zone triggered by a chest's region: the chest keeps its region and its image.
+    const onChest = await gm(`
+      const [image] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/chest.svg" }, x: 1650, y: 1250, width: 100, height: 100 }]);
+      const [box, gas] = await scene.createEmbeddedDocuments("Region", [
+        { name: "DAS test chest two", shapes: [{ type: "rectangle", x: 1600, y: 1200, width: 100, height: 100 }],
+          flags: { "darsh-loot": { tile: image.id } }, behaviors: [{ type: "darsh-loot.container" }] },
+        { name: "DAS test gas", shapes: [{ type: "rectangle", x: 1500, y: 1100, width: 300, height: 300 }] }]);
+      await gas.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap C",
+        system: { label: "Trap C", triggerRegion: box.uuid, hidden: { enabled: true, found: false } } }]);
+      await new Promise(r => setTimeout(r, 800));
+      await scene.deleteEmbeddedDocuments("Region", [gas.id]);
+      const dialog = await answer(true);
+      return { dialog: dialog.open, text: dialog.text, gas: has("Region", gas.id), box: has("Region", box.id), image: has("Tile", image.id),
+        container: scene.regions.get(box.id)?.behaviors.some(b => b.type === "darsh-loot.container") ?? false };`, setup);
+    ctx.expect(onChest?.dialog === 1 && !onChest.gas, `the zone triggered by a chest is deleted (${JSON.stringify(onChest)})`);
+    ctx.expect(onChest?.box && onChest.container && onChest.image, "the chest keeps its region, its container and its image tile");
   }
 };
