@@ -1,10 +1,11 @@
 /**
  * Effect area layouts of the trap window's simple view (lot 4b, TRP-76 to TRP-82). Pure rules, plain data in and out.
  *
- * Grid offsets follow Foundry's convention: `i` is the row, `j` the column. A layout is described relative to its anchor:
- * the trigger's square for a trap zone, a trap token or a hazard; the container's or door's square for those, with the
- * opener on the next square. Base direction: east for a zone layout (a line runs to the right), south for an opener
- * layout (the opener stands below the object). "Rotate" turns a layout a quarter turn clockwise (rotation 0-3).
+ * Grid offsets follow Foundry's convention: `i` is the row, `j` the column. A layout is described relative to its footprint
+ * (footprintOf): the trigger's squares for a trap zone, a trap token or a hazard; the container's or door's squares for those,
+ * with the opener next to them. « Around » grows from the whole footprint. Base direction: east for a zone layout (a line runs
+ * to the right), south for an opener layout (the opener stands below the object). "Rotate" turns a layout a quarter turn
+ * clockwise (rotation 0-3) about the footprint.
  *
  * Shapes written are the V14 core region shapes (`common/data/data.mjs`): rectangles in pixels on a square grid (as few
  * as possible, a line is one rectangle), one core `cone` for a cone, a `grid` shape (list of offsets) on a hex grid.
@@ -95,58 +96,97 @@ function turn([di, dj], turns) {
   return [a + 0, b + 0];
 }
 
-/** Squares `[di, dj]` of a square of side 2r + 1 around the anchor, its centre included or not. */
-function block(r, withCentre=true) {
-  const out = [];
-  for ( let di = -r; di <= r; di++ ) for ( let dj = -r; dj <= r; dj++ ) {
-    if ( withCentre || di || dj ) out.push([di, dj]);
-  }
-  return out;
+/**
+ * A layout's footprint: the square its layout grows from (`i`, `j`: its top-left) and its size in squares. A 2 × 2 trigger, a Large
+ * trap token or a 2 × 1 chest has a footprint of that size, so « around » grows from all of it (review of lot 4b, point 2).
+ * @param {{ i?: number, j?: number, rows?: number, cols?: number }} [anchor]
+ */
+export function footprintOf(anchor={}) {
+  const size = v => Math.max(1, Math.round(Number(v) || 1));
+  return { i: Math.round(Number(anchor.i) || 0), j: Math.round(Number(anchor.j) || 0), rows: size(anchor.rows), cols: size(anchor.cols) };
 }
 
 /**
- * Squares hit by a cone of `n` squares pointing east from the origin square (TRP-81): distance `d` along the axis, offset
- * `y` across. The tip is the middle of the origin's east edge, so a square's centre is `d - 0.5` from it along the axis.
- * @returns {[number, number][]}  `[y, d]` pairs, i.e. `[di, dj]` relative to the origin
+ * Turns a square of a layout's own frame a quarter turn clockwise, `turns` times, about the footprint. The frame is the footprint
+ * facing east (`h` rows × `w` columns, top-left at 0,0); after a turn the footprint is `w` × `h`, still with its top-left at 0,0.
  */
-export function coneCells(n, angle=CONE_ANGLE) {
+function turnIn([a, b], h, w, turns) {
+  for ( let k = 0; k < turns; k++ ) [a, b, h, w] = [b, h - 1 - a, w, h];
+  return [a + 0, b + 0];
+}
+
+/** The same turn for a point (`[y, x]` in squares, not a square): the cone's tip. */
+function turnPointIn([y, x], h, w, turns) {
+  for ( let k = 0; k < turns; k++ ) [y, x, h, w] = [x, h - y, w, h];
+  return [y + 0, x + 0];
+}
+
+/** Squares of a block, `rows` × `cols` from `[i, j]`. */
+function rect(i, j, rows, cols) {
+  const out = [];
+  for ( let a = 0; a < rows; a++ ) for ( let b = 0; b < cols; b++ ) out.push([i + a, j + b]);
+  return out;
+}
+
+/** The footprint (`h` × `w` at 0,0) grown by `r` squares on every side, the footprint included or not. */
+function grown(h, w, r, withInside=true) {
+  return rect(-r, -r, h + (2 * r), w + (2 * r)).filter(([a, b]) => withInside || (a < 0) || (b < 0) || (a >= h) || (b >= w));
+}
+
+/**
+ * Squares hit by a cone of `n` squares pointing east, the tip on the middle of the origin's east edge (TRP-81): distance `d` along the
+ * axis, offset `y` across. A square is hit when its centre is inside the cone.
+ * @param {number} n
+ * @param {number} [angle]
+ * @param {number} [h=1]  the origin's height in squares: with an even height the tip sits on a grid line
+ * @returns {[number, number][]}  `[y, d]` pairs, i.e. `[di, dj]` relative to the origin's top row and east edge (d ≥ 1)
+ */
+export function coneCells(n, angle=CONE_ANGLE, h=1) {
   const tan = Math.tan(((Number(angle) || CONE_ANGLE) / 2) * Math.PI / 180);
   const out = [];
   for ( let d = 1; d <= n; d++ ) {
     const x = d - 0.5;
-    for ( let y = -n; y <= n; y++ ) {
-      if ( (Math.abs(y) <= (x * tan) + 1e-9) && (Math.hypot(x, y) <= n + 1e-9) ) out.push([y, d]);
+    for ( let y = -n; y <= n + h; y++ ) {
+      const dy = (y + 0.5) - (h / 2);
+      if ( (Math.abs(dy) <= (x * tan) + 1e-9) && (Math.hypot(x, dy) <= n + 1e-9) ) out.push([y, d]);
     }
   }
   return out;
 }
 
-/** Relative squares of a zone layout, before rotation; the trigger is at 0,0. */
-function zoneBase(id, n, angle) {
+/** The row a line or the opener starts from, in the east-facing frame: the footprint's middle one (its upper middle when even). */
+const midRow = h => Math.floor((h - 1) / 2);
+
+/** Squares of a zone layout in its east-facing frame: the footprint (`h` × `w`) is the trigger. */
+function zoneBase(id, n, angle, h, w) {
+  const m = midRow(h);
   switch ( id ) {
-    case "single": return [[0, 0]];
-    case "area3": return block(1);
-    case "area5": return block(2);
-    case "cross": return [[0, 0], [-1, 0], [1, 0], [0, -1], [0, 1]];
-    case "ring": return block(1, false);
-    case "pit": return [[0, 0], [0, 1], [1, 0], [1, 1]];
-    case "line": return Array.from({ length: n }, (_, k) => [0, k]);
-    case "corridor": return Array.from({ length: (2 * n) + 1 }, (_, k) => [0, k - n]);
-    case "cone": return coneCells(n, angle);
+    case "single": return rect(0, 0, h, w);
+    case "area3": return grown(h, w, 1);
+    case "area5": return grown(h, w, 2);
+    case "cross": return [...rect(0, 0, h, w), ...rect(-1, 0, 1, w), ...rect(h, 0, 1, w), ...rect(0, -1, h, 1), ...rect(0, w, h, 1)];
+    case "ring": return grown(h, w, 1, false);
+    case "pit": return rect(0, 0, Math.max(h, 2), Math.max(w, 2));
+    // From the trigger's edge square, that square counted: a line keeps its length whatever the trigger's size.
+    case "line": return Array.from({ length: n }, (_, k) => [m, w - 1 + k]);
+    case "corridor": return Array.from({ length: w + (2 * n) }, (_, k) => [m, k - n]);
+    case "cone": return coneCells(n, angle, h).map(([y, d]) => [y, w - 1 + d]);
     default: return null;
   }
 }
 
-/** Relative squares of an opener layout, before rotation; the object is at 0,0 and the opener at 1,0 (south). */
-function openerBase(id, n, angle) {
+/** Squares of an opener layout in its east-facing frame: the footprint is the object, the opener stands next to its east side. */
+function openerBase(id, n, angle, h, w) {
+  const m = midRow(h);
+  const inside = ([a, b]) => (a >= 0) && (b >= 0) && (a < h) && (b < w);
   switch ( id ) {
-    case "opener": return [[1, 0]];
-    case "openerAround": return block(1).map(([di, dj]) => [di + 1, dj]).filter(([di, dj]) => di || dj);
-    case "front": return Array.from({ length: n }, (_, k) => [k + 1, 0]);
-    case "frontCone": return coneCells(n, angle).map(([y, d]) => [d, -y]);
-    case "sides": return [[1, 0], [-1, 0]];
-    case "around3": return block(1, false);
-    case "around5": return block(2, false);
+    case "opener": return [[m, w]];
+    case "openerAround": return rect(m - 1, w - 1, 3, 3).filter(c => !inside(c));
+    case "front": return Array.from({ length: n }, (_, k) => [m, w + k]);
+    case "frontCone": return coneCells(n, angle, h).map(([y, d]) => [y, w - 1 + d]);
+    case "sides": return [[m, w], [m, -1]];
+    case "around3": return grown(h, w, 1, false);
+    case "around5": return grown(h, w, 2, false);
     default: return null;
   }
 }
@@ -154,27 +194,36 @@ function openerBase(id, n, angle) {
 /** Whether a carrier's area starts from the opener. */
 export const isOpenerCarrier = carrier => OPENER_CARRIERS.has(carrier);
 
+/** Quarter turns from the east-facing frame: an opener layout faces south (the opener below the object) before « Rotate ». */
+function turnsOf(id, opener, rotation) {
+  return (opener ? 1 : 0) + (ROTATING.has(id) ? normalizeRotation(rotation) : 0);
+}
+
 /**
  * The squares of a layout (thumbnails and shapes both use them).
  * @param {string} id
  * @param {{ carrier?: string, rotation?: number, length?: number, angle?: number }} [options]
- * @param {{ i: number, j: number }} [anchor]  the trigger's square, or the object's square for a container or a door
- * @returns {{ hit: {i: number, j: number}[], trigger: object|null, object: object|null, opener: object|null }|null}
- *   null for "custom" (the advanced view draws it)
+ * @param {{ i: number, j: number, rows?: number, cols?: number }} [anchor]  the footprint of the trigger, or of the container or the
+ *   door (footprintOf); 1 × 1 when no size is given
+ * @returns {{ hit: {i: number, j: number}[], trigger: object[]|null, object: object[]|null, opener: object|null }|null}
+ *   null for "custom" (the advanced view draws it); `trigger` / `object`: the footprint's squares
  */
 export function layoutCells(id, { carrier="zone", rotation=0, length, angle }={}, anchor={ i: 0, j: 0 }) {
   const opener = OPENER_CARRIERS.has(carrier);
+  const f = footprintOf(anchor);
+  const turns = turnsOf(id, opener, rotation);
+  // The footprint as the east-facing frame sees it: a quarter turn swaps its rows and columns.
+  const [h, w] = (turns % 2) ? [f.cols, f.rows] : [f.rows, f.cols];
   const n = clampLength(id, length) ?? 0;
-  const base = opener ? openerBase(id, n, angle) : zoneBase(id, n, angle);
+  const base = opener ? openerBase(id, n, angle, h, w) : zoneBase(id, n, angle, h, w);
   if ( !base ) return null;
-  const turns = ROTATING.has(id) ? normalizeRotation(rotation) : 0;
-  const at = ([di, dj]) => ({ i: anchor.i + di, j: anchor.j + dj });
-  const hit = base.map(c => at(turn(c, turns)));
+  const at = c => { const [a, b] = turnIn(c, h, w, turns); return { i: f.i + a, j: f.j + b }; };
+  const own = rect(0, 0, h, w).map(at);
   return {
-    hit,
-    trigger: opener ? null : at([0, 0]),
-    object: opener ? at([0, 0]) : null,
-    opener: opener ? at(turn([1, 0], turns)) : null
+    hit: base.map(at),
+    trigger: opener ? null : own,
+    object: opener ? own : null,
+    opener: opener ? at([midRow(h), w]) : null
   };
 }
 
@@ -209,14 +258,14 @@ function rectangleShape({ i, j, rows, cols }, size) {
   };
 }
 
-/** The core cone shape of a cone layout: tip on the origin square's edge facing the cone (TRP-81). */
-function coneShape(origin, direction, n, size, angle) {
-  const rad = (direction * Math.PI) / 180;
-  const cx = (origin.j + 0.5) * size, cy = (origin.i + 0.5) * size;
+/** The core cone shape of a cone layout: tip on the middle of the footprint's edge facing the cone (TRP-81). */
+function coneShape(f, turns, n, size, angle) {
+  const [h, w] = (turns % 2) ? [f.cols, f.rows] : [f.rows, f.cols];
+  const [y, x] = turnPointIn([h / 2, w], h, w, turns);
   const round = v => Math.round(v * 1000) / 1000;
   return {
-    type: "cone", hole: false, x: round(cx + (Math.cos(rad) * size / 2)), y: round(cy + (Math.sin(rad) * size / 2)),
-    radius: n * size, angle: Number(angle) || CONE_ANGLE, rotation: direction, curvature: "round", gridBased: false
+    type: "cone", hole: false, x: round((f.j + x) * size), y: round((f.i + y) * size),
+    radius: n * size, angle: Number(angle) || CONE_ANGLE, rotation: (turns % 4) * 90, curvature: "round", gridBased: false
   };
 }
 
@@ -225,7 +274,7 @@ function coneShape(origin, direction, n, size, angle) {
  * @param {string} id
  * @param {{ carrier?: string, rotation?: number, length?: number }} [options]
  * @param {object} grid
- * @param {{ i: number, j: number }} grid.anchor  the trigger's square, or the object's square
+ * @param {{ i: number, j: number, rows?: number, cols?: number }} grid.anchor  the footprint (footprintOf)
  * @param {number} grid.size                       `scene.grid.size`, in pixels
  * @param {number} [grid.gridType=1]               `scene.grid.type`
  * @param {number} [grid.angle]                    the cone angle (`CONFIG.MeasuredTemplate.defaults.angle`)
@@ -239,12 +288,10 @@ export function layoutShapes(id, { carrier="zone", rotation=0, length }={}, { an
   if ( rule === "custom" ) return null;
   if ( rule !== "region" ) return [];
   if ( gridKind(gridType) === "hex" ) return hexShapes(id, carrier, anchor, hex);
-  const cells = layoutCells(id, { carrier, rotation, length, angle }, anchor);
   if ( (id === "cone") || (id === "frontCone") ) {
-    const base = id === "cone" ? 0 : 90;
-    const direction = (base + (normalizeRotation(rotation) * 90)) % 360;
-    return [coneShape(anchor, direction, clampLength(id, length), size, angle)];
+    return [coneShape(footprintOf(anchor), turnsOf(id, OPENER_CARRIERS.has(carrier), rotation), clampLength(id, length), size, angle)];
   }
+  const cells = layoutCells(id, { carrier, rotation, length, angle }, anchor);
   return cellsToRects(cells.hit).map(r => rectangleShape(r, size));
 }
 
@@ -305,8 +352,8 @@ export function layoutThumb(id, options={}) {
   const marks = new Map();
   const add = (cell, cls) => { if ( cell ) marks.set(`${cell.i},${cell.j}`, [...(marks.get(`${cell.i},${cell.j}`) ?? []), cls]); };
   for ( const cell of c.hit ) add(cell, "on");
-  add(c.trigger, "trig");
-  add(c.object, "obj");
+  for ( const cell of c.trigger ?? [] ) add(cell, "trig");
+  for ( const cell of c.object ?? [] ) add(cell, "obj");
   add(c.opener, "opener");
   const all = [...marks.keys()].map(k => k.split(",").map(Number));
   let [i0, i1, j0, j1] = [Math.min(...all.map(a => a[0])), Math.max(...all.map(a => a[0])), Math.min(...all.map(a => a[1])), Math.max(...all.map(a => a[1]))];

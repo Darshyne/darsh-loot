@@ -119,7 +119,7 @@ describe("lengths and rotation", () => {
 
   it("the anchor moves every square", () => {
     expect(layoutCells("area3", {}, { i: 10, j: 20 }).hit).toContainEqual({ i: 9, j: 19 });
-    expect(layoutCells("area3", {}, { i: 10, j: 20 }).trigger).toEqual({ i: 10, j: 20 });
+    expect(layoutCells("area3", {}, { i: 10, j: 20 }).trigger).toEqual([{ i: 10, j: 20 }]);
   });
 });
 
@@ -300,5 +300,72 @@ describe("window helpers", () => {
     const a = layoutShapes("cross", {}, grid);
     expect(sameShapes(a, a.map(s => ({ ...s, x: s.x + 0.2 })))).toBe(true);
     expect(sameShapes(a, layoutShapes("area3", {}, grid))).toBe(false);
+  });
+});
+
+describe("footprints of several squares (review of lot 4b, point 2)", () => {
+  const box = cells => {
+    const is = cells.map(c => c.i), js = cells.map(c => c.j);
+    return [Math.min(...is), Math.min(...js), Math.max(...is), Math.max(...js)];
+  };
+
+  it("a 2 × 2 trigger: the area grows from all of it, centred", () => {
+    const anchor = { i: 4, j: 6, rows: 2, cols: 2 };
+    expect(layoutCells("single", {}, anchor).hit).toHaveLength(4);
+    expect(box(layoutCells("area3", {}, anchor).hit)).toEqual([3, 5, 6, 8]);
+    expect(box(layoutCells("area5", {}, anchor).hit)).toEqual([2, 4, 7, 9]);
+    const ring = keys(layoutCells("ring", {}, anchor).hit);
+    expect(ring).toHaveLength(12);
+    expect(ring).not.toContain("4,6");
+    expect(layoutCells("cross", {}, anchor).hit).toHaveLength(12);
+    expect(layoutCells("area3", {}, anchor).trigger).toHaveLength(4);
+  });
+
+  it("a 2 × 2 trigger: a line keeps its length from the trigger's edge, in every direction", () => {
+    const anchor = { i: 4, j: 6, rows: 2, cols: 2 };
+    expect(keys(layoutCells("line", { length: 3 }, anchor).hit)).toEqual(["4,7", "4,8", "4,9"]);
+    for ( const rotation of [0, 1, 2, 3] ) expect(layoutCells("line", { rotation, length: 3 }, anchor).hit).toHaveLength(3);
+    expect(keys(layoutCells("line", { rotation: 2, length: 3 }, anchor).hit)).toEqual(["5,4", "5,5", "5,6"]);
+  });
+
+  it("a 2 × 2 trigger: the cone's tip is the middle of its east edge, every square hit is inside", () => {
+    const anchor = { i: 4, j: 6, rows: 2, cols: 2 }, size = 100;
+    const [s] = layoutShapes("cone", { length: 4 }, { anchor, size });
+    expect([s.x, s.y, s.rotation]).toEqual([800, 500, 0]);
+    for ( const rotation of [0, 1, 2, 3] ) {
+      const [c] = layoutShapes("cone", { length: 4, rotation }, { anchor, size });
+      const hit = layoutCells("cone", { length: 4, rotation }, anchor).hit;
+      expect(hit.length).toBeGreaterThan(0);
+      for ( const q of hit ) {
+        const dx = ((q.j + 0.5) * size) - c.x, dy = ((q.i + 0.5) * size) - c.y;
+        expect(Math.hypot(dx, dy)).toBeLessThanOrEqual(c.radius);
+        expect(Math.abs((((Math.atan2(dy, dx) * 180 / Math.PI) - c.rotation + 540) % 360) - 180)).toBeLessThanOrEqual(c.angle / 2);
+      }
+      expect(keys(hit).some(k => ["4,6", "4,7", "5,6", "5,7"].includes(k))).toBe(false);
+    }
+  });
+
+  it("a Large trap token (2 × 2): « 1 square around » is 4 × 4, one rectangle", () => {
+    const shapes = layoutShapes("area3", { carrier: "token" }, { anchor: { i: 0, j: 0, rows: 2, cols: 2 }, size: 100 });
+    expect(shapes).toEqual([expect.objectContaining({ x: -100, y: -100, width: 400, height: 400 })]);
+  });
+
+  it("a 2 × 1 chest: around it, its two squares left out; the opener on one of the two middle squares of its long side", () => {
+    const anchor = { i: 3, j: 3, rows: 1, cols: 2 };
+    const around = layoutCells("around3", { carrier: "container" }, anchor);
+    expect(around.hit).toHaveLength(10);
+    expect(keys(around.hit)).not.toContain("3,3");
+    expect(keys(around.hit)).not.toContain("3,4");
+    expect(around.object).toHaveLength(2);
+    expect(layoutCells("opener", { carrier: "container" }, anchor).opener).toEqual({ i: 4, j: 4 });
+    expect(keys(layoutCells("front", { carrier: "container", length: 2 }, anchor).hit)).toEqual(["4,4", "5,4"]);
+    const around5 = layoutCells("around5", { carrier: "container" }, anchor).hit;
+    expect(around5).toHaveLength((5 * 6) - 2);
+  });
+
+  it("a 1 × 1 footprint changes nothing", () => {
+    for ( const id of ["area3", "line", "cone", "cross"] ) {
+      expect(layoutCells(id, { rotation: 1 }, { i: 2, j: 2, rows: 1, cols: 1 })).toEqual(layoutCells(id, { rotation: 1 }, { i: 2, j: 2 }));
+    }
   });
 });
