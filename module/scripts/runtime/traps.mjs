@@ -19,6 +19,7 @@
  * désamorcer, ouvrir quand même ou renoncer.
  */
 import { MODULE_ID, loc, log, setting, sceneSetting } from "../shared.mjs";
+import { perScene } from "./coalesce.mjs";
 import { route, routeClaim } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { channel, feedbackCard, SOUNDS } from "./feedback.mjs";
@@ -726,16 +727,11 @@ export function registerTrapsInit() {
 export function registerTraps() {
   // 0.17.0 : relais des déclencheurs posés ailleurs, régions à éviter. Une fois à la fois par scène : les écritures d'un passage
   // (relais créés) déclenchent les mêmes hooks.
-  const pending = new Map();
-  const syncScene = scene => {
-    if ( !isActiveGM() || !scene || pending.has(scene.id) ) return;
-    pending.set(scene.id, (async () => {
-      await new Promise(resolve => setTimeout(resolve, 50));
-      try { await syncRelays(scene); await syncAvoid(scene); }
-      catch(err) { log.warn("trap sync:", err.message); }
-      finally { pending.delete(scene.id); }
-    })());
-  };
+  const syncNow = perScene(async scene => {
+    try { await syncRelays(scene); await syncAvoid(scene); }
+    catch(err) { log.warn("trap sync:", err.message); }
+  });
+  const syncScene = scene => { if ( isActiveGM() && scene ) syncNow(scene); };
   const sync = behavior => {
     if ( !isActiveGM() || (behavior.type !== TRAP_ZONE) ) return;
     syncScene(behavior.parent?.parent);
