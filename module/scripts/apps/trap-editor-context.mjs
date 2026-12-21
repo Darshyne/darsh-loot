@@ -125,7 +125,7 @@ export async function editorContext(app) {
     cards: cardsContext(app),
     area: areaContext(app),   // lot 4b
     group: groupContext(app),   // lot 4c
-    fx: fxContext(),
+    fx: fxContext(app),
     spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: hasOwnOrigin(app.draft) },   // only when the origin's DC is really written
     arcana: app.draft.disarmCheck === "arc",
     moduleId: MODULE_ID

@@ -1994,24 +1994,24 @@
       "Trash": "Supprimer le piège (confirmation qui liste ce qui partage ses éléments)",
       "OutOfPlay": {
         "Label": "Désactivé (hors jeu)",
-        "Hint": "Tout le piège (déclencheur, zone d’effet, origine) disparaît pour les joueurs : impossible de le trouver ou de le fouiller, et il ne part pas. Écrit tout de suite. Décocher remet le piège en jeu.",
-        "HintDoor": "Le piège de la porte sort du jeu : la porte reste visible et s’ouvre comme une porte ordinaire, son piège ne peut être ni trouvé ni déclenché. Écrit tout de suite. Décocher remet le piège en jeu.",
+        "Hint": "Tout le piège (déclencheur, zone d'effet, origine) disparaît pour les joueurs : impossible de le trouver ou de le fouiller, et il ne part pas. Écrit tout de suite. Décocher remet le piège en jeu.",
+        "HintDoor": "Le piège de la porte sort du jeu : la porte reste visible et s'ouvre comme une porte ordinaire, son piège ne peut être ni trouvé ni déclenché. Écrit tout de suite. Décocher remet le piège en jeu.",
         "Tip": "Coché : désactivé (hors jeu). Décocher : remettre en jeu."
       },
       "Kind": {
         "Legend": "Piège ou danger",
         "Label": "Piège / Danger",
-        "Hint": "Écrit tout de suite. Un danger est visible de tous et frappe à l’entrée et au début du tour ; redevenu piège, il retrouve ses réglages d’avant.",
+        "Hint": "Écrit tout de suite. Un danger est visible de tous et frappe à l'entrée et au début du tour ; redevenu piège, il retrouve ses réglages d'avant.",
         "Disarmable": "Désamorçable",
-        "DisarmableHint": "Décoché : le danger ne se désamorce pas (les joueurs n’ont pas « Désamorcer »). Écrit tout de suite.",
-        "HazardDone": "{name} : c’est maintenant un danger.",
-        "TrapDone": "{name} : c’est de nouveau un piège, avec ses réglages d’avant.",
+        "DisarmableHint": "Décoché : le danger ne se désamorce pas (les joueurs n'ont pas « Désamorcer »). Écrit tout de suite.",
+        "HazardDone": "{name} : c'est maintenant un danger.",
+        "TrapDone": "{name} : c'est de nouveau un piège, avec ses réglages d'avant.",
         "DisarmableOn": "{name} : le danger peut être désamorcé.",
         "DisarmableOff": "{name} : le danger ne peut pas être désamorcé.",
-        "StrayTrigger": "La zone de déclenchement séparée reste sur la scène mais ne sert plus : un danger n’a qu’une zone. Elle resservira si le danger redevient un piège.",
+        "StrayTrigger": "La zone de déclenchement séparée reste sur la scène mais ne sert plus : un danger n'a qu'une zone. Elle resservira si le danger redevient un piège.",
         "Unsaved": {
           "Title": "Changements non enregistrés",
-          "Content": "Cette bascule réécrit tout de suite la détection, la taille minimale et le déclencheur. Ce qui a été changé là sans « Enregistrer » sera perdu : {fields}.",
+          "Content": "Cette bascule réécrit tout de suite la détection, la taille minimale et le déclencheur. Les changements non enregistrés seront perdus : {fields}.",
           "Go": "Basculer quand même",
           "Stay": "Rester",
           "Fields": {
@@ -2034,14 +2034,14 @@
           "noneSound": "Aucun",
           "pickSound": "Choisir un fichier…"
         },
-        "AnimationHint": "Automatique : DAS · Animations joue l’animation de ce piège quand il part, s’il est actif.",
+        "AnimationHint": "Automatique : DAS · Animations joue l'animation de ce piège quand il part, s'il est actif.",
         "SoundHint": "Par défaut, Butin et commerce ne joue aucun son quand le piège part. « Choisir un fichier… » : ce son est joué, entendu de tous.",
         "HearNone": "Aucun son choisi pour ce piège.",
-        "AnimationsActive": "DAS · Animations est actif : il joue encore son propre son quand le piège part. Un son choisi ici s’entend en plus du sien, et « Aucun » ne le fait pas encore taire."
+        "AnimationsActive": "DAS · Animations est actif : il joue encore son propre son quand le piège part. Un son choisi ici s'entend en plus du sien."
       },
       "Image": {
-        "Change": "Changer l’image de l’origine (la tuile sur la scène)",
-        "Done": "Image de l’origine changée. « Annuler » remet l’ancienne."
+        "Change": "Changer l'image de l'origine (la tuile sur la scène)",
+        "Done": "Image de l'origine changée. « Annuler » remet l'ancienne."
       }
     },
     "ObjectColors": {

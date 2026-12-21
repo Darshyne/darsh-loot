@@ -2011,7 +2011,7 @@
         "StrayTrigger": "The separate trigger region stays on the scene but is no longer used: a hazard has one area. It is used again if the hazard becomes a trap again.",
         "Unsaved": {
           "Title": "Unsaved changes",
-          "Content": "This switch rewrites detection, minimum size and trigger at once. What was changed there without « Save » will be lost: {fields}.",
+          "Content": "This switch rewrites detection, minimum size and trigger at once. Unsaved changes will be lost: {fields}.",
           "Go": "Switch anyway",
           "Stay": "Stay",
           "Fields": {
@@ -2037,7 +2037,7 @@
         "AnimationHint": "Automatic: DAS · Animations plays this trap's animation when it goes off, if it is active.",
         "SoundHint": "By default, Loot & Trade plays no sound when the trap goes off. « Choose a file… »: that sound is played, heard by everyone.",
         "HearNone": "No sound chosen for this trap.",
-        "AnimationsActive": "DAS · Animations is active: it still plays its own sound when the trap goes off. A sound chosen here is heard on top of it, and « None » does not silence it yet."
+        "AnimationsActive": "DAS · Animations is active: it still plays its own sound when the trap goes off. A sound chosen here is heard on top of it."
       },
       "Image": {
         "Change": "Change the origin's image (the tile on the scene)",
