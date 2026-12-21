@@ -16,6 +16,7 @@ import { TABS } from "../module/scripts/core/settings-tabs.mjs";
 import { ACTIVATIONS, MECHANISM_MODES, ACTION_TYPES, ACTION_MODES } from "../module/scripts/core/mechanisms.mjs";
 import { DIFFICULTIES, XP_SPLIT } from "../module/scripts/core/xp.mjs";
 import { LOOT_MODES, RULE_EFFECTS } from "../module/scripts/core/end-loot.mjs";
+import { COLOR_KEYS } from "../module/scripts/core/object-look.mjs";
 import { RESTORE_ORDER, TRAP_KINDS, KEEP_REASONS } from "../module/scripts/core/trap-group.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -83,6 +84,8 @@ const DYNAMIC = {
   "DLO.EndLoot.Done": [...LOOT_MODES],
   "DLO.EndLoot.Distribute": [...LOOT_MODES],
   "DLO.EndLoot.Rules.Effect": [...RULE_EFFECTS],
+  // Lot 1b: the object colours window (apps/object-colors.mjs), one label per colour key.
+  "DLO.ObjectColors.Kind": [...COLOR_KEYS],
   "TYPES.RegionBehavior": Object.keys(manifest.documentTypes?.RegionBehavior ?? {}).map(t => `${manifest.id}.${t}`)
 };
 // Local helper prefixes (`const L = key => … \`DLO.TileZone.${key}\``): their L("X") calls are literal keys, checked by das-i18n.

@@ -168,6 +168,10 @@
       "CorpseLoot": {
         "Name": "Searching corpses",
         "Hint": "Off: corpses cannot be searched at all — no « Search » entry, cursor, treasure roll or « Loot » status, and no end-of-combat loot. Chests, ground piles, pickpocketing and necromancy are unchanged."
+      },
+      "Outlines": {
+        "Name": "Coloured outlines on objects on the ground",
+        "Hint": "A coloured line around every object on the ground: green for an item or a pile, gold for a container, red for a spotted trap, orange for a disarmed trap. Off: icons keep their rounded corners, without a line. The colours are set in « Colours of objects on the ground »."
       }
     },
     "SettingsWindow": {
@@ -197,6 +201,11 @@
           "Name": "Loot tables by CR, type and size",
           "Hint": "Tables drawn on a creature by its CR, type and size, on top of the DMG treasure or instead of it.",
           "Button": "Set the tables"
+        },
+        "objectColors": {
+          "Name": "Colours of objects on the ground",
+          "Hint": "The outline colour of each kind of object: pile, container, spotted trap, disarmed trap.",
+          "Button": "Set the colours"
         }
       }
     },
@@ -1963,6 +1972,19 @@
         "Range": "Enter a whole number from {min} to {max}.",
         "Min": "Enter a number of at least {min}.",
         "Save": "A field is not valid: fix it before saving."
+      }
+    },
+    "ObjectColors": {
+      "Title": "Colours of objects on the ground",
+      "Button": "Set the colours",
+      "Hint": "The outline colour of each kind of object, for everyone. The pictograms stay the same.",
+      "Reset": "Original colours",
+      "PictoStays": "This pictogram stays whatever the colour",
+      "Kind": {
+        "pile": "Item or pile on the ground",
+        "container": "Container",
+        "trap": "Spotted trap, or container with a spotted trap",
+        "disarmed": "Trap disarmed, or gone off and not rearming"
       }
     }
   },

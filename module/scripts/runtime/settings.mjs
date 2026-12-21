@@ -4,6 +4,7 @@
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { createGenericTables } from "../adapter/treasure.mjs";
 import { endLootSwitch } from "../core/end-loot.mjs";
+import { ObjectColorsWindow } from "../apps/object-colors.mjs";
 
 /**
  * Bouton des réglages « Créer les tables génériques » : le cœur instancie la classe et appelle `render` ; on crée les
@@ -112,12 +113,28 @@ export function registerSettings() {
     range: { min: 50, max: 100, step: 5 },
     onChange: () => Hooks.callAll(`${MODULE_ID}.objectSize`)
   });
-  // 2026-11-27: ground piles drawn as cards - rounded corners, with or without a thin gold rim (display only, runtime/pile-frame.mjs).
+  // 2026-11-27: ground piles drawn as cards. Lot 1b (OBJ-25): replaced by `outlines`, kept hidden and never rewritten — its stored
+  // choice sets `outlines` once (core/object-look.mjs `outlinesFromStored`), and an older version of the module finds it as it was.
   game.settings.register(MODULE_ID, "pileFrame", {
     name: "DLO.Settings.PileFrame.Name", hint: "DLO.Settings.PileFrame.Hint",
-    scope: "world", config: true, type: String, default: "gold",
+    scope: "world", config: false, type: String, default: "gold",
     choices: { gold: "DLO.Settings.PileFrame.Gold", rounded: "DLO.Settings.PileFrame.Rounded", off: "DLO.Settings.PileFrame.Off" },
-    onChange: () => Hooks.callAll(`${MODULE_ID}.pileFrame`)
+    onChange: () => Hooks.callAll(`${MODULE_ID}.objectLook`)
+  });
+  // Lot 1b (OBJ-19, OBJ-25): coloured outlines around objects on the ground (display only, runtime/object-look.mjs).
+  game.settings.register(MODULE_ID, "outlines", {
+    name: "DLO.Settings.Outlines.Name", hint: "DLO.Settings.Outlines.Hint",
+    scope: "world", config: true, type: Boolean, default: true,
+    onChange: () => Hooks.callAll(`${MODULE_ID}.objectLook`)
+  });
+  // Lot 1b (OBJ-24): the colour of each kind of object, set in apps/object-colors.mjs; empty = the original colours.
+  game.settings.register(MODULE_ID, "objectColors", {
+    scope: "world", config: false, type: Object, default: {},
+    onChange: () => Hooks.callAll(`${MODULE_ID}.objectLook`)
+  });
+  game.settings.registerMenu(MODULE_ID, "objectColors", {
+    name: "DLO.ObjectColors.Title", label: "DLO.ObjectColors.Button", hint: "DLO.ObjectColors.Hint",
+    icon: "fa-solid fa-palette", type: ObjectColorsWindow, restricted: true
   });
   // Lot 2 (2026-12-20): the way ticked at opening when the GM shows an ambience image (runtime/handout.mjs).
   game.settings.register(MODULE_ID, "handoutMode", {

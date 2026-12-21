@@ -10,8 +10,10 @@ import { engineSettingsWindow } from "../adapter/engine.mjs";
 import { TABS, IMPOSABLE } from "../core/settings-tabs.mjs";
 import { createTablesNow } from "./settings.mjs";
 import { LootRulesWindow } from "../apps/loot-rules-window.mjs";
+import { ObjectColorsWindow } from "../apps/object-colors.mjs";
 
-const OPEN = Object.freeze({ tables: () => createTablesNow(), lootRules: () => LootRulesWindow.show() });
+const OPEN = Object.freeze({ tables: () => createTablesNow(), lootRules: () => LootRulesWindow.show(),
+  objectColors: () => ObjectColorsWindow.show() });
 
 export function registerSettingsWindow() {
   route("setup", "settings window", () => {
@@ -26,5 +28,6 @@ export function registerSettingsWindow() {
     });
     // Le bouton des tables passe dans la fenêtre (onglet Conteneurs) : il quitte la liste de Foundry.
     game.settings.menus.delete(`${MODULE_ID}.createTables`);
+    game.settings.menus.delete(`${MODULE_ID}.objectColors`);
   });
 }

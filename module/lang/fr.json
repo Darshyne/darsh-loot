@@ -168,6 +168,10 @@
       "CorpseLoot": {
         "Name": "Fouille des cadavres",
         "Hint": "Coupé : les cadavres ne se fouillent plus du tout — ni entrée « Fouiller », ni curseur, ni trésor tiré, ni état « Butin », et pas de butin de fin de combat. Les coffres, les tas au sol, le vol à la tire et la nécromancie ne changent pas."
+      },
+      "Outlines": {
+        "Name": "Contours de couleur des objets au sol",
+        "Hint": "Un liseré de couleur autour de chaque objet posé au sol : vert pour un objet ou un tas, doré pour un conteneur, rouge pour un piège repéré, orange pour un piège désamorcé. Désactivé : les icônes gardent leurs coins arrondis, sans liseré. Les couleurs se règlent dans « Couleurs des objets au sol »."
       }
     },
     "SettingsWindow": {
@@ -197,6 +201,11 @@
           "Name": "Tables de butin par FP, type et taille",
           "Hint": "Des tables tirées sur une créature selon son FP, son type et sa taille, en plus du trésor du DMG ou à sa place.",
           "Button": "Régler les tables"
+        },
+        "objectColors": {
+          "Name": "Couleurs des objets au sol",
+          "Hint": "La couleur du contour de chaque sorte d'objet : tas, conteneur, piège repéré, piège désamorcé.",
+          "Button": "Régler les couleurs"
         }
       }
     },
@@ -1963,6 +1972,19 @@
         "Range": "Saisir un nombre entier de {min} à {max}.",
         "Min": "Saisir un nombre d'au moins {min}.",
         "Save": "Un champ n'est pas valide : le corriger avant d'enregistrer."
+      }
+    },
+    "ObjectColors": {
+      "Title": "Couleurs des objets au sol",
+      "Button": "Régler les couleurs",
+      "Hint": "La couleur du contour de chaque sorte d'objet, pour toute la table. Les pictogrammes ne changent pas.",
+      "Reset": "Couleurs d'origine",
+      "PictoStays": "Ce pictogramme reste, quelle que soit la couleur",
+      "Kind": {
+        "pile": "Objet ou tas au sol",
+        "container": "Conteneur",
+        "trap": "Piège repéré, ou conteneur au piège repéré",
+        "disarmed": "Piège désamorcé, ou déjà parti et qui ne se réarme pas"
       }
     }
   },
