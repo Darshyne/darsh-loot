@@ -29,6 +29,7 @@ import { trapLevelOf } from "../adapter/dnd5e.mjs";
 import { setsOff, heavyEnough } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, handleDistance, trapDistance, allTraps, isDoorWall,
   isTrapToken, sceneTrapTokens, enterActivated, trapMasked } from "../adapter/trapped.mjs";
+import { trapReplacing } from "../adapter/trap-backup.mjs";
 import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
 import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
@@ -252,7 +253,8 @@ async function setSurprised(actors, active) {
 /** Le tour d'un évènement d'initiative (moteur, son §250), chez le MJ actif : celui d'un piège ouvre la fenêtre du MJ. */
 function onEventTurn({ combat, combatant, data }={}) {
   if ( !isActiveGM() || !data?.trap ) return;
-  const h = trapHandle(fromUuidSync(data.trap, { strict: false }));
+  // Lot 5d: a trap token replaced by a zone trap since keeps its turn, under the zone trap.
+  const h = trapHandle(fromUuidSync(data.trap, { strict: false }) ?? trapReplacing(data.trap));
   if ( !h ) { log.warn(`trap ${data.trap}: gone, its turn is skipped`); passTurn(combat, combatant); return; }
   const triggerer = data.triggerer ? fromUuidSync(data.triggerer, { strict: false }) : null;
   judgeTrap(h, triggerer, { combat, combatant, surprised: data.surprised ?? [] });

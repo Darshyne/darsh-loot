@@ -12,7 +12,7 @@ const { regionHiddenByTraps } = await import("../module/scripts/adapter/trapped.
 const { originTileUpdates } = await import("../module/scripts/adapter/trap-origin.mjs");
 const { TRAP_ZONE } = await import("../module/scripts/adapter/trap-behavior.mjs");
 const { CONTAINER_TYPE } = await import("../module/scripts/adapter/container-behavior.mjs");
-const { syncTrapParts } = await import("../module/scripts/runtime/hidden.mjs");
+const { syncTrapParts } = await import("../module/scripts/runtime/concealed-regions.mjs");
 
 const hiddenTrap = { enabled: true, found: false };
 const foundTrap = { enabled: true, found: true };

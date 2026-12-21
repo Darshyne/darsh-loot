@@ -8,36 +8,25 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { operation } from "../adapter/ledger.mjs";
-import { readTrapBackup, convertedTrap, trapBackups, markTrapBackup, removeTrapBackup } from "../adapter/trap-backup.mjs";
+import { readTrapBackup, convertedTrap, trapBackups, trapCopy } from "../adapter/trap-backup.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
-import { MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
-import { retargetTrapActions } from "../core/trap-convert.mjs";
 import { confirmBack, confirmForget } from "../apps/trap-convert-dialog.mjs";
 import { openWindowOf } from "./trap-editor.mjs";
-import { syncTrapParts } from "./hidden.mjs";
+import { syncTrapParts } from "./concealed-regions.mjs";
 import { confirmForce, tellForced } from "./force.mjs";
-
-/**
- * What every write here carries: no whole-trap deletion window, the token taken as given (runtime/trap-tokens.mjs), no follow, no
- * Ctrl+Z history. A new object each call: the core writes into it.
- */
-export const WRITE = (extra={}) => ({ dloTrapDelete: true, dloNoFollow: true, isUndo: true, ...extra });
-
-/**
- * A write another module may veto (a `pre…` hook answering false): Foundry then does nothing and says nothing. Two traps, or none, would
- * follow: the write is checked, and its absence is a failure like any other.
- */
-export function check(done) {
-  if ( !done ) throw new Error(loc("TrapConvert.Vetoed"));
-}
+import { WRITE, sure, make, remove, mark, dropCopy, retargetLevers, attachRegionsBack, rivalCopy } from "./trap-convert-writes.mjs";
 
 const TRAP_TOKEN = `flags.${MODULE_ID}.trapToken`;
 
-/** During a combat on this scene: refused, « do it anyway » offered (TRP-108). `reason`: the one set aside. */
-export async function combatGate(scene) {
-  if ( !game.combats?.some(c => c.started && (!c.scene || (c.scene.id === scene.id))) ) return { go: true, reason: null };
-  const reason = loc("TrapConvert.InCombat");
+/**
+ * During a combat on this scene: refused, « do it anyway » offered (TRP-108). `reason`: the one set aside, told to the GMs too.
+ * `loses(combat)`: what the gesture loses in it, said with the reason (""  for nothing).
+ */
+export async function combatGate(scene, loses=() => "") {
+  const combat = game.combats?.find(c => c.started && (!c.scene || (c.scene.id === scene.id)));
+  if ( !combat ) return { go: true, reason: null };
+  const reason = [loc("TrapConvert.InCombat"), loses(combat)].filter(Boolean).join(" ");
   return { go: await confirmForce(reason), reason };
 }
 
@@ -65,52 +54,68 @@ export function addedElements(scene, trapId) {
   return describeTrap(trapHandle(trap)).elements.filter(e => !known.has(e.uuid.split(".").at(-1))).map(e => e.name);
 }
 
-/** The levers of every scene that set off `from` set off `to`. */
-export async function retargetLevers(from, to) {
-  for ( const scene of game.scenes ) {
-    for ( const region of scene.regions ) {
-      for ( const b of region.behaviors ) {
-        const actions = (b.type === MECHANISM_ZONE) ? retargetTrapActions(b._source.system.actions, from, to) : null;
-        if ( actions ) await b.update({ "system.actions": actions }, WRITE());
-      }
-    }
-  }
-}
-
 /** Where an element stands, and a region's look: what a way back writes on one that still exists. */
 const PLACE = { Region: ["name", "color", "shapes", "elevation", "levels", "hidden"],
   Tile: ["x", "y", "width", "height", "rotation", "elevation", "levels"] };
 const placeOf = (type, data) => Object.fromEntries(PLACE[type].filter(k => k in data).map(k => [k, foundry.utils.deepClone(data[k])]));
 
+/** The levels of an element that still exist on the scene; one deleted since is left out (`cannotRestore` refuses when none is left). */
+const levelsLeft = (scene, data) => (data.levels ?? []).filter(id => scene.levels.has(id));
+
 /** Put one region or tile back as copied (made again when it is gone); its undo is given to `op`. */
 async function putElementBack(scene, op, type, data, flags={}) {
   const doc = scene.getEmbeddedCollection(type).get(data._id);
   const text = loc("TrapConvert.DidElement");
+  const wanted = data.levels ? { ...data, levels: levelsLeft(scene, data) } : data;
   if ( !doc ) {
-    await scene.createEmbeddedDocuments(type, [foundry.utils.deepClone(data)], WRITE({ keepId: true }));
-    op.did(text, () => scene.deleteEmbeddedDocuments(type, [data._id], WRITE()));
+    op.did(text, () => remove(scene, type, data._id));
+    // Attached again once the token is there (`attachRegionsBack`).
+    await make(scene, type, (type === "Region") ? { ...wanted, attachment: { token: null } } : wanted);
     return;
   }
-  const before = placeOf(type, doc.toObject());
+  const before = placeOf(type, doc.toObject()), place = placeOf(type, wanted);
+  const canon = o => ({ ...o, levels: [...(o.levels ?? [])].sort() });   // a set: its order means nothing
+  const same = target => () => foundry.utils.equals(canon(placeOf(type, doc.toObject())), canon(target));
   const options = () => WRITE({ dloTrapMask: true });
-  await doc.update({ ...placeOf(type, data), ...flags }, options());
-  op.did(text, () => doc.update({ ...before, ...(TRAP_TOKEN in flags ? { [`flags.${MODULE_ID}.-=trapToken`]: null } : {}) }, options()));
+  const ours = TRAP_TOKEN in flags;
+  const owner = () => doc.getFlag(MODULE_ID, "trapToken");
+  op.did(text, () => sure(() => doc.update({ ...before, ...(ours ? { [`flags.${MODULE_ID}.-=trapToken`]: null } : {}) }, options()),
+    () => same(before)() && (!ours || (owner() === undefined))));
+  await sure(() => doc.update({ ...place, ...flags }, options()), () => same(place)() && (!ours || (owner() === flags[TRAP_TOKEN])));
+}
+
+/**
+ * Why the token of this copy cannot come back, or null: its actor, or the level it (or an element of its trap) was on, was deleted
+ * since. Not forceable: a token with no actor, or on no level, sets nothing off, and the zone trap that works would be lost for it.
+ */
+export function cannotRestore(scene, backup) {
+  if ( !game.actors.get(backup.token.actorId) ) return loc("TrapConvert.BackNoActor", { name: backup.name });
+  const lost = data => !!data?.levels?.length && !levelsLeft(scene, data).length;
+  const elements = [backup.region, ...backup.named.map(n => n.data)];
+  if ( (backup.token.level && !scene.levels.has(backup.token.level)) || elements.some(lost) ) return loc("TrapConvert.BackNoLevel", { name: backup.name });
+  return null;
 }
 
 /** The token is not on the scene: put it back, the zone trap being switched off first. A failure leaves the zone trap working. */
 async function restoreToken(scene, backup, trap) {
+  const switchTo = disabled => sure(() => trap.update({ disabled }, WRITE()), () => trap.disabled === disabled);
+  // Cut short before it was switched on, the zone trap is the only one left should the token not come back.
+  const was = (trap && !backup.pending) ? trap.disabled : false;
+  const reason = cannotRestore(scene, backup);
+  if ( reason ) {
+    if ( trap ) await switchTo(was);
+    throw new Error(reason);
+  }
   await operation({ label: loc("TrapConvert.BackLabel", { name: backup.name }), journal: false }, async op => {
     if ( !backup.pending ) {
-      await markTrapBackup(scene, backup.id, game.user.id);
-      op.did(loc("TrapConvert.DidMark"), () => markTrapBackup(scene, backup.id, null));
+      // The mark stays when the zone trap could not be switched on again: the next load then has something to repair.
+      op.did(loc("TrapConvert.DidMark"), () => ((!trap || (trap.disabled === was)) ? mark(scene, backup.id, null) : null));
+      await mark(scene, backup.id, game.user.id);
     }
     if ( trap ) {
-      // Cut short before it was switched on, the zone trap is the only one left should the token not come back.
-      const was = backup.pending ? false : trap.disabled;
-      // No trap until the token is back: what this one conceals stays so meanwhile (`trapSwapUnderWay`, runtime/hidden.mjs).
-      if ( !trap.disabled ) await trap.update({ disabled: true }, WRITE());
-      check(trap.disabled);
-      op.did(loc("TrapConvert.DidOff"), () => trap.update({ disabled: was }, WRITE()));
+      // No trap until the token is back: what this one conceals stays so meanwhile (`swapElements`).
+      op.did(loc("TrapConvert.DidOff"), () => switchTo(was));
+      await switchTo(true);
     }
     for ( const { type, data } of backup.named ) {
       const doc = scene.getEmbeddedCollection(type).get(data._id);
@@ -119,39 +124,45 @@ async function restoreToken(scene, backup, trap) {
       await putElementBack(scene, op, type, data);
     }
     if ( backup.region ) await putElementBack(scene, op, "Region", backup.region, { [TRAP_TOKEN]: backup.token._id });
-    await scene.createEmbeddedDocuments("Token", [foundry.utils.deepClone(backup.token)], WRITE({ keepId: true }));
-    check(scene.tokens.has(backup.token._id));
+    await make(scene, "Token", backup.token);
   });
 }
 
-/** The token is there: remove what the conversion made, then the copy. Returns whether all of it went. */
-async function removeZone(scene, backup, trapUuid) {
+/**
+ * The trap at `uuid` is there (the token, or another GM's zone trap): remove what the conversion made, then the copy. Returns whether
+ * all of it went.
+ */
+async function removeZone(scene, backup, trapUuid, uuid) {
   const { tile, area } = backup.made;
   const steps = [
-    () => convertedTrap(scene, backup.id)?.delete(WRITE()),
-    () => (tile && scene.tiles.has(tile)) && scene.deleteEmbeddedDocuments("Tile", [tile], WRITE()),
-    () => (area && scene.regions.has(area)) && scene.deleteEmbeddedDocuments("Region", [area], WRITE()),
-    () => retargetLevers(trapUuid, `${scene.uuid}.Token.${backup.token._id}`)
+    () => sure(() => convertedTrap(scene, backup.id).delete(WRITE()), () => !convertedTrap(scene, backup.id)),
+    () => tile && remove(scene, "Tile", tile),
+    () => area && remove(scene, "Region", area),
+    () => retargetLevers(trapUuid, uuid),
+    () => scene.tokens.has(backup.token._id) && attachRegionsBack(scene, backup)
   ];
   let clean = true;
-  for ( const step of steps ) {
+  const attempt = async step => {
     try { await step(); }
     catch(err) { clean = false; log.warn(`trap token ${backup.name}: a part of its zone trap was not removed:`, err.message); }
-  }
-  if ( convertedTrap(scene, backup.id) ) clean = false;
-  if ( clean ) await removeTrapBackup(scene, backup.id);
+  };
+  for ( const step of steps ) await attempt(step);
+  if ( clean ) await attempt(() => dropCopy(scene, backup.id));
   return clean;
 }
 
 /**
  * Put the trap token of this copy back, whatever the state of its zone trap (see the header). Resolves to true when nothing is left
- * of the zone trap; throws when the token could not be put back.
+ * of the zone trap; throws when the token could not be put back. `kept`: the copy in memory, should the scene's have been lost.
  */
-export async function putTokenBack(scene, trapId) {
-  const backup = readTrapBackup(scene, trapId);
+export async function putTokenBack(scene, trapId, kept=null) {
+  const backup = readTrapBackup(scene, trapId) ?? kept;
   if ( !backup ) throw new Error(loc("TrapConvert.NoCopy"));
-  if ( !scene.tokens.has(backup.token._id) ) await restoreToken(scene, backup, convertedTrap(scene, trapId));
-  const clean = await removeZone(scene, backup, `${scene.uuid}.Region.${backup.made.region}.RegionBehavior.${trapId}`);
+  // Two GMs replaced this token at the same time and the other's zone trap took over: the token does not come back beside it.
+  const rival = scene.tokens.has(backup.token._id) ? null : rivalCopy(scene, trapId, backup.token._id, c => !!convertedTrap(scene, c.id));
+  if ( !rival && !scene.tokens.has(backup.token._id) ) await restoreToken(scene, backup, convertedTrap(scene, trapId));
+  const clean = await removeZone(scene, backup, `${scene.uuid}.Region.${backup.made.region}.RegionBehavior.${trapId}`,
+    rival ? convertedTrap(scene, rival.id).uuid : `${scene.uuid}.Token.${backup.token._id}`);
   if ( game.users.activeGM?.isSelf ) await syncTrapParts(scene);
   return clean;
 }
@@ -161,9 +172,12 @@ export async function askBack(scene, trapId) {
   try {
     const backup = readTrapBackup(scene, trapId);
     if ( !backup ) throw new Error(loc("TrapConvert.NoCopy"));
+    const reason = scene.tokens.has(backup.token._id) ? null : cannotRestore(scene, backup);
+    if ( reason ) throw new Error(reason);
     const trap = convertedTrap(scene, trapId);
     if ( trap ) settingsWindow(trap);
-    const gate = await combatGate(scene);
+    // Its turn still to come names the zone trap; the other way round, the token's finds the zone trap (runtime/traps.mjs `onEventTurn`).
+    const gate = await combatGate(scene, () => (trap ? loc("TrapConvert.LosesTurn") : ""));
     if ( !gate.go || !(await confirmBack({ name: backup.name, deleted: !trap, added: addedElements(scene, trapId) })) ) return false;
     if ( trap ) await settingsWindow(trap)?.cancel();
     const clean = await putTokenBack(scene, trapId);
@@ -183,10 +197,10 @@ export async function askBack(scene, trapId) {
 /** The GM's « Forget the old token »: the copy goes, the zone trap stays as it is. */
 export async function askForget(scene, trapId) {
   try {
-    const backup = readTrapBackup(scene, trapId);
+    const backup = trapCopy(scene, trapId);   // one that cannot be read any more can still be forgotten
     if ( !backup ) throw new Error(loc("TrapConvert.NoCopy"));
     if ( !(await confirmForget({ name: backup.name })) ) return false;
-    await removeTrapBackup(scene, trapId);
+    await dropCopy(scene, trapId);
     ui.notifications.info(loc("TrapConvert.ForgetDone", { name: foundry.utils.escapeHTML(backup.name) }));
     return true;
   } catch(err) {

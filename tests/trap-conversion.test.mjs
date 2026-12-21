@@ -3,31 +3,37 @@
  * every write can fail or never be answered. The rule proven: whatever write breaks, exactly one trap works afterwards — the token
  * when the conversion was not finished — never zero, never two.
  */
+import { isDeepStrictEqual } from "node:util";
 import { describe, it, expect, beforeEach } from "vitest";
 import { installFakeFoundry, FakeCollection, documents, chat } from "./fake-foundry.mjs";
 
 installFakeFoundry();
 const { convertToken, readTrapToken, askConvert } = await import("../module/scripts/runtime/trap-convert.mjs");
 const { TrapEditor } = await import("../module/scripts/apps/trap-editor.mjs");
-const { putTokenBack, repairConversions, combatGate, addedElements } = await import("../module/scripts/runtime/trap-convert-back.mjs");
-const { copiesOf } = await import("../module/scripts/runtime/trap-copies.mjs");
-const { trapBackups, removeTrapBackup } = await import("../module/scripts/adapter/trap-backup.mjs");
+const { putTokenBack, repairConversions, combatGate, addedElements, askBack, askForget, cannotRestore } = await import("../module/scripts/runtime/trap-convert-back.mjs");
+const { copiesOf, orphanEntries } = await import("../module/scripts/runtime/trap-copies.mjs");
+const { trapBackups, removeTrapBackup, writeTrapBackup, trapReplacing } = await import("../module/scripts/adapter/trap-backup.mjs");
 const { allTraps, trapMasked } = await import("../module/scripts/adapter/trapped.mjs");
-const { syncTrapParts } = await import("../module/scripts/runtime/hidden.mjs");
+const { syncTrapParts } = await import("../module/scripts/runtime/concealed-regions.mjs");
 const { clearTrapGroups } = await import("../module/scripts/adapter/trap-group.mjs");
 const { MECHANISM_ZONE } = await import("../module/scripts/adapter/zone-behaviors.mjs");
 const DAS = "darsh-loot";
+foundry.utils.equals = (a, b) => isDeepStrictEqual(a, b);
 
-/** The n-th write breaks: « fail » (an error, nothing written), « cut » (no answer, nothing written), « lost » (written, no answer), « veto » (nothing written, no error: a hook said no). */
-const server = { n: 0, at: 0, mode: null, log: [], watch: null };
-const arm = (at=0, mode=null) => Object.assign(server, { n: 0, at, mode, log: [] });
+/** The n-th write breaks: « fail » (an error, nothing written), « cut » (no answer, nothing written), « lost » (written, no answer), « veto » (nothing written, no error: a hook said no),
+ * « ghost » (written, answered with an error). `again`: the write that many places after it fails too. */
+const server = { n: 0, at: 0, mode: null, again: 0, log: [], watch: null };
+const arm = (at=0, mode=null, again=0) => Object.assign(server, { n: 0, at, mode, again, log: [] });
 async function write(what, apply) {
   await Promise.resolve();
   server.log.push(what);
-  if ( ++server.n === server.at ) {
+  server.n++;
+  if ( server.again && (server.n === server.at + server.again) ) throw new Error(`write ${server.n} refused (${what})`);
+  if ( server.n === server.at ) {
     if ( server.mode === "fail" ) throw new Error(`write ${server.n} refused (${what})`);
     if ( server.mode === "veto" ) return [];
-    if ( server.mode === "lost" ) apply();
+    if ( ["lost", "ghost"].includes(server.mode) ) apply();
+    if ( server.mode === "ghost" ) { clearTrapGroups(); throw new Error(`write ${server.n}: answered with an error (${what})`); }
     return new Promise(() => {});
   }
   const out = apply();
@@ -47,7 +53,8 @@ function merge(into, key, value) {
 
 /** A document reading its fields from its source. */
 function fakeDoc(type, data, parent) {
-  const source = structuredClone({ flags: {}, hidden: false, ...data });
+  const source = structuredClone({ flags: {}, hidden: false, ...((type === "Token") || (type === "RegionBehavior") ? {} : { levels: [] }),
+    ...(type === "Region" ? { attachment: { token: null }, visibility: CONST.REGION_VISIBILITY.LAYER_UNLOCKED } : {}), ...data });
   const kids = new FakeCollection();
   const uuid = () => `${parent.uuid}.${type}.${source._id}`;
   const own = {
@@ -75,7 +82,13 @@ function fakeDoc(type, data, parent) {
 function add(collection, doc) { doc._source._id ??= foundry.utils.randomID(); own(doc, collection); collection.set(doc.id, doc); documents.set(doc.uuid, doc);
   for ( const b of doc.behaviors ?? [] ) documents.set(b[1]?.uuid ?? b.uuid, b[1] ?? b); return doc; }
 const own = (doc, collection) => { doc.collection = collection; };
-function drop(collection, doc) { collection.delete(doc.id); documents.delete(doc.uuid); if ( doc.behaviors ) for ( const b of doc.behaviors.contents ) documents.delete(b.uuid); }
+function drop(collection, doc) {
+  // The core deletes the regions attached to a deleted token, without waiting (client/documents/token.mjs `_onDeleteOperation`).
+  if ( doc.documentName === "Token" ) {
+    const followers = [...doc.parent.regions.values()].filter(r => r._source.attachment.token === doc.id);
+    if ( followers.length ) setTimeout(() => { for ( const r of followers ) drop(doc.parent.regions, r); }, 0);
+  }
+  collection.delete(doc.id); documents.delete(doc.uuid); if ( doc.behaviors ) for ( const b of doc.behaviors.contents ) documents.delete(b.uuid); }
 // The module walks collections as Foundry's do: by document.
 FakeCollection.prototype[Symbol.iterator] = function() { return this.values(); };
 
@@ -84,6 +97,7 @@ function fakeScene(id=`s${++sceneCount}`) {
   const flags = {};
   const scene = { id, uuid: `Scene.${id}`, name: "Crypt", documentName: "Scene", flags, grid: { size: 100, sizeX: 100, sizeY: 100 },
     regions: new FakeCollection(), tiles: new FakeCollection(), tokens: new FakeCollection(), walls: new FakeCollection(),
+    levels: new Map([["l1", {}], ["l2", {}]]),
     getFlag: (scope, key) => flags[scope]?.[key],
     getEmbeddedCollection: t => ({ Region: scene.regions, Tile: scene.tiles, Token: scene.tokens })[t],
     update: changes => write(`scene ${Object.keys(changes)}`, () => { for ( const [k, v] of Object.entries(changes) ) merge(scene, k, v); }),
@@ -99,9 +113,10 @@ const square = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 100 }];
 
 /**
  * A trap token `tok` with its own region, a lever that sets it off, and a second trap token `other` nobody touches.
- * `named`: its trigger, area and origin are elsewhere; `masked`: out of play.
+ * `named`: its trigger, area and origin are elsewhere; `masked`: out of play; `attached`: its area and another region follow it.
  */
-async function world({ named=false, masked=false }={}) {
+async function world({ named=false, masked=false, attached=false }={}) {
+  const regionHidden = masked === true;   // « mark »: the token says it alone
   documents.clear();
   chat.length = 0;
   const scene = fakeScene();
@@ -109,15 +124,19 @@ async function world({ named=false, masked=false }={}) {
   const texture = { src: "darts.webp", anchorX: 0.5, anchorY: 0.5, fit: "contain", scaleX: 1, scaleY: 1, tint: "#ffffff", alphaThreshold: 0.75 };
   const links = named ? { triggerRegion: `${scene.uuid}.Region.slab`, effectRegion: `${scene.uuid}.Region.hall`, source: { uuid: `${scene.uuid}.Tile.statue` } } : {};
   for ( const [id, x] of [["tok", 300], ["other", 900]] ) {
-    put(scene, "Region", { _id: `auto-${id}`, name: `auto ${id}`, shapes: square(x, 300), levels: [], hidden: masked && (id === "tok"),
+    put(scene, "Region", { _id: `auto-${id}`, name: `auto ${id}`, shapes: square(x, 300), levels: [], hidden: regionHidden && (id === "tok"),
       flags: { [DAS]: { trapToken: id } }, behaviors: [] });
     put(scene, "Token", { _id: id, name: id, actorId: "npc", x, y: 300, width: 1, height: 1, hidden: true, texture, delta: { system: {} },
       flags: { [DAS]: { trapShown: false, trap: { enabled: true, disarmDc: 19, ...((id === "tok") ? { ...links, ...(masked ? { masked: true } : {}) } : {}) } } } });
   }
   if ( named ) {
-    put(scene, "Region", { _id: "slab", name: "slab", shapes: square(100, 100), hidden: masked, behaviors: [] });
-    put(scene, "Region", { _id: "hall", name: "hall", shapes: square(500, 500), hidden: masked, behaviors: [] });
+    put(scene, "Region", { _id: "slab", name: "slab", shapes: square(100, 100), hidden: regionHidden, behaviors: [] });
+    put(scene, "Region", { _id: "hall", name: "hall", shapes: square(500, 500), hidden: regionHidden, behaviors: [] });
     put(scene, "Tile", { _id: "statue", x: 700, y: 700, texture: { src: "statue.webp" } });
+  }
+  if ( attached ) {
+    put(scene, "Region", { _id: "aura", name: "aura", shapes: square(300, 300), attachment: { token: "tok" }, behaviors: [] });
+    scene.regions.get("hall")._source.attachment.token = "tok";
   }
   put(scene, "Region", { _id: "lever", name: "lever", shapes: square(0, 0), behaviors: [
     { _id: "mech", type: MECHANISM_ZONE, name: "Lever", system: { tile: null, actions: [{ type: "trap", target: `${scene.uuid}.Token.tok`, mode: "toggle" }] } }] });
@@ -140,7 +159,8 @@ const settle = () => new Promise(resolve => setTimeout(resolve, 5));
 const attempt = async (scene, run) => { run().catch(() => {}); await settle(); scene.id += "+"; clearTrapGroups(); };
 
 const WORLDS = [["on its own squares", {}], ["trigger, area and origin elsewhere", { named: true }], ["elsewhere and out of play", { named: true, masked: true }],
-  ["on its own squares, out of play", { masked: true }]];
+  ["on its own squares, out of play", { masked: true }], ["elsewhere, out of play by its own mark alone", { named: true, masked: "mark" }],
+  ["on its own squares, out of play by its own mark alone", { masked: "mark" }], ["whose area and another region follow it", { named: true, attached: true }]];
 
 describe.each(WORLDS)("a trap token %s", (_, options) => {
   let scene, before;
@@ -195,10 +215,91 @@ describe.each(WORLDS)("a trap token %s", (_, options) => {
       arm(n, "fail");
       await convertToken(scene.tokens.get("tok")).catch(() => {});
       expect(server.n, "the write was reached").toBeGreaterThanOrEqual(n);
-      if ( trapBackups(scene).some(b => !b.pending) ) continue;   // a last sync refused: converted all the same, checked below
+      if ( trapBackups(scene).some(b => !b.pending) ) {   // only a last sync was refused: converted all the same
+        expect(working(scene).map(h => h.kind), `write ${n}: ${server.log[n - 1]}`).toEqual(["zone"]);
+        continue;
+      }
       expect(working(scene).map(h => h.uuid), `write ${n}: ${server.log[n - 1]}`).toEqual([`${scene.uuid}.Token.tok`]);
       expect(state(scene), `write ${n}: ${server.log[n - 1]}`).toEqual(before);
       expect(trapBackups(scene)).toEqual([]);
+    }
+  });
+
+  it("a conversion vetoed at any write, the scene's own included, leaves the token, and nothing else", async () => {
+    await convertToken(scene.tokens.get("tok"));
+    const total = server.n;
+    for ( let n = 1; n <= total; n++ ) {
+      scene = await world(options);
+      arm(n, "veto");
+      const error = await convertToken(scene.tokens.get("tok")).then(() => null, err => err);
+      const at = `write ${n}: ${server.log[n - 1]}`;
+      if ( !error ) {   // only a last sync, which is not the conversion's
+        expect(server.log[n - 1], at).toMatch(/^(update|updates) (Region|Tile)/);
+        expect([working(scene).map(h => h.kind), trapBackups(scene).map(b => b.pending)], at).toEqual([["zone"], [null]]);
+        continue;
+      }
+      expect(working(scene).map(h => h.uuid), at).toEqual([`${scene.uuid}.Token.tok`]);
+      expect(state(scene), at).toEqual(before);
+      expect(trapBackups(scene), at).toEqual([]);
+    }
+  });
+
+  it("a write applied but answered with an error: one trap, whatever the write, converting and going back", async () => {
+    let behavior = await convertToken(scene.tokens.get("tok"));
+    const total = server.n;
+    arm();
+    await putTokenBack(scene, behavior.id);
+    const back = server.n;
+    for ( let n = 1; n <= total; n++ ) {
+      scene = await world(options);
+      arm(n, "ghost");
+      await convertToken(scene.tokens.get("tok")).catch(() => {});
+      expect(working(scene).length, `converting, write ${n}: ${server.log[n - 1]}`).toBe(1);
+      expect(trapBackups(scene).some(b => b.pending)).toBe(false);
+    }
+    for ( let n = 1; n <= back; n++ ) {
+      scene = await world(options);
+      behavior = await convertToken(scene.tokens.get("tok"));
+      arm(n, "ghost");
+      await putTokenBack(scene, behavior.id).catch(() => {});
+      const at = `back, write ${n}: ${server.log[n - 1]}`;
+      expect(working(scene).map(h => h.uuid), at).toEqual([`${scene.uuid}.Token.tok`]);
+      expect(state(scene), at).toEqual(before);
+    }
+  });
+
+  it("a second failure while undoing the first: never two traps, and exactly one after a load", async () => {
+    await convertToken(scene.tokens.get("tok"));
+    const total = server.n;
+    for ( const mode of ["fail", "veto"] ) for ( let n = 1; n <= total; n++ ) for ( let again = 1; again < 14; again++ ) {
+      scene = await world(options);
+      arm(n, mode, again);
+      await convertToken(scene.tokens.get("tok")).catch(() => {});
+      const at = `${mode} ${n} then ${again}: ${server.log[n - 1]} / ${server.log[n + again - 1]}`;
+      expect(working(scene).length, `never two — ${at}`).toBeLessThan(2);
+      arm();
+      await repairConversions();
+      expect(working(scene).length, `one after a load — ${at}`).toBe(1);
+      if ( scene.tokens.has("tok") ) expect(state(scene), at).toEqual(before);
+    }
+  });
+
+  it("a way back that fails twice: never two traps, and exactly one after a load", async () => {
+    let behavior = await convertToken(scene.tokens.get("tok"));
+    arm();
+    await putTokenBack(scene, behavior.id);
+    const total = server.n;
+    for ( const mode of ["fail", "veto"] ) for ( let n = 1; n <= total; n++ ) for ( let again = 0; again < 8; again++ ) {
+      scene = await world(options);
+      behavior = await convertToken(scene.tokens.get("tok"));
+      arm(n, mode, again);
+      await putTokenBack(scene, behavior.id).catch(() => {});
+      const at = `${mode} ${n} then ${again}: ${server.log[n - 1]} / ${server.log[n + again - 1]}`;
+      expect(working(scene).length, `never two — ${at}`).toBeLessThan(2);
+      arm();
+      await repairConversions();
+      expect(working(scene).length, `one after a load — ${at}`).toBe(1);
+      if ( scene.tokens.has("tok") ) expect(state(scene), at).toEqual(before);
     }
   });
 
@@ -303,6 +404,172 @@ describe("a write silently vetoed by another module", () => {
     await expect(putTokenBack(scene, behavior.id)).rejects.toThrow();
     expect(working(scene).map(h => h.uuid)).toEqual([behavior.uuid]);
     expect(trapBackups(scene)[0].pending).toBeNull();
+  });
+});
+
+describe("regions attached to the token, which the core deletes with it", () => {
+  const attachments = scene => scene.regions.map(r => [r.id, r._source.attachment.token]).filter(([, t]) => t);
+  it.each([["its named area and another region", { named: true }, "hall"], ["a region that is not the trap's", {}, null]])("%s: kept where they are, attached again on the way back", async (_, options, area) => {
+    const scene = await world(options);
+    put(scene, "Region", { _id: "aura", name: "aura", shapes: square(300, 300), attachment: { token: "tok" }, behaviors: [] });
+    if ( area ) await scene.regions.get(area).update({ "attachment.token": "tok" });
+    const before = state(scene);
+    expect(readTrapToken(scene.tokens.get("tok")).plan.notCarried).toContain("attached");
+    const behavior = await convertToken(scene.tokens.get("tok"));
+    await settle();
+    expect(scene.regions.has("aura")).toBe(true);
+    expect(working(scene).map(h => h.uuid)).toEqual([behavior.uuid]);
+    expect(attachments(scene)).toEqual([]);
+    await scene.regions.get("aura").delete();
+    await putTokenBack(scene, behavior.id);
+    expect(state(scene)).toEqual(before);
+    // And a deletion that fails leaves them attached.
+    arm();
+    await convertToken(scene.tokens.get("tok"));
+    const n = server.log.findIndex(l => l === "delete Token") + 1;
+    await putTokenBack(scene, trapBackups(scene)[0].id);
+    arm(n, "veto");
+    await convertToken(scene.tokens.get("tok")).catch(() => {});
+    await settle();
+    expect(state(scene)).toEqual(before);
+  });
+});
+
+describe("two GMs replacing the same token", () => {
+  it("at the same moment: one trap, no copy left under way", async () => {
+    const scene = await world();
+    const token = scene.tokens.get("tok");
+    await Promise.allSettled([convertToken(token), convertToken(token)]);
+    await settle();
+    expect(working(scene)).toHaveLength(1);
+    expect(trapBackups(scene).filter(b => b.pending)).toEqual([]);
+  });
+  it("the second copy comes after the first: withdrawn, the first goes on", async () => {
+    const scene = await world();
+    const token = scene.tokens.get("tok");
+    let second = null;
+    server.watch = async what => { if ( /^scene .*trapBackups/.test(what) && !second ) second = convertToken(token).then(() => null, err => err); };
+    const behavior = await convertToken(token);
+    server.watch = null;
+    expect((await second)?.message).toContain("UnderWay");
+    expect(working(scene).map(h => h.uuid)).toEqual([behavior.uuid]);
+    expect(trapBackups(scene).map(b => [b.id, b.pending])).toEqual([[behavior.id, null]]);
+  });
+  it("cut short after another's zone trap took over: the token does not come back beside it", async () => {
+    const scene = await world();
+    const token = scene.tokens.get("tok");
+    const first = await convertToken(token);
+    await writeTrapBackup(token, "second", { region: null, made: { region: "auto-tok" }, pending: "gm1" });
+    expect(await putTokenBack(scene, "second")).toBe(true);
+    expect(working(scene).map(h => h.uuid)).toEqual([first.uuid]);
+    expect([scene.tokens.has("tok"), lever(scene), trapBackups(scene).map(b => b.id)]).toEqual([false, first.uuid, [first.id]]);
+  });
+});
+
+describe("a way back that would bring nothing sane", () => {
+  const told = [];
+  const refused = async (scene, id) => {
+    let asked = 0;
+    told.length = 0;
+    const warn = ui.notifications.warn;
+    ui.notifications.warn = m => told.push(m);
+    foundry.applications = { api: { DialogV2: { confirm: async () => { asked++; return true; } } } };
+    game.combats = [];
+    arm();
+    const done = await askBack(scene, id);
+    ui.notifications.warn = warn;
+    return [done, asked, server.n];
+  };
+  it.each([["its actor deleted", () => documents.delete("Actor.npc"), "BackNoActor"], ["its level deleted", scene => scene.levels.delete("l1"), "BackNoLevel"]])("%s: refused with the reason, nothing asked nor written", async (_, spoil, reason) => {
+    const scene = await world();
+    await scene.tokens.get("tok").update({ level: "l1" });
+    const behavior = await convertToken(scene.tokens.get("tok"));
+    spoil(scene);
+    const converted = state(scene);
+    expect(await refused(scene, behavior.id)).toEqual([false, 0, 0]);
+    expect(told).toHaveLength(1);
+    expect(cannotRestore(scene, trapBackups(scene)[0])).toContain(reason);
+    expect(state(scene)).toEqual(converted);
+    expect(trapBackups(scene)).toHaveLength(1);
+  });
+  it("a named element that keeps one of its levels comes back on it; with none left, refused", async () => {
+    const scene = await world({ named: true });
+    await scene.regions.get("slab").update({ levels: ["l1", "l2"] });
+    const behavior = await convertToken(scene.tokens.get("tok"));
+    const backup = trapBackups(scene)[0];
+    scene.levels.delete("l2");
+    expect(cannotRestore(scene, backup)).toBeNull();
+    await putTokenBack(scene, behavior.id);
+    expect(scene.regions.get("slab")._source.levels).toEqual(["l1"]);
+    scene.levels.clear();
+    expect(cannotRestore(scene, backup)).toContain("BackNoLevel");
+  });
+  it("cut short, and its actor deleted since: the zone trap works, said and tried again", async () => {
+    const scene = await world();
+    const behavior = await convertToken(scene.tokens.get("tok"));
+    await behavior.update({ disabled: true });
+    await scene.update({ [`flags.${DAS}.trapBackups.${behavior.id}.pending`]: game.user.id });
+    documents.delete("Actor.npc");
+    expect(await repairConversions()).toBe(1);
+    expect(chat.at(-1).content).toContain("NotRepaired");
+    expect(working(scene).map(h => h.uuid)).toEqual([behavior.uuid]);
+  });
+});
+
+describe("a swap that stays stuck", () => {
+  it("freezes its own elements, not the scene's other traps", async () => {
+    const scene = await world();
+    const behavior = await convertToken(scene.tokens.get("tok"));
+    const tile = scene.tiles.contents[0];
+    await behavior.update({ disabled: true });
+    await scene.update({ [`flags.${DAS}.trapBackups.${behavior.id}.pending`]: "gone" });
+    const vase = put(scene, "Tile", { _id: "vase", x: 1300, y: 1300, texture: { src: "vase.webp" } });
+    await scene.tokens.get("other").update({ [`flags.${DAS}.trap.source`]: { uuid: vase.uuid, hidden: { enabled: true, found: false } } });
+    await syncTrapParts(scene);
+    expect([tile.hidden, vase.hidden]).toEqual([true, true]);
+    await scene.tokens.get("other").update({ [`flags.${DAS}.trap.source.hidden.found`]: true });
+    await syncTrapParts(scene);
+    expect([tile.hidden, vase.hidden]).toEqual([true, false]);
+  });
+});
+
+describe("an area hidden by the GM and always visible otherwise", () => {
+  it("its copy is on the regions layer only: players do not see it", async () => {
+    const scene = await world({ named: true });
+    await scene.regions.get("hall").update({ hidden: true, visibility: CONST.REGION_VISIBILITY.ALWAYS });
+    const behavior = await convertToken(scene.tokens.get("tok"));
+    expect(behavior.region.id).not.toBe("hall");
+    expect([behavior.region.hidden, behavior.region._source.visibility]).toEqual([false, CONST.REGION_VISIBILITY.LAYER]);
+  });
+});
+
+describe("the copies and what still names the token", () => {
+  const labels = (scene, x=350) => orphanEntries(scene, { x, y: 350 }).map(e => e.label);
+  it("an initiative turn to come finds the zone trap", async () => {
+    const scene = await world();
+    const { uuid } = scene.tokens.get("tok");
+    const behavior = await convertToken(scene.tokens.get("tok"));
+    expect(trapReplacing(uuid)).toBe(behavior);
+    expect([trapReplacing(`${scene.uuid}.Token.other`), trapReplacing("Actor.npc"), trapReplacing(null)]).toEqual([null, null, null]);
+  });
+  it("switched off, or on a deleted level: its square offers it; one that cannot be read, « Forget » alone", async () => {
+    const scene = await world();
+    globalThis.canvas = { ...globalThis.canvas, level: { id: "l2" } };
+    await scene.tokens.get("tok").update({ level: "l1" });
+    const behavior = await convertToken(scene.tokens.get("tok"));
+    scene.levels.delete("l1");
+    expect(labels(scene)).toEqual([]);
+    await behavior.update({ disabled: true });
+    expect(labels(scene).map(l => l.split(" ")[0])).toEqual(["DLO.TrapConvert.BackMenuOf", "DLO.TrapConvert.ForgetMenuOf"]);
+    expect(labels(scene, 950)).toEqual([]);
+    scene.levels.set("l1", {});
+    expect(labels(scene)).toEqual([]);
+    scene.levels.delete("l1");
+    await scene.update({ [`flags.${DAS}.trapBackups.${behavior.id}.version`]: 9 });
+    expect(labels(scene).map(l => l.split(" ")[0])).toEqual(["DLO.TrapConvert.ForgetMenuOf"]);
+    foundry.applications = { api: { DialogV2: { confirm: async () => true } } };
+    expect(await askForget(scene, behavior.id)).toBe(true);
+    expect(labels(scene)).toEqual([]);
   });
 });
 

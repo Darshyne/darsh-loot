@@ -343,7 +343,7 @@ export function regionHiddenByTraps(region) {
 
 /**
  * Tout ce que les pièges d'une scène cachent encore (régions de déclencheur, sources), en une seule lecture des pièges : pour qui
- * passe toutes les régions en revue (runtime/hidden.mjs `syncTrapParts`), plutôt que de relire tous les pièges à chaque région.
+ * passe toutes les régions en revue (runtime/concealed-regions.mjs `syncTrapParts`), plutôt que de relire tous les pièges à chaque région.
  * @returns {Set<RegionDocument|TileDocument|TokenDocument>}
  */
 export function hiddenByTraps(scene) {

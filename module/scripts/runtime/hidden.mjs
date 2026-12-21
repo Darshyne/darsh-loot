@@ -15,13 +15,11 @@ import { MODULE_ID, loc, log, setting, sceneSetting } from "../shared.mjs";
 import { feetToSceneUnits } from "../core/units.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
-import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden, tileOrigin, tileHidden, HIDDEN_SKILLS } from "../core/hidden.mjs";
-import { concealedThings, regionConcealed, reaches, passiveScore, playerToken, wallHidden,
-  readersOf } from "../adapter/hidden.mjs";
+import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden, HIDDEN_SKILLS } from "../core/hidden.mjs";
+import { concealedThings, reaches, passiveScore, playerToken, wallHidden, readersOf } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch } from "../adapter/engine.mjs";
-import { concealedTraps, regionHiddenByTraps, hiddenByTraps } from "../adapter/trapped.mjs";
-import { trapSwapUnderWay } from "../adapter/trap-backup.mjs";
-import { regionOwnTiles, restoredTiles, originTileUpdates } from "../adapter/trap-origin.mjs";
+import { concealedTraps } from "../adapter/trapped.mjs";
+import { isDasZone, syncRegion, syncTrapParts } from "./concealed-regions.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage, diceShown } from "../adapter/dice.mjs";
 
@@ -34,64 +32,6 @@ const hiddenThings = scene => [...concealedThings(scene), ...concealedTraps(scen
 const SEARCH_QUERY = `${MODULE_ID}.search`, HALT_QUERY = `${MODULE_ID}.halt`;
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
-const isDasZone = behavior => behavior?.type?.startsWith(`${MODULE_ID}.`);
-
-/* -------------------------------------------- */
-/*  Une région cachée : ses tuiles, ses comportements du cœur   */
-/* -------------------------------------------- */
-
-const syncing = new Set();
-
-/** GM: the region follows its DAS zones — concealed, its tiles hidden and core behaviors off (what they were kept); else given back. */
-async function syncRegion(region) {
-  if ( trapSwapUnderWay(region.parent) ) return;
-  if ( !region?.parent || syncing.has(region.uuid) ) return;
-  syncing.add(region.uuid);
-  try {
-    const memo = region.getFlag(MODULE_ID, "concealed");
-    const hide = regionConcealed(region) || regionHiddenByTraps(region);
-    if ( hide && !memo ) {
-      const tiles = regionOwnTiles(region);   // lot 3c review: never a trap's origin tile (syncTrapParts owns it)
-      const cores = region.behaviors.filter(b => !isDasZone(b));
-      await region.setFlag(MODULE_ID, "concealed", {
-        tiles: Object.fromEntries(tiles.map(t => [t.id, tileOrigin(t.id, t.hidden, { masked: region.getFlag(MODULE_ID, "gmHidden") })])),
-        behaviors: Object.fromEntries(cores.map(b => [b.id, b.disabled]))
-      });
-      if ( tiles.length ) await region.parent.updateEmbeddedDocuments("Tile", tiles.map(t => ({ _id: t.id, hidden: true })));
-      if ( cores.length ) await region.updateEmbeddedDocuments("RegionBehavior", cores.map(b => ({ _id: b.id, disabled: true })));
-    } else if ( !hide && memo ) {
-      const tiles = Object.entries(memo.tiles ?? {}).filter(([id]) => region.parent.tiles.has(id));
-      const cores = Object.entries(memo.behaviors ?? {}).filter(([id]) => region.behaviors.has(id));
-      if ( tiles.length ) await region.parent.updateEmbeddedDocuments("Tile", restoredTiles(region.parent, tiles.map(([id, hidden]) => [id, tileHidden({ origin: hidden, masked: region.hidden })])));
-      if ( cores.length ) await region.updateEmbeddedDocuments("RegionBehavior", cores.map(([id, disabled]) => ({ _id: id, disabled })));
-      await region.unsetFlag(MODULE_ID, "concealed");
-    }
-  } catch(err) { log.warn("hidden region:", err.message); }
-  finally { syncing.delete(region.uuid); }
-}
-
-/**
- * GM: the scene's traps changed (0.17.0) — the trigger and source regions they still hide (or no longer) follow, and so do the origin
- * tiles (adapter/trap-origin.mjs). One sync at a time per scene (lot 3c review): each reads the scene as the previous one left it.
- */
-const partsQueue = new Map();
-export function syncTrapParts(scene) {
-  if ( !scene ) return Promise.resolve();
-  const next = (partsQueue.get(scene.id) ?? Promise.resolve()).then(() => syncTrapPartsNow(scene)).catch(err => log.warn("trap parts:", err.message));
-  partsQueue.set(scene.id, next);
-  next.then(() => { if ( partsQueue.get(scene.id) === next ) partsQueue.delete(scene.id); });
-  return next;
-}
-
-async function syncTrapPartsNow(scene) {
-  if ( trapSwapUnderWay(scene) ) return;   // lot 5d: no trap to read from for a moment, players would see what they have not found
-  const hidden = hiddenByTraps(scene);   // the traps read once for the whole scene, not once per region
-  for ( const region of scene.regions ) {
-    if ( region.getFlag(MODULE_ID, "concealed") || hidden.has(region) ) await syncRegion(region);
-  }
-  const updates = originTileUpdates(scene);
-  if ( updates.length ) await scene.updateEmbeddedDocuments("Tile", updates);
-}
 
 /** Une zone DAS change : recachée par le MJ (« trouvée » décoché), ses essais s'effacent ; puis la région suit. */
 function onUpdateBehavior(behavior, changes) {

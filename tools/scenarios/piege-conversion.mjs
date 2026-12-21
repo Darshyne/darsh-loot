@@ -96,7 +96,7 @@ export default {
       if ( p && (game.paused !== p.paused) ) await game.togglePause(p.paused, { broadcast: true });
       return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
     const ready = setup?.scene ? await gm(`
-      const { syncTrapParts } = await import("/modules/darsh-loot/scripts/runtime/hidden.mjs");
+      const { syncTrapParts } = await import("/modules/darsh-loot/scripts/runtime/concealed-regions.mjs");
       await scene.activate();
       const viewed = !!(await until(() => (canvas.scene?.id === scene.id) && canvas.ready, 12000));
       const regions = !!(await until(() => ["alone", "far", "other"].every(k => autoRegionOf(token(k))), 6000));

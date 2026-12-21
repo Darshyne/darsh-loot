@@ -20,7 +20,7 @@ import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
 import { objectTiles, carriesObject } from "./masked.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
 import { lockTrapEntry } from "./trap-menu.mjs";
-import { syncTrapParts } from "./hidden.mjs";
+import { syncTrapParts } from "./concealed-regions.mjs";
 import { convertEntries } from "./trap-convert.mjs";
 import { copyEntries } from "./trap-copies.mjs";
 import { trapSourceTiles, objectImages } from "../adapter/trap-origin.mjs";

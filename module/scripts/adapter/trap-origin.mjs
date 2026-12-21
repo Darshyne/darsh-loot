@@ -1,5 +1,5 @@
 /**
- * Lot 3c (review): a trap's origin tile has one owner, the trap's own detection (runtime/hidden.mjs `syncTrapParts`, which writes what
+ * Lot 3c (review): a trap's origin tile has one owner, the trap's own detection (runtime/concealed-regions.mjs `syncTrapParts`, which writes what
  * `originTileUpdates` returns). It stays hidden from players until its origin is spotted:
  * - a region concealed by a trap never hides or restores it (`regionOwnTiles`, `restoredTiles`), and a region made by `createTrap`
  *   hides no tile at all: a decoration anchored on its square is not a tell;
@@ -43,7 +43,7 @@ const objectMaskedTiles = scene => new Set(scene.regions.filter(r => r.hidden &&
 export const trapSourceTiles = scene => new Set(allTraps(scene).map(h => h.source.doc).filter(d => d?.documentName === "Tile"));
 
 /**
- * The tiles a concealed region hides with it (runtime/hidden.mjs `syncRegion`): those in it, except a trap's origin tile — and none for
+ * The tiles a concealed region hides with it (runtime/concealed-regions.mjs `syncRegion`): those in it, except a trap's origin tile — and none for
  * a region `createTrap` made. Nor a tile made as an origin while no trap names it yet (lot 5d, a trap token being replaced): noted here
  * as already hidden, it would stay so once spotted.
  */

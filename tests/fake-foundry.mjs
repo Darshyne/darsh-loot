@@ -218,7 +218,7 @@ export function installFakeFoundry() {
     ui: { notifications: { info() {}, warn() {}, error() {} } },
     CONFIG: { queries: {}, Item: { documentClass: FakeItem5e }, DND5E: { currencies: { gp: { conversion: 1 } } } },
     CONST: { TOKEN_DISPLAY_MODES: {}, REGION_EVENTS: {}, DOCUMENT_OWNERSHIP_LEVELS: {}, WALL_DOOR_STATES: {},
-      TOKEN_DISPOSITIONS: {}, REGION_VISIBILITY: {} },
+      TOKEN_DISPOSITIONS: {}, REGION_VISIBILITY: { LAYER: 0, LAYER_UNLOCKED: 1, GAMEMASTER: 2, OBSERVER: 3, ALWAYS: 4 } },
     ChatMessage: { implementation: { create(data) { chat.push(data); return Promise.resolve(data); }, getSpeaker: () => ({}) } },
     fromUuidSync: uuid => documents.get(uuid) ?? null,
     fromUuid: async uuid => documents.get(uuid) ?? null,
