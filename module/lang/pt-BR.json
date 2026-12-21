@@ -1041,7 +1041,7 @@
         "Armed": "Armada",
         "Rearm": "Rearmar",
         "Delay": "Atraso para rearmar (minutos)",
-        "DisarmDc": "CD para desarmar (ferramentas de ladrão)",
+        "DisarmDc": "CD para desarmar",
         "Failure": "Falha ao desarmar",
         "Disarmed": "Desarmada",
         "HiddenEnabled": "Armadilha oculta",

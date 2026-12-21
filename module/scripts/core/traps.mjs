@@ -10,6 +10,8 @@
  *   un échec ne fait rien.
  */
 
+import { disarmCheckOf } from "./trap-disarm.mjs";
+
 const DETECT = new Set(["prc", "inv"]);
 const DISARM = new Set(["slt"]);
 
@@ -97,7 +99,7 @@ export function targetsLevel(targets) {
 export const TRAP_DEFAULTS = Object.freeze({
   enabled: false, actor: null, activity: "", effectRegion: null, triggerRegion: null, trigger: "open", armed: true, rearm: "never", delay: 60,
   triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {} }),
-  linked: true
+  linked: true, disarmCheck: "thief"
 });
 
 /**
@@ -131,7 +133,8 @@ export function normalizeTrap(raw={}) {
     minSize: SIZES.includes(raw.minSize) ? raw.minSize : d.minSize,
     initiative: normalizeInitiative(raw.initiative),
     source: { uuid: uuid(raw.source?.uuid), hidden: raw.source?.hidden ?? {} },
-    linked: trapLinked(raw)
+    linked: trapLinked(raw),
+    disarmCheck: disarmCheckOf(raw)   // lot 3e (TRP-89)
   };
 }
 

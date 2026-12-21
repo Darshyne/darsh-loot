@@ -752,7 +752,7 @@
       "FloatNothing": "Rien"
     },
     "TrapZone": {
-      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le fait partir : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun ; un déclencheur repéré se montre en rouge et le chemin du moteur l'évite, une source repérée se montre en rouge avec la zone d'effet en orange ; l'un ou l'autre se désamorce d'un clic (outils de voleur).",
+      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le fait partir : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun ; un déclencheur repéré se montre en rouge et le chemin du moteur l'évite, une source repérée se montre en rouge avec la zone d'effet en orange ; l'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
       "FIELDS": {
         "actor": {
           "label": "Acteur piège",
@@ -834,7 +834,11 @@
         },
         "disarmDc": {
           "label": "DD de désamorçage",
-          "hint": "Test d'outils de voleur."
+          "hint": "Test d'outils de voleur ou d'Arcanes, selon « Test de désamorçage »."
+        },
+        "disarmCheck": {
+          "label": "Test de désamorçage",
+          "hint": "Outils de voleur (par défaut), ou Arcanes pour un piège magique. Même DD, même échec."
         },
         "failure": {
           "label": "Échec du désamorçage"
@@ -879,9 +883,13 @@
       "FloatFired": "Déclenché !",
       "ConfirmTitle": "Désamorcer le piège",
       "ConfirmText": "Tenter de désamorcer {trap} ? {name} fera un test d'outils de voleur.",
+      "ConfirmTextArcana": "Tenter de désamorcer {trap} ? {name} fera un test d'Arcanes.",
       "ConfirmYes": "Tenter",
       "ConfirmNo": "Renoncer",
       "ThisTrap": "ce piège",
+      "DisarmCheck": {
+        "Thief": "Outils de voleur"
+      },
       "Activation": {
         "enter": "Quand un token y entre",
         "click": "Au clic (levier, bouton)",
@@ -981,7 +989,11 @@
           },
           "disarmDc": {
             "label": "DD de désamorçage",
-            "hint": "Test d'outils de voleur."
+            "hint": "Test d'outils de voleur ou d'Arcanes, selon « Test de désamorçage »."
+          },
+          "disarmCheck": {
+            "label": "Test de désamorçage",
+            "hint": "Outils de voleur (par défaut), ou Arcanes pour un piège magique. Même DD, même échec."
           },
           "failure": {
             "label": "Échec du désamorçage"
@@ -1093,7 +1105,8 @@
         "Armed": "Armée",
         "Rearm": "Réarmement",
         "Delay": "Délai de réarmement (minutes)",
-        "DisarmDc": "DD de désamorçage (outils de voleur)",
+        "DisarmDc": "DD de désamorçage",
+        "DisarmCheck": "Test de désamorçage (outils de voleur ou Arcanes)",
         "Failure": "Échec du désamorçage",
         "Disarmed": "Désamorcée",
         "HiddenEnabled": "Piège caché",
@@ -1251,7 +1264,7 @@
       },
       "Arming": {
         "Legend": "Armement et désamorçage",
-        "Hint": "Armé ou non, réarmement, DD de désamorçage (outils de voleur) et ce que fait un échec."
+        "Hint": "Armé ou non, réarmement, test de désamorçage (outils de voleur ou Arcanes) et DD, et ce que fait un échec."
       },
       "Contents": {
         "Legend": "Contenu",

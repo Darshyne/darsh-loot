@@ -6,6 +6,7 @@
 import { MODULE_ID, loc } from "../shared.mjs";
 import { normalizeTrap, SIZES } from "../core/traps.mjs";
 import { normalizeHidden, HIDDEN_SKILLS } from "../core/hidden.mjs";
+import { DISARM_CHECKS } from "../core/trap-disarm.mjs";
 import { decorateSection, sectionText, FIELDSET_SECTIONS } from "./trap-config.mjs";
 
 /**
@@ -62,6 +63,7 @@ export function trapFieldset(raw, kind) {
       row(L("Rearm"), select("rearm", t.rearm, { never: "TrapZone.Rearm.Never", gm: "TrapZone.Rearm.Gm", time: "TrapZone.Rearm.Time" })),
       row(L("Delay"), number("delay", t.delay, 0)),
       row(L("DisarmDc"), number("disarmDc", t.disarmDc, 1)),
+      row(L("DisarmCheck"), select("disarmCheck", t.disarmCheck, DISARM_CHECKS)),
       row(L("Failure"), select("failure", t.failure, { nothing: "TrapZone.Failure.Nothing", trigger: "TrapZone.Failure.Trigger" })),
       row(L("Disarmed"), check("disarmed", t.disarmed))] }
   ];
