@@ -190,6 +190,18 @@ describe("groups read from the carriers (TRP-50, TRP-51: nothing written)", () =
     expect(t.elements.map(e => [e.uuid.split(".").pop(), e.roles.join("+")])).toEqual([
       ["trap-effect", "carrier"], ["slab", "trigger"], ["effect", "effect"], ["statue", "origin"]]);
   });
+  it("lot 3c review: a zone made a hazard still lists the trigger kept in its memo; a trap again, only the named one", () => {
+    const { s, region, tile, trap } = scene();
+    const effect = region("effect"); const slab = region("slab"); const statue = tile("statue");
+    const b = trap(effect, { variant: "hazard", source: { uuid: statue.uuid, hidden } });
+    b.flags = { "darsh-loot": { beforeHazard: { triggerRegion: slab.uuid } } };
+    b.getFlag = (scope, key) => b.flags[scope]?.[key];
+    const roles = () => allTraps(s).map(describeTrap)[0].elements.map(e => [e.uuid.split(".").pop(), e.roles.join("+")]);
+    expect(roles()).toContainEqual(["slab", "trigger"]);
+    b.system.variant = "trap";
+    expect(roles().map(r => r[0])).not.toContain("slab");
+  });
+
   it("a one-square zone: carrier region is trigger and effect area", () => {
     const { s, region, trap } = scene();
     const cell = region("cell");

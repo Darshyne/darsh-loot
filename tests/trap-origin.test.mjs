@@ -9,6 +9,25 @@ installFakeFoundry();
 foundry.utils.deepClone = value => structuredClone(value);
 const { originTileUpdates, regionOwnTiles } = await import("../module/scripts/adapter/trap-origin.mjs");
 const { TRAP_ZONE } = await import("../module/scripts/adapter/trap-behavior.mjs");
+const { toHazard, toTrap } = await import("../module/scripts/core/hazards.mjs");
+
+/** Writes `{ "a.b": value }` changes onto a settings object, as `doc.update` would. */
+const apply = (target, changes) => {
+  for ( const [path, value] of Object.entries(changes) ) {
+    const keys = path.split(".");
+    const last = keys.pop();
+    keys.reduce((o, k) => (o[k] ??= {}), target)[last] = value;
+  }
+};
+/** The tile writes of the sync, applied to the tile (hidden, and its memo set or dropped). */
+const sync = (s, tile) => {
+  for ( const u of originTileUpdates(s) ) {
+    if ( u._id !== tile.id ) continue;
+    tile.hidden = u.hidden;
+    if ( "flags.darsh-loot.-=concealedTile" in u ) delete tile.flags["darsh-loot"].concealedTile;
+    if ( "flags.darsh-loot.concealedTile" in u ) tile.flags["darsh-loot"].concealedTile = u["flags.darsh-loot.concealedTile"];
+  }
+};
 
 const flagged = (doc, flags) => Object.assign(doc, { flags: { "darsh-loot": { ...flags } },
   getFlag(scope, key) { return this.flags[scope]?.[key]; } });
@@ -32,7 +51,8 @@ function scene({ created=true, found=false, disarmed=false, masked=false, source
   const settings = { disarmed, masked, triggerRegion: null, effectRegion: null, activation: "enter", hidden: { enabled: true, found: true },
     source: { uuid: source ? `Scene.s.Tile.${source}` : null, hidden: { enabled: true, found } } };
   r1.behaviors.push({ id: "b", uuid: `${r1.uuid}.RegionBehavior.b`, documentName: "RegionBehavior", type: TRAP_ZONE, disabled: false,
-    region: r1, parent: r1, system: { ...settings, displayName: "", toObject: () => structuredClone(settings) } });
+    region: r1, parent: r1, // toObject reads the system as it is now, so a test may write onto it.
+    system: { ...structuredClone(settings), displayName: "", toObject() { const { toObject, ...rest } = this; return structuredClone(rest); } } });
   return { s, r1 };
 }
 
@@ -62,6 +82,23 @@ describe("origin tile of a trap (lot 3c review)", () => {
   it("a trap out of play leaves its origin tile to the mask, even found or disarmed meanwhile", () => {
     expect(originTileUpdates(scene({ masked: true, found: true }).s)).toEqual([]);
     expect(originTileUpdates(scene({ masked: true, disarmed: true, created: false }).s)).toEqual([]);
+  });
+
+  it("trap → hazard → trap: trigger, size and origin spotting given back; the origin tile shown as a hazard, hidden again after", () => {
+    const { s, r1 } = scene();
+    const tile = s.tiles[0];
+    const settings = r1.behaviors[0].system;
+    Object.assign(settings, { variant: "trap", minSize: "med", triggerRegion: "Scene.s.Region.t", hidden: { enabled: true, found: false } });
+    const before = structuredClone({ minSize: settings.minSize, triggerRegion: settings.triggerRegion, hidden: settings.hidden, source: settings.source });
+    const { changes, memo } = toHazard(settings);
+    apply(settings, changes);
+    sync(s, tile);
+    expect(tile.hidden).toBe(false);
+    apply(settings, toTrap(memo));
+    sync(s, tile);
+    expect({ minSize: settings.minSize, triggerRegion: settings.triggerRegion, hidden: settings.hidden, source: settings.source }).toEqual(before);
+    expect(tile.hidden).toBe(true);
+    expect(tile.getFlag("darsh-loot", "concealedTile")).toBe(false);
   });
 
   it("a region createTrap made hides no tile anchored on it", () => {

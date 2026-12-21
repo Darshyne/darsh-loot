@@ -59,18 +59,21 @@ export const HAZARD_ONE_AREA = true;
 
 /** What a trap gives up when it becomes a hazard, kept in its flags (`flags.darsh-loot.beforeHazard`) to give back later. */
 const memoOf = system => ({ hiddenEnabled: system?.hidden?.enabled !== false, hiddenFound: system?.hidden?.found === true,
-  minSize: system?.minSize ?? "sm", triggerRegion: system?.triggerRegion ?? null });
+  minSize: system?.minSize ?? "sm", triggerRegion: system?.triggerRegion ?? null,
+  // Lot 3c review: its origin's own spotting too (a hazard is always visible, its origin with it).
+  sourceEnabled: system?.source?.hidden?.enabled !== false, sourceFound: system?.source?.hidden?.found === true });
 
 /**
  * Turning a trap zone into a hazard (TRP-53): `{ changes, memo }`. A hazard is one visible area: its detection is switched off and it
- * counts as found, any creature sets it off (the smallest size), it has no separate trigger (`HAZARD_ONE_AREA`), the « once per turn »
+ * counts as found, and so does its origin (lot 3c review: shown, not to be found), any creature sets it off (the smallest size), it has no separate trigger (`HAZARD_ONE_AREA`), the « once per turn »
  * memory starts empty.
  * `memo`: what the trap had, to give back when it becomes a trap again — only when it was not a hazard already (null then: the first
  * memo stays). `system`: its settings now.
  */
 export function toHazard(system, { disarmable=false }={}) {
   const changes = { variant: HAZARD, disarmable: disarmable === true, hazardHits: { turn: "", ids: [] }, "hidden.enabled": false,
-    "hidden.found": true, minSize: "tiny", ...(HAZARD_ONE_AREA ? { triggerRegion: null } : {}) };
+    "hidden.found": true, "source.hidden.enabled": false, "source.hidden.found": true, minSize: "tiny",
+    ...(HAZARD_ONE_AREA ? { triggerRegion: null } : {}) };
   return { changes, memo: isHazard(system) ? null : memoOf(system) };
 }
 
@@ -81,6 +84,8 @@ export function toHazard(system, { disarmable=false }={}) {
 export function toTrap(memo=null) {
   const changes = { variant: "trap", disarmable: false, hazardHits: { turn: "", ids: [] } };
   if ( !memo ) return changes;
+  // A memo written before the origin was kept (lot 3d) has no source keys: the origin's spotting is then left as it is.
+  const source = ("sourceEnabled" in memo) ? { "source.hidden.enabled": memo.sourceEnabled !== false, "source.hidden.found": memo.sourceFound === true } : {};
   return { ...changes, "hidden.enabled": memo.hiddenEnabled !== false, "hidden.found": memo.hiddenFound === true,
-    minSize: memo.minSize ?? "sm", triggerRegion: memo.triggerRegion ?? null };
+    minSize: memo.minSize ?? "sm", triggerRegion: memo.triggerRegion ?? null, ...source };
 }

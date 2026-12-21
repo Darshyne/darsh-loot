@@ -64,25 +64,38 @@ describe("once per turn", () => {
 });
 
 describe("making a hazard", () => {
-  const trap = { variant: "trap", hidden: { enabled: true, found: false }, minSize: "med", triggerRegion: "Scene.s.Region.r2" };
+  const trap = { variant: "trap", hidden: { enabled: true, found: false }, minSize: "med", triggerRegion: "Scene.s.Region.r2",
+    source: { uuid: "Scene.s.Tile.t", hidden: { enabled: true, found: false } } };
 
   it("visible from the start, any size, one area, not disarmable by default, memory cleared (TRP-53, TRP-56)", () => {
     const { changes } = toHazard(trap);
     expect(changes).toEqual({ variant: "hazard", disarmable: false, hazardHits: { turn: "", ids: [] },
-      "hidden.enabled": false, "hidden.found": true, minSize: "tiny", triggerRegion: null });
+      "hidden.enabled": false, "hidden.found": true, "source.hidden.enabled": false, "source.hidden.found": true, minSize: "tiny",
+      triggerRegion: null });
     expect(toHazard(trap, { disarmable: true }).changes.disarmable).toBe(true);
   });
 
   it("keeps what the trap had (hidden, size, trigger) in a memo; a hazard made again keeps no new memo", () => {
-    expect(toHazard(trap).memo).toEqual({ hiddenEnabled: true, hiddenFound: false, minSize: "med", triggerRegion: "Scene.s.Region.r2" });
+    expect(toHazard(trap).memo).toEqual({ hiddenEnabled: true, hiddenFound: false, minSize: "med", triggerRegion: "Scene.s.Region.r2",
+      sourceEnabled: true, sourceFound: false });
     expect(toHazard({ variant: "hazard" }).memo).toBe(null);
-    expect(toHazard({}).memo).toEqual({ hiddenEnabled: true, hiddenFound: false, minSize: "sm", triggerRegion: null });
+    expect(toHazard({}).memo).toEqual({ hiddenEnabled: true, hiddenFound: false, minSize: "sm", triggerRegion: null, sourceEnabled: true,
+      sourceFound: false });
   });
 
   it("back to a trap: the memo gives back hidden, size and trigger (the review's « hidden again »)", () => {
     const { memo } = toHazard(trap);
     expect(toTrap(memo)).toEqual({ variant: "trap", disarmable: false, hazardHits: { turn: "", ids: [] },
-      "hidden.enabled": true, "hidden.found": false, minSize: "med", triggerRegion: "Scene.s.Region.r2" });
+      "hidden.enabled": true, "hidden.found": false, minSize: "med", triggerRegion: "Scene.s.Region.r2", "source.hidden.enabled": true,
+      "source.hidden.found": false });
+  });
+
+  it("lot 3c review: the origin is shown while a hazard, its spotting given back (found stays found); an older memo leaves it", () => {
+    const found = { ...trap, source: { uuid: "Scene.s.Tile.t", hidden: { enabled: true, found: true } } };
+    expect(toTrap(toHazard(found).memo)).toMatchObject({ "source.hidden.enabled": true, "source.hidden.found": true });
+    const older = { hiddenEnabled: true, hiddenFound: false, minSize: "med", triggerRegion: null };
+    expect(toTrap(older)).not.toHaveProperty("source.hidden.enabled");
+    expect(Object.keys(toTrap(older))).not.toContain("source.hidden.found");
   });
 
   it("back to a trap without a memo: the variant and the box only, the rest untouched", () => {

@@ -35,6 +35,18 @@ function imageOf(region, keep=null) {
 }
 
 /**
+ * Lot 3c review: a zone made a hazard has no trigger of its own (one area, runtime/hazards.mjs), but keeps the one it had in its memo
+ * (`flags.darsh-loot.beforeHazard`) to give it back as a trap. That region is still the trap's: listed, so out of play and delete
+ * cover it.
+ */
+function keptTrigger(h) {
+  if ( (h.kind !== "zone") || (h.doc?.system?.variant !== "hazard") ) return null;
+  const uuid = h.doc.getFlag?.(MODULE_ID, "beforeHazard")?.triggerRegion;
+  const doc = uuid ? fromUuidSync(uuid, { strict: false }) : null;
+  return ((doc?.documentName === "Region") && (doc.parent === h.scene) && (doc !== h.region)) ? doc : null;
+}
+
+/**
  * The trap as a block: `{ uuid, kind, name, elements }` (core/trap-group.mjs). A trapped container (its behavior, region, tile) and a
  * door are marked `keep`: they are never deleted with their trap.
  */
@@ -47,6 +59,8 @@ export function describeTrap(h) {
   if ( h.kind === "container" ) raw.push(element("trigger", h.region, { keep }), imageOf(h.region, keep));
   if ( h.kind === "token" && h.region ) raw.push(element(((h.triggerRegion === h.region) ? "trigger" : "effect"), h.region));
   if ( h.triggerRegion && (h.kind !== "container") ) raw.push(element("trigger", h.triggerRegion), imageOf(h.triggerRegion));
+  const kept = keptTrigger(h);
+  if ( kept ) raw.push(element("trigger", kept), imageOf(kept));
   if ( h.effectRegion ) raw.push(element("effect", h.effectRegion), imageOf(h.effectRegion));
   if ( h.source?.doc ) raw.push(element("origin", h.source.doc));
   return { uuid: h.uuid, kind: h.kind, name: h.name || docName(h.doc), linked: trapLinked(h.trap),
