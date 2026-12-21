@@ -14,6 +14,9 @@
  *  6. (review of 5a/5b) a window already open on the chest: a creation on it makes nothing and brings that window forward; « Replace it
  *     anyway » on the door's live trap, then « Cancel »: the former trap is back whole; « Save » with a change keeps the trap and the
  *     change; a player: a dropped trap actor is not vetoed, the square menu holds nothing new, no regions tool.
+ *  7. (TRP-42, owner's choice A) a creation is out of play until « Save »: its regions hidden, its door or chest trap `masked`; a token
+ *     crossing its square while the window is open sets off nothing; « Save » puts it in play and the same crossing sets it off; a
+ *     window lost without its close path (a reload before « Save ») leaves the trap there, out of play.
  * Restored: viewed and active scene, the test scene, test actors and items, open windows.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/piege-geste.mjs"`
@@ -50,6 +53,8 @@ async function gestureBase(ctx, gm, setup) {
     let made = await createAndOpen({ point: { x: 450, y: 450 } });
     let app = await until(() => editorOf(made?.behavior?.uuid)?.rendered && editorOf(made.behavior.uuid));
     out.opened = !!app; out.afterCreate = count(); out.level = [...(made?.trigger?.levels ?? [])];
+    out.bornOut = !!made?.trigger?.hidden && !!made?.effect?.hidden;
+    out.pill = !!app?.element.querySelector(".dlo-trap-pill.dlo-trap-warn .fa-eye-slash");
     await app?.close(); await closed(app);
     out.afterCross = await until(() => (count().regions === out.start.regions) && count(), 5000) || count();
     // « Cancel ».
@@ -63,6 +68,7 @@ async function gestureBase(ctx, gm, setup) {
     await app?.submit(); await closed(app);
     await new Promise(r => setTimeout(r, 1500));
     out.afterSave = count(); out.kept = !!scene.regions.get(made?.effect?.id) && !!scene.tiles.get(made?.origin?.id);
+    out.inPlay = !scene.regions.get(made?.trigger?.id)?.hidden && !scene.regions.get(made?.effect?.id)?.hidden;
     // The same square again: asked first. Giving up makes nothing; « Create anyway » makes it.
     let pending = createAndOpen({ point: { x: 850, y: 450 } });
     out.occupiedButtons = await answer("cancel");
@@ -80,9 +86,11 @@ async function gestureBase(ctx, gm, setup) {
   ctx.expect(r?.opened && r.afterCreate.regions === s.regions + 2 && r.afterCreate.tiles === s.tiles + 1 && r.afterCreate.tokens === s.tokens,
     `a trap made (2 regions, 1 tile, no token) and its window open (${JSON.stringify(r?.afterCreate)})`);
   ctx.expect(r?.level?.length === 1 && r.level[0] === setup.upper, `made on the viewed level (${r?.level})`);
+  ctx.expect(r?.bornOut && !r.pill, `born out of play (its regions hidden), and its window does not show it as out of play`);
   ctx.expect(r?.afterCross?.regions === s?.regions && r.afterCross.tiles === s.tiles, `the cross leaves nothing (${JSON.stringify(r?.afterCross)})`);
   ctx.expect(r?.afterCancel?.regions === s?.regions && r.afterCancel.tiles === s.tiles, `« Cancel » leaves nothing (${JSON.stringify(r?.afterCancel)})`);
   ctx.expect(r?.kept && r.afterSave.regions === s.regions + 2, `« Save » unchanged keeps the trap (${JSON.stringify(r?.afterSave)})`);
+  ctx.expect(r?.inPlay, `« Save » unchanged puts it in play (its regions shown)`);
   ctx.expect(r?.occupiedButtons?.includes("create") && r.gaveUp && r.afterGiveUp.regions === r.afterSave.regions,
     `an occupied square asks first; giving up makes nothing (${JSON.stringify(r?.occupiedButtons)})`);
   ctx.expect(r?.anyway && r.afterAnyway.regions === r.afterSave.regions, `« Create anyway » makes it; its cross removes it again`);
@@ -103,11 +111,12 @@ async function gestureBase(ctx, gm, setup) {
     const opened = await until(() => editorOf(door.uuid)?.rendered && editorOf(door.uuid));
     const res = await pending;
     await opened?.close(); await closed(opened);
-    return { made: !!made, during: { enabled: during?.enabled, armed: during?.armed, found: during?.hidden?.found },
+    return { made: !!made, during: { enabled: during?.enabled, armed: during?.armed, found: during?.hidden?.found, masked: during?.masked },
       same: canon(before) === canon(after), before, after, buttons, opened: !!opened, res: res === null,
       armed: door.getFlag("darsh-loot", "trap")?.armed };`, setup);
   ctx.log(`door: ${JSON.stringify(d)}`);
-  ctx.expect(d?.made && d.during.enabled && d.during.armed && d.during.found === false, `a door: a new trap, armed and hidden, while its window is open`);
+  ctx.expect(d?.made && d.during.enabled && d.during.armed && d.during.found === false && d.during.masked === true,
+    `a door: a new trap, armed and hidden, out of play while its window is open (${JSON.stringify(d?.during)})`);
   ctx.expect(d?.same, `cancelled: the door's former spent trap is back unchanged (${JSON.stringify(d?.after)})`);
   ctx.expect(d?.buttons?.includes("open") && d.buttons.includes("replace") && d.opened && d.res && d.armed === true,
     `a live trap on the door: « Open its trap » opens it and writes nothing (${JSON.stringify(d?.buttons)})`);
@@ -154,6 +163,49 @@ async function reviewCases(ctx, gm, setup) {
   ctx.expect(r?.replaceButtons?.includes("replace") && r.replaced, `« Replace it anyway »: a new trap on the door, its window a creation`);
   ctx.expect(r?.doorBack, `« Cancel » after « Replace it anyway »: the door's former live trap is back whole`);
   ctx.expect(r?.savedChange?.kept && r.savedChange.disarmDc === 18, `« Save » with a change: the trap kept, with the change (${JSON.stringify(r?.savedChange)})`);
+}
+
+/** TRP-42 (choice A): out of play until « Save »: nothing fires while the window is open; « Save » puts it in play; a lost window. */
+async function outOfPlayUntilSave(ctx, gm, setup) {
+  const r = await gm(`
+    const { trapHandle, trapMasked } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
+    const pause = ms => new Promise(r => setTimeout(r, ms));
+    const fired = [];
+    const hook = Hooks.on("darsh-loot.trapFired", p => fired.push(p.kind ?? "trap"));
+    const out = {};
+    try {
+      const npc = await Actor.create({ name: "DAS test walker", type: "npc", flags: { "darsh-loot": { test: true } },
+        system: { attributes: { hp: { value: 50, max: 50 } } } });
+      const [walker] = await scene.createEmbeddedDocuments("Token", [{ name: npc.name, actorId: npc.id, actorLink: false, x: 100, y: 1400, level: args.upper }]);
+      const walk = async (x, y) => { const before = fired.length; await walker.update({ x, y }); await pause(2500); return fired.length - before; };
+      const made = await createAndOpen({ point: { x: 450, y: 1450 }, force: true });
+      const app = await until(() => editorOf(made?.behavior?.uuid)?.rendered && editorOf(made.behavior.uuid));
+      out.masked = trapMasked(trapHandle(made?.behavior));
+      out.before = await walk(400, 1400);
+      await walk(100, 1400);
+      await app?.submit(); await closed(app);
+      await pause(1500);
+      out.afterSave = !trapMasked(trapHandle(made?.behavior));
+      out.after = await walk(400, 1400);
+      await walk(100, 1400);
+      // A window lost without its close path (a reload before « Save »): taken out of the open list, then closed as a plain window.
+      const lost = await createAndOpen({ point: { x: 1650, y: 1450 }, force: true });
+      const lostApp = await until(() => editorOf(lost?.behavior?.uuid)?.rendered && editorOf(lost.behavior.uuid));
+      if ( lostApp ) { lostApp.created = false; await lostApp.close(); await closed(lostApp); }
+      await pause(1500);
+      out.lost = { there: !!scene.regions.get(lost?.trigger?.id), masked: trapMasked(trapHandle(fromUuidSync(lost?.behavior?.uuid, { strict: false }))) };
+      for ( const m of [made, lost] ) {
+        const ids = [m?.trigger?.id, m?.effect?.id].filter(id => id && scene.regions.has(id));
+        if ( ids.length ) await scene.deleteEmbeddedDocuments("Region", [...new Set(ids)], { dloTrapDelete: true });
+        if ( m?.origin && scene.tiles.has(m.origin.id) ) await scene.deleteEmbeddedDocuments("Tile", [m.origin.id], { dloTrapDelete: true });
+      }
+      await walker.delete();
+    } finally { Hooks.off("darsh-loot.trapFired", hook); }
+    return out;`, setup);
+  ctx.log(`out of play until Save: ${JSON.stringify(r)}`);
+  ctx.expect(r?.masked === true && r.before === 0, `window open: the new trap is out of play, a token crossing its square sets off nothing (${JSON.stringify(r)})`);
+  ctx.expect(r?.afterSave && r.after >= 1, `« Save »: in play, the same crossing sets it off`);
+  ctx.expect(r?.lost?.there && r.lost.masked === true, `a window lost before « Save » (a reload): the trap stays, out of play`);
 }
 
 /** A player: a trap actor dropped is left to Foundry, the square menu holds nothing of lot 5, no regions tool. */
@@ -347,7 +399,7 @@ async function placeMenu(ctx, gm, setup) {
     const chest = scene.regions.get(args.chest).behaviors.contents[0];
     await run(entries, "PlaceMenu.TrapChest");
     const chestApp = await until(() => editorOf(chest.uuid)?.rendered && editorOf(chest.uuid));
-    out.chestTrapped = chest.system.trap.enabled === true;
+    out.chestTrapped = chest.system.trap.enabled === true && chest.system.trap.masked === true && !chest.parent.hidden;
     await chestApp?.close(); await closed(chestApp);
     await until(() => chest.system.trap.enabled === false, 4000);
     out.chestBack = chest.system.trap.enabled;
@@ -371,7 +423,7 @@ async function placeMenu(ctx, gm, setup) {
   ctx.expect(r?.onTrap?.includes(L.configure) && !r.onTrap.includes(L.create), `on a trap element: its entries, nothing to create (${r?.onTrap})`);
   ctx.expect(r?.reopened, `« Settings » reopens the trap's window (not as a creation)`);
   ctx.expect(r?.onChest?.includes(L.trapChest) && !r.onChest.includes(L.create), `a chest with no trap: « Trap this chest » (${r?.onChest})`);
-  ctx.expect(r?.chestTrapped && r.chestBack === false, `trapped, then its window closed without « Save »: the chest is as it was`);
+  ctx.expect(r?.chestTrapped && r.chestBack === false, `trapped (its trap out of play, the chest itself shown), then its window closed without « Save »: the chest is as it was`);
   ctx.expect(r?.door?.includes(L.configure) && !r.door.includes(L.trapDoor), `a door with a live trap: its entries, no « Trap this door » (${r?.door})`);
   if ( r?.withToken ) ctx.expect(r.withToken.includes(L.create), `with a token in hand: the same creation entries (${r.withToken})`);
 }
@@ -421,6 +473,7 @@ export default {
     await itemDrop(ctx, gm, setup);
     await regionsTool(ctx, gm, setup);
     await placeMenu(ctx, gm, setup);
+    await outOfPlayUntilSave(ctx, gm, setup);
     await playerSide(ctx);
   }
 };

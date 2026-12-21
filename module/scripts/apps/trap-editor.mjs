@@ -305,7 +305,12 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
         { area: areaChanged(this), imported: this.imported ?? [] });
     }
     catch(err) { log.warn("trap editor: save failed:", err.message); }
-    // « Save » keeps a trap just created, even unchanged (lot 5, TRP-42): it must not be removed on closing.
+    // « Save » keeps a trap just created, even unchanged (lot 5, TRP-42): it must not be removed on closing, and it goes in play —
+    // unless the GM ticked « out of play » in this window. A failed « Save » leaves it out of play, its window open.
+    if ( saved && this.created && !this.createdMasked ) {
+      try { await this.actions.putInPlay?.(); }
+      catch(err) { log.warn("trap editor: putting the new trap in play failed:", err.message); saved = false; }
+    }
     if ( saved ) { this.#forgetImport(); this.sceneSnapshots.clear(); this.created = false; return this.close(); }
     ui.notifications.warn(loc("TrapEditor.SaveFailed"));
   }

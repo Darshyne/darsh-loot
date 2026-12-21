@@ -94,6 +94,13 @@ describe("the documents of a new trap (trapPlan)", () => {
       source: { uuid: `Scene.S.Tile.${ids.tile}`, hidden: { dc: 11 } } });
     expect(system.source.uuid).toBe("Scene.S.Tile.other");   // the given object is not written into
   });
+  it("lot 5 (TRP-42): a gesture's trap is born out of play — its regions hidden; otherwise shown", () => {
+    const out = trapPlan(fakeScene(), { place, n: 1, level: null, name: "Net", img: TRAP_ICON, actor: null, outOfPlay: true });
+    expect(out.regions.map(r => r.hidden)).toEqual([true, true]);
+    const live = trapPlan(fakeScene(), { place, n: 1, level: null, name: "Net", img: TRAP_ICON, actor: null });
+    expect(live.regions.map(r => r.hidden)).toEqual([false, false]);
+  });
+
   it("the square alone: one region, trigger and effect area at once, no relay needed", () => {
     const { regions, ids } = trapPlan(fakeScene(), { place, n: 0, level: null, name: "Pit", img: TRAP_ICON, actor: null });
     expect(regions).toHaveLength(1);

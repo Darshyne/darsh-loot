@@ -3,6 +3,9 @@
  * button, « Create a trap here » in the GM's cell menu, « Trap this chest / door ». At the GM's: checks first (nothing written before),
  * then `createTrap` (runtime/trap-create.mjs), then the trap's window opens with what was just made, so that « Cancel » or the cross
  * removes exactly that (`undoCreate`) and « Save » keeps it, even unchanged.
+ * The trap is born out of play (TRP-42, owner's choice A of 2026-12-21): nothing fires and players see nothing while its window is open;
+ * « Save » puts it in play (`putInPlay`), unless the GM ticked « out of play » in that window. A reload before « Save » leaves it out
+ * of play, marked as such for the GM, reopened through the usual menu (no undo any more).
  * Feedback: a notification to the GM. No sound, no animation: a GM's gesture the players do not see (a new trap is born hidden).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
@@ -11,6 +14,7 @@ import { openTrapEditor, focusOpenTrapEditor } from "./trap-editor.mjs";
 import { occupiedAt } from "../adapter/trap-place.mjs";
 import { carrierTrapLive } from "../core/trap-carrier.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
+import { maskTrapGroup } from "./trap-mask.mjs";
 
 /** The last undo still running: a creation waits for it, so it never sees the elements a cancel is removing (review, 4). */
 let pendingUndo = Promise.resolve();
@@ -113,7 +117,7 @@ export async function createAndOpen({ point, level, actor=null, system=null, car
   try {
     // « Replace it anyway »: the live trap is switched off first (createTrap refuses a live one); a cancel writes it back whole.
     if ( replaced ) before = await switchOff(replaced);
-    made = await createTrap({ scene, point, level: level ?? canvas.level?.id ?? null, actor, system, carrier, name, img });
+    made = await createTrap({ scene, point, level: level ?? canvas.level?.id ?? null, actor, system, carrier, name, img, outOfPlay: true });
     if ( before ) made.before = [...(made.before ?? []), ...before];
   } catch(err) {
     // The old trap, switched off for nothing, is written back (review, 2).
@@ -126,7 +130,10 @@ export async function createAndOpen({ point, level, actor=null, system=null, car
   // A name may come from an actor or an item of anyone: escaped, the notification keeps HTML (as lot 4d).
   const shown = made.behavior?.name || made.carrier?.name || loc("TrapGesture.Unnamed");
   ui.notifications.info(loc("TrapGesture.Created", { name: foundry.utils.escapeHTML(shown) }));
-  openTrapEditor(made.behavior ?? made.carrier, { undo: () => (pendingUndo = undoCreate(made).catch(err => log.warn("trap gesture: undo failed:", err.message))) });
+  openTrapEditor(made.behavior ?? made.carrier, {
+    undo: () => (pendingUndo = undoCreate(made).catch(err => log.warn("trap gesture: undo failed:", err.message))),
+    putInPlay: () => putInPlay(made)
+  });
   return made;
 }
 
@@ -142,4 +149,19 @@ async function switchOff(doc) {
 /** Writes a carrier's former trap back, update by update (a door needs its flag removed first, then set again). */
 async function restore(doc, updates) {
   for ( const update of updates ) await doc.update(update);
+}
+
+/**
+ * « Save » of a creation's window (TRP-42): the new trap goes in play. A zone or a door through lot 3a's group mask (regions shown,
+ * the origin tile given back to adapter/trap-origin.mjs); a container through its own `trap.masked` (its region stays as the GM left it).
+ */
+export async function putInPlay(made) {
+  if ( made?.kind === "container" ) {
+    const doc = made.carrier;
+    if ( doc && fromUuidSync(doc.uuid, { strict: false }) && doc.system.trap?.masked ) await doc.update({ "system.trap.masked": false });
+  } else {
+    const h = trapHandle(made?.behavior ?? made?.carrier);
+    if ( h ) await maskTrapGroup(h, false);
+  }
+  log.info("trap gesture: saved, in play");
 }

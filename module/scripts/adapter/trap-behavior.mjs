@@ -161,7 +161,10 @@ export function trapField() {
     source: sourceField(),
     linked: new fields.BooleanField({ initial: d.linked }),   // lot 3b (TRP-08)
     animation: fxField(),   // lot 4c (TRP-70)
-    sound: fxField()
+    sound: fxField(),
+    // Lot 5 (TRP-42): a trap just made by a GM's gesture is out of play until its window's first « Save » (adapter/trapped.mjs
+    // `trapMasked`); the container itself stays as it is (its own « out of play » is its region's, OBJ-30).
+    masked: new fields.BooleanField({ initial: false })
   });
 }
 

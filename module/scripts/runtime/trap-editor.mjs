@@ -61,11 +61,12 @@ async function pickElement(carrier, types, app) {
 /**
  * Opens the trap window on this document, at a GM's (nothing at a player's).
  * @param {foundry.abstract.Document} doc  a « DAS · Trap » or « DAS · Container » behavior, a door, a token, an actor (prototype)
- * @param {{ enabled?: boolean, undo?: Function }} [options] `enabled`: the « Trapped » box was just ticked, not yet saved (TRP-71);
- *   `undo` (lot 5, TRP-42): the trap was just created — closing without « Save » calls it, and it removes what was made
+ * @param {{ enabled?: boolean, undo?: Function, putInPlay?: Function }} [options] `enabled`: the « Trapped » box was just ticked, not
+ *   yet saved (TRP-71); `undo` (lot 5, TRP-42): the trap was just created — closing without « Save » calls it, and it removes what
+ *   was made; `putInPlay`: « Save » calls it, the new trap was born out of play
  * @returns {TrapEditor|null}
  */
-export function openTrapEditor(doc, { enabled=false, undo=null }={}) {
+export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }={}) {
   if ( !game.user.isGM ) return null;
   const carrier = carrierOf(doc);
   if ( !carrier ) { log.warn("trap editor: not a trap carrier", doc?.uuid); return null; }
@@ -82,7 +83,8 @@ export function openTrapEditor(doc, { enabled=false, undo=null }={}) {
     exportFile: (draft, name, area) => exportTrapFile(carrier, draft, name, area),
     resolveImport,
     reset: async () => { await resetTrap(carrier.doc); return carrierOf(carrier.doc)?.draft ?? null; },
-    undoCreate: undo ? () => Promise.resolve(undo()).catch(err => log.warn("trap editor: cancelling the creation failed:", err.message)) : null
+    undoCreate: undo ? () => Promise.resolve(undo()).catch(err => log.warn("trap editor: cancelling the creation failed:", err.message)) : null,
+    putInPlay
   };
   return TrapEditor.show(carrier, actions, { enabled, created: !!undo });
 }

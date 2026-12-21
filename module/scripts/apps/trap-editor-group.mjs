@@ -44,7 +44,8 @@ export function groupContext(app) {
     lockTip: loc(linked ? "TrapEditor.Lock.TipLinked" : "TrapEditor.Lock.TipFree"),
     maskable: !!h && (kind !== "container"),   // a container goes out of play whole, from its own window and menu
     door: kind === "door",   // its out-of-play hint: the door stays visible, only its trap is out of play
-    masked: !!h && trapMasked(h),
+    // Lot 5 (TRP-42): a creation's trap is out of play only until « Save », not by the GM's choice: shown as he set it in this window.
+    masked: app.created ? (app.createdMasked === true) : (!!h && trapMasked(h)),
     switchable: kind === "zone",
     hazard,
     disarmable: hazard && (doc.system?.disarmable === true),
@@ -120,7 +121,9 @@ async function switchAnyway(app) {
 export async function applyNow(app, el) {
   const value = (el.type === "checkbox") ? el.checked : el.value;
   if ( el.dataset.apply === "masked" ) {
-    await app.actions.outOfPlay?.(value);
+    // A creation's window: the GM's choice is kept for « Save » (which would otherwise put the trap in play), nothing written now.
+    if ( app.created ) app.createdMasked = value === true;
+    else await app.actions.outOfPlay?.(value);
     return redraw(app);
   }
   if ( el.dataset.apply === "disarmable" ) {   // only `disarmable`: the hazard's « once per turn » memory stays
