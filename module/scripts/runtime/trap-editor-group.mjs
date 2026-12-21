@@ -1,0 +1,83 @@
+/**
+ * Lot 4c (TRP-42, TRP-68, TRP-69, TRP-72, TRP-98): what the single trap window does to the **whole trap**, through lot 3's own
+ * functions — the same gestures as the GM's right-click menu, written at once (like « Reset »), never through the window's draft:
+ * - Lock / Unlock (lot 3b, runtime/trap-menu.mjs `setTrapLinked`); a door has none (TRP-69);
+ * - « Disabled (out of play) » / « Put back in play » (lot 3a-4, runtime/trap-mask.mjs `maskTrapGroup`), in place of the core's
+ *   « Disabled » field (TRP-72); a container keeps its own entry (its whole object goes out of play, OBJ-30);
+ * - the trash of the title bar (lot 3a, runtime/trap-delete.mjs `askAndDelete`, its confirmation lists what shares an element);
+ * - trap ↔ hazard and « Disarmable » (lot 3d, runtime/hazards.mjs `setHazard`, which keeps the trap's settings and gives them back).
+ * GM gestures: a notification to the GM, no sound (lot 4 study §H).
+ */
+import { loc, log } from "../shared.mjs";
+import { trapHandle } from "../adapter/trapped.mjs";
+import { carrierOf } from "../adapter/trap-carrier.mjs";
+import { setTrapLinked } from "./trap-menu.mjs";
+import { maskTrapGroup } from "./trap-mask.mjs";
+import { askAndDelete } from "./trap-delete.mjs";
+import { setHazard } from "./hazards.mjs";
+
+/** The trap's handle now (adapter/trapped.mjs), or null (a prototype, a container or door whose trap is off, a deleted document). */
+const handleOf = carrier => (carrier.kind === "prototype") ? null : trapHandle(carrier.doc);
+
+/** A refused write: told to the GM, never silent. */
+function refused(what, err) {
+  log.warn(`trap window: ${what} failed:`, err.message);
+  ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
+  return false;
+}
+
+/** Lock (true) or unlock (false) the trap's elements (TRP-08); the GM is told what it changes. */
+async function lock(carrier, linked) {
+  const h = handleOf(carrier);
+  if ( !h || (carrier.kind === "door") ) return false;
+  await setTrapLinked(h, linked);
+  return true;
+}
+
+/** « Disabled (out of play) » (true) or « Put back in play » (false), the whole trap (TRP-95). */
+async function outOfPlay(carrier, masked) {
+  const h = handleOf(carrier);
+  if ( !h || (carrier.kind === "container") ) return false;
+  const name = h.name || loc("TrapZone.ThisTrap");
+  try {
+    const others = await maskTrapGroup(h, masked);
+    ui.notifications.info(loc(masked ? "ContainerMenu.HiddenDone" : "ContainerMenu.ShownDone", { name }));
+    if ( others.length ) ui.notifications.warn(loc("TrapMask.AlsoOut", { names: others.join(", ") }));
+    return true;
+  } catch(err) { return refused("out of play", err); }
+}
+
+/** The trash (TRP-68): lot 3a's confirmation, then the whole trap. True when it was deleted. */
+async function trash(carrier) {
+  const h = handleOf(carrier);
+  if ( !h ) return false;
+  try { return await askAndDelete(h.scene, { whole: [h.uuid] }); }
+  catch(err) { return refused("delete", err); }
+}
+
+/**
+ * Trap ↔ hazard, and « Disarmable » (TRP-98), on a trap zone. Returns the carrier's fresh draft (what the switch wrote, for the
+ * window), or null when nothing was written.
+ */
+async function setVariant(carrier, { hazard, disarmable=false }) {
+  if ( carrier.kind !== "zone" ) return null;
+  const was = carrier.doc.system.variant === "hazard";
+  const name = carrier.doc.system.label || carrier.doc.name || loc("TrapZone.ThisTrap");
+  try {
+    if ( !(await setHazard(carrier.doc, { hazard, disarmable })) ) return null;
+  } catch(err) { refused("trap / hazard", err); return null; }
+  const key = (hazard && was) ? (disarmable ? "TrapEditor.Kind.DisarmableOn" : "TrapEditor.Kind.DisarmableOff")
+    : (hazard ? "TrapEditor.Kind.HazardDone" : "TrapEditor.Kind.TrapDone");
+  ui.notifications.info(loc(key, { name }));
+  return carrierOf(carrier.doc)?.draft ?? null;
+}
+
+/** The window's whole-trap gestures, for `TrapEditor` (`actions`). */
+export function groupActions(carrier) {
+  return {
+    lock: linked => lock(carrier, linked),
+    outOfPlay: masked => outOfPlay(carrier, masked),
+    trash: () => trash(carrier),
+    setVariant: choice => setVariant(carrier, choice)
+  };
+}

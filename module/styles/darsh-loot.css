@@ -562,6 +562,8 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-trap-editor .dlo-trap-drop button.icon { width: 24px; height: 24px; flex: 0 0 auto; }
 .dlo-trap-editor input.dlo-trap-short { max-width: 5rem; }
 .dlo-trap-editor .dlo-trap-footer button { flex: 0 0 auto; width: auto; padding: 0 12px; }
+/* Lot 4c: the lock on the footer's left, as in the mock-up. */
+.dlo-trap-editor .dlo-trap-footer .dlo-trap-lock-btn { margin-right: auto; }
 /* Lot 4a-3: the advanced view — the chain of cards, an element in words, its folded id, the « To discover » blocks, the state. */
 .dlo-trap-editor .dlo-trap-chain { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-bottom: 6px; }
 .dlo-trap-editor .dlo-trap-chain a { padding: 2px 10px; border: 1px solid var(--dlo-edge); border-radius: 10px; cursor: pointer; }

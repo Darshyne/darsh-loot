@@ -1,4 +1,9 @@
 <footer class="form-footer dlo-trap-footer">
+  {{#if group.lockable}}
+  <button type="button" class="dlo-trap-lock-btn" data-action="lock" data-tooltip="{{group.lockTip}}">
+    <i class="fa-solid {{#if group.linked}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i> <span>{{group.lockLabel}}</span>
+  </button>
+  {{/if}}
   <button type="button" data-action="cancel"><i class="fa-solid fa-xmark" inert></i> <span>{{localize "DLO.TrapEditor.Cancel"}}</span></button>
   <button type="submit"><i class="fa-solid fa-floppy-disk" inert></i> <span>{{localize "DLO.TrapEditor.Save"}}</span></button>
 </footer>

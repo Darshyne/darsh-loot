@@ -8,6 +8,8 @@
     <a data-action="goCard" data-card="area"><i class="fa-solid fa-bullseye" inert></i> {{localize "DLO.TrapEditor.Card.Area"}}</a>
   </div>
 
+  {{> "modules/darsh-loot/templates/trap-editor/kind.hbs"}}
+
   {{!-- Card 1: the trigger --}}
   <fieldset class="card dlo-trap-el" data-card="trigger">
     <legend><i class="fa-solid fa-shoe-prints" inert></i> {{localize "DLO.TrapEditor.Card.Trigger"}} <small>{{localize "DLO.TrapEditor.Card.TriggerHint"}}</small></legend>
@@ -143,6 +145,13 @@
       <label>{{localize "DLO.TrapEditor.State.Last"}}</label>
       <div class="form-fields"><input type="text" value="{{cards.state.last}}" readonly></div>
     </div>
+    {{#if group.maskable}}
+    <div class="form-group">
+      <label>{{localize "DLO.TrapEditor.OutOfPlay.Label"}}</label>
+      <div class="form-fields"><input type="checkbox" data-apply="masked" {{checked group.masked}}></div>
+      <p class="hint">{{localize "DLO.TrapEditor.OutOfPlay.Hint"}}</p>
+    </div>
+    {{/if}}
     <div class="dlo-trap-state">
       <button type="button" data-action="reset"><i class="fa-solid fa-rotate" inert></i> {{localize "DLO.TrapEditor.State.Reset"}}</button>
       <span class="hint">{{localize "DLO.TrapEditor.State.ResetHint"}}</span>

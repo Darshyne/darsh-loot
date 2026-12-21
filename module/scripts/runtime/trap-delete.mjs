@@ -54,14 +54,19 @@ export function planTrapDeletion(scene, { starts=[], whole=[] }={}) {
   return deletionPlan({ starts, whole, traps: sceneTrapGroups(scene).traps, others: outsideUsers(scene) });
 }
 
-async function askAndDelete(scene, what) {
+/**
+ * Ask the GM, then delete the whole trap. Returns whether it was deleted: false when there was nothing to delete or the GM said no
+ * (the trap window then stays open — lot 4c, TRP-68).
+ */
+export async function askAndDelete(scene, what) {
   const plan = planTrapDeletion(scene, what);
-  if ( !plan ) return;
+  if ( !plan ) return false;
   if ( !(await confirmTrapDelete(plan)) ) {
     ui.notifications.info(loc("TrapDelete.Cancelled"));
-    return;
+    return false;
   }
   await deleteTrapPlan(scene, plan);
+  return true;
 }
 
 /** The GM's right-click entry on a trap (runtime/traps.mjs `gmTrapEntries`): the same confirmation, then the whole trap. */

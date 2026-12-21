@@ -10,6 +10,7 @@ import { disarmCheckChoices } from "../core/trap-disarm.mjs";
 import { dmgTraps, isDmgActor, activitiesOf, autoBand } from "../adapter/trap-carrier.mjs";
 import { cardsContext } from "./trap-editor-cards.mjs";
 import { areaContext } from "./trap-editor-area.mjs";
+import { groupContext } from "./trap-editor-group.mjs";
 
 /** Pictogram and label key of each carrier (the banner's first pill, the banner's image without an actor). */
 const CARRIER = {
@@ -75,6 +76,7 @@ async function strikeContext(app, actor) {
   const d = app.draft;
   app.dmgList ??= await dmgTraps();
   const fixed = !!app.carrier.actor;
+  const hazard = d.variant === "hazard";   // TRP-74: only « My own hazard » until the DMG hazard guide (darsh-loot#27)
   const activities = activitiesOf(actor);
   const options = [{ value: "", label: loc("TrapEditor.Power.Auto") }, ...activities.map(a => ({ value: a.id, label: a.label }))];
   if ( d.activity && !activities.some(a => a.id === d.activity) ) options.push({ value: d.activity, label: loc("TrapSections.ActivityMissing", { id: d.activity }) });
@@ -82,11 +84,12 @@ async function strikeContext(app, actor) {
   return {
     fixed,
     actorName: actor?.name ?? "",
-    which: app.which,
-    dmgAvailable: app.dmgList.length > 0,
+    which: hazard ? "own" : app.which,
+    hazard,
+    dmgAvailable: !hazard && (app.dmgList.length > 0),
     dmg: [{ value: "", label: loc("TrapEditor.Which.None") }, ...app.dmgList.map(t => ({ value: t.uuid, label: t.name }))],
     dmgSelected: isDmgActor(d.actor) ? d.actor : "",
-    ownActor: (!fixed && d.actor && !isDmgActor(d.actor)) ? (actor?.name ?? d.actor) : "",
+    ownActor: (!fixed && d.actor && (hazard || !isDmgActor(d.actor))) ? (actor?.name ?? d.actor) : "",
     activities: options,
     bandHint: band ? loc("TrapEditor.Power.Band", band) : ""
   };
@@ -119,6 +122,7 @@ export async function editorContext(app) {
     lists: listsContext(),
     cards: cardsContext(app),
     area: areaContext(app),   // lot 4b
+    group: groupContext(app),   // lot 4c
     spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: hasOwnOrigin(app.draft) },   // only when the origin's DC is really written
     arcana: app.draft.disarmCheck === "arc",
     moduleId: MODULE_ID

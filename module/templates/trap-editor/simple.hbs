@@ -1,13 +1,16 @@
 <section class="tab {{tabs.simple.cssClass}}" data-group="view" data-tab="simple">
 
   <fieldset class="dlo-trap-which-box">
-    <legend>{{localize "DLO.TrapEditor.Which.Legend"}}</legend>
+    <legend>{{#if strike.hazard}}{{localize "DLO.TrapEditor.Which.LegendHazard"}}{{else}}{{localize "DLO.TrapEditor.Which.Legend"}}{{/if}}</legend>
     {{#if strike.fixed}}
       <div class="form-group">
         <label>{{localize "DLO.TrapEditor.Strike.Actor"}}</label>
         <div class="form-fields"><input type="text" value="{{localize "DLO.TrapEditor.Strike.TokenActor" name=strike.actorName}}" readonly></div>
       </div>
     {{else}}
+      {{#if strike.hazard}}
+      <p class="hint"><strong>{{localize "DLO.TrapEditor.Which.OwnHazard"}}</strong> — {{localize "DLO.TrapEditor.Which.OwnHazardHint"}}</p>
+      {{else}}
       <div class="dlo-trap-which">
         <label>
           <input type="radio" name="dlo-which" value="dmg" data-action="which" {{checked (eq strike.which "dmg")}} {{#unless strike.dmgAvailable}}disabled{{/unless}}>
@@ -18,6 +21,7 @@
           <span><strong>{{localize "DLO.TrapEditor.Which.Own"}}</strong><small>{{localize "DLO.TrapEditor.Which.OwnHint"}}</small></span>
         </label>
       </div>
+      {{/if}}
       {{#if (eq strike.which "dmg")}}
         <div class="form-group">
           <label>{{localize "DLO.TrapEditor.Which.Trap"}}</label>

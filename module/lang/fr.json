@@ -1795,7 +1795,10 @@
       "Pill": {
         "Armed": "Armé",
         "NotArmed": "Pas armé",
-        "ToDiscover": "À découvrir"
+        "ToDiscover": "À découvrir",
+        "Linked": "Éléments liés",
+        "Free": "Éléments libres",
+        "OutOfPlay": "Désactivé (hors jeu)"
       },
       "Which": {
         "Legend": "Quel piège ?",
@@ -1807,7 +1810,10 @@
         "TrapHint": "Les DD de la fiche remplissent « Difficulté » une seule fois : une valeur changée ensuite n'est jamais écrasée.",
         "NoDmg": "Le module du Guide du maître n'est pas actif dans ce monde.",
         "Drop": "Glissez ici un acteur (barre latérale ou compendium)",
-        "None": "— Choisir —"
+        "None": "— Choisir —",
+        "LegendHazard": "Quel danger ?",
+        "OwnHazard": "Mon propre danger",
+        "OwnHazardHint": "un acteur ou un objet fait par vous, glissé ici. Les dangers du Guide du maître viendront avec leur guide."
       },
       "Strike": {
         "Actor": "Acteur du piège",
@@ -1978,6 +1984,28 @@
         "Range": "Saisir un nombre entier de {min} à {max}.",
         "Min": "Saisir un nombre d'au moins {min}.",
         "Save": "Un champ n'est pas valide : le corriger avant d'enregistrer."
+      },
+      "Lock": {
+        "Lock": "Verrouiller",
+        "Unlock": "Déverrouiller",
+        "TipLinked": "Verrouillé : déplacer un élément déplace les trois. Cliquer déverrouille, tout de suite.",
+        "TipFree": "Déverrouillé : chaque élément bouge seul. Cliquer verrouille, tout de suite."
+      },
+      "Trash": "Supprimer le piège (confirmation qui liste ce qui partage ses éléments)",
+      "OutOfPlay": {
+        "Label": "Désactivé (hors jeu)",
+        "Hint": "Tout le piège (déclencheur, zone d’effet, origine) devient invisible aux joueurs : on ne peut ni le trouver ni le fouiller, et il ne part pas. Écrit tout de suite ; décocher le remet en jeu."
+      },
+      "Kind": {
+        "Legend": "Piège ou danger",
+        "Label": "Piège / Danger",
+        "Hint": "Écrit tout de suite. Un danger est visible de tous et frappe à l’entrée et au début du tour ; redevenu piège, il retrouve ses réglages d’avant.",
+        "Disarmable": "Désamorçable",
+        "DisarmableHint": "Décoché : le danger ne se désamorce pas (les joueurs n’ont pas « Désamorcer »). Écrit tout de suite.",
+        "HazardDone": "{name} : c’est maintenant un danger.",
+        "TrapDone": "{name} : c’est de nouveau un piège, avec ses réglages d’avant.",
+        "DisarmableOn": "{name} : le danger peut être désamorcé.",
+        "DisarmableOff": "{name} : le danger ne peut pas être désamorcé."
       }
     },
     "ObjectColors": {

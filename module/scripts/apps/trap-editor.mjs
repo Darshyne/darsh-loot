@@ -9,6 +9,7 @@ import { setDraftValue, setSpotDc, draftChanges, numberProblem } from "../core/t
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
 import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength } from "./trap-editor-area.mjs";
+import { GROUP_ACTIONS, addTrashButton, applyNow } from "./trap-editor-group.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const TEMPLATES = `modules/${MODULE_ID}/templates/trap-editor`;
@@ -55,14 +56,15 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       reset: TrapEditor.#onReset,
       cancel: TrapEditor.#onCancel,
       areaLayout: TrapEditor.#onAreaLayout,
-      areaRotate: TrapEditor.#onAreaRotate
+      areaRotate: TrapEditor.#onAreaRotate,
+      ...GROUP_ACTIONS   // lot 4c: lock, trash
     }
   };
 
   static PARTS = {
     header: { template: `${TEMPLATES}/header.hbs` },
     simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/area.hbs`], scrollable: [""] },
-    advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`], scrollable: [""] },
+    advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`, `${TEMPLATES}/kind.hbs`], scrollable: [""] },
     footer: { template: `${TEMPLATES}/footer.hbs` }
   };
 
@@ -107,6 +109,8 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Each field change updates the draft; the other view and the banner are redrawn from it. */
   _onChangeForm(formConfig, event) {
     super._onChangeForm(formConfig, event);
+    const now = event.target.closest?.("[data-apply]");
+    if ( now ) return applyNow(this, now);   // lot 4c: written at once, not in the draft
     if ( event.target.dataset?.area === "length" ) return setLayoutLength(this, event.target.value);
     const el = event.target.closest?.("[data-draft]");
     if ( !el ) return;
@@ -139,6 +143,13 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const parts = new Set(views.filter(p => (p !== here) || BOTH_PATHS.has(path)));
     if ( HEADER_PATHS.has(path) ) parts.add("header");
     if ( parts.size ) this.render({ parts: [...parts] });
+  }
+
+  /** Lot 4c (TRP-68): the trash in the title bar. */
+  async _renderFrame(options) {
+    const frame = await super._renderFrame(options);
+    addTrashButton(this, frame);
+    return frame;
   }
 
   _onRender(context, options) {

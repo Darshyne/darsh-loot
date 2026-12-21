@@ -1,0 +1,18 @@
+{{!-- Lot 4c (TRP-98): a trap zone becomes a hazard and back, written at once; « Disarmable » only for a hazard --}}
+{{#if group.switchable}}
+<fieldset class="dlo-trap-kind">
+  <legend><i class="fa-solid fa-biohazard" inert></i> {{localize "DLO.TrapEditor.Kind.Legend"}}</legend>
+  <div class="form-group">
+    <label>{{localize "DLO.TrapEditor.Kind.Label"}}</label>
+    <div class="form-fields"><select data-apply="variant">{{selectOptions group.variants selected=draft.variant}}</select></div>
+    <p class="hint">{{localize "DLO.TrapEditor.Kind.Hint"}}</p>
+  </div>
+  {{#if group.hazard}}
+  <div class="form-group">
+    <label>{{localize "DLO.TrapEditor.Kind.Disarmable"}}</label>
+    <div class="form-fields"><input type="checkbox" data-apply="disarmable" {{checked group.disarmable}}></div>
+    <p class="hint">{{localize "DLO.TrapEditor.Kind.DisarmableHint"}}</p>
+  </div>
+  {{/if}}
+</fieldset>
+{{/if}}

@@ -12,6 +12,7 @@ import { pickOnMap } from "./pick.mjs";
 import { resetTrap } from "./traps.mjs";
 import { editOnScene, revertScene, stopSceneEdit } from "./trap-scene-edit.mjs";
 import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea } from "./trap-area.mjs";
+import { groupActions } from "./trap-editor-group.mjs";
 
 /**
  * Writes the window's changes on the carrier. Refused (false) without the right to; a failed write is undone and told to the GM.
@@ -67,6 +68,7 @@ export function openTrapEditor(doc, { enabled=false }={}) {
   const carrier = carrierOf(doc);
   if ( !carrier ) { log.warn("trap editor: not a trap carrier", doc?.uuid); return null; }
   const actions = {
+    ...groupActions(carrier),   // lot 4c: lock, out of play, trash, trap / hazard
     save: (changes, extra) => saveTrap(carrier, changes, extra),
     areaInfo: () => areaInfo(carrier),
     preview: (draft, area) => drawAreaPreview(carrier, draft, area),

@@ -1795,7 +1795,10 @@
       "Pill": {
         "Armed": "Armed",
         "NotArmed": "Not armed",
-        "ToDiscover": "To discover"
+        "ToDiscover": "To discover",
+        "Linked": "Elements tied",
+        "Free": "Elements free",
+        "OutOfPlay": "Disabled (out of play)"
       },
       "Which": {
         "Legend": "Which trap?",
@@ -1807,7 +1810,10 @@
         "TrapHint": "The DCs of its sheet fill « Difficulty » once: a value changed afterwards is never overwritten.",
         "NoDmg": "The Dungeon Master's Guide module is not active in this world.",
         "Drop": "Drop an actor here (sidebar or compendium)",
-        "None": "— Choose —"
+        "None": "— Choose —",
+        "LegendHazard": "Which hazard?",
+        "OwnHazard": "My own hazard",
+        "OwnHazardHint": "an actor or an item you made, dropped here. The Dungeon Master's Guide hazards will come with their guide."
       },
       "Strike": {
         "Actor": "Trap actor",
@@ -1978,6 +1984,28 @@
         "Range": "Enter a whole number from {min} to {max}.",
         "Min": "Enter a number of at least {min}.",
         "Save": "A field is not valid: fix it before saving."
+      },
+      "Lock": {
+        "Lock": "Lock",
+        "Unlock": "Unlock",
+        "TipLinked": "Locked: moving one element moves the three. A click unlocks it, at once.",
+        "TipFree": "Unlocked: each element moves alone. A click locks it, at once."
+      },
+      "Trash": "Delete the trap (a confirmation lists what shares its elements)",
+      "OutOfPlay": {
+        "Label": "Disabled (out of play)",
+        "Hint": "The whole trap (trigger, effect area, origin) becomes invisible to players: it cannot be found or searched, and it does not go off. Written at once; untick to put it back in play."
+      },
+      "Kind": {
+        "Legend": "Trap or hazard",
+        "Label": "Trap / Hazard",
+        "Hint": "Written at once. A hazard is visible to everyone and strikes on entry and at turn start; made a trap again, it gets back its earlier settings.",
+        "Disarmable": "Disarmable",
+        "DisarmableHint": "Unticked: the hazard cannot be disarmed (players get no « Disarm »). Written at once.",
+        "HazardDone": "{name}: now a hazard.",
+        "TrapDone": "{name}: a trap again, with its earlier settings.",
+        "DisarmableOn": "{name}: the hazard can be disarmed.",
+        "DisarmableOff": "{name}: the hazard cannot be disarmed."
       }
     },
     "ObjectColors": {
