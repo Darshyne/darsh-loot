@@ -3,6 +3,10 @@
  * `effectMode: "openerAround"`, the opener and every creature on the squares around them, worked out when the trap goes off, on the
  * opener's level. No region is placed in advance. Also the targets of every trap (moved out of runtime/traps.mjs): the creatures in its
  * effect area, or, without one, the opener's rule above.
+ *
+ * Set off from afar (owner 2026-12-21, « Autour du coffre »): with « the opener and their neighbours », a lever, a distant trigger or the
+ * GM's « Fire » — nobody standing next to the object — hits the creatures around the OBJECT instead: its squares and the squares around
+ * them, counted by the squares a creature stands on (the same rule as neighbours). Nobody there: the trap goes off on nobody.
  */
 import { aroundOpener } from "../core/trap-layouts.mjs";
 import { isTrapToken } from "./trapped.mjs";
@@ -55,6 +59,35 @@ function tokensIn(region) {
   });
 }
 
+/** The object's box in pixels: a container's region, or a door's wall (no thickness: « around » takes both its sides). */
+function objectBox(h) {
+  if ( h.wall ) {
+    const [x0, y0, x1, y1] = h.wall.c;
+    return { id: null, x: Math.min(x0, x1), y: Math.min(y0, y1), width: Math.abs(x1 - x0), height: Math.abs(y1 - y0) };
+  }
+  const b = h.region?.object?.bounds ?? h.region?.bounds;
+  return b ? { id: null, x: b.x, y: b.y, width: b.width, height: b.height } : null;
+}
+
+/** The object's levels (a door's, a container region's); none means every level. */
+const objectLevels = h => [...((h.wall ?? h.region)?._source?.levels ?? [])];
+
+/** The creatures around the object (« Autour du coffre »), on its levels. */
+export function aroundObject(h) {
+  const scene = h.scene ?? h.wall?.parent ?? h.region?.parent;
+  const boxOf = objectBox(h);
+  if ( !scene || !boxOf ) return [];
+  const size = scene.grid.size;
+  const levels = objectLevels(h);
+  const others = scene.tokens.filter(t => !isTrapToken(t) && !engineObjectToken(t)
+    && (!levels.length || !t._source.level || levels.includes(t._source.level)));
+  const ids = aroundOpener(boxOf, others.map(t => box(t, size)), size).slice(1);
+  return ids.map(id => scene.tokens.get(id)).filter(Boolean);
+}
+
+/** Whether who set the trap off stands next to the object (one of the creatures around it). */
+const nextToObject = (h, token) => aroundObject(h).includes(token);
+
 /**
  * Who a trap hits when it goes off: the creatures in its effect area (adapter/trapped.mjs `effectRegion`), or, without one, who set
  * it off (and their neighbours, as the trap says).
@@ -65,5 +98,7 @@ function tokensIn(region) {
 export function trapTargets(h, triggerer) {
   const region = h.effectRegion ?? null;
   if ( region ) return tokensIn(region);
+  if ( (h.trap?.effectMode === "openerAround") && (!triggerer || !nextToObject(h, triggerer)) ) return aroundObject(h);
+  // « Only the opener » keeps today's rule even from a lever: the puller, wherever they stand.
   return triggerer ? openerTargets(h, triggerer) : [];
 }

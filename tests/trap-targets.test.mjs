@@ -4,7 +4,7 @@ import { describe, it, expect, vi } from "vitest";
 vi.mock("../module/scripts/adapter/trapped.mjs", () => ({ isTrapToken: t => t.trap === true }));
 vi.mock("../module/scripts/adapter/engine.mjs", () => ({ engineObjectToken: t => t.object === true }));
 import { aroundOpener } from "../module/scripts/core/trap-layouts.mjs";
-import { openerTargets } from "../module/scripts/adapter/trap-targets.mjs";
+import { openerTargets, trapTargets } from "../module/scripts/adapter/trap-targets.mjs";
 
 const S = 100;
 /** A creature of `n` × `n` squares on square (col, row). */
@@ -86,5 +86,51 @@ describe("targets of a trap without an effect area", () => {
     const s = { grid: { size: S, isHexagonal: true, testAdjacency: near }, tokens: Object.assign(list, { get: id => list.find(t => t.id === id) }) };
     for ( const t of list ) t.parent = s;
     expect(openerTargets({ trap: { effectMode: "openerAround" } }, opener).map(t => t.id)).toEqual(["a", "b"]);
+  });
+});
+
+describe("set off from afar (owner 2026-12-21, « Autour du coffre »)", () => {
+  const token = (id, col, row) => ({ id, _source: { x: col * S, y: row * S, width: 1, height: 1, level: null }, flags: {} });
+  const sceneOf = list => {
+    const s = { grid: { size: S }, tokens: Object.assign(list, { get: id => list.find(t => t.id === id) }) };
+    for ( const t of list ) t.parent = s;
+    return s;
+  };
+  /** A chest on square (5, 5), « the opener and their neighbours ». */
+  const chest = scene => ({ kind: "container", scene, trap: { effectMode: "openerAround" },
+    region: { bounds: { x: 5 * S, y: 5 * S, width: S, height: S }, _source: { levels: [] } } });
+
+  it("a lever far away: the creatures around the chest, not the puller", () => {
+    const puller = token("puller", 15, 15), near = token("near", 6, 6), far = token("far", 8, 5);
+    const h = chest(sceneOf([puller, near, far]));
+    expect(trapTargets(h, puller).map(t => t.id)).toEqual(["near"]);
+  });
+
+  it("an opener next to the chest: the opener and their neighbours, as before", () => {
+    const opener = token("opener", 5, 6), next = token("next", 4, 7), far = token("far", 8, 5);
+    const h = chest(sceneOf([opener, next, far]));
+    expect(trapTargets(h, opener).map(t => t.id)).toEqual(["opener", "next"]);
+  });
+
+  it("nobody around the chest: nobody is hit; the GM's « Fire » counts as from afar", () => {
+    const puller = token("puller", 15, 15);
+    const h = chest(sceneOf([puller]));
+    expect(trapTargets(h, puller)).toEqual([]);
+    const near = token("near", 4, 4);
+    expect(trapTargets(chest(sceneOf([near])), null).map(t => t.id)).toEqual(["near"]);
+  });
+
+  it("« only the opener » from a lever: the puller, wherever they stand (today's rule)", () => {
+    const puller = token("puller", 15, 15);
+    const s = sceneOf([puller, token("near", 6, 6)]);
+    expect(trapTargets({ ...chest(s), trap: { effectMode: "opener" } }, puller)).toEqual([puller]);
+  });
+
+  it("a door: both sides of its wall, one square deep", () => {
+    const above = token("above", 14, 7), below = token("below", 14, 8), two = token("two", 14, 9), end = token("end", 15, 8);
+    const puller = token("puller", 2, 2);
+    const s = sceneOf([above, below, two, end, puller]);
+    const h = { kind: "door", scene: s, trap: { effectMode: "openerAround" }, wall: { c: [1400, 800, 1500, 800], _source: { levels: [] } } };
+    expect(trapTargets(h, puller).map(t => t.id).sort()).toEqual(["above", "below", "end"]);
   });
 });
