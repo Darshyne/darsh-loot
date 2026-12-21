@@ -63,7 +63,8 @@
     "scripts/darsh-loot.mjs"
   ],
   "styles": [
-    "styles/darsh-loot.css"
+    "styles/darsh-loot.css",
+    "styles/trap-area.css"
   ],
   "languages": [
     {
