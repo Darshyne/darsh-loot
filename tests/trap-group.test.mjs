@@ -127,6 +127,15 @@ describe("deleting one element (TRP-09, TRP-10, TRP-83)", () => {
     const plan = deletionPlan({ starts: ["ZE"], traps: [zone], others: new Map([["ZO", [{ uuid: "ZS", name: "slab" }]]]) });
     expect(ids(plan.remove)).toContain("ZO");
   });
+  it("a block user that stays keeps what it uses: a zone triggered by a chest's region leaves the region and its image", () => {
+    const onChest = { uuid: "Y", kind: "zone", name: "Gas", elements: trapElements([el("carrier", "YB", "RegionBehavior", { parent: "YE" }),
+      el("effect", "YE"), el("trigger", "CR"), el("image", "CT", "Tile")]) };
+    const others = new Map([["CR", [{ uuid: "CC", name: "Chest" }]], ["CT", [{ uuid: "CR", name: "CR" }]]]);
+    const plan = deletionPlan({ starts: ["YE"], traps: [onChest], others });
+    expect(ids(plan.remove)).toEqual(["YE"]);
+    expect(plan.kept).toEqual(expect.arrayContaining([expect.objectContaining({ uuid: "CR", reason: "used", by: ["Chest"] }),
+      expect.objectContaining({ uuid: "CT", reason: "used", by: ["CR"] })]));
+  });
   it("a document that is no trap's element: no plan", () => {
     expect(deletionPlan({ starts: ["elsewhere"], traps: [zone] })).toBeNull();
   });

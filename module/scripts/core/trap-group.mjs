@@ -83,22 +83,16 @@ export function deletionPlan({ starts=[], whole=[], traps=[], others=new Map() }
   const going = new Set([...touched].filter(t => byUuid.get(t).elements.some(e => (e.keep === "container") && startSet.has(e.uuid)
     && ["Region", "Tile"].includes(e.documentName))));
   const keepOf = (e, trapUuid) => (going.has(trapUuid) ? null : e.keep);
-  const decided = new Map();
-  const warn = [];
-  for ( const trapUuid of touched ) {
-    for ( const e of byUuid.get(trapUuid).elements ) {
-      if ( decided.has(e.uuid) ) continue;
-      const users = (others.get(e.uuid) ?? []).filter(u => !inBlock.has(u.uuid)).map(u => u.name);
-      const sharedWith = (index.get(e.uuid) ?? []).map(x => x.trap).filter(t => !touched.has(t));
-      let verdict;
-      if ( startSet.has(e.uuid) ) verdict = { go: true };
-      else if ( keepOf(e, trapUuid) ) verdict = { go: false, reason: e.keep, by: [] };
-      else if ( sharedWith.length ) verdict = { go: false, reason: "shared", by: sharedWith.map(nameOf) };
-      else if ( users.length && !e.roles.includes("carrier") ) verdict = { go: false, reason: "used", by: [...users] };
-      else verdict = { go: true };
-      if ( verdict.go && users.length ) warn.push({ ...pick(e), by: [...users] });
-      decided.set(e.uuid, { e, ...verdict });
-    }
+  // A user inside the block counts as gone only if it goes itself: decide again until no kept element keeps another (the region a
+  // chest keeps also keeps the tile it was made from).
+  let keptIds = new Set();
+  let decided;
+  let warn;
+  for ( ;; ) {
+    ({ decided, warn } = decideElements({ touched, byUuid, index, others, startSet, inBlock, keptIds, keepOf, nameOf }));
+    const next = new Set([...decided.values()].filter(d => !d.go).map(d => d.e.uuid));
+    if ( next.size === keptIds.size ) break;
+    keptIds = next;
   }
   const removed = new Set([...decided.values()].filter(d => d.go).map(d => d.e.uuid));
   const remove = [...decided.values()].filter(d => d.go && !(d.e.parent && removed.has(d.e.parent))).map(d => pick(d.e));
@@ -112,6 +106,28 @@ export function deletionPlan({ starts=[], whole=[], traps=[], others=new Map() }
     disable.push({ uuid: t.uuid, kind: t.kind, name: t.name });
   }
   return { traps: [...touched].map(u => ({ uuid: u, kind: byUuid.get(u).kind, name: nameOf(u) })), remove, disable, kept, warn };
+}
+
+/** One pass of `deletionPlan`: each element of the touched traps goes or stays; `keptIds`: block elements already known to stay. */
+function decideElements({ touched, byUuid, index, others, startSet, inBlock, keptIds, keepOf, nameOf }) {
+  const decided = new Map();
+  const warn = [];
+  for ( const trapUuid of touched ) {
+    for ( const e of byUuid.get(trapUuid).elements ) {
+      if ( decided.has(e.uuid) ) continue;
+      const users = (others.get(e.uuid) ?? []).filter(u => !inBlock.has(u.uuid) || keptIds.has(u.uuid)).map(u => u.name);
+      const sharedWith = (index.get(e.uuid) ?? []).map(x => x.trap).filter(t => !touched.has(t));
+      let verdict;
+      if ( startSet.has(e.uuid) ) verdict = { go: true };
+      else if ( keepOf(e, trapUuid) ) verdict = { go: false, reason: e.keep, by: [] };
+      else if ( sharedWith.length ) verdict = { go: false, reason: "shared", by: sharedWith.map(nameOf) };
+      else if ( users.length && !e.roles.includes("carrier") ) verdict = { go: false, reason: "used", by: [...users] };
+      else verdict = { go: true };
+      if ( verdict.go && users.length ) warn.push({ ...pick(e), by: [...users] });
+      decided.set(e.uuid, { e, ...verdict });
+    }
+  }
+  return { decided, warn };
 }
 
 const pick = e => ({ uuid: e.uuid, documentName: e.documentName, name: e.name, roles: [...e.roles], parent: e.parent ?? null });
