@@ -53,6 +53,25 @@ export function trapState({ known=false, disarmed=false }={}) {
 }
 
 /**
+ * One object may carry several traps (a chest's own trap, a trap whose origin is its image…): the one state this client shows.
+ * A spotted trap wins; then, for the GM only, one still to discover; then a disarmed one. A player's list loses its masked traps
+ * first, so what a player is shown never depends on a trap out of play.
+ * @param {{ state: string, hazard?: boolean, masked?: boolean }[]} traps
+ * @param {boolean} isGM
+ * @returns {{ state: string, hazard: boolean, masked: boolean }|null}
+ */
+export function mergeTraps(traps, isGM=false) {
+  const list = (traps ?? []).filter(t => t && (isGM || !t.masked));
+  const pick = state => list.find(t => (t.state === state) && !t.masked) ?? list.find(t => t.state === state);
+  const order = isGM ? ["known", "concealed", "disarmed"] : ["known", "disarmed", "concealed"];
+  for ( const state of order ) {
+    const t = pick(state);
+    if ( t ) return { state, hazard: !!t.hazard, masked: !!t.masked };
+  }
+  return null;
+}
+
+/**
  * The look of one object for this client.
  * @param {object} o
  * @param {string} o.kind                 OBJECT_KINDS

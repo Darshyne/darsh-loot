@@ -5,7 +5,7 @@ import { MODULE_ID, log } from "./shared.mjs";
 import { registerSettings } from "./runtime/settings.mjs";
 import { registerSettingsWindow } from "./runtime/settings-window.mjs";
 import { registerObjectSize } from "./runtime/object-size.mjs";
-import { registerPileFrame } from "./runtime/pile-frame.mjs";
+import { registerObjectLook } from "./runtime/object-look.mjs";
 import { registerLootMarkInit, registerLootMark } from "./runtime/loot-mark.mjs";
 import { registerTake, requestTake } from "./runtime/take.mjs";
 import { registerOperations, reportInterrupted } from "./runtime/operations.mjs";
@@ -59,7 +59,7 @@ const actorOf = thing => { const d = doc(thing); return (d instanceof Actor) ? d
 // la première dans `refreshTile` / `refreshToken` : un voisin qui relève l'échelle de l'image à ce moment-là (la perspective de
 // DAS · Shadows & Ambience) multiplie alors la taille réduite au lieu de l'écraser.
 registerObjectSize();
-registerPileFrame();
+registerObjectLook();
 
 Hooks.once("init", () => {
   registerSettings();

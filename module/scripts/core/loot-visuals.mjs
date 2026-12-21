@@ -1,7 +1,7 @@
 /**
  * Two permanent visual cues (user's request, 2026-11-27). Pure.
  * - « Loot » status: a golden purse among the status icons of a corpse that still has something to take (runtime/loot-mark.mjs).
- * - Pile frame: the icon of a ground pile drawn as a card, with rounded corners and a thin gold rim (adapter/pile-frame.mjs).
+ * - Card size of an object on the ground (lot 1b: adapter/object-look.mjs draws it, core/object-look.mjs says its look).
  */
 
 /** Longest side of a framed pile texture, in pixels: large enough for a smooth rim, small enough to stay cheap. */
@@ -23,8 +23,6 @@ export function frameSpec(width, height, { radius=FRAME_RADIUS, rim=FRAME_RIM, s
   return { w, h, r: Math.round(short * radius), rim: Math.max(1, Math.round(short * rim)) };
 }
 
-/** Pile frame setting values. */
-export const PILE_FRAME = Object.freeze({ off: "off", rounded: "rounded", gold: "gold" });
 
 /**
  * Does a token deserve the « Loot » status? A corpse (dead NPC) that still has something to take, or a treasure not rolled yet.

@@ -15,7 +15,7 @@ import { tileShape } from "../adapter/tile-outline.mjs";
 import { requestSearch, passiveCheck } from "./hidden.mjs";
 import { highlightState } from "./highlight.mjs";
 import { LOOT_STATUS } from "./loot-mark.mjs";
-import { pileFramed } from "./pile-frame.mjs";
+import { tileLooked, lookOf, worldOutlines } from "./object-look.mjs";
 import { fireTrap, requestDisarm, applyTrapChecks, springTrap } from "./traps.mjs";
 import { trapHandle, concealedTraps } from "../adapter/trapped.mjs";
 import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
@@ -340,9 +340,15 @@ const theftNpc = ({ thiefId, victimId, itemId="random", total=null, allowCombat=
 function visualsState() {
   const piles = (canvas.scene?.tiles ?? []).filter(t => t.getFlag(MODULE_ID, "pileTile"));
   const marked = (canvas.scene?.tokens ?? []).filter(t => t.actor?.statuses.has(LOOT_STATUS)).map(t => t.uuid);
-  return { marked, piles: piles.map(t => ({ id: t.id, framed: pileFramed(t) })) };
+  return { marked, piles: piles.map(t => ({ id: t.id, framed: tileLooked(t) })) };
 }
 
-export const testApi = Object.freeze({ visualsState, theftMenu, theftState, theftNpc, theftOpen, trappedState, trappedSet, trappedSpring, trappedDisarm, doorSet, status, shopState, shopQuote, shopRestock, shopMemorize, shopConvert, shopOpen, shopClose, shopConvertAll, shopList, removeTestActors,
+/** Lot 1b: each object tile of the scene, its look for this client, and whether it shows a texture of its own. */
+function objectLooks() {
+  const tiles = (canvas.scene?.tiles ?? []).map(t => ({ id: t.id, look: lookOf(t), looked: tileLooked(t) })).filter(t => t.look);
+  return { world: worldOutlines(), tiles };
+}
+
+export const testApi = Object.freeze({ visualsState, objectLooks, theftMenu, theftState, theftNpc, theftOpen, trappedState, trappedSet, trappedSpring, trappedDisarm, doorSet, status, shopState, shopQuote, shopRestock, shopMemorize, shopConvert, shopOpen, shopClose, shopConvertAll, shopList, removeTestActors,
   zoneShape, zoneFromTile, zoneState, zoneUse, removeTestZones, hiddenState, hiddenSearch, hiddenPassive, hiddenSet, highlightState,
   trapState, trapFire, trapDisarm, trapSet, trapRecheck, groundDrop, selftest });

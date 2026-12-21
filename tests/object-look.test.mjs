@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { objectLook, trapState, normalizeColors, outlinesFromStored, DEFAULT_COLORS, SHAPES, OBJECT_KINDS as K }
+import { objectLook, trapState, mergeTraps, normalizeColors, outlinesFromStored, DEFAULT_COLORS, SHAPES, OBJECT_KINDS as K }
   from "../module/scripts/core/object-look.mjs";
 
 const C = DEFAULT_COLORS;
@@ -114,5 +114,19 @@ describe("world outlines setting replaces the pile card (OBJ-25)", () => {
   });
   it("outlines off: a map image is left as it is", () => {
     expect(objectLook({ kind: K.container, outlines: false })).toEqual({ shape: SHAPES.plain, stroke: null, picto: null });
+  });
+});
+
+describe("several traps on one object", () => {
+  it("a spotted trap wins; the GM then sees one still to discover, a player a disarmed one", () => {
+    const traps = [{ state: "disarmed" }, { state: "concealed" }];
+    expect(mergeTraps(traps, true).state).toBe("concealed");
+    expect(mergeTraps(traps, false).state).toBe("disarmed");
+    expect(mergeTraps([...traps, { state: "known", hazard: true }], false)).toEqual({ state: "known", hazard: true, masked: false });
+  });
+  it("a player's look never depends on a masked trap", () => {
+    expect(mergeTraps([{ state: "known", masked: true }], false)).toBeNull();
+    expect(mergeTraps([{ state: "known", masked: true }], true)).toEqual({ state: "known", hazard: false, masked: true });
+    expect(mergeTraps([], true)).toBeNull();
   });
 });

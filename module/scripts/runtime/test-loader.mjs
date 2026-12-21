@@ -13,7 +13,7 @@
  */
 
 /** The keys of `testApi` (runtime/testing.mjs), in its order. */
-export const TEST_NAMES = Object.freeze(["visualsState", "theftMenu", "theftState", "theftNpc", "theftOpen", "trappedState",
+export const TEST_NAMES = Object.freeze(["visualsState", "objectLooks", "theftMenu", "theftState", "theftNpc", "theftOpen", "trappedState",
   "trappedSet", "trappedSpring", "trappedDisarm", "doorSet", "status", "shopState", "shopQuote", "shopRestock", "shopMemorize",
   "shopConvert", "shopOpen", "shopClose", "shopConvertAll", "shopList", "removeTestActors", "zoneShape", "zoneFromTile", "zoneState",
   "zoneUse", "removeTestZones", "hiddenState", "hiddenSearch", "hiddenPassive", "hiddenSet", "highlightState", "trapState", "trapFire",
