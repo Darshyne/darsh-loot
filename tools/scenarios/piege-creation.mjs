@@ -1,0 +1,174 @@
+/**
+ * Lot 3c (2026-12-21) — create a trap with its three elements, and its red effect area (TRP-07, TRP-11, TRP-13, TRP-21, TRP-86).
+ * On a temporary ACTIVE scene with two levels (ground 0–20, upper 20–40), a token of « claude player »'s character on the ground:
+ *  1. the GM views the upper level and calls `api.createTrap` with no level and no size: a one-square trigger, a 3 × 3 effect area
+ *     carrying the « DAS · Trap » behavior (trigger and origin named), an origin TILE (no token) on the trigger, hidden, with its
+ *     memo; everything on the viewed level, the tile on its floor; the trap born hidden and locked (`linked` absent or true);
+ *  2. `area: "cell"` gives one region (trigger = effect area), `"two"` a 5 × 5 area; the world setting `trapArea` exists, « one »;
+ *  3. on a hex scene (never viewed), « one » gives a grid shape of 7 hexes, the trigger one hex;
+ *  4. a container as carrier: its trap is switched on, with no effect area, and no tile is made;
+ *  5. player side, a trap on the ground: nothing drawn and the tile hidden; the trigger spotted → the trigger and the effect area in
+ *     red, the tile still hidden; the origin spotted → the tile shows; gone off without rearm → the area goes, the trigger stays;
+ *     armed again then disarmed → nothing drawn.
+ * Needs the bench's player client (step 5): without it, steps 1–4 only.
+ * Restored: active scene, both test scenes, stores.
+ *
+ * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/piege-creation.mjs"`
+ * (on the bench: `npm run banc:passe -- --module darsh-loot "<worktree>" "<that path>"`).
+ */
+const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
+
+const TOOLS = `
+  const until = async (test, ms=8000) => { for ( let i = 0; i < ms / 100; i++ ) { const r = test(); if ( r ) return r; await new Promise(r => setTimeout(r, 100)); } return null; };
+  const api = game.modules.get("darsh-loot").api;
+  const scene = game.scenes.get(args.scene);
+  const shape = r => { const s = r?.shapes?.[0]; return s ? { type: s.type, x: s.x, y: s.y, w: s.width, h: s.height, n: s.offsets?.length ?? null } : null; };
+  const describe = made => {
+    const b = made.behavior;
+    return { kind: made.kind, trigger: made.trigger?.id ?? null, effect: made.effect?.id ?? null, origin: made.origin?.id ?? null,
+      triggerShape: shape(made.trigger), effectShape: shape(made.effect), triggerLevels: [...(made.trigger?.levels ?? [])],
+      effectLevels: [...(made.effect?.levels ?? [])],
+      named: b ? { trigger: b.system.triggerRegion, source: b.system.source?.uuid, triggerUuid: made.trigger?.uuid, originUuid: made.origin?.uuid } : null,
+      hidden: b ? { trigger: b.system.hidden?.enabled, found: b.system.hidden?.found, source: b.system.source?.hidden?.enabled } : null,
+      linked: b ? (b._source.system.linked ?? "absent") : null,
+      tile: made.origin ? { hidden: made.origin.hidden, memo: made.origin.getFlag("darsh-loot", "concealedTile"), x: made.origin.x, y: made.origin.y,
+        w: made.origin.width, elevation: made.origin.elevation, levels: [...made.origin.levels], src: made.origin.texture.src } : null };
+  };`;
+
+export default {
+  name: "loot — lot 3c: create a trap with its three elements; the effect area in red for the player once spotted",
+  players: true,
+
+  async run(ctx) {
+    const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;
+
+    const setup = await gm(`
+      const player = game.users.find(u => u.name === "claude player");
+      const actor = game.actors.find(a => (a.type === "character") && player && a.testUserPermission(player, "OWNER"));
+      const previous = { active: game.scenes.active?.id ?? null, viewed: canvas.scene?.id ?? null, level: canvas.level?.id ?? null };
+      const TEST = { "darsh-loot": { test: true } };
+      const made = await Scene.create({ name: "DAS Loot — trap creation (test)", width: 2000, height: 2000, padding: 0,
+        grid: { size: 100, distance: 5 }, tokenVision: true, environment: { darknessLevel: 0, globalLight: { enabled: true } }, flags: TEST });
+      const ground = made.levels.contents[0];
+      await ground.update({ name: "Ground", elevation: { bottom: 0, top: 20 } });
+      const [upper] = await made.createEmbeddedDocuments("Level", [{ name: "Upper", elevation: { bottom: 20, top: 40 } }]);
+      const hex = await Scene.create({ name: "DAS Loot — trap creation hex (test)", width: 2000, height: 2000, padding: 0,
+        grid: { type: CONST.GRID_TYPES.HEXODDR, size: 100, distance: 5 }, flags: TEST });
+      const tokens = actor ? await made.createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, actorLink: true, x: 300, y: 300,
+        elevation: 0, level: ground.id, sight: { enabled: true, range: 60 } }]) : [];
+      const [chest] = await made.createEmbeddedDocuments("Region", [{ name: "DAS test chest", levels: [ground.id],
+        shapes: [{ type: "rectangle", x: 1500, y: 1500, width: 100, height: 100 }], behaviors: [{ type: "darsh-loot.container", name: "Chest" }] }]);
+      return { previous, scene: made.id, hex: hex.id, ground: ground.id, upper: upper.id, token: tokens[0]?.id ?? null, actor: actor?.id ?? null,
+        chest: chest.id, setting: game.settings.get("darsh-loot", "trapArea") };`, { scene: null });
+    if ( setup?.scene ) {
+      ctx.restore(() => gm(`
+        const p = args.previous;
+        if ( p.active ) await game.scenes.get(p.active)?.activate();
+        if ( p.viewed ) await game.scenes.get(p.viewed)?.view(p.level ? { level: p.level } : {});
+        const stores = (scene?.regions?.contents ?? []).flatMap(r => r.behaviors.contents.map(b => b.system?.actor)).filter(Boolean);
+        await scene?.delete();
+        await game.scenes.get(args.hex)?.delete();
+        for ( const uuid of stores ) { const a = fromUuidSync(uuid, { strict: false }); if ( a?.documentName === "Actor" && a.getFlag("darsh-loot", "containerOf") ) await a.delete(); }
+        return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
+      // Activated, then the GM views the upper level: short calls (a single long one timed out on the bench).
+      await gm(`scene.activate(); return !!(await until(() => (canvas.scene?.id === scene.id) && canvas.ready, 15000));`, setup);
+      await pause(1500);
+      setup.viewed = await gm(`
+        if ( canvas.level?.id !== args.upper ) scene.view({ level: args.upper });
+        return !!(await until(() => (canvas.scene?.id === scene.id) && canvas.ready && (canvas.level?.id === args.upper), 15000));`, setup);
+      await pause(1000);
+    }
+    if ( !ctx.expect(setup?.scene && setup.viewed, `scenes ready, the GM views the upper level (${JSON.stringify(setup)})`) ) return;
+
+    // 1. Default size, viewed level.
+    const one = await gm(`return describe(await api.createTrap({ scene, point: { x: 550, y: 550 }, name: "DAS test trap" }));`, setup);
+    ctx.log(`one around: ${JSON.stringify(one)}`);
+    ctx.expect(setup.setting === "one", `the world setting trapArea exists, « one » by default (${setup.setting})`);
+    ctx.expect(one?.kind === "zone" && one.trigger && one.effect && one.origin && (one.trigger !== one.effect), "three elements: trigger, effect area, origin");
+    ctx.expect(JSON.stringify(one?.triggerShape) === JSON.stringify({ type: "rectangle", x: 500, y: 500, w: 100, h: 100, n: null }),
+      `the trigger is the one square (${JSON.stringify(one?.triggerShape)})`);
+    ctx.expect(JSON.stringify(one?.effectShape) === JSON.stringify({ type: "rectangle", x: 400, y: 400, w: 300, h: 300, n: null }),
+      `the effect area is 3 × 3 around it (${JSON.stringify(one?.effectShape)})`);
+    ctx.expect(one?.named && (one.named.trigger === one.named.triggerUuid) && (one.named.source === one.named.originUuid),
+      `the trap names its trigger and its origin (${JSON.stringify(one?.named)})`);
+    ctx.expect(one?.tile && one.tile.hidden === true && one.tile.memo === false && one.tile.x === 550 && one.tile.y === 550 && one.tile.w === 100,
+      `the origin is a tile on the trigger, hidden, with its memo (${JSON.stringify(one?.tile)})`);
+    ctx.expect(one?.hidden?.trigger === true && one.hidden.found === false && one.hidden.source === true, "born hidden: trigger and origin to discover");
+    ctx.expect([true, "absent"].includes(one?.linked), `born locked (linked: ${one?.linked})`);
+    ctx.expect(one?.triggerLevels.join() === setup.upper && one.effectLevels.join() === setup.upper && one.tile.levels.join() === setup.upper
+      && one.tile.elevation === 20, `on the viewed level, the tile on its floor (${JSON.stringify([one?.triggerLevels, one?.tile?.levels, one?.tile?.elevation])})`);
+    const tokens = await gm(`return scene.tokens.size;`, setup);
+    ctx.expect(tokens === (setup.token ? 1 : 0), `no token made for the trap (TRP-13: ${tokens} token(s))`);
+
+    // 2. The other sizes.
+    const sizes = await gm(`
+      const cell = describe(await api.createTrap({ scene, point: { x: 850, y: 250 }, area: "cell", level: args.ground }));
+      const two = describe(await api.createTrap({ scene, cell: { i: 10, j: 10 }, area: "two", level: args.ground }));
+      return { cell, two };`, setup);
+    ctx.expect(sizes?.cell.trigger === sizes?.cell.effect && sizes.cell.named.trigger === null && sizes.cell.triggerLevels.join() === setup.ground,
+      `« the square alone »: one region, trigger and effect area at once (${JSON.stringify(sizes?.cell?.triggerShape)})`);
+    ctx.expect(JSON.stringify(sizes?.two.effectShape) === JSON.stringify({ type: "rectangle", x: 800, y: 800, w: 500, h: 500, n: null }),
+      `« two squares »: 5 × 5 (${JSON.stringify(sizes?.two?.effectShape)})`);
+
+    // 3. Hex grid.
+    const hex = await gm(`
+      const other = game.scenes.get(args.hex);
+      const made = describe(await api.createTrap({ scene: other, cell: { i: 5, j: 5 }, area: "one" }));
+      return { ...made, tiles: other.tiles.size, regions: other.regions.size };`, setup);
+    ctx.expect(hex?.triggerShape?.type === "grid" && hex.triggerShape.n === 1 && hex.effectShape?.type === "grid" && hex.effectShape.n === 7 && hex.tiles === 1,
+      `hex grid: one hex, then the 7 hexes around (${JSON.stringify([hex?.triggerShape, hex?.effectShape])})`);
+
+    // 4. A container as carrier.
+    const carrier = await gm(`
+      const behavior = scene.regions.get(args.chest).behaviors.contents[0];
+      const tiles = scene.tiles.size;
+      const made = await api.createTrap({ carrier: behavior });
+      return { kind: made.kind, enabled: behavior.system.trap.enabled, effect: behavior.system.trap.effectRegion, tiles: scene.tiles.size - tiles };`, setup);
+    ctx.expect(carrier?.kind === "container" && carrier.enabled === true && carrier.effect === null && carrier.tiles === 0,
+      `a trapped container: its trap on, no effect area, no tile (${JSON.stringify(carrier)})`);
+
+    // 5. Player side.
+    if ( !setup.token ) { ctx.log("no character owned by « claude player »: player side not applicable"); return; }
+    const trap = await gm(`
+      const made = await api.createTrap({ scene, point: { x: 550, y: 350 }, area: "one", level: args.ground, name: "DAS test seen trap" });
+      return { behavior: made.behavior.uuid, trigger: made.trigger.id, effect: made.effect.id, origin: made.origin.id };`, setup);
+    const look = () => ctx.asPlayer(`
+      const scene = game.scenes.get(args.scene);
+      if ( canvas.scene?.id !== scene.id || canvas.level?.id !== args.level ) await scene.view({ level: args.level });
+      for ( let i = 0; i < 40 && (!canvas.ready || canvas.loading); i++ ) await new Promise(r => setTimeout(r, 250));
+      await new Promise(r => setTimeout(r, 1000));
+      canvas.tokens.get(args.token)?.control({ releaseOthers: true });
+      const highlight = await import("/modules/darsh-loot/scripts/runtime/highlight.mjs");
+      highlight.redraw();
+      const s = highlight.highlightState();
+      const tile = scene.tiles.get(args.origin);
+      return { gm: game.user.isGM, traps: s.traps, effects: s.effects, tileHidden: tile?.hidden ?? null, tileVisible: !!tile?.object?.visible };`,
+    { scene: setup.scene, level: setup.ground, token: setup.token, origin: trap?.origin });
+    const write = changes => gm(`await fromUuidSync(args.behavior).update(args.changes); await new Promise(r => setTimeout(r, 1500)); return true;`,
+      { ...setup, behavior: trap?.behavior, changes });
+    const states = {};
+    states.hidden = await look();
+    await write({ "system.hidden.found": true });
+    states.trigger = await look();
+    await write({ "system.source.hidden.found": true });
+    states.origin = await look();
+    await write({ "system.armed": false, "system.rearm": "never", "system.triggeredAt": 0 });
+    states.fired = await look();
+    await write({ "system.armed": true });
+    states.armed = await look();
+    await write({ "system.disarmed": true });
+    states.disarmed = await look();
+    ctx.log(`player: ${JSON.stringify(states)}`);
+    if ( !ctx.expect(states.hidden && !states.hidden.gm, `a player client (${JSON.stringify(states.hidden)})`) ) return;
+    ctx.expect(states.hidden.traps === 0 && states.hidden.effects === 0 && states.hidden.tileHidden === true && !states.hidden.tileVisible,
+      `not spotted: nothing drawn, the tile hidden (${JSON.stringify(states.hidden)})`);
+    ctx.expect(states.trigger.traps >= 1 && states.trigger.effects === 1 && states.trigger.tileHidden === true,
+      `the trigger spotted: trigger and effect area in red, the tile still hidden (${JSON.stringify(states.trigger)})`);
+    ctx.expect(states.origin.tileHidden === false && states.origin.tileVisible && states.origin.effects === 1,
+      `the origin spotted: the tile shows (${JSON.stringify(states.origin)})`);
+    ctx.expect(states.fired.effects === 0 && states.fired.traps >= 1, `gone off, not rearmed: the area goes, the trigger stays (${JSON.stringify(states.fired)})`);
+    ctx.expect(states.armed.effects === 1, `armed again: the area is back (${JSON.stringify(states.armed)})`);
+    ctx.expect(states.disarmed.traps === 0 && states.disarmed.effects === 0, `disarmed: nothing drawn (${JSON.stringify(states.disarmed)})`);
+    await pause(200);
+  }
+};

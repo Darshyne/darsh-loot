@@ -8,7 +8,7 @@
  *  2. holding the highlight key, the containers shine for the player, they stand where the player sees them, and opening one shows
  *     the loot window;
  *  3. a trap the GM has not revealed is not drawn for the player; once revealed (the « Show the trap to players » menu entry), it is
- *     drawn in red for the player too.
+ *     drawn in red for the player too; once disarmed, nothing is drawn any more (lot 3c, TRP-21).
  * Each step is played on the ground floor and on the upper floor (and on a « Tile → zone » chest downstairs). Held on 0.22.5 the day
  * of the report (bench, 22 checks): the report was not reproduced with Loot & Trade alone; this scenario guards the player path. Without the bench's player client: not applicable. Restored:
  * active scene, scene (with its tiles, regions and tokens), stores, test item.
@@ -185,6 +185,14 @@ export default {
       ctx.log(`[${floor.name}] trap, player before ${JSON.stringify(before)}, after ${JSON.stringify(after)}, GM ${gmSide}`);
       ctx.expect(before?.traps === 0, `[${floor.name}] trap: hidden, not drawn for the player (${before?.traps})`);
       ctx.expect(after?.traps >= 1, `[${floor.name}] trap: revealed, drawn in red for the player (${after?.traps})`);
+      // Lot 3c (TRP-21): once disarmed, nothing of the trap is drawn any more for the player.
+      await gm(`
+        const behavior = game.scenes.get(args.scene).regions.get(args.trap).behaviors.contents[0];
+        await behavior.update({ "system.disarmed": true });
+        return true;`, { scene: setup.scene, trap: floor.trap });
+      await pause(1500);
+      const disarmed = await trapState();
+      ctx.expect(disarmed?.traps === 0, `[${floor.name}] trap: disarmed, no longer drawn for the player (${disarmed?.traps})`);
     }
   }
 };
