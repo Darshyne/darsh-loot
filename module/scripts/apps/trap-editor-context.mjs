@@ -61,6 +61,7 @@ function headerContext(app, actor) {
   const tileImg = (origin?.documentName === "Tile") ? origin.texture?.src : null;
   return {
     img: tileImg || actor?.img || CARRIER[kind].img,
+    imgEditable: !!tileImg,   // TRP-93 (lot 4c): a click changes the origin tile's image
     carrierIcon: CARRIER[kind].icon,
     carrierLabel: loc(CARRIER[kind].label),
     nameEditable: ["zone", "container", "door"].includes(kind),

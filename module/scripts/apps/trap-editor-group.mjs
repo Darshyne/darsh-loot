@@ -93,5 +93,20 @@ export async function applyNow(app, el) {
   app.render();
 }
 
+/**
+ * TRP-93: a click on the banner's image when the origin is a tile — the core's file picker, then the tile takes the image at once;
+ * « Cancel » (or the cross) puts the old one back, « Save » keeps it.
+ */
+function onChangeImage() {
+  const uuid = this.draft.source?.uuid;
+  const tile = uuid ? fromUuidSync(uuid, { strict: false }) : null;
+  if ( tile?.documentName !== "Tile" ) return;
+  const keep = before => { for ( const [key, data] of before ) if ( !this.sceneSnapshots.has(key) ) this.sceneSnapshots.set(key, data); };
+  const FilePicker = foundry.applications.apps.FilePicker.implementation;
+  const picker = new FilePicker({ type: "imagevideo", current: tile.texture.src,
+    callback: async src => { if ( await this.actions.setOriginImage?.(uuid, src, keep) ) redraw(this, ["header"]); } });
+  picker.render({ force: true });
+}
+
 /** The actions of this part, merged into the window's `DEFAULT_OPTIONS.actions`. */
-export const GROUP_ACTIONS = { lock: onLock, deleteTrap: onDeleteTrap };
+export const GROUP_ACTIONS = { lock: onLock, deleteTrap: onDeleteTrap, changeImage: onChangeImage };

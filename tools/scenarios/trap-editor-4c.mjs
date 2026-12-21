@@ -6,7 +6,9 @@
  *  3. « Disabled (out of play) » ticked puts the whole trap out of play at once (its regions hidden, the pill shown), unticked back;
  *  4. « Trap / Hazard » → hazard at once: one visible area, its settings kept in the memo; the simple view says « Which hazard? »
  *     with only « My own hazard »; « Disarmable » written at once; back to a trap: its detection and distant trigger given back;
- *  5. the trash of the title bar opens lot 3a's confirmation; « Cancel »: nothing deleted, the window stays; « Delete »: the
+ *  5. the banner: the origin tile's image is clicked, a new file chosen: the tile takes it at once, « Cancel » puts it back, « Save »
+ *     keeps it (TRP-93);
+ *  6. the trash of the title bar opens lot 3a's confirmation; « Cancel »: nothing deleted, the window stays; « Delete »: the
  *     trap's regions are gone and the window closes.
  * Restored: scene, actor, open windows.
  *
@@ -142,7 +144,44 @@ export default {
     ctx.expect(hz?.trap?.variant === "trap" && hz.trap.hidden === true && !!hz.trap.trigger && hz.trap.minSize === "med" && !hz.trap.memo && hz.disarmBoxGone,
       `back to a trap: detection, distant trigger and size given back (${JSON.stringify(hz?.trap)})`);
 
-    // 5. The trash: lot 3a's confirmation; « Cancel » keeps everything, « Delete » deletes the trap and closes the window.
+    // 5. The banner's image (TRP-93): the origin is a tile, a click opens the file picker; « Cancel » puts the image back, « Save » keeps it.
+    const banner = await gm(`
+      const doc = fromUuidSync(args.zone);
+      const tile = fromUuidSync(args.tile);
+      const pickers = () => [...foundry.applications.instances.values()].filter(a => (a instanceof foundry.applications.apps.FilePicker) && a.rendered);
+      const choose = async (app, src) => {
+        app.element.querySelector('img[data-action="changeImage"]')?.click();
+        const picker = await until(() => pickers()[0] ?? null);
+        if ( !picker ) return false;
+        await (picker.callback ?? picker.options?.callback)?.(src, picker);
+        await picker.close();
+        await new Promise(r => setTimeout(r, 800));
+        return true;
+      };
+      const out = { before: tile.texture.src };
+      let app = await open(doc);
+      out.clickable = !!app.element.querySelector('img[data-action="changeImage"]');
+      out.picked = await choose(app, "icons/svg/skull.svg");
+      out.changed = tile.texture.src;
+      out.bannerShows = app.element.querySelector(".dlo-trap-ident img")?.getAttribute("src") ?? "";
+      app.element.querySelector('[data-action="cancel"]')?.click();
+      await closed(app);
+      await new Promise(r => setTimeout(r, 1000));
+      out.afterCancel = tile.texture.src;
+      app = await open(doc);
+      await choose(app, "icons/svg/skull.svg");
+      await app.submit();
+      await closed(app);
+      await new Promise(r => setTimeout(r, 800));
+      out.afterSave = tile.texture.src;
+      return out;`, setup);
+    ctx.log(`banner: ${JSON.stringify(banner)}`);
+    ctx.expect(banner?.clickable && banner.picked, "the origin tile's image in the banner opens the file picker");
+    ctx.expect(banner?.changed === "icons/svg/skull.svg" && banner.bannerShows === "icons/svg/skull.svg", `the tile and the banner take the new image (${JSON.stringify(banner)})`);
+    ctx.expect(banner?.afterCancel === banner?.before, "« Cancel » puts the old image back");
+    ctx.expect(banner?.afterSave === "icons/svg/skull.svg", "« Save » keeps the new image");
+
+    // 6. The trash: lot 3a's confirmation; « Cancel » keeps everything, « Delete » deletes the trap and closes the window.
     const trash = await gm(`
       const doc = fromUuidSync(args.zone);
       const scene = game.scenes.get(args.scene);

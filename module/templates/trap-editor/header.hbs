@@ -1,6 +1,11 @@
 <div class="dlo-trap-head">
   <div class="dlo-trap-ident">
+    {{#if header.imgEditable}}
+    <img src="{{header.img}}" alt="{{localize "DLO.TrapEditor.Image.Change"}}" class="dlo-trap-img-edit" data-action="changeImage"
+         data-tooltip="DLO.TrapEditor.Image.Change" role="button" tabindex="0">
+    {{else}}
     <img src="{{header.img}}" alt="">
+    {{/if}}
     <input type="text" class="dlo-trap-name" data-draft="label" value="{{header.name}}" placeholder="{{header.placeholder}}"
            aria-label="{{localize "DLO.TrapEditor.Name"}}" {{#unless header.nameEditable}}disabled{{/unless}}>
     <div class="dlo-trap-pills">

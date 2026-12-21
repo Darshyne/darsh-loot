@@ -2024,6 +2024,10 @@
         "SoundHint": "Son du piège : celui de DAS · Animations s’il est actif, sinon un son de Foundry, entendu de tous. « Aucun » : Butin et commerce ne joue rien.",
         "HearNone": "Aucun son : le piège part en silence.",
         "HearAnimations": "Son du piège : c’est DAS · Animations qui le joue, selon le piège ; cette fenêtre ne peut pas le faire entendre."
+      },
+      "Image": {
+        "Change": "Changer l’image de l’origine (la tuile sur la scène)",
+        "Done": "Image de l’origine changée. « Annuler » remet l’ancienne."
       }
     },
     "ObjectColors": {

@@ -5,7 +5,9 @@
  * - « Disabled (out of play) » / « Put back in play » (lot 3a-4, runtime/trap-mask.mjs `maskTrapGroup`), in place of the core's
  *   « Disabled » field (TRP-72); a container keeps its own entry (its whole object goes out of play, OBJ-30);
  * - the trash of the title bar (lot 3a, runtime/trap-delete.mjs `askAndDelete`, its confirmation lists what shares an element);
- * - trap ↔ hazard and « Disarmable » (lot 3d, runtime/hazards.mjs `setHazard`, which keeps the trap's settings and gives them back).
+ * - trap ↔ hazard and « Disarmable » (lot 3d, runtime/hazards.mjs `setHazard`, which keeps the trap's settings and gives them back);
+ * - the banner's image, when the origin is a tile: a click changes that tile's image (TRP-93), written at once so the GM sees it
+ *   on the scene; what the tile was goes to the window (`keep`), whose « Cancel » puts it back, as after « Edit on the scene ».
  * GM gestures: a notification to the GM, no sound (lot 4 study §H).
  */
 import { loc, log } from "../shared.mjs";
@@ -72,12 +74,34 @@ async function setVariant(carrier, { hazard, disarmable=false }) {
   return carrierOf(carrier.doc)?.draft ?? null;
 }
 
+/**
+ * TRP-93: a new image for the origin tile. `keep` gets what the tile was before (UUID → `toObject()`). True when written.
+ * @param {string} uuid  the origin tile
+ * @param {string} src   the image chosen in the file picker
+ * @param {function(Map<string, object>)} keep
+ */
+async function setOriginImage(uuid, src, keep) {
+  const tile = fromUuidSync(uuid, { strict: false });
+  if ( (tile?.documentName !== "Tile") || !src || (tile.texture.src === src) ) return false;
+  if ( !game.user.isGM || !tile.canUserModify(game.user, "update") ) {
+    ui.notifications.warn(loc("TrapEditor.NoRight"));
+    return false;
+  }
+  keep(new Map([[tile.uuid, tile.toObject()]]));
+  try { await tile.update({ "texture.src": src }); }
+  catch(err) { return refused("origin image", err); }
+  log.info(`trap window: origin tile ${tile.uuid} image → ${src}`);
+  ui.notifications.info(loc("TrapEditor.Image.Done"));
+  return true;
+}
+
 /** The window's whole-trap gestures, for `TrapEditor` (`actions`). */
 export function groupActions(carrier) {
   return {
     lock: linked => lock(carrier, linked),
     outOfPlay: masked => outOfPlay(carrier, masked),
     trash: () => trash(carrier),
-    setVariant: choice => setVariant(carrier, choice)
+    setVariant: choice => setVariant(carrier, choice),
+    setOriginImage
   };
 }

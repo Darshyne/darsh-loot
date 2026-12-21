@@ -2024,6 +2024,10 @@
         "SoundHint": "The trap's sound: DAS · Animations' when it is active, otherwise one of Foundry's sounds, heard by everyone. « None »: Loot & Trade plays nothing.",
         "HearNone": "No sound: the trap goes off in silence.",
         "HearAnimations": "The trap's sound: DAS · Animations plays it, by the trap; this window cannot play it."
+      },
+      "Image": {
+        "Change": "Change the origin's image (the tile on the scene)",
+        "Done": "Origin image changed. « Cancel » puts the old one back."
       }
     },
     "ObjectColors": {

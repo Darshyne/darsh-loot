@@ -13,7 +13,7 @@ import { describeTrap } from "../adapter/trap-group.mjs";
 /** What « Cancel » writes back, per kind of element: its place and shape, nothing of its behaviors or flags. */
 const KEPT = {
   Region: ["shapes", "elevation", "levels"],
-  Tile: ["x", "y", "width", "height", "rotation", "elevation", "levels"],
+  Tile: ["x", "y", "width", "height", "rotation", "elevation", "levels", "texture"],   // texture: the banner image (lot 4c, TRP-93)
   Token: ["x", "y", "elevation", "level"],
   Wall: ["c"]
 };
