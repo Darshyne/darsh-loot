@@ -9,7 +9,9 @@ import { CONTAINER_TYPE, registerContainerBehavior, containerSounds } from "../a
 import { keyItem } from "../adapter/dnd5e.mjs";
 import { resolveSource } from "../adapter/sources.mjs";
 import { rollContainer } from "../adapter/treasure.mjs";
-import { trapGate, springTrap } from "./traps.mjs";
+import { trapGate } from "./traps.mjs";
+import { springFor, freeTrapGate } from "./free-trap.mjs";
+import { looterActor } from "../adapter/free-mode.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { createContainerFromToken, fillFromActor } from "../adapter/drop.mjs";
@@ -162,11 +164,13 @@ export async function ensureContainer(behavior) {
 export async function requestUnlock(source, looter, method) {
   const payload = { source: sourceRef(source), looter: looter?.uuid ?? null, method };
   // 0.16.0 : un coffre au piège repéré, réglé pour partir au crochetage raté ou à l'ouverture : on demande d'abord.
-  if ( (method !== "gm") && !game.user.isGM && !(await trapGate(source.doc, looter, (method === "pick") ? ["pick", "open"] : ["open"])) ) return null;
+  // Lot 6: a character with no token (free mode) cannot disarm from here — open anyway, or give up.
+  const gate = (looter instanceof Actor) ? (doc, _l, moments) => freeTrapGate(doc, moments) : trapGate;
+  if ( (method !== "gm") && !game.user.isGM && !(await gate(source.doc, looter, (method === "pick") ? ["pick", "open"] : ["open"])) ) return null;
   if ( method === "pick" ) {
     // 0.17.2 (règles DAS du 2026-10-27) : le verdict n'arrive qu'après la fin des dés 3D.
     const known = new Set(game.messages.keys());
-    const rolls = await looter.actor.rollToolCheck({ tool: "thief", target: source.doc.system.dc }, { configure: false });
+    const rolls = await looterActor(looter).rollToolCheck({ tool: "thief", target: source.doc.system.dc }, { configure: false });
     const total = rolls?.[0]?.total;
     if ( total === undefined ) return null;
     await waitForDice(newRollMessage(known));
@@ -181,24 +185,24 @@ async function handleUnlock(payload, { user }) {
   // Le MJ ouvre sans personnage ni portée ; les autres méthodes passent par les contrôles communs.
   const { source, looter } = ((payload.method === "gm") && user.isGM)
     ? { source: resolveSource(payload.source), looter: null }
-    : checkAccess(payload, user);
+    : checkAccess(payload, user, { free: true });
   const behavior = source?.doc;
   if ( behavior?.type !== CONTAINER_TYPE ) throw new Error(loc("Refus.Introuvable"));
   if ( !behavior.system.locked ) return { ok: true };
   let ok = false;
   if ( payload.method === "gm" ) ok = user.isGM;
-  else if ( payload.method === "key" ) ok = !!keyItem(looter.actor, behavior.system.key);
+  else if ( payload.method === "key" ) ok = !!keyItem(looterActor(looter), behavior.system.key);
   else if ( payload.method === "pick" ) ok = Number(payload.total) >= behavior.system.dc;
   // 0.16.0 : coffre piégé — la serrure qui résiste (crochetage raté) ou le couvercle qui s'ouvre font partir le piège, s'il est
   // réglé pour ce moment.
   if ( !ok ) {
     await unlockFeedback(looter, source, payload.method, false);
-    if ( (payload.method === "pick") && looter ) await springTrap(behavior, looter, "pick");
+    if ( (payload.method === "pick") && looter ) await springFor(behavior, looter, "pick");
     return { ok: false };
   }
   await behavior.update({ "system.locked": false });
   await unlockFeedback(looter, source, payload.method, true);
-  if ( looter ) await springTrap(behavior, looter, "open");
+  if ( looter ) await springFor(behavior, looter, "open");
   await prepare(behavior);
   return { ok: true };
 }
@@ -219,7 +223,7 @@ async function unlockFeedback(looter, source, method, ok) {
     return;
   }
   const text = (method === "key")
-    ? loc("Lock.KeyCard", { ...names, key: keyItem(looter.actor, source.doc.system.key)?.name ?? "" })
+    ? loc("Lock.KeyCard", { ...names, key: keyItem(looterActor(looter), source.doc.system.key)?.name ?? "" })
     : loc("Lock.PickedCard", names);
   await feedbackCard(looter, text, { kind: "gain", icon: "fa-solid fa-lock-open", sound: success, float: loc("Lock.FloatUnlocked") });
 }

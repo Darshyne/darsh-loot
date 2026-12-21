@@ -1,6 +1,5 @@
 /**
- * A merchant's shop (SPEC §3.7).
- *
+ * A merchant's shop (SPEC §3.7). Lot 6: on a scene in free mode, no reach (adapter/free-mode.mjs).
  * Player side — a BG3-style barter: the character's inventory on the left, the stall on the right, the two trays in the middle (what
  * I give, what I get) and the balance; gold fills the gap. A click puts one copy on the tray (Shift: the whole stack), a click on the
  * tray takes it back. Icons or a list by category (`shopView`, per client), a search field, a right-click menu on every item
@@ -18,6 +17,7 @@ import { merchantOf, stockView, waresView, quote, formatPrice, purseView, shopOp
 import { byCategory, matchesSearch, parseGold, CP_PER } from "../core/shop.mjs";
 import { escape, itemPicture, showItemInfo } from "./shop-parts.mjs";
 import { coinAmount } from "./coin.mjs";
+import { freeHere } from "../adapter/free-mode.mjs";
 import { merchantFormContext, merchantFormHTML, readMerchantForm, wireTables } from "./merchant-form.mjs";
 
 const { ApplicationV2 } = foundry.applications.api;
@@ -115,7 +115,7 @@ export class ShopWindow extends ApplicationV2 {
     const actor = this.source.actor;
     if ( merchantOf(actor).closed ) return loc("Shop.Closed");
     if ( this.source.doc.documentName === "Actor" ) return shopOpenTo(actor, game.user) ? null : loc("Shop.NotShown");
-    if ( this.source.distance(this.looter) > sceneSetting("reach", this.looter?.parent) ) return loc("Shop.TooFar");
+    if ( !freeHere(this.source) && (this.source.distance(this.looter) > sceneSetting("reach", this.looter?.parent)) ) return loc("Shop.TooFar");
     return null;
   }
 

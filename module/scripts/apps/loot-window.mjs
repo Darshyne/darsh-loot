@@ -8,6 +8,7 @@
 import { MODULE_ID, loc, setting, sceneSetting } from "../shared.mjs";
 import { lootView, hasThievesTools, keyItem } from "../adapter/dnd5e.mjs";
 import { partyMembers, sceneOfSource } from "../adapter/party.mjs";
+import { freeHere, looterActor } from "../adapter/free-mode.mjs";
 import { askQuantity } from "./quantity-dialog.mjs";
 import { coinAmount } from "./coin.mjs";
 
@@ -61,9 +62,10 @@ export class LootWindow extends ApplicationV2 {
 
   /** Pourquoi on ne peut rien prendre maintenant (null : on peut). */
   #blocked() {
-    if ( !this.looter?.actor ) return loc("Window.NoLooter");
+    if ( !looterActor(this.looter) ) return loc("Window.NoLooter");
     if ( game.user.isGM ) return null;
     if ( (this.source.kind === "corpse") && (setting("whoLoots") === "gm") ) return loc("Refus.MJSeul");
+    if ( freeHere(this.source) ) return null;   // lot 6 (OBJ-40): free mode, no reach
     if ( this.source.distance(this.looter) > sceneSetting("reach", this.looter.parent) ) return loc("Refus.Loin");
     return null;
   }
@@ -74,20 +76,20 @@ export class LootWindow extends ApplicationV2 {
     if ( !view.empty ) this.hadLoot = true;
     const locked = this.source.locked();
     const system = this.source.doc.system ?? {};
-    const looterActor = this.looter?.actor;
+    const character = looterActor(this.looter);
     return {
       ...view,
       locked,
       dc: system.dc,
-      key: (locked && looterActor) ? keyItem(looterActor, system.key) : null,
-      tools: !!(locked && looterActor && hasThievesTools(looterActor)),
+      key: (locked && character) ? keyItem(character, system.key) : null,
+      tools: !!(locked && character && hasThievesTools(character)),
       blocked: this.#blocked(),
       looterName: this.looter?.name ?? "",
       gm: game.user.isGM,
       container: this.source.kind === "container",
       deposit: !locked && !!this.handlers.canDeposit?.(this.source),
       // Lot 1: who would get a share of the coins (the GM client decides; this is what the button announces).
-      sharers: view.coins.length ? partyMembers(sceneOfSource(this.source), looterActor ?? null).map(a => a.name) : []
+      sharers: view.coins.length ? partyMembers(sceneOfSource(this.source), character).map(a => a.name) : []
     };
   }
 
@@ -213,7 +215,7 @@ export class LootWindow extends ApplicationV2 {
    * may override (« do it anyway »), as the suite's rule asks.
    */
   static async #onShareCoins(event, target) {
-    if ( this.source.locked() || (!this.looter?.actor && !game.user.isGM) ) return;
+    if ( this.source.locked() || (!looterActor(this.looter) && !game.user.isGM) ) return;
     target.disabled = true;
     try { await this.handlers.onShareCoins(this.source, this.looter); }
     finally { if ( target.isConnected ) target.disabled = false; }

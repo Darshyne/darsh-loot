@@ -20,6 +20,9 @@ import { canApproach, approachSource } from "./approach.mjs";
 import { sceneSetting, loc } from "../shared.mjs";
 import { playForAll, SOUNDS } from "./feedback.mjs";
 import { containerSounds } from "../adapter/container-behavior.mjs";
+import { freeSource, freeLooter } from "../adapter/free-mode.mjs";
+import { sceneOfSource } from "../adapter/party.mjs";
+import { requestFreeSpring, freeTrapGate } from "./free-trap.mjs";
 
 const HANDLERS = { onTake: requestTake, onUnlock: requestUnlock, onShareCoins: requestShareCoins,
   canDeposit: source => acceptsDeposit(source), onDeposit: depositDropped };
@@ -33,6 +36,11 @@ export async function openSource(source, looter=actingToken()) {
     // Un marchand mort ou à 0 PV : le dire au lieu de ne rien faire (Discord, 2026-11-19).
     if ( (source?.kind === "merchant") && source.actor ) ui.notifications.warn(loc("Shop.NotAlive", { name: source.name }));
     return null;
+  }
+  // Lot 6 (OBJ-40, OBJ-43): in free mode the window is the assigned character's (its token on the scene, else itself).
+  if ( !game.user.isGM && freeSource(source, game.user) ) {
+    looter = freeLooter(sceneOfSource(source), game.user);
+    if ( !looter ) { ui.notifications.warn(loc("FreeMode.NoCharacter")); return null; }
   }
   if ( source.kind === "pocket" ) {
     await preparePocket(source);
@@ -59,8 +67,11 @@ export async function prepareLoot(source, looter) {
     // 0.16.0 : un coffre piégé part quand on l'ouvre (s'il n'est pas verrouillé : sinon, quand la serrure cède). Repéré, le joueur
     // choisit d'abord : désamorcer, ouvrir quand même, renoncer.
     if ( looter && !source.locked() ) {
-      if ( !game.user.isGM && !(await trapGate(source.doc, looter, ["open"])) ) return false;
-      await requestSpring(source.doc, looter, "open");
+      // Lot 6 (TRP-58): in free mode the GM decides who opened; a character with no token cannot disarm from here.
+      const free = !game.user.isGM && freeSource(source, game.user);
+      const gate = game.user.isGM || ((looter instanceof Actor) ? freeTrapGate(source.doc, ["open"]) : trapGate(source.doc, looter, ["open"]));
+      if ( !(await gate) ) return false;
+      await (free ? requestFreeSpring(source.doc) : requestSpring(source.doc, looter, "open"));
     }
     await ensureContainer(source.doc);
     // 2026-10-28 : le coffre s'ouvre avec le son choisi dans sa configuration (ceux des portes) ; verrouillé, la serrure parle à sa place.
@@ -74,7 +85,8 @@ export async function prepareLoot(source, looter) {
  * (§3.9) ; la fenêtre s'ouvre de toute façon — elle dit « trop loin » s'il n'a pas pu arriver.
  */
 export async function visitSource(source, looter=actingToken()) {
-  if ( looter && canApproach() && (source.distance(looter) > sceneSetting("reach", looter.parent)) ) await approachSource(source, looter);
+  const free = !game.user.isGM && freeSource(source, game.user);   // lot 6: no walk in free mode
+  if ( looter && !free && canApproach() && (source.distance(looter) > sceneSetting("reach", looter.parent)) ) await approachSource(source, looter);
   return openSource(source, looter);
 }
 

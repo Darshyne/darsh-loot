@@ -94,18 +94,20 @@ export async function feedbackCard(token, text, { kind="gain", icon="fa-solid fa
   // (`{ token, text, kind }`), dessinés chez tous avec celui de la carte (la victime d'un vol raté).
   const others = also.filter(o => o?.token && o.text);
   if ( ping ) for ( const t of [token, ...others.map(o => o.token)] ) pingAt(t);
+  // Lot 6: a character with no token (free mode) gets the card and the sound, nothing floats over it.
+  const main = (token instanceof Actor) ? null : token;
   return ChatMessage.implementation.create({
-    speaker: ChatMessage.implementation.getSpeaker({ token, actor: token.actor }),
+    speaker: ChatMessage.implementation.getSpeaker(main ? { token, actor: token.actor } : { actor: token }),
     content: `<p><i class="${icon}"></i> ${foundry.utils.escapeHTML(text)}</p>`,
-    flags: { [MODULE_ID]: { ...flags, feedback: { token: token.uuid, text: float, kind,
+    flags: { [MODULE_ID]: { ...flags, feedback: { token: main?.uuid ?? null, text: float, kind,
       also: others.map(o => ({ token: o.token.uuid ?? o.token, text: o.text, kind: o.kind ?? kind })) } } }
   });
 }
 
 function onCreateMessage(message) {
   const f = message.getFlag?.(MODULE_ID, "feedback");
-  if ( !f?.token || !canvas?.ready || ((Date.now() - (message.timestamp ?? 0)) > FRESH_MS) ) return;
-  engineNotice(f.token, f.text, f.kind);
+  if ( !f || !canvas?.ready || ((Date.now() - (message.timestamp ?? 0)) > FRESH_MS) ) return;
+  if ( f.token ) engineNotice(f.token, f.text, f.kind);
   for ( const o of f.also ?? [] ) engineNotice(o.token, o.text, o.kind);
 }
 

@@ -185,6 +185,13 @@
         "cell": "The square alone",
         "one": "One square around (3 × 3)",
         "two": "Two squares around (5 × 5)"
+      },
+      "FreeMode": {
+        "Name": "Free mode of the scenes",
+        "Hint": "For scenes played without a grid or without tokens (theatre of the mind, an illustration as scene): a player opens a pile, a container or a merchant with one click, with no distance and no token, and what they take goes to their assigned character. Disabled (out of play), to discover, locks and traps still apply. Automatic: a scene without a grid, or a player with no token on the scene. Each scene may choose otherwise in its configuration window (Grid tab).",
+        "Auto": "Automatic (scene without a grid, or player without a token)",
+        "Always": "Always",
+        "Never": "Never"
       }
     },
     "SettingsWindow": {
@@ -2084,6 +2091,16 @@
       "OutlineOn": "Switch this object's outline back on",
       "ShapeFollow": "Outline: follow the image's shape",
       "ShapeCard": "Outline: rounded card"
+    },
+    "FreeMode": {
+      "NoCharacter": "No character is assigned to you: ask the GM to assign one.",
+      "SceneField": "Free mode (Loot & Trade)",
+      "SceneHint": "A player opens piles, containers and merchants of this scene with one click, with no distance and no token; what they take goes to their assigned character.",
+      "SceneDefault": "World setting ({choice})",
+      "TrapTitle": "Trap in free mode",
+      "TrapText": "{name} opened {container}, which is trapped. Their character has no token on this scene: the trap did not go off.",
+      "TrapFire": "Set off the trap",
+      "TrapHold": "Do not set it off"
     }
   },
   "TYPES": {

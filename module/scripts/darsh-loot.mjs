@@ -39,6 +39,7 @@ import { registerTrapSound } from "./runtime/trap-sound.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
 import { registerHandoutInit, registerHandout, showHandout } from "./runtime/handout.mjs";
+import { registerFreeModeInit, registerFreeMode } from "./runtime/free-mode.mjs";
 import { registerPick } from "./runtime/pick.mjs";
 import { registerTheft, registerTheftMenu, requestSteal, npcSteal, visitVictim } from "./runtime/theft.mjs";
 import { registerStolenMark } from "./runtime/stolen-mark.mjs";
@@ -86,6 +87,7 @@ Hooks.once("init", () => {
   registerHazards(resolveTrap);   // lot 3d
   registerTrapEntryInit();   // lot 4: the single trap window, from the behavior sheet and the container window
   registerHandoutInit();
+  registerFreeModeInit();   // lot 6: a trapped container opened in free mode
   registerTheft();
   registerNecromancyInit();
   registerDropInit();
@@ -115,6 +117,7 @@ Hooks.once("ready", () => {
   registerTraps();
   registerTrapEntry();   // lot 4: « Trapped » + « Trap… » in the door and token windows (before the ambience image section)
   registerHandout();
+  registerFreeMode();   // lot 6: the scene's free mode field
   registerFeedback();
   registerPick();
   registerHighlight();

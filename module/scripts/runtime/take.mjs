@@ -17,6 +17,8 @@ import { isPileRegion } from "../adapter/drop.mjs";
 import { engineBudgetIssues, engineSpend } from "../adapter/engine.mjs";
 import { combatLootMode, lootableInCombat, takeCost, paidKey } from "../core/combat-loot.mjs";
 import { askForce, tellForced } from "./force.mjs";
+import { freeSource, freeLooter, looterActor, speakerOf } from "../adapter/free-mode.mjs";
+import { sceneOfSource } from "../adapter/party.mjs";
 
 const TAKE_QUERY = `${MODULE_ID}.take`;
 
@@ -74,16 +76,24 @@ function refused(name, err, onRefusal=null) {
  * Lot 1 — `canForce`: for a gesture whose « too far » and « a wall is in the way » may be overridden by the player (suite rule).
  * The refusal then carries the mark of core/force.mjs; sent again with `force: true`, the gesture goes on and `forced` gives
  * the reason that was overridden, for the caller to tell the GM. Ownership, a hidden container and « GM only » are never forced.
- * @returns {{ source: object, looter: TokenDocument, forced?: string }}
+ * Lot 6 — `free`: for a gesture free mode allows (OBJ-40). The GM decides from the scene whether it is in free mode for this user; then
+ * no reach and no wall, and the looter is the user's assigned character (`freeReceiver`), whatever the request named. A scene set to
+ * « never », or a gridded scene where the player has a token, goes through the usual checks below, exactly as before.
+ * @returns {{ source: object, looter: TokenDocument|Actor, forced?: string, free?: true }}
  */
-export function checkAccess({ source: ref, looter: looterUuid, force=false }, user, { canForce=false }={}) {
+export function checkAccess({ source: ref, looter: looterUuid, force=false }, user, { canForce=false, free=false }={}) {
   const source = resolveSource(ref);
+  // Out of play (masked) and to discover stay refused in free mode (OBJ-41); the lock and the trap are each caller's, as before.
+  if ( free && source?.exists() && freeSource(source, user) ) {
+    if ( concealedFrom(source) ) throw new Error(loc("Refus.Introuvable"));
+    return { source, looter: freeReceiver(sceneOfSource(source), user), free: true };
+  }
   const looter = fromUuidSync(looterUuid, { strict: false });
   if ( !source || !looter?.actor || !source.exists() ) throw new Error(loc("Refus.Introuvable"));
   if ( !looter.actor.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
   if ( user.isGM ) return { source, looter };
   // Lot 1a (OBJ-30): a forged request on an object masked from players is refused like one still to discover.
-  if ( ["container", "zone"].includes(source.kind) && (behaviorConcealed(source.doc) || source.doc.parent?.hidden) ) throw new Error(loc("Refus.Introuvable"));
+  if ( concealedFrom(source) ) throw new Error(loc("Refus.Introuvable"));
   if ( (source.kind === "corpse") && (setting("whoLoots") === "gm") ) throw new Error(loc("Refus.MJSeul"));
   // Lot 0 (defect 16): within reach is not enough — no wall between the character and what it searches.
   const obstacle = (source.distance(looter) > sceneSetting("reach", looter.parent)) ? loc("Refus.Loin")
@@ -92,6 +102,21 @@ export function checkAccess({ source: ref, looter: looterUuid, force=false }, us
   if ( !canForce ) throw new Error(obstacle);
   if ( !force ) throw forceableRefusal(obstacle);
   return { source, looter, forced: obstacle };
+}
+
+/** A container or a zone out of play (masked) or still to discover: a player's request on it is refused as « not found ». */
+const concealedFrom = source => ["container", "zone"].includes(source.kind)
+  && (behaviorConcealed(source.doc) || !!source.doc.parent?.hidden);
+
+/**
+ * At the GM, in free mode: the user's assigned character (its linked token on the scene when there is one), which they must own.
+ * No character assigned: the refusal says so (OBJ-43).
+ */
+export function freeReceiver(scene, user) {
+  const looter = freeLooter(scene, user);
+  if ( !looter ) throw new Error(loc("FreeMode.NoCharacter"));
+  if ( !looterActor(looter).testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
+  return looter;
 }
 
 /**
@@ -110,7 +135,7 @@ export function requestTake(source, looter, what) {
 
 /** Chez le MJ : contrôle puis transfert. Une erreur levée ici revient au joueur comme refus. */
 async function handleTake(payload, { user }) {
-  const { source, looter } = checkAccess(payload, user);
+  const { source, looter } = checkAccess(payload, user, { free: true });
   // Prendre ne vaut que pour un cadavre ou un conteneur : un marchand se paie (`shopDeal`), des poches se volent (`steal`)
   // (journal, 2026-11-18 ; refus non forçable).
   if ( !user.isGM && !TAKE_KINDS.includes(source.kind) ) throw new Error(loc("Refus.Introuvable"));
@@ -125,11 +150,11 @@ async function handleTake(payload, { user }) {
     time: game.time.worldTime }) : null;
   // Deux prises à la même source (deux joueurs sur « Tout prendre ») passent l'une après l'autre : la seconde ne voit que
   // ce que la première a laissé.
-  const taken = await inTurn([source.actor, looter.actor], async () => {
+  const taken = await inTurn([source.actor, looterActor(looter)], async () => {
     // Le tour venu, la source a pu disparaître : un tas vidé par la prise d'avant est parti avec sa région.
     if ( !source.exists() ) throw new Error(loc("Refus.Introuvable"));
     const quantities = (payload.quantities && (typeof payload.quantities === "object")) ? payload.quantities : null;
-    const moved = await transferNow(source.actor, looter.actor, { itemIds: payload.itemIds, coins: payload.coins, stolen, quantities });
+    const moved = await transferNow(source.actor, looterActor(looter), { itemIds: payload.itemIds, coins: payload.coins, stolen, quantities });
     if ( source.kind === "container" ) await clearIfEmpty(source.doc.parent);   // un tas au sol vidé disparaît (§3.8)
     return moved;
   });
@@ -167,11 +192,12 @@ export function combatCost(source, looter, user, force) {
   const pile = (source.kind === "container") && isPileRegion(source.doc?.parent);
   const cost = takeCost({ mode, kind: source.kind, pile, fighting });
   if ( !cost ) return {};
-  const key = paidKey(combatOfToken(looter), looter.actor.id, source.uuid);
+  const actor = looterActor(looter);
+  const key = paidKey(combatOfToken(looter), actor.id, source.uuid);
   if ( paid.has(key) ) return {};
-  const issues = engineBudgetIssues(looter.actor, cost);
-  if ( !issues.length ) return { spend: cost, key, actor: looter.actor };
-  const reason = loc(`Hidden.Budget.${issues[0]}`, { name: looter.actor.name });
+  const issues = engineBudgetIssues(actor, cost);
+  if ( !issues.length ) return { spend: cost, key, actor };
+  const reason = loc(`Hidden.Budget.${issues[0]}`, { name: actor.name });
   if ( !force ) throw forceableRefusal(reason);
   return { forced: reason };
 }
@@ -196,7 +222,7 @@ export function announce(looter, source, taken, stolen=false) {
   if ( (mode === "none") || (!taken.names.length && !taken.coins.length) ) return;
   const content = `<p>${loc(stolen ? "Chat.Stole" : "Chat.Took", { looter: looter.name, corpse: source.name, what: takenText(taken) })}</p>`;
   const whisper = (mode === "gm") ? game.users.filter(u => u.isGM).map(u => u.id) : [];
-  ChatMessage.implementation.create({ content, whisper, speaker: ChatMessage.implementation.getSpeaker({ token: looter }),
+  ChatMessage.implementation.create({ content, whisper, speaker: ChatMessage.implementation.getSpeaker(speakerOf(looter)),
     flags: { [MODULE_ID]: { take: true } } });
 }
 

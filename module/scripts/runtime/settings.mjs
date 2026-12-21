@@ -48,6 +48,12 @@ export function registerSettings() {
     scope: "world", config: true, type: Number, default: 5,
     range: { min: 5, max: 30, step: 5 }
   });
+  // Lot 6 (OBJ-42): free mode of the scenes that keep the world's choice (each scene may set its own in its configuration window).
+  game.settings.register(MODULE_ID, "freeModeDefault", {
+    name: "DLO.Settings.FreeMode.Name", hint: "DLO.Settings.FreeMode.Hint",
+    scope: "world", config: true, type: String, default: "auto",
+    choices: { auto: "DLO.Settings.FreeMode.Auto", always: "DLO.Settings.FreeMode.Always", never: "DLO.Settings.FreeMode.Never" }
+  });
   // Rayon de « Fouiller les environs » (SPEC §3.12) ; un objet caché peut demander moins.
   game.settings.register(MODULE_ID, "searchRadius", {
     name: "DLO.Settings.SearchRadius.Name", hint: "DLO.Settings.SearchRadius.Hint",

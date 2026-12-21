@@ -22,6 +22,7 @@ import { containerSource } from "../adapter/sources.mjs";
 import { coinsLabel } from "../adapter/party.mjs";
 import { askQuantity } from "../apps/quantity-dialog.mjs";
 import { askCoins } from "../apps/coins-dialog.mjs";
+import { freeSource, looterActor, speakerOf } from "../adapter/free-mode.mjs";
 
 const DEPOSIT_QUERY = `${MODULE_ID}.deposit`;
 
@@ -48,12 +49,15 @@ export function requestDeposit(source, depositor, what={}) {
     quantity: what.quantity ?? null, coins: what.coins ?? null });
 }
 
-/** The token of this actor on the container's scene: `preferred` if it is one, the controlled one, else the first. */
-function depositorFor(actor, scene, preferred=null) {
-  if ( preferred?.actor === actor ) return preferred;
-  if ( !scene ) return null;
+/**
+ * The token of this actor on the container's scene: `preferred` if it is one, the controlled one, else the first. Lot 6: in free mode
+ * (`free`) the character itself when it has no token there (the GM client decides again who deposits).
+ */
+function depositorFor(actor, scene, preferred=null, free=false) {
+  if ( (preferred === actor) || (preferred?.actor === actor) ) return preferred;
+  if ( !scene ) return free ? actor : null;
   const controlled = (canvas.scene === scene) ? canvas.tokens.controlled.map(t => t.document).find(t => t.actor === actor) : null;
-  return controlled ?? scene.tokens.find(t => t.actor === actor) ?? null;
+  return controlled ?? scene.tokens.find(t => t.actor === actor) ?? (free ? actor : null);
 }
 
 /**
@@ -66,15 +70,16 @@ function depositorFor(actor, scene, preferred=null) {
  */
 export async function depositDropped(source, looter, data) {
   const scene = source.doc?.parent?.parent ?? null;
+  const free = freeSource(source, game.user);
   if ( data?.type === COINS_DRAG ) {
     const actor = fromUuidSync(data.actor, { strict: false });
     if ( !actor?.isOwner ) return false;
-    return depositCoins(source, depositorFor(actor, scene, looter), data.key);
+    return depositCoins(source, depositorFor(actor, scene, looter, free), data.key);
   }
   if ( (data?.type !== "Item") || !data.uuid ) return false;
   const item = await fromUuid(data.uuid).catch(() => null);
   if ( !item || !PHYSICAL_TYPES.has(item.type) || !(item.parent instanceof Actor) || !item.parent.isOwner ) return false;
-  return depositItem(source, depositorFor(item.parent, scene, looter), item);
+  return depositItem(source, depositorFor(item.parent, scene, looter, free), item);
 }
 
 /** An item dropped onto a container: how many, then the request. */
@@ -95,7 +100,7 @@ export async function depositCoins(source, depositor, key=null) {
   if ( !depositor ) { ui.notifications.warn(loc("Drop.NotOnScene")); return true; }
   if ( !acceptsDeposit(source) ) { ui.notifications.warn(loc("Deposit.Off")); return true; }
   if ( source.locked() ) { ui.notifications.warn(loc("Lock.Locked")); return true; }
-  const have = Object.fromEntries(coinsOf(depositor.actor.system.currency).map(c => [c.key, c.value]));
+  const have = Object.fromEntries(coinsOf(looterActor(depositor).system.currency).map(c => [c.key, c.value]));
   if ( !Object.keys(have).length ) { ui.notifications.info(loc("Drop.NoCoins")); return true; }
   const coins = await askCoins({ title: loc("Deposit.CoinsTitle", { container: source.name }), have, ok: loc("Deposit.Confirm"),
     preset: (key && have[key]) ? { [key]: have[key] } : {}, icon: "fa-solid fa-box-open" });
@@ -144,11 +149,11 @@ function possibleDeposit(from, payload) {
 
 async function handleDeposit(payload, { user }) {
   // Owner of the character, the container is there and found, within reach with no wall in between (forceable).
-  const { source, looter, forced: far } = checkAccess(payload, user, { canForce: true });
+  const { source, looter, forced: far } = checkAccess(payload, user, { canForce: true, free: true });
   if ( (source.kind !== "container") || (source.doc?.type !== CONTAINER_TYPE) ) throw new Error(loc("Refus.Introuvable"));
   if ( !acceptsDeposit(source, { byGM: user.isGM }) ) throw new Error(loc("Deposit.Off"));
   if ( source.locked() ) throw new Error(loc("Lock.Locked"));
-  const from = looter.actor;
+  const from = looterActor(looter);
   possibleDeposit(from, payload);
   // In combat, putting something into a chest costs what taking from it costs (core/combat-loot.mjs), forceable the same way.
   const cost = combatCost(source, looter, user, !!payload.force);
@@ -193,17 +198,19 @@ function announceDeposit(depositor, source, put) {
   playForAll(put.names.length ? SOUNDS.rummage : SOUNDS.coins, 0.6);
   const mode = setting("announce");
   if ( mode === "none" ) return null;
-  const scene = depositor.parent;
-  const size = scene.grid.size;
-  const from = { x: depositor._source.x + ((depositor._source.width * size) / 2), y: depositor._source.y + ((depositor._source.height * size) / 2) };
+  const scene = source.doc.parent.parent;
   const b = source.doc.parent.bounds;
   const to = { region: source.doc.parent.uuid, x: b.x + (b.width / 2), y: b.y + (b.height / 2) };
+  // Lot 6: a character with no token (free mode) — the item appears on the container, no floating text.
+  const token = (depositor instanceof Actor) ? null : depositor;
+  const size = scene.grid.size;
+  const from = token ? { x: token._source.x + ((token._source.width * size) / 2), y: token._source.y + ((token._source.height * size) / 2) } : to;
   return ChatMessage.implementation.create({
-    speaker: ChatMessage.implementation.getSpeaker({ token: depositor, actor: depositor.actor }),
+    speaker: ChatMessage.implementation.getSpeaker(speakerOf(depositor)),
     content: `<p><i class="fa-solid fa-box-open"></i> ${foundry.utils.escapeHTML(loc("Chat.Deposited", { looter: depositor.name, container: source.name, what }))}</p>`,
     whisper: (mode === "gm") ? game.users.filter(u => u.isGM).map(u => u.id) : [],
     flags: { [MODULE_ID]: { deposit: true,
-      feedback: { token: depositor.uuid, text: `−${what}`, kind: "prompt", also: [] },
+      ...(token ? { feedback: { token: token.uuid, text: `−${what}`, kind: "prompt", also: [] } } : {}),
       flyFx: { scene: scene.id, from, to: [], at: [to], img: put.img ?? COIN_PILE_IMG } } }
   });
 }

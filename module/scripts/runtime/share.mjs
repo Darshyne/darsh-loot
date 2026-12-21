@@ -15,6 +15,7 @@ import { resolveSource } from "../adapter/sources.mjs";
 import { clearIfEmpty } from "../adapter/drop.mjs";
 import { partyMembers, sceneOfSource, coinsLabel, tokenOnScene } from "../adapter/party.mjs";
 import { shareCoinsNow } from "../adapter/share.mjs";
+import { looterActor } from "../adapter/free-mode.mjs";
 
 const SHARE_COINS_QUERY = `${MODULE_ID}.shareCoins`;
 
@@ -37,7 +38,7 @@ export function requestShareCoins(source, looter) {
 
 /** Who would share what this source holds, as this client sees it (the window's tooltip; the GM client decides). */
 export function sharersOf(source, looter) {
-  return partyMembers(sceneOfSource(source), looter?.actor ?? null);
+  return partyMembers(sceneOfSource(source), looterActor(looter));
 }
 
 /* -------------------------------------------- */
@@ -52,7 +53,7 @@ function shareAccess(payload, user) {
     if ( !source?.exists() ) throw new Error(loc("Refus.Introuvable"));
     access = { source, looter: null };
   }
-  else access = checkAccess(payload, user, { canForce: true });
+  else access = checkAccess(payload, user, { canForce: true, free: true });
   const { source } = access;
   if ( !TAKE_KINDS.includes(source.kind) ) throw new Error(loc("Refus.Introuvable"));
   if ( source.locked() ) throw new Error(loc("Lock.Locked"));
@@ -63,12 +64,12 @@ function shareAccess(payload, user) {
 async function handleShareCoins(payload, { user }) {
   const { source, looter, forced } = shareAccess(payload, user);
   const scene = sceneOfSource(source);
-  const members = partyMembers(scene, looter?.actor ?? null);
+  const members = partyMembers(scene, looterActor(looter));
   if ( members.length < 2 ) throw new Error(loc("Share.Alone"));
   const shared = await inTurn([source.actor, ...members], async () => {
     // Once the turn has come the source may be gone (a pile emptied by the take before this one).
     if ( !source.exists() ) throw new Error(loc("Refus.Introuvable"));
-    const done = await shareCoinsNow(source.actor, members, { remainder: setting("shareRemainder"), sharer: looter?.actor ?? null });
+    const done = await shareCoinsNow(source.actor, members, { remainder: setting("shareRemainder"), sharer: looterActor(looter) });
     if ( source.kind === "container" ) await clearIfEmpty(source.doc.parent);
     return done;
   });

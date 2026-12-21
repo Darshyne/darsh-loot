@@ -29,6 +29,7 @@ import { gmContainerEntries } from "./container-menu.mjs";
 import { setHover } from "./highlight.mjs";
 import { pointSeen, regionFloor } from "../adapter/sight.mjs";
 import { combatLootMode, lootableInCombat } from "../core/combat-loot.mjs";
+import { freeHere } from "../adapter/free-mode.mjs";
 
 const inCombat = () => game.combat?.started === true;
 /** 0.25.0: during a combat, only the kinds `combatLoot` opens (corpses, containers) — none when it is off. */
@@ -152,6 +153,7 @@ function cursorFor(source) {
   if ( source.kind === "trap" ) return trapCursor(source);
   if ( source.kind === "lever" ) return zoneCursor({ ...source, doc: { system: { reach: true } } });
   if ( source.kind === "merchant" ) {
+    if ( freeHere(source) ) return "shop";   // lot 6 (OBJ-40): free mode, no reach
     const me = actingToken();
     if ( me && (source.distance(me) <= sceneSetting("reach", me.parent)) ) return "shop";
     return tooFar(me);
@@ -160,7 +162,7 @@ function cursorFor(source) {
     if ( !game.user.isGM && (setting("whoLoots") === "gm") ) return null;
     if ( lootView(actor).empty && !(setting("autoTreasure") && mayHaveTreasure(actor)) ) return null;
   } else if ( source.doc.system.rolled && !source.locked() && actor && lootView(actor).empty ) return null;
-  if ( !game.user.isGM ) {
+  if ( !game.user.isGM && !freeHere(source) ) {
     const me = actingToken();
     if ( !me || (source.distance(me) > sceneSetting("reach", me.parent)) ) return tooFar(me);
   }
@@ -216,7 +218,7 @@ export function clickCursor(source) {
   if ( !cursor || ["zone", "lever"].includes(source.kind) ) return cursor;
   const mode = clickMode();
   if ( (mode === "walk") || (mode === "reach") ) return cursor;
-  return (game.user.isGM && !gmToken()) ? cursor : null;
+  return ((game.user.isGM && !gmToken()) || freeHere(source)) ? cursor : null;   // lot 6: in free mode one click opens
 }
 
 /** Le token que le MJ a sélectionné (un seul), ou null. */

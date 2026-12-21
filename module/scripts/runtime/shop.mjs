@@ -6,7 +6,8 @@
  */
 import { MODULE_ID, loc, setting, sceneSetting, log } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { askGM, sourceRef } from "./take.mjs";
+import { askGM, sourceRef, freeReceiver } from "./take.mjs";
+import { freeSource, looterActor as actorOf } from "../adapter/free-mode.mjs";
 import { requestSteal } from "./theft.mjs";
 import { landingSound } from "./drop-fx.mjs";
 import { resolveSource, merchantSource, pocketSource } from "../adapter/sources.mjs";
@@ -23,9 +24,6 @@ import { escape } from "../apps/shop-parts.mjs";
 
 const DEAL_QUERY = `${MODULE_ID}.shopDeal`;
 const SHOW_QUERY = `${MODULE_ID}.shopShow`;
-
-/** The character behind what acts: a token, or the actor itself (a shop without a token). */
-const actorOf = looter => ((looter instanceof Actor) ? looter : (looter?.actor ?? null));
 
 /* -------------------------------------------- */
 /*  Player side                                 */
@@ -55,7 +53,8 @@ function dealFeedback(looter, result) {
 
 async function handleDeal(payload, { user }) {
   const source = resolveSource(payload.source);
-  const looter = fromUuidSync(payload.looter, { strict: false });
+  const free = !!source?.exists() && freeSource(source, user);   // lot 6 (OBJ-40): the GM decides; the assigned character buys
+  const looter = free ? freeReceiver(source.doc.parent, user) : fromUuidSync(payload.looter, { strict: false });
   const buyer = actorOf(looter);
   if ( !source || (source.kind !== "merchant") || !source.exists() || !buyer ) throw new Error(loc("Shop.Gone"));
   if ( !buyer.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
@@ -65,7 +64,7 @@ async function handleDeal(payload, { user }) {
     if ( source.doc.documentName === "Actor" ) {
       // A shop addressed by its actor (no place, no reach): shown by the GM to this player, or open from anywhere (`remote`).
       if ( !shopOpenTo(source.actor, user) ) throw new Error(loc("Shop.NotShown"));
-    } else {
+    } else if ( !free ) {
       // A merchant on a scene: the character must be there too, as a token, within reach and not behind a wall.
       if ( (looter.documentName !== "Token") || (source.distance(looter) > sceneSetting("reach", looter.parent)) ) throw new Error(loc("Shop.TooFar"));
       if ( !boxInSight(looter, source.box()) ) throw new Error(loc("Refus.Mur"));
