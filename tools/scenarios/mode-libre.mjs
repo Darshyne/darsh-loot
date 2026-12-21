@@ -8,6 +8,7 @@
  *     character still gives to the assigned character (the GM decides);
  *  3. L is refused as locked, M as not found; the merchant sells to the assigned character with no token; the character deposits an
  *     item into F and the coin sharing of F passes the free-mode access (lot 6 review, point 6);
+ *  3c. chest R, never rolled, with a treasure table: rolled by the GM for the player with no token, then taken (review 2, point 1);
  *  4. a click on T: nothing goes off and the window waits for the GM (« the GM decides » for the player, a forged take is refused
  *     meanwhile); the GM leaves the trap armed, then the window opens; a second click: the GM sets it off (no target), then it opens;
  *  5. no assigned character: the click on F says so, no window (OBJ-43);
@@ -52,10 +53,13 @@ export default {
       const rect = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 100 }];
       const chest = (name, x, y, system={}, extra={}) => ({ name, shapes: rect(x, y), ...extra,
         behaviors: [{ type: "darsh-loot.container", name, system: { displayName: name, ...system } }] });
+      const table = await RollTable.implementation.create({ name: "DAS free test table", formula: "1d1", replacement: true, flags: TEST,
+        results: [{ type: "text", range: [1, 1], weight: 1, name: "DAS free trinket", description: "DAS free trinket" }] });
       const trap = { enabled: true, armed: true, trigger: "open", rearm: "never", hidden: { enabled: true, dc: 30, passive: 0 } };
       const regions = await scene.createEmbeddedDocuments("Region", [
         chest("Chest F", 300, 1500), chest("Chest L", 600, 1500, { locked: true, dc: 10 }), chest("Chest M", 900, 1500, {}, { hidden: true }),
-        chest("Chest T", 1200, 1500, { trap }), chest("Chest T2", 1500, 1500, { trap })]);
+        chest("Chest T", 1200, 1500, { trap }), chest("Chest T2", 1500, 1500, { trap }),
+        chest("Chest R", 300, 1200, { table: table.uuid, draws: 1 })]);
       const [far] = await gridded.createEmbeddedDocuments("Region", [chest("Chest far", 1500, 1500)]);
       const [token] = await gridded.createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, actorLink: true, x: 300, y: 300 }]);
       const merchant = await Actor.implementation.create({ name: "DAS test merchant", type: "npc", img: "icons/svg/coins.svg",
@@ -78,7 +82,7 @@ export default {
       const texts = Object.fromEntries(["Lock.Locked", "Refus.Introuvable", "Refus.Loin", "FreeMode.NoCharacter", "FreeMode.TrapTitle", "FreeMode.TrapWait",
         "FreeMode.TrapPending", "FreeMode.TrapFireNote", "Share.Alone"]
         .map(k => [k, game.i18n.localize("DLO." + k)]));
-      return { previous, player: player.id, actor: actor.id, scene: scene.id, gridded: gridded.id, merchant: merchant.id, stall: stall.id,
+      return { previous, table: table.id, player: player.id, actor: actor.id, scene: scene.id, gridded: gridded.id, merchant: merchant.id, stall: stall.id,
         tokenB: token.uuid, chests: Object.fromEntries(regions.map(r => [r.name.split(" ")[1], r.behaviors.contents[0].uuid])),
         centres: Object.fromEntries(regions.map(r => [r.name.split(" ")[1], centre(r)])), far: far.behaviors.contents[0].uuid, farCentre: centre(far),
         stallCentre: { x: 1050, y: 350 }, texts };`);
@@ -93,8 +97,9 @@ export default {
       for ( const id of [args.scene, args.gridded] ) await game.scenes.get(id)?.delete();
       for ( const uuid of stores ) { const a = fromUuidSync(uuid, { strict: false }); if ( a?.documentName === "Actor" ) await a.delete(); }
       await game.actors.get(args.merchant)?.delete();
+      await game.tables.get(args.table)?.delete();
       const actor = game.actors.get(args.actor);
-      const left = actor?.items.filter(i => i.getFlag("darsh-loot", "test") || i.name.startsWith("DAS test rope")).map(i => i.id) ?? [];
+      const left = actor?.items.filter(i => i.getFlag("darsh-loot", "test") || i.name.startsWith("DAS test rope") || (i.name === "DAS free trinket")).map(i => i.id) ?? [];
       if ( left.length ) await actor.deleteEmbeddedDocuments("Item", left);
       await actor?.update({ "system.currency.gp": args.previous.gold });
       await game.users.get(args.player)?.update({ character: args.previous.character });
@@ -186,6 +191,21 @@ export default {
       `OBJ-40: the assigned character deposits into chest F with no token (${JSON.stringify(moves?.deposit)})`);
     ctx.expect((moves?.share?.ok && (afterMoves.gp === (moves.share.ok.left?.gp ?? 0))) || (moves?.share?.error === setup.texts["Share.Alone"]),
       `OBJ-40: coin sharing passes the free-mode access — shared, or « alone » when the party has one member (${JSON.stringify(moves?.share)})`);
+
+    // 3c. Chest R, never rolled, with a treasure table: the GM rolls it for the player with no token, the window shows its contents
+    //     and the take reaches the store (review 2, point 1: the roll used to be refused and the window opened empty).
+    const rolled = await asPlayer(`
+      await click(args.centres.R);
+      const win = windows().find(a => a.source?.uuid === args.chests.R);
+      const names = win?.source?.actor?.items.map(i => i.name) ?? [];
+      const trinket = win?.source?.actor?.items.getName("DAS free trinket");
+      if ( win && trinket ) await win.handlers.onTake(win.source, win.looter, { itemIds: [trinket.id] });
+      await sleep(1500);
+      for ( const w of windows() ) await w.close();
+      return { opened: !!win, names, rolled: fromUuidSync(args.chests.R).system.rolled, warnings };`);
+    ctx.log(`chest R (treasure table, not rolled): ${JSON.stringify(rolled)}`);
+    ctx.expect(rolled?.opened && rolled.rolled && rolled.names.includes("DAS free trinket") && (await actorHas("DAS free trinket") === 1),
+      `OBJ-40: a never-rolled chest is rolled by the GM for a player with no token, and its contents are taken (${JSON.stringify(rolled)})`);
 
     // 4. Trapped chest T, no token: the click waits for the GM's answer (review 3a); a forged take is refused meanwhile.
     const gmDialog = `[...foundry.applications.instances.values()].find(a => a.rendered && (a.title === args.texts["FreeMode.TrapTitle"]))`;

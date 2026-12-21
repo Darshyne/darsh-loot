@@ -10,6 +10,7 @@ installFakeFoundry();
 const { CONTAINER_TYPE } = await import("../module/scripts/adapter/container-behavior.mjs");
 const { registerTake, freePending } = await import("../module/scripts/runtime/take.mjs");
 const { registerShopInit } = await import("../module/scripts/runtime/shop.mjs");
+const { registerContainersInit } = await import("../module/scripts/runtime/containers.mjs");
 const { freeModeFor, freeLooter } = await import("../module/scripts/adapter/free-mode.mjs");
 
 const GM = { id: "gm", isGM: true, name: "MJ", active: true, isSelf: true };
@@ -54,6 +55,8 @@ const take = (behavior, looter, user=alice) => CONFIG.queries["darsh-loot.take"]
 beforeAll(() => {
   registerTake();
   registerShopInit();
+  CONFIG.RegionBehavior ??= { dataModels: {}, typeIcons: {} };
+  registerContainersInit();
 });
 beforeEach(() => {
   documents.clear();
@@ -263,5 +266,25 @@ describe("a merchant in free mode (OBJ-40)", () => {
     pc.system.currency.gp = 50;
     await expect(deal(stall, token.uuid)).rejects.toThrow("DLO.Shop.TooFar");
     expect(pc.system.currency.gp).toBe(50);
+  });
+});
+
+describe("preparing a container for a player with no token (review 2, point 1)", () => {
+  const roll = (behavior, user=alice) => CONFIG.queries["darsh-loot.containerRoll"]({ behavior: behavior.uuid }, { user });
+  it("free mode: the GM prepares it (rolled or repaired) instead of refusing", async () => {
+    const { behavior } = chest(scene({ gridless: true }));
+    behavior.system.rolled = true;
+    expect(await roll(behavior)).toBe(true);
+  });
+  it("out of free mode, no token of the player: refused as before", async () => {
+    const { behavior } = chest(scene());
+    behavior.system.rolled = true;
+    expect(await roll(behavior)).toBe(null);
+  });
+  it("free mode but the container is out of play, or the player views another scene: refused", async () => {
+    const hidden = chest(scene({ gridless: true }), { hidden: true }).behavior;
+    expect(await roll(hidden)).toBe(null);
+    const { behavior } = chest(scene({ gridless: true }));
+    expect(await roll(behavior, { ...alice, viewedScene: "x" })).toBe(null);
   });
 });

@@ -7,11 +7,11 @@ import { route } from "./router.mjs";
 import { askGM, checkAccess, sourceRef } from "./take.mjs";
 import { CONTAINER_TYPE, registerContainerBehavior, containerSounds } from "../adapter/container-behavior.mjs";
 import { keyItem } from "../adapter/dnd5e.mjs";
-import { resolveSource } from "../adapter/sources.mjs";
+import { resolveSource, containerSource } from "../adapter/sources.mjs";
 import { rollContainer } from "../adapter/treasure.mjs";
 import { trapGate } from "./traps.mjs";
 import { springFor, freeTrapGate } from "./free-trap.mjs";
-import { looterActor } from "../adapter/free-mode.mjs";
+import { looterActor, freeSource, freeConcealed } from "../adapter/free-mode.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { createContainerFromToken, fillFromActor } from "../adapter/drop.mjs";
@@ -130,7 +130,10 @@ async function handleRoll({ behavior: uuid }, { user=null }={}) {
   const scene = behavior.parent?.parent ?? null;
   // A locked chest that is already there has nothing to prepare — unless its store needs a repair (`storeState`).
   const sound = ["ok"].includes(storeState(behavior));
-  if ( user && !user.isSelf && !user.isGM && ((sound && behavior.system.locked) || !scene?.tokens.some(t => t.actor?.testUserPermission(user, "OWNER"))) ) {
+  // Lot 6 (review 2): in free mode the player has no token there; the same check as the other free queries, nothing hidden.
+  const free = !!user && freeSource(containerSource(behavior), user) && !freeConcealed(containerSource(behavior));
+  const mine = free || !!scene?.tokens.some(t => t.actor?.testUserPermission(user, "OWNER"));
+  if ( user && !user.isSelf && !user.isGM && ((sound && behavior.system.locked) || !mine) ) {
     log.warn(`container roll query from ${user.name} refused`);
     return null;
   }
