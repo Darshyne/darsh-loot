@@ -221,9 +221,14 @@ Hooks.once("ready", () => {
     /**
      * GM (lot 3c, TRP-07): create a trap with its three elements on a grid space — `{ point | cell, scene, level, actor, area, name, img }`
      * (`area`: `cell` / `one` / `two`, the world setting `trapArea` by default), or trap a container / door (`{ carrier, actor }`).
-     * Resolves to `{ kind, behavior, trigger, effect, origin }`; null from a player's client.
+     * Resolves to `{ kind, behavior, trigger, effect, origin }`; null from a player's client, or when refused (the GM gets a warning
+     * with the reason: an object already trapped, a scene of several levels with no level given…).
      */
-    createTrap: options => (game.user.isGM ? createTrap(options) : null),
+    createTrap: options => (game.user.isGM ? createTrap(options).catch(err => {
+      log.warn("create a trap:", err.message);
+      ui.notifications.warn(err.message);
+      return null;
+    }) : null),
     /**
      * GM (lot 2): show the ambience image of an object — the behavior of a container or a trap zone, a door's wall, a token:
      * `{ mode: "screen"|"chat", users: [ids]|null, self }`. Resolves to how many players saw it; 0 from a player's client.

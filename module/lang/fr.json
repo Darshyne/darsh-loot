@@ -1247,7 +1247,9 @@
       "NoPlace": "Aucune case donnée pour créer le piège.",
       "NoLevel": "Ce niveau n’est pas dans la scène.",
       "NoActor": "Ce n’est pas un acteur.",
-      "NoCarrier": "Seuls un conteneur ou une porte portent un piège."
+      "NoCarrier": "Seuls un conteneur ou une porte portent un piège.",
+      "WhichLevel": "Cette scène a plusieurs niveaux : dites sur lequel créer le piège (ou affichez ce niveau).",
+      "AlreadyTrapped": "Cet objet a déjà un piège actif : désamorcez-le ou retirez-le d’abord, il n’est pas remplacé."
     },
     "TrapSections": {
       "SheetTrap": "DAS · Piège (en sections)",

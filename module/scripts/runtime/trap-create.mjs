@@ -20,6 +20,7 @@ import { operation } from "../adapter/ledger.mjs";
 import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { isDoorWall } from "../adapter/trapped.mjs";
+import { carrierTrapLive, carrierTrapFields, CARRIER_TRAP_MARKS } from "../core/trap-carrier.mjs";
 import { levelBase } from "../adapter/sight.mjs";
 import { areaReach, squareArea, hexCubes, gridArea } from "../core/trap-shapes.mjs";
 
@@ -29,9 +30,12 @@ export const TRAP_ICON = "icons/svg/trap.svg";
 /** What the undo of a failed creation deletes with: no trap-delete confirmation, no follow. */
 const UNDO = Object.freeze({ dloTrapDelete: true, dloNoFollow: true });
 
-/** The actor's UUID and the actor itself (a document or a UUID), or nulls. */
-function actorOf(actor) {
-  const doc = (typeof actor === "string") ? fromUuidSync(actor, { strict: false }) : actor;
+/**
+ * The trap actor (a document or a UUID), or null. Read with `fromUuid`: an actor of a compendium that is not loaded yet (lot 5 drags
+ * one from the DMG) is only an index entry for `fromUuidSync`.
+ */
+async function actorOf(actor) {
+  const doc = (typeof actor === "string") ? await fromUuid(actor) : actor;
   if ( actor && (doc?.documentName !== "Actor") ) throw new Error(loc("TrapCreate.NoActor"));
   return doc ?? null;
 }
@@ -52,10 +56,16 @@ function areaShape(scene, { offset, center }, n) {
   return squareArea(center, n, grid.size);
 }
 
-/** The level to create on: the given one (it must be the scene's), else the viewed one when the scene is viewed, else none. */
+/**
+ * The level to create on: the given one (it must be the scene's), else the viewed one when the scene is viewed, else the scene's only
+ * level. A scene with several levels and none of these is refused: a square does not say which floor it is on.
+ */
 function levelOf(scene, level) {
-  const id = (level !== undefined) ? level : ((scene === canvas?.scene) ? (canvas.level?.id ?? null) : null);
-  if ( id && scene.levels?.get && !scene.levels.get(id) ) throw new Error(loc("TrapCreate.NoLevel"));
+  const levels = scene.levels;
+  let id = level || ((scene === canvas?.scene) ? (canvas.level?.id ?? null) : null);
+  if ( !id && (levels?.size === 1) ) id = [...levels.keys()][0];
+  if ( id && levels?.get && !levels.get(id) ) throw new Error(loc("TrapCreate.NoLevel"));
+  if ( !id && (levels?.size > 1) ) throw new Error(loc("TrapCreate.WhichLevel"));
   return id || null;
 }
 
@@ -85,24 +95,27 @@ export function trapPlan(scene, { place, n, level, name, img, actor }) {
   return { tile, regions, ids };
 }
 
-/** A trapped container or door: its trap switched on with this actor, no effect area (it hits whoever opens it). */
+/**
+ * A trapped container or door (core/trap-carrier.mjs): a new trap, born armed, hidden and locked with a clean state, and no effect area
+ * (it hits whoever opens it). An object whose trap is still live is refused: nothing already placed is overwritten.
+ */
 async function trapCarrier(given, actor) {
   const carrier = given?.document ?? given;   // a Wall placeable or its document
-  const fields = { enabled: true, actor: actor?.uuid ?? null, effectRegion: null };
-  if ( (carrier?.documentName === "RegionBehavior") && (carrier.type === CONTAINER_TYPE) ) {
-    await carrier.update(Object.fromEntries(Object.entries(fields).map(([k, v]) => [`system.trap.${k}`, v])));
-    return { kind: "container", carrier, behavior: carrier, trigger: carrier.region, effect: null, origin: null };
-  }
-  if ( isDoorWall(carrier) ) {
-    await carrier.update(Object.fromEntries(Object.entries(fields).map(([k, v]) => [`flags.${MODULE_ID}.trap.${k}`, v])));
-    return { kind: "door", carrier, behavior: null, trigger: null, effect: null, origin: null };
-  }
-  throw new Error(loc("TrapCreate.NoCarrier"));
+  const container = (carrier?.documentName === "RegionBehavior") && (carrier.type === CONTAINER_TYPE);
+  if ( !container && !isDoorWall(carrier) ) throw new Error(loc("TrapCreate.NoCarrier"));
+  const present = container ? carrier.system.trap : carrier.getFlag(MODULE_ID, "trap");
+  if ( carrierTrapLive(present) ) throw new Error(loc("TrapCreate.AlreadyTrapped"));
+  const prefix = container ? "system.trap" : `flags.${MODULE_ID}.trap`;
+  const marks = Object.fromEntries(CARRIER_TRAP_MARKS.map(k => [`flags.${MODULE_ID}.-=${k}`, null]));
+  await carrier.update({ ...foundry.utils.flattenObject({ [prefix]: carrierTrapFields(actor?.uuid ?? null) }), ...marks });
+  return { kind: container ? "container" : "door", carrier, behavior: container ? carrier : null,
+    trigger: container ? carrier.region : null, effect: null, origin: null };
 }
 
 /**
- * GM: create a trap. `point` (a canvas point in the trigger's space) or `cell` ({ i, j }) places it; `carrier` (a container's
- * behavior, a door's wall) traps that object instead.
+ * GM: create a trap. `point` (a canvas point in the trigger's space) or `cell` ({ i, j }: row, column; on a gridless scene the core's
+ * offset is a pixel, so give a `point` there) places it; `carrier` (a container's behavior, a door's wall) traps that object instead.
+ * A refusal (not the GM, no place, a scene of several levels with no level, an object already trapped…) is an Error with its reason.
  * @param {{ scene?: Scene, point?: {x: number, y: number}, cell?: {i: number, j: number}, level?: string|null,
  *   actor?: Actor|string|null, area?: "cell"|"one"|"two"|0|1|2, name?: string, img?: string,
  *   carrier?: RegionBehavior|WallDocument }} [options]
@@ -111,7 +124,7 @@ async function trapCarrier(given, actor) {
  */
 export async function createTrap({ scene, point, cell, level, actor=null, area, name, img, carrier }={}) {
   if ( !game.user.isGM ) throw new Error(loc("TrapCreate.GmOnly"));
-  const actorDoc = actorOf(actor);
+  const actorDoc = await actorOf(actor);
   if ( carrier ) return trapCarrier(carrier, actorDoc);
   scene ??= canvas?.scene;
   if ( !scene ) throw new Error(loc("TrapCreate.NoPlace"));
