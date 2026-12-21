@@ -178,3 +178,15 @@ export function elevationShift(before, after) {
   if ( !near(after.top - before.top, dz, 1e-6) || near(dz, 0, 1e-6) ) return null;
   return dz;
 }
+
+/* -------------------------------------------- */
+/*  The note carried by an update's options     */
+/* -------------------------------------------- */
+
+/** Note `value` for document `id` under `key` of an update's options, beside the notes of the other documents of the batch. */
+export function noteFollow(options, key, id, value) {
+  options[key] = { ...(options[key] ?? {}), [id]: value };
+}
+
+/** The note of document `id` under `key`, or null. */
+export const notedFollow = (options, key, id) => options?.[key]?.[id] ?? null;

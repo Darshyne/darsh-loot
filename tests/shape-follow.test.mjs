@@ -82,3 +82,16 @@ describe("the zone moved as a whole: its image follows", () => {
     expect(elevationShift({ bottom: 0, top: null }, { bottom: 5, top: null })).toBeNull();
   });
 });
+
+describe("one batch update, several documents: each keeps its own note (lot 1a review)", () => {
+  it("two tiles moved in one update: the second note does not overwrite the first", async () => {
+    const { noteFollow, notedFollow } = await import("../module/scripts/core/shape-follow.mjs");
+    const options = {};
+    noteFollow(options, "k", "tileA", { x: 300 });
+    noteFollow(options, "k", "tileB", { x: 700 });
+    expect(notedFollow(options, "k", "tileA")).toEqual({ x: 300 });
+    expect(notedFollow(options, "k", "tileB")).toEqual({ x: 700 });
+    expect(notedFollow(options, "k", "tileC")).toBeNull();
+    expect(notedFollow(undefined, "k", "tileA")).toBeNull();
+  });
+});

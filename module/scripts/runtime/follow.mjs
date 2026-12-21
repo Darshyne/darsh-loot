@@ -11,13 +11,18 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { fitsTile, shiftElevation, sameLevels } from "../core/tile-link.mjs";
-import { tileBounds, tileTransform, transformShapes, shapesShift, elevationShift } from "../core/shape-follow.mjs";
+import { tileBounds, tileTransform, transformShapes, shapesShift, elevationShift, noteFollow, notedFollow } from "../core/shape-follow.mjs";
 
 /** Options of a write made to follow: the hooks on the other side leave it alone. */
 export const NO_FOLLOW = Object.freeze({ dloNoFollow: true });
 
-/** Where the noted shift travels, inside the update's options. */
-const FOLLOW = `${MODULE_ID}Follow`;
+/**
+ * Where the noted state travels, inside the update's options, keyed by document id: the core hands the same options object to
+ * every document of one batch update (client/data/client-backend.mjs `#preUpdateDocumentArray`), so two images dragged together
+ * must not overwrite each other's note (pilot review of lot 1a, 2026-12-21).
+ */
+const FOLLOW_TILE = `${MODULE_ID}FollowTile`;
+const FOLLOW_REGION = `${MODULE_ID}FollowRegion`;
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
@@ -64,7 +69,7 @@ export function noteTileChange(tile, changes, options) {
   const src = tile._source;
   if ( !TILE_KEYS.some(k => (k in changes) && (changes[k] !== src[k])) ) return;
   if ( !linkedRegions(tile).length ) return;
-  options[FOLLOW] = tileState(src);
+  noteFollow(options, FOLLOW_TILE, tile.id, tileState(src));
 }
 
 /** One linked region's update after its tile changed; `kept`: the zone was reshaped by hand and did not turn or scale. */
@@ -92,7 +97,7 @@ function regionUpdate(region, before, tile, tr) {
 /** `updateTile`, active GM: the linked zones follow their image. */
 export async function followTile(tile, changes, options) {
   if ( !isActiveGM() || options?.dloNoFollow ) return;
-  const before = options?.[FOLLOW] ?? null;
+  const before = notedFollow(options, FOLLOW_TILE, tile.id);
   const levelsChanged = "levels" in changes;
   if ( !before && !levelsChanged ) return;
   const tr = before ? tileTransform(before, tileState(tile._source)) : null;
@@ -121,7 +126,7 @@ export function noteRegionChange(region, changes, options) {
   const src = region._source;
   const shift = ("shapes" in changes) ? shapesShift(src.shapes, changes.shapes) : null;
   const dz = ("elevation" in changes) ? elevationShift(src.elevation, { ...src.elevation, ...changes.elevation }) : null;
-  if ( shift || dz ) options[FOLLOW] = { dx: shift?.dx ?? 0, dy: shift?.dy ?? 0, dz: dz ?? 0 };
+  if ( shift || dz ) noteFollow(options, FOLLOW_REGION, region.id, { dx: shift?.dx ?? 0, dy: shift?.dy ?? 0, dz: dz ?? 0 });
 }
 
 /** `updateRegion`, active GM: the image follows its zone (move, elevation, levels). */
@@ -129,7 +134,7 @@ export async function followRegion(region, changes, options) {
   if ( !isActiveGM() || options?.dloNoFollow ) return;
   const tile = linkedTile(region);
   if ( !tile ) return;
-  const shift = options?.[FOLLOW] ?? null;
+  const shift = notedFollow(options, FOLLOW_REGION, region.id);
   const src = tile._source;
   const update = { _id: tile.id };
   if ( shift?.dx || shift?.dy ) Object.assign(update, { x: Math.round(src.x + shift.dx), y: Math.round(src.y + shift.dy) });
