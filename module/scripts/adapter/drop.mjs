@@ -229,7 +229,8 @@ export async function clearIfEmpty(region) {
     return;
   }
   // La tuile part avec la région (lien zone ↔ tuile, runtime/tile-zone.mjs) ; supprimer les deux ici ferait un doublon.
-  await region.delete();
+  // `dloTrapAsk: false`: an emptied pile that kept an old trap goes without the GM's whole-trap confirmation (runtime/trap-delete.mjs).
+  await region.delete({ dloTrapAsk: false });
 }
 
 /**

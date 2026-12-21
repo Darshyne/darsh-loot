@@ -233,8 +233,8 @@ async function unlockFeedback(looter, source, method, ok) {
  * `deleteStores` le demande (désactivé par défaut, décision de l'utilisateur : supprimer un acteur en cascade est risqué ; le coffre
  * reste alors dans « Butin — conteneurs », au MJ de le retirer).
  */
-async function onDeleteBehavior(behavior) {
-  if ( (behavior.type !== CONTAINER_TYPE) || !isActiveGM() || !behavior.system.actor || !setting("deleteStores") ) return;
+async function onDeleteBehavior(behavior, options) {
+  if ( (behavior.type !== CONTAINER_TYPE) || options?.dloTrapDelete || !isActiveGM() || !behavior.system.actor || !setting("deleteStores") ) return;
   const actor = fromUuidSync(behavior.system.actor, { strict: false });
   if ( actor?.getFlag(MODULE_ID, "containerOf") === behavior.uuid ) await actor.delete();
 }
@@ -292,9 +292,9 @@ async function hideOldStores() {
 export function registerContainers() {
   if ( isActiveGM() ) hideOldStores().catch(err => log.warn("could not hide the container actors:", err.message));
   route("createRegionBehavior", "container store", behavior => onCreateBehavior(behavior));
-  route("deleteRegionBehavior", "container store", behavior => onDeleteBehavior(behavior));
+  route("deleteRegionBehavior", "container store", (behavior, options) => onDeleteBehavior(behavior, options));
   // Des comportements créés avec leur région (ou supprimés avec elle) ne tirent que les hooks de la région.
   route("createRegion", "container store", region => { for ( const b of region.behaviors ) onCreateBehavior(b); });
-  route("deleteRegion", "container store", region => { for ( const b of region.behaviors ) onDeleteBehavior(b); });
+  route("deleteRegion", "container store", (region, options) => { for ( const b of region.behaviors ) onDeleteBehavior(b, options); });
   route(TOKEN_MENU_HOOK, "menu: group → container", onTokenMenu);
 }

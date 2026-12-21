@@ -59,7 +59,8 @@ export function trapsTouching(starts=[], index=new Map()) {
 /**
  * What deleting these documents does to the traps they belong to (TRP-09): every trap touched goes as a whole, but
  * - the documents the GM deletes always go;
- * - a trapped container or door is never deleted: only its trap is turned off (`disable`), TRP-10;
+ * - a trapped container or door is never deleted: only its trap is turned off (`disable`), TRP-10; so is a trap token kept because
+ *   another trap uses it (its origin): the token stays, its trap is turned off;
  * - an element another trap also uses, or that something else uses (a mechanism names it, its region carries another zone), stays,
  *   and the other keeps it (TRP-83);
  * - a carrier that a mechanism names still goes (it *is* the trap): the mechanism is listed in `warn`;
@@ -100,7 +101,7 @@ export function deletionPlan({ starts=[], whole=[], traps=[], others=new Map() }
   const disable = [];
   for ( const trapUuid of touched ) {
     const t = byUuid.get(trapUuid);
-    if ( !["container", "door"].includes(t.kind) ) continue;
+    if ( !["container", "door", "token"].includes(t.kind) ) continue;
     const carrier = t.elements.find(e => e.roles.includes("carrier"));
     if ( !carrier || removed.has(carrier.uuid) || (carrier.parent && removed.has(carrier.parent)) ) continue;
     disable.push({ uuid: t.uuid, kind: t.kind, name: t.name });

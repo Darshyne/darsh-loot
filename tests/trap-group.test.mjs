@@ -136,6 +136,13 @@ describe("deleting one element (TRP-09, TRP-10, TRP-83)", () => {
     expect(plan.kept).toEqual(expect.arrayContaining([expect.objectContaining({ uuid: "CR", reason: "used", by: ["Chest"] }),
       expect.objectContaining({ uuid: "CT", reason: "used", by: ["CR"] })]));
   });
+  it("a trap token kept because another trap uses it (its origin) is turned off, not left armed", () => {
+    const fromStatue = { uuid: "Z2", kind: "zone", name: "Beam", elements: trapElements([el("carrier", "Z2B", "RegionBehavior", { parent: "Z2E" }),
+      el("effect", "Z2E"), el("origin", "K", "Token")]) };
+    const plan = deletionPlan({ starts: ["KE"], traps: [token, fromStatue] });
+    expect(plan.kept).toEqual([expect.objectContaining({ uuid: "K", reason: "shared", by: ["Beam"] })]);
+    expect(plan.disable).toEqual([{ uuid: "K", kind: "token", name: "Statue" }]);
+  });
   it("a document that is no trap's element: no plan", () => {
     expect(deletionPlan({ starts: ["elsewhere"], traps: [zone] })).toBeNull();
   });
