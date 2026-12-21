@@ -7,7 +7,8 @@
  * - **Hors combat seulement** : en combat, Alt est la touche d'avantage que lit le moteur ; on n'y ajoute rien (le moteur
  *   reste prioritaire).
  * - **Exception : un piège repéré** (pas désamorcé) est dessiné **en rouge en permanence**, sans touche et en combat. 0.17.0 : son
- *   déclencheur et sa source se repèrent chacun ; une source repérée montre aussi la **zone d'effet**, en orange.
+ *   déclencheur et sa source se repèrent chacun. Lot 3c (TRP-21, TRP-86): once either is spotted, the **effect area** shows in red
+ *   too, as a thinner line, while the trap is armed (core/trap-draw.mjs).
  * - Forme : la zone qui contient une tuile visible prend le **contour de l'image** de la tuile (adapter/tile-outline.mjs,
  *   gardé en cache) ; sinon les polygones de la région ; un cadavre, un anneau sous son token.
  * - Tout est dessiné dans un conteneur de `canvas.interface` qui **ne prend aucun évènement** (`eventMode = "none"`) : leçon
@@ -22,12 +23,14 @@ import { tileShape } from "../adapter/tile-outline.mjs";
 import { searchableCorpse, lootView } from "../adapter/dnd5e.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { trappedThings, handleKnown, sourceKnown, allTraps, wallEnds, clickTrapsOn, trapMasked } from "../adapter/trapped.mjs";
+import { trapsToDraw as trapDrawPlan, TRAP_DRAW_COLORS } from "../core/trap-draw.mjs";
+import { armedAt } from "../core/traps.mjs";
 import { concealed } from "../core/hidden.mjs";
 import { coalesce } from "../core/pace.mjs";
 import { regionSeen, placeSeen, doorSeen } from "../adapter/sight.mjs";
 
 /** Couleurs : neutre pour une zone ou un cadavre, or pour une cachette trouvée, mauve (MJ seulement) pour ce qui est encore caché. */
-const COLORS = { zone: 0xf2e3b3, found: 0xf0b429, concealed: 0x9d8cd6, trap: 0xe0312b, effect: 0xf08c2b };
+const COLORS = { zone: 0xf2e3b3, found: 0xf0b429, ...TRAP_DRAW_COLORS };
 
 let layer = null;
 let active = false;
@@ -71,30 +74,25 @@ function zonesToDraw(scene) {
 /** Une région ou une tuile est-elle sur le niveau affiché, visible pour ce client ? */
 const placeViewed = doc => (["Tile", "Token"].includes(doc.documentName) ? !!doc.object?.visible : !!doc.viewed);
 
+/** The traps of the viewed scene, read into the plain records `trapsToDraw` (core/trap-draw.mjs) decides on. */
+function trapStates() {
+  const now = game.time.worldTime;
+  return allTraps(canvas.scene).map(h => ({
+    trigger: h.wall ? null : h.triggerRegion, source: h.source.doc, effect: h.effectRegion,
+    triggerKnown: handleKnown(h), sourceKnown: !!h.source.doc && sourceKnown(h),
+    triggerConcealed: concealed(h.hidden), sourceConcealed: !!h.source.doc && concealed(h.source.hidden),
+    armed: armedAt(h.trap, now), disarmed: !!h.trap.disarmed, masked: trapMasked(h)
+  }));
+}
+
 /**
- * Ce qui est repéré des pièges, sur le niveau affiché : les déclencheurs (régions des zones « DAS · Piège », coffres) et les sources
- * (régions ou tuiles), en rouge ; les zones d'effet dont la source est repérée, en orange. Les portes sont dessinées à part
- * (`doorsToDraw`). Avec `concealedToo` (le MJ, touche tenue), ce qui est encore caché, en mauve.
- * @returns {{ place: RegionDocument|TileDocument, color: number }[]}
+ * What is drawn of the traps on the viewed level (doors are drawn apart, `doorsToDraw`): spotted triggers and origins in red, the
+ * effect area in red too while armed (lot 3c, TRP-21, TRP-86), and with `concealedToo` (the GM, key held) what is still hidden, in
+ * mauve. 0.17.0: for a player, only what their character sees — otherwise the spotted traps of the whole map clutter the view.
+ * @returns {{ place: RegionDocument|TileDocument|TokenDocument, color: number, style: "solid"|"effect" }[]}
  */
 function trapsToDraw(concealedToo=false) {
-  const out = [];
-  const add = (place, color) => {
-    // 0.17.0 : chez un joueur, seulement ce qu'il voit — sinon les pièges repérés de toute la carte encombrent la vue.
-    if ( place && placeViewed(place) && placeSeen(place) && !out.some(o => o.place === place) ) out.push({ place, color });
-  };
-  for ( const h of allTraps(canvas.scene) ) {
-    if ( h.trap.disarmed || (trapMasked(h) && !concealedToo) ) continue;   // Lot 3a-4: a masked trap is not drawn for players.
-    const trigger = h.wall ? null : h.triggerRegion;
-    if ( handleKnown(h) ) add(trigger, COLORS.trap);
-    else if ( concealedToo ) add(trigger, COLORS.concealed);
-    if ( h.source.doc ) {
-      if ( sourceKnown(h) ) add(h.source.doc, COLORS.trap);
-      else if ( concealedToo ) add(h.source.doc, COLORS.concealed);
-    }
-    if ( sourceKnown(h) ) add(h.effectRegion, COLORS.effect);
-  }
-  return out;
+  return trapDrawPlan(trapStates(), { concealedToo, visible: place => placeViewed(place) && placeSeen(place) });
 }
 
 /** Les polygones d'un endroit de piège : une région (ou le contour de sa tuile), le contour d'une tuile, ou les cases d'un token. */
@@ -169,6 +167,15 @@ function drawOutline(g, points, color) {
   g.endFill();
 }
 
+/** Lot 3c: a trap's effect area — a thinner line without a veil, so that its trigger inside stays readable. */
+function drawEffect(g, points, color) {
+  if ( !points || (points.length < 6) ) return;
+  g.lineStyle({ width: 6, color, alpha: 0.18, join: PIXI.LINE_JOIN.ROUND });
+  g.drawPolygon(points);
+  g.lineStyle({ width: 2, color, alpha: 0.9, join: PIXI.LINE_JOIN.ROUND });
+  g.drawPolygon(points);
+}
+
 /** Le survol : un trait fin et pâle, un voile à peine visible. */
 function drawHover(g, place) {
   if ( place.documentName === "Token" ) {
@@ -218,8 +225,9 @@ export function redraw() {
   const g = new PIXI.Graphics();
   g.eventMode = "none";
   // Toujours : les pièges repérés, en rouge (le MJ voit aussi, en mauve avec la touche, ceux qui sont encore cachés).
-  for ( const { place, color } of trapsToDraw(active && !inCombat() && game.user.isGM) ) {
-    for ( const points of placePolygons(place) ) drawOutline(g, points, color);
+  for ( const { place, color, style } of trapsToDraw(active && !inCombat() && game.user.isGM) ) {
+    const draw = (style === "effect") ? drawEffect : drawOutline;
+    for ( const points of placePolygons(place) ) draw(g, points, color);
   }
   for ( const h of doorsToDraw() ) drawDoor(g, h.wall, COLORS.trap);
   if ( active && !inCombat() ) {
@@ -243,8 +251,9 @@ function onHighlight(on) {
 
 /** Ce qui est dessiné, pour les tests : nombre de zones et de cadavres. */
 export function highlightState() {
-  return { active, combat: inCombat(), traps: trapsToDraw().filter(t => t.color === COLORS.trap).length,
-    effects: trapsToDraw().filter(t => t.color === COLORS.effect).length, doors: doorsToDraw().length, zones: active ? zonesToDraw(canvas.scene).length : 0,
+  const traps = trapsToDraw();
+  return { active, combat: inCombat(), traps: traps.filter(t => (t.style === "solid") && (t.color === COLORS.trap)).length,
+    effects: traps.filter(t => t.style === "effect").length, doors: doorsToDraw().length, zones: active ? zonesToDraw(canvas.scene).length : 0,
     corpses: active ? corpsesToDraw().length : 0, drawn: layer?.children?.[0]?.geometry?.graphicsData?.length ?? 0 };
 }
 
