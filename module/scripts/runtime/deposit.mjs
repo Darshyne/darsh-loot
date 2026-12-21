@@ -71,14 +71,18 @@ function depositorFor(actor, scene, preferred=null, free=false) {
 export async function depositDropped(source, looter, data) {
   const scene = source.doc?.parent?.parent ?? null;
   const free = freeSource(source, game.user);
+  // Review 2, point 3: in free mode only the assigned character deposits — the GM takes from its sheet, whatever was dragged.
+  const notMine = actor => free && (actor !== game.user.character) && !ui.notifications.warn(loc("FreeMode.DepositOther"));
   if ( data?.type === COINS_DRAG ) {
     const actor = fromUuidSync(data.actor, { strict: false });
     if ( !actor?.isOwner ) return false;
+    if ( notMine(actor) ) return true;
     return depositCoins(source, depositorFor(actor, scene, looter, free), data.key);
   }
   if ( (data?.type !== "Item") || !data.uuid ) return false;
   const item = await fromUuid(data.uuid).catch(() => null);
   if ( !item || !PHYSICAL_TYPES.has(item.type) || !(item.parent instanceof Actor) || !item.parent.isOwner ) return false;
+  if ( notMine(item.parent) ) return true;
   return depositItem(source, depositorFor(item.parent, scene, looter, free), item);
 }
 
@@ -147,13 +151,22 @@ function possibleDeposit(from, payload) {
   return { item, quantity, coins, any, label };
 }
 
+/** The actor a request names: an actor, or a token's actor. */
+function actorOf(uuid) {
+  const doc = fromUuidSync(uuid, { strict: false });
+  return (doc?.documentName === "Actor") ? doc : (doc?.actor ?? null);
+}
+
 async function handleDeposit(payload, { user }) {
   // Owner of the character, the container is there and found, within reach with no wall in between (forceable).
-  const { source, looter, forced: far } = checkAccess(payload, user, { canForce: true, free: true });
+  const { source, looter, forced: far, free } = checkAccess(payload, user, { canForce: true, free: true });
   if ( (source.kind !== "container") || (source.doc?.type !== CONTAINER_TYPE) ) throw new Error(loc("Refus.Introuvable"));
   if ( !acceptsDeposit(source, { byGM: user.isGM }) ) throw new Error(loc("Deposit.Off"));
   if ( source.locked() ) throw new Error(loc("Lock.Locked"));
   const from = looterActor(looter);
+  // Review 2, point 3: free mode gives to (and takes from) the assigned character; a request naming another actor (a second
+  // character's or a familiar's sheet) is refused, not paid from the assigned character's purse.
+  if ( free && payload.looter && (actorOf(payload.looter)?.uuid !== from?.uuid) ) throw new Error(loc("FreeMode.DepositOther"));
   possibleDeposit(from, payload);
   // In combat, putting something into a chest costs what taking from it costs (core/combat-loot.mjs), forceable the same way.
   const cost = combatCost(source, looter, user, !!payload.force);

@@ -2103,7 +2103,8 @@
       "TrapHold": "Ne pas le faire partir",
       "TrapFireNote": "Faire partir le piège : ce personnage n'a pas de token, il n'est pas visé ; le piège touche seulement les créatures de sa zone d'effet, ou celles autour du contenant, selon son réglage. Reportez vous-même les dégâts sur la fiche du personnage.",
       "TrapWait": "Ce contenant a un piège : le MJ décide de la suite.",
-      "TrapPending": "Le MJ décide du piège de ce contenant : attendez sa réponse."
+      "TrapPending": "Le MJ décide du piège de ce contenant : attendez sa réponse.",
+      "DepositOther": "En mode libre, seul votre personnage attribué dépose : glissez depuis sa fiche."
     }
   },
   "TYPES": {

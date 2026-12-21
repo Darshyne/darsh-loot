@@ -11,6 +11,7 @@ const { CONTAINER_TYPE } = await import("../module/scripts/adapter/container-beh
 const { registerTake, freePending } = await import("../module/scripts/runtime/take.mjs");
 const { registerShopInit } = await import("../module/scripts/runtime/shop.mjs");
 const { registerContainersInit } = await import("../module/scripts/runtime/containers.mjs");
+const { registerDepositInit } = await import("../module/scripts/runtime/deposit.mjs");
 const { freeModeFor, freeLooter } = await import("../module/scripts/adapter/free-mode.mjs");
 
 const GM = { id: "gm", isGM: true, name: "MJ", active: true, isSelf: true };
@@ -57,6 +58,7 @@ beforeAll(() => {
   registerShopInit();
   CONFIG.RegionBehavior ??= { dataModels: {}, typeIcons: {} };
   registerContainersInit();
+  registerDepositInit();
 });
 beforeEach(() => {
   documents.clear();
@@ -299,5 +301,18 @@ describe("the scene the player says they view must be one they may see (review 2
   });
   it("not active but LIMITED for the player (a scene in the navigation): free mode", () => {
     expect(freeModeFor(scene({ gridless: true, active: false, limited: true }), alice)).toBe(true);
+  });
+});
+
+describe("deposit in free mode: only the assigned character pays (review 2, point 3)", () => {
+  const deposit = (behavior, looter, coins) => CONFIG.queries["darsh-loot.deposit"](
+    { source: { kind: "container", uuid: behavior.uuid }, looter, item: null, quantity: null, coins }, { user: alice });
+  it("coins dragged from another actor's sheet (a second character, a familiar): refused, nobody's purse touched", async () => {
+    settings.playerDeposit = "all";
+    const { behavior } = chest(scene({ gridless: true }));
+    pc.system.currency.gp = 30;
+    other.system.currency.gp = 30;
+    await expect(deposit(behavior, other.uuid, { gp: 10 })).rejects.toThrow("DLO.FreeMode.DepositOther");
+    expect([pc.system.currency.gp, other.system.currency.gp]).toEqual([30, 30]);
   });
 });

@@ -2103,7 +2103,8 @@
       "TrapHold": "Do not set it off",
       "TrapFireNote": "Set off the trap: this character has no token and is not targeted; the trap hits only the creatures in its effect area, or those around the container, as it is set. Apply the damage to the character's sheet yourself.",
       "TrapWait": "This container has a trap: the GM decides what happens.",
-      "TrapPending": "The GM is deciding about this container's trap: wait for the answer."
+      "TrapPending": "The GM is deciding about this container's trap: wait for the answer.",
+      "DepositOther": "In free mode only your assigned character deposits: drag from its sheet."
     }
   },
   "TYPES": {
