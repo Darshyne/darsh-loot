@@ -14,7 +14,7 @@
  */
 const TOOLS = `
   const wait = ms => new Promise(r => setTimeout(r, ms));
-  const until = async (test, ms=8000) => { for ( let i = 0; i < ms / 100; i++ ) { const r = await test(); if ( r ) return r; await wait(100); } return null; };
+  const until = async (test, ms=8000) => { const end = Date.now() + ms; while ( Date.now() < end ) { const r = await test(); if ( r ) return r; await wait(100); } return null; };
   const { trapHandle, allTraps, trapMasked, autoRegionOf } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
   const { trapBackups, convertedTrap, markTrapBackup } = await import("/modules/darsh-loot/scripts/adapter/trap-backup.mjs");
   const { gmTrapEntries } = await import("/modules/darsh-loot/scripts/runtime/traps.mjs");
@@ -79,12 +79,7 @@ export default {
         { ...base, name: "DAS trap other", x: 400, y: 800, flags: trap({}) }]);
       await leverRegion.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.mechanism", name: "Lever", system: { actions: [{ type: "trap", target: alone.uuid }] } }]);
       const [w] = await made.createEmbeddedDocuments("Token", [{ name: walker.name, actorId: walker.id, x: 100, y: 100, level }]);
-      await made.activate();
-      await until(() => (canvas.scene?.id === made.id) && canvas.ready, 15000);
-      const ready = await until(() => [alone, far, other].every(t => autoRegionOf(t)) && statue.hidden, 8000);
-      await wait(2000);
-      return { previous, scene: made.id, level, lever: leverRegion.id, statue: statue.id, alone: alone.id, far: far.id, other: other.id, walker: w.id, ready: !!ready,
-        npc: npc.id, viewed: canvas.scene?.id === made.id, uuids: { alone: alone.uuid, far: far.uuid, other: other.uuid },
+      return { previous, scene: made.id, level, lever: leverRegion.id, statue: statue.id, alone: alone.id, far: far.id, other: other.id, walker: w.id, npc: npc.id, uuids: { alone: alone.uuid, far: far.uuid, other: other.uuid },
         names: { alone: alone.name, far: far.name, other: other.name } };`);
     ctx.restore(() => gm(`
       for ( const d of dialogs() ) await d.close();
@@ -97,7 +92,15 @@ export default {
       if ( p ) await game.settings.set("darsh-loot", "advancedTraps", p.advanced);
       if ( p && (game.paused !== p.paused) ) await game.togglePause(p.paused, { broadcast: true });
       return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
-    if ( !ctx.expect(setup?.viewed && setup.ready, `scene ready, three trap tokens with their regions (${JSON.stringify(setup)})`) ) return;
+    const ready = setup?.scene ? await gm(`
+      const { syncTrapParts } = await import("/modules/darsh-loot/scripts/runtime/hidden.mjs");
+      await scene.activate();
+      const viewed = !!(await until(() => (canvas.scene?.id === scene.id) && canvas.ready, 12000));
+      const regions = !!(await until(() => ["alone", "far", "other"].every(k => autoRegionOf(token(k))), 6000));
+      // A trap token does not hide its named image by itself: any change of a trap on the scene does, as here.
+      await syncTrapParts(scene); await wait(1500);
+      return { viewed, regions, statue: scene.tiles.get(args.statue).hidden };`, setup) : null;
+    if ( !ctx.expect(ready?.viewed && ready.regions && ready.statue, `scene ready, three trap tokens with their regions, the named image hidden (${JSON.stringify({ setup, ready })})`) ) return;
 
     // 1. The entry, then « Cancel ».
     const cancelled = await gm(`
