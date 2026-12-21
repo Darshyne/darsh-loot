@@ -165,47 +165,79 @@ async function reviewCases(ctx, gm, setup) {
   ctx.expect(r?.savedChange?.kept && r.savedChange.disarmDc === 18, `« Save » with a change: the trap kept, with the change (${JSON.stringify(r?.savedChange)})`);
 }
 
-/** TRP-42 (choice A): out of play until « Save »: nothing fires while the window is open; « Save » puts it in play; a lost window. */
+/**
+ * TRP-42 (choice A): out of play until « Save ». A trap (not a hazard) that goes off stops the scene: it pauses the game, starts a
+ * combat and waits for the GM's « Launch the trap » window — `darsh-loot.trapFired` only comes after that click. So « it goes off » is
+ * read on the trap itself (`triggeredAt` set, no longer armed), then that window is cancelled, the combat deleted and the pause put back.
+ * While that window waits, the scene stays stopped: a token moved then gets no answer (the former single call hung there, 2026-12-21),
+ * so nothing moves after the trap went off.
+ * Each step is its own call (one timeout each); whatever happens, a last call removes the walker, the traps, the combat and the window.
+ */
 async function outOfPlayUntilSave(ctx, gm, setup) {
-  const r = await gm(`
+  const LOCAL = `
     const { trapHandle, trapMasked } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
     const pause = ms => new Promise(r => setTimeout(r, ms));
-    const fired = [];
-    const hook = Hooks.on("darsh-loot.trapFired", p => fired.push(p.kind ?? "trap"));
-    const out = {};
-    try {
+    const state = () => { const b = fromUuidSync(args.made, { strict: false }); return { masked: trapMasked(trapHandle(b)),
+      wentOff: (b?.system.triggeredAt ?? null) !== null, armed: b?.system.armed }; };
+    const walker = () => scene.tokens.get(args.walker);`;
+  const run = (code, extra) => gm(LOCAL + code, { ...setup, ...step, ...extra });
+  const step = {};
+  try {
+    const made = await run(`
       const npc = await Actor.create({ name: "DAS test walker", type: "npc", flags: { "darsh-loot": { test: true } },
         system: { attributes: { hp: { value: 50, max: 50 } } } });
-      const [walker] = await scene.createEmbeddedDocuments("Token", [{ name: npc.name, actorId: npc.id, actorLink: false, x: 100, y: 1400, level: args.upper }]);
-      const walk = async (x, y) => { const before = fired.length; await walker.update({ x, y }); await pause(2500); return fired.length - before; };
+      const [w] = await scene.createEmbeddedDocuments("Token", [{ name: npc.name, actorId: npc.id, actorLink: false, x: 100, y: 1400, level: args.upper }]);
       const made = await createAndOpen({ point: { x: 450, y: 1450 }, force: true });
       const app = await until(() => editorOf(made?.behavior?.uuid)?.rendered && editorOf(made.behavior.uuid));
-      out.masked = trapMasked(trapHandle(made?.behavior));
-      out.before = await walk(400, 1400);
-      await walk(100, 1400);
-      await app?.submit(); await closed(app);
-      await pause(1500);
-      out.afterSave = !trapMasked(trapHandle(made?.behavior));
-      out.after = await walk(400, 1400);
-      await walk(100, 1400);
-      // A window lost without its close path (a reload before « Save »): taken out of the open list, then closed as a plain window.
+      return { wasPaused: game.paused, actor: npc.id, walker: w.id, made: made?.behavior?.uuid ?? null, ids: [made?.trigger?.id, made?.effect?.id, made?.origin?.id], opened: !!app };`);
+    Object.assign(step, made ?? {});
+    const before = await run(`
+      await walker().update({ x: 400, y: 1400 }); await pause(2500);
+      const s = state();
+      await walker().update({ x: 100, y: 1400 }); await pause(500);
+      return { ...s, paused: game.paused, combats: game.combats.filter(c => c.scene?.id === scene.id).length };`);
+    ctx.log(`window open, crossing: ${JSON.stringify({ made, before })}`);
+    ctx.expect(made?.opened && before?.masked === true && !before.wentOff && before.armed === true && !before.combats,
+      `window open: the new trap is out of play, a token crossing its square sets off nothing (${JSON.stringify(before)})`);
+    const saved = await run(`
+      const app = editorOf(args.made);
+      await app?.submit(); await closed(app); await pause(1500);
+      return { closed: !app?.rendered, ...state() };`);
+    const after = await run(`
+      await walker().update({ x: 400, y: 1400 });
+      await until(() => state().wentOff, 6000);
+      return { ...state(), combats: game.combats.filter(c => c.scene?.id === scene.id).length };`);
+    ctx.log(`saved, crossing again: ${JSON.stringify({ saved, after })}`);
+    ctx.expect(saved?.closed && saved.masked === false, `« Save »: the window closes, the trap is in play (${JSON.stringify(saved)})`);
+    ctx.expect(after?.wentOff && after.armed === false, `in play, the same crossing sets it off (${JSON.stringify(after)})`);
+    // A window lost without its close path (a reload before « Save »): taken out of the open list, then closed as a plain window.
+    const lost = await run(`
       const lost = await createAndOpen({ point: { x: 1650, y: 1450 }, force: true });
-      const lostApp = await until(() => editorOf(lost?.behavior?.uuid)?.rendered && editorOf(lost.behavior.uuid));
-      if ( lostApp ) { lostApp.created = false; await lostApp.close(); await closed(lostApp); }
+      const app = await until(() => editorOf(lost?.behavior?.uuid)?.rendered && editorOf(lost.behavior.uuid));
+      if ( app ) { app.created = false; await app.close(); await closed(app); }
       await pause(1500);
-      out.lost = { there: !!scene.regions.get(lost?.trigger?.id), masked: trapMasked(trapHandle(fromUuidSync(lost?.behavior?.uuid, { strict: false }))) };
-      for ( const m of [made, lost] ) {
-        const ids = [m?.trigger?.id, m?.effect?.id].filter(id => id && scene.regions.has(id));
-        if ( ids.length ) await scene.deleteEmbeddedDocuments("Region", [...new Set(ids)], { dloTrapDelete: true });
-        if ( m?.origin && scene.tiles.has(m.origin.id) ) await scene.deleteEmbeddedDocuments("Tile", [m.origin.id], { dloTrapDelete: true });
-      }
-      await walker.delete();
-    } finally { Hooks.off("darsh-loot.trapFired", hook); }
-    return out;`, setup);
-  ctx.log(`out of play until Save: ${JSON.stringify(r)}`);
-  ctx.expect(r?.masked === true && r.before === 0, `window open: the new trap is out of play, a token crossing its square sets off nothing (${JSON.stringify(r)})`);
-  ctx.expect(r?.afterSave && r.after >= 1, `« Save »: in play, the same crossing sets it off`);
-  ctx.expect(r?.lost?.there && r.lost.masked === true, `a window lost before « Save » (a reload): the trap stays, out of play`);
+      const b = fromUuidSync(lost?.behavior?.uuid ?? "", { strict: false });
+      return { lostIds: [lost?.trigger?.id, lost?.effect?.id, lost?.origin?.id], there: !!scene.regions.get(lost?.trigger?.id),
+        masked: !!b && trapMasked(trapHandle(b)) };`);
+    step.lostIds = lost?.lostIds ?? [];
+    ctx.expect(lost?.there && lost.masked === true, `a window lost before « Save » (a reload): the trap stays, out of play (${JSON.stringify(lost)})`);
+  } finally {
+    const left = await run(`
+      const fire = [...foundry.applications.instances.values()].filter(a => a.rendered && (a instanceof foundry.applications.api.DialogV2)
+        && a.element?.querySelector('button[data-action="cancel"]') && a.element?.querySelector('button[data-action="fire"]'));
+      for ( const d of fire ) { d.element.querySelector('button[data-action="cancel"]').click(); await until(() => !d.rendered, 3000); }
+      for ( const c of game.combats.filter(c => c.scene?.id === scene.id) ) await c.delete();
+      if ( game.paused !== (args.wasPaused ?? game.paused) ) await game.togglePause(args.wasPaused, { broadcast: true });
+      for ( const app of [...TrapEditor.open.values()] ) { app.created = false; await app.close(); }
+      const ids = [...(args.ids ?? []), ...(args.lostIds ?? [])].filter(Boolean);
+      const regions = ids.filter(id => scene.regions.has(id)), tiles = ids.filter(id => scene.tiles.has(id));
+      if ( regions.length ) await scene.deleteEmbeddedDocuments("Region", regions, { dloTrapDelete: true });
+      if ( tiles.length ) await scene.deleteEmbeddedDocuments("Tile", tiles, { dloTrapDelete: true });
+      if ( args.walker && scene.tokens.has(args.walker) ) await scene.deleteEmbeddedDocuments("Token", [args.walker]);
+      await game.actors.get(args.actor)?.delete();
+      return { fireWindows: fire.length, paused: game.paused, combats: game.combats.filter(c => c.scene?.id === scene.id).length };`).catch(err => ({ error: err.message }));
+    ctx.log(`out of play until Save, cleaned: ${JSON.stringify(left)}`);
+  }
 }
 
 /** A player: a trap actor dropped is left to Foundry, the square menu holds nothing of lot 5, no regions tool. */
