@@ -155,17 +155,19 @@ export default {
     ctx.expect(jump?.n === 0 && jump.turn === 1, `a turn passed over (skipped) while inside: nothing (${JSON.stringify(jump)})`);
 
     // 4c. Two creatures entering together (one update): two strikes, one each, both remembered; together out and in again: nothing.
-    const together = await gm(`
-      await walk(1100, 1100);
-      const move = async (a, b) => { const before = fired();
+    // (one short call per move: the connector waits 30 s at most per call)
+    const MOVE = `const move = async (a, b, n) => { const before = fired();
         await scene.updateEmbeddedDocuments("Token", [{ _id: args.walker, ...a }, { _id: args.bystander, ...b }]);
-        await until(() => fired() >= before + 2, 6000); await pause(2500); return fired() - before; };
-      const both = await move({ x: 600, y: 600 }, { x: 700, y: 700 });
-      const memory = foundry.utils.deepClone(hazard().system.hazardHits);
-      const struck = globalThis.dloDangerFired.slice(-both).map(f => f.targets.join());
-      await move({ x: 1100, y: 1100 }, { x: 1500, y: 1500 });
-      const again = await move({ x: 600, y: 600 }, { x: 700, y: 700 });
-      return { both, struck, memory, again };`, setup);
+        if ( n ) await until(() => fired() >= before + n, 6000);
+        await pause(2500); return fired() - before; };`;
+    await gm(`await walk(1100, 1100); return true;`, setup);
+    const both = await gm(MOVE + `
+      const both = await move({ x: 600, y: 600 }, { x: 700, y: 700 }, 2);
+      return { both, struck: globalThis.dloDangerFired.slice(-both).map(f => f.targets.join()),
+        memory: foundry.utils.deepClone(hazard().system.hazardHits) };`, setup);
+    const pairOut = await gm(MOVE + `return await move({ x: 1100, y: 1100 }, { x: 1500, y: 1500 });`, setup);
+    const pairAgain = await gm(MOVE + `return await move({ x: 600, y: 600 }, { x: 700, y: 700 });`, setup);
+    const together = { ...both, out: pairOut, again: pairAgain };
     const pair = [setup.walker, setup.bystander].sort().join();
     ctx.expect(together?.both === 2 && [...(together.struck ?? [])].sort().join() === pair,
       `two creatures entering together: two strikes, one each (${JSON.stringify(together)})`);
@@ -187,34 +189,40 @@ export default {
 
     // 4e. A zone whose trigger is elsewhere: made a hazard, the old trigger does nothing; a trap again, it works again (one area: a
     // default chosen by the pilot, to be confirmed by the owner — core/hazards.mjs HAZARD_ONE_AREA).
-    const distant = await gm(`
-      for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
-      await walk(1700, 1700);
+    // (one short call per action, each logged: the connector waits 30 s at most per call)
+    const step = async (label, code, extra={}) => { const t0 = Date.now(); const r = await gm(code, { ...setup, ...extra });
+      ctx.log(`4e ${label}: ${Date.now() - t0} ms ${JSON.stringify(r)}`); return r; };
+    const FAR = `const b = () => scene.regions.get(args.area).behaviors.contents[0]; const api = game.modules.get("darsh-loot").api;`;
+    await step("combat ended", `for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete(); return true;`);
+    await step("walker away", `return await walk(1700, 1700);`);
+    const far = await step("zone made", `
       const [slab] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test far trigger",
         shapes: [{ type: "rectangle", x: 1200, y: 200, width: 200, height: 200 }] }]);
       const [area] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test far area",
-        shapes: [{ type: "rectangle", x: 200, y: 1200, width: 200, height: 200 }],
-        behaviors: [{ type: "darsh-loot.trap", name: "Far trap", system: { label: "Far trap", triggerRegion: slab.uuid } }] }]);
-      const b = () => scene.regions.get(area.id).behaviors.contents[0];
-      const api = game.modules.get("darsh-loot").api;
+        shapes: [{ type: "rectangle", x: 200, y: 1200, width: 200, height: 200 }] }]);
+      await area.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Far trap",
+        system: { label: "Far trap", triggerRegion: slab.uuid } }]);
       await pause(1500);
-      await api.setHazard(b());
-      await pause(1500);
-      const asHazard = { trigger: b().system.triggerRegion, memo: b().getFlag("darsh-loot", "beforeHazard")?.triggerRegion ?? null };
-      const onOld = await walk(1250, 250);
-      await walk(1700, 250);
-      await api.setHazard(b(), { hazard: false });
-      await pause(1500);
-      const asTrap = b().system.triggerRegion;
-      const before = fired();
-      const onTrigger = await walk(1250, 250);
+      return { slab: slab.uuid, area: area.id };`);
+    const asHazard = await step("made a hazard", FAR + `await api.setHazard(b()); await pause(1500);
+      return { trigger: b().system.triggerRegion, memo: b().getFlag("darsh-loot", "beforeHazard")?.triggerRegion ?? null };`, far);
+    const onOld = await step("on the old trigger", `const n = await walk(1250, 250); await walk(1700, 250); return n;`);
+    const asTrap = await step("a trap again", FAR + `await api.setHazard(b(), { hazard: false }); await pause(1500);
+      return b().system.triggerRegion;`, far);
+    // A trap (no actor here) shows it went off by its own state: no longer armed, found (runtime/traps.mjs fireTrap); advanced mode
+    // may open its combat — ended right after.
+    const onTrigger = await step("on the trigger", FAR + `const before = fired(); await walk(1250, 250);
+      const went = { armed: b().system.armed, found: b().system.hidden.found };
       const last = globalThis.dloDangerFired.slice(before).map(f => f.kind);
+      for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
       if ( game.paused ) game.togglePause(false, { broadcast: true });
-      await walk(1700, 1700);
-      return { slab: slab.uuid, asHazard, onOld, asTrap, onTrigger, last };`, setup);
+      return { went, last };`, far);
+    await step("walker away again", `return await walk(1700, 1700);`);
+    const distant = { slab: far?.slab, asHazard, onOld, asTrap, went: onTrigger?.went, last: onTrigger?.last ?? [] };
     ctx.expect(distant?.asHazard?.trigger === null && distant.asHazard.memo === distant.slab && distant.onOld === 0,
       `made a hazard: the distant trigger is cleared (kept in the memo) and stepping on it does nothing (${JSON.stringify(distant)})`);
-    ctx.expect(distant?.asTrap === distant?.slab && distant.onTrigger >= 1 && !distant.last.includes("hazard"),
+    ctx.expect(distant?.asTrap === distant?.slab && (distant.went?.armed === false) && (distant.went.found === true)
+      && !distant.last.includes("hazard"),
       "a trap again: its trigger is given back and sets the trap off");
 
     // 5. Disarm: refused while the box is unticked; accepted once ticked (TRP-56).
