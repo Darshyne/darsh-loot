@@ -5,6 +5,10 @@
  *     stopped, no pause, no combat (TRP-55, TRP-87);
  *  3. it walks on inside the hazard: nothing more (several squares of the same hazard count once); out and back in: struck again;
  *  4. in combat, its turn starts inside: struck; out and back in during that same turn: nothing more (TRP-54); its next turn: struck;
+ *  4b. a jump of the combat that passes over its turn (`skipped`): nothing (lot 3d review, point 1);
+ *  4c. two creatures entering together, in combat: struck one after the other, once each, both remembered; out and back in together
+ *      in that turn: nothing (review, points 3 and 4);
+ *  4d. made a trap again: hidden and Small again, as it was before (review, point 2); then a hazard once more;
  *  5. the box « can be disarmed » unticked: a disarm from « claude player » is refused; ticked: accepted (TRP-56).
  * Needs the bench's player client (steps 1 and 5): without it, those parts are not applicable.
  * Restored: the viewed scene, the test scene, its combat, actors and messages.
@@ -138,6 +142,46 @@ export default {
     ctx.expect(fight?.bystander === 0, "another creature's turn outside the hazard: nothing");
     ctx.expect(fight?.next === 1 && fight.round === 2, "its next turn, still inside: struck again");
     ctx.expect(fight?.paused === false, "never a pause");
+
+    // 4b. A jump over its turn (round 2 → round 3, bystander's turn): its turn start is `skipped`, nothing strikes.
+    const jump = await gm(`
+      const combat = game.combats.get(args.combat);
+      const before = fired();
+      await combat.update({ round: combat.round + 1, turn: 1 });
+      await pause(2500);
+      return { n: fired() - before, round: combat.round, turn: combat.turn, inside: walker().regions.size };`, { ...setup, combat: started?.combat });
+    ctx.expect(jump?.n === 0 && jump.turn === 1, `a turn passed over (skipped) while inside: nothing (${JSON.stringify(jump)})`);
+
+    // 4c. Two creatures entering together (one update): two strikes, one each, both remembered; together out and in again: nothing.
+    const together = await gm(`
+      await walk(1100, 1100);
+      const move = async (a, b) => { const before = fired();
+        await scene.updateEmbeddedDocuments("Token", [{ _id: args.walker, ...a }, { _id: args.bystander, ...b }]);
+        await until(() => fired() >= before + 2, 6000); await pause(2500); return fired() - before; };
+      const both = await move({ x: 600, y: 600 }, { x: 700, y: 700 });
+      const memory = foundry.utils.deepClone(hazard().system.hazardHits);
+      const struck = globalThis.dloDangerFired.slice(-both).map(f => f.targets.join());
+      await move({ x: 1100, y: 1100 }, { x: 1500, y: 1500 });
+      const again = await move({ x: 600, y: 600 }, { x: 700, y: 700 });
+      return { both, struck, memory, again };`, setup);
+    const pair = [setup.walker, setup.bystander].sort().join();
+    ctx.expect(together?.both === 2 && [...(together.struck ?? [])].sort().join() === pair,
+      `two creatures entering together: two strikes, one each (${JSON.stringify(together)})`);
+    ctx.expect([...(together?.memory?.ids ?? [])].sort().join() === pair, "both are remembered for this turn (no lost write)");
+    ctx.expect(together?.again === 0, "out and back in together during that turn: nothing more");
+
+    // 4d. Back to a trap: what it had before (hidden, Small), then a hazard once more for step 5.
+    const back = await gm(`
+      const api = game.modules.get("darsh-loot").api;
+      await api.setHazard(hazard(), { hazard: false });
+      const b = hazard();
+      const trap = { variant: b.system.variant, enabled: b.system.hidden.enabled, found: b.system.hidden.found, minSize: b.system.minSize,
+        memo: b.getFlag("darsh-loot", "beforeHazard") ?? null };
+      await api.setHazard(hazard());
+      return { trap, again: hazard().system.variant };`, setup);
+    ctx.expect(back?.trap?.variant === "trap" && back.trap.enabled === true && back.trap.found === false && back.trap.minSize === "sm"
+      && back.trap.memo === null, `made a trap again: hidden and Small as before, the memo forgotten (${JSON.stringify(back)})`);
+    ctx.expect(back?.again === "hazard", "then a hazard once more");
 
     // 5. Disarm: refused while the box is unticked; accepted once ticked (TRP-56).
     const pc = await gm(`
