@@ -28,6 +28,7 @@ import { registerHiddenInit, registerHidden, requestSearch } from "./runtime/hid
 import { registerSearchMerged } from "./runtime/search-merged.mjs";
 import { registerHighlight } from "./runtime/highlight.mjs";
 import { registerTrapsInit, registerTraps, fireTrap } from "./runtime/traps.mjs";
+import { registerTrapGroups } from "./runtime/trap-groups.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
 import { registerHandoutInit, registerHandout, showHandout } from "./runtime/handout.mjs";
 import { registerPick } from "./runtime/pick.mjs";
@@ -95,6 +96,7 @@ Hooks.once("ready", () => {
   registerPileConvert();
   registerHidden();
   registerSearchMerged();
+  registerTrapGroups();
   registerTraps();
   registerHandout();
   registerFeedback();

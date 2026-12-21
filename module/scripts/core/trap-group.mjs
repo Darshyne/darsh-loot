@@ -1,0 +1,117 @@
+/**
+ * Lot 3a (TRP-09, TRP-10, TRP-50, TRP-51, TRP-83): a trap is one block — its carrier, trigger, effect area and origin. Pure rules, no
+ * Foundry: the group of each trap is **computed** from the links its carrier already holds (adapter/trap-group.mjs reads them through
+ * the trap handle), so nothing new is written on existing traps and nothing is migrated.
+ *
+ * An element: `{ uuid, documentName, name, roles, parent?, keep? }`
+ * - roles: "carrier" (what holds the settings: a trap behavior, a container behavior, a door, a trap token), "trigger", "effect",
+ *   "origin", "image" (the tile a trigger or effect region was made from, lot 1 link);
+ * - parent: for a region behavior, the uuid of its region;
+ * - keep: "container" or "door" — a trapped container (its region, behavior, tile) or a door is never deleted with its trap (TRP-10).
+ * A trap: `{ uuid, kind, name, elements }` — `uuid` is its carrier's.
+ */
+
+export const ROLES = Object.freeze(["carrier", "trigger", "effect", "origin", "image"]);
+
+/**
+ * The elements of one trap, without duplicates: on a zone the carrier's region is also the effect area, a container is carrier and
+ * trigger, a token alone is trigger and effect area through its own region. Entries without a uuid are dropped.
+ * @param {{ role: string, uuid: string|null, documentName: string, name?: string, parent?: string, keep?: string }[]} raw
+ */
+export function trapElements(raw=[]) {
+  const byUuid = new Map();
+  for ( const e of raw ) {
+    if ( !e?.uuid || !ROLES.includes(e.role) ) continue;
+    const known = byUuid.get(e.uuid);
+    if ( known ) {
+      if ( !known.roles.includes(e.role) ) known.roles.push(e.role);
+      known.keep ||= e.keep ?? null;
+      continue;
+    }
+    byUuid.set(e.uuid, { uuid: e.uuid, documentName: e.documentName, name: e.name ?? "", roles: [e.role],
+      parent: e.parent ?? null, keep: e.keep ?? null });
+  }
+  return [...byUuid.values()];
+}
+
+/**
+ * Which traps use each element: `Map(uuid → [{ trap, roles }])`. An element listed under two traps is shared.
+ * @param {{ uuid: string, elements: object[] }[]} traps
+ */
+export function elementIndex(traps=[]) {
+  const index = new Map();
+  for ( const t of traps ) {
+    for ( const e of t.elements ?? [] ) {
+      if ( !index.has(e.uuid) ) index.set(e.uuid, []);
+      index.get(e.uuid).push({ trap: t.uuid, roles: [...e.roles] });
+    }
+  }
+  return index;
+}
+
+/** The traps (their uuids) that one of these documents belongs to. */
+export function trapsTouching(starts=[], index=new Map()) {
+  const out = new Set();
+  for ( const uuid of starts ) for ( const entry of index.get(uuid) ?? [] ) out.add(entry.trap);
+  return out;
+}
+
+/**
+ * What deleting these documents does to the traps they belong to (TRP-09): every trap touched goes as a whole, but
+ * - the documents the GM deletes always go;
+ * - a trapped container or door is never deleted: only its trap is turned off (`disable`), TRP-10;
+ * - an element another trap also uses, or that something else uses (a mechanism names it, its region carries another zone), stays,
+ *   and the other keeps it (TRP-83);
+ * - a carrier that a mechanism names still goes (it *is* the trap): the mechanism is listed in `warn`;
+ * - a behavior whose region goes is not listed apart (it goes with its region).
+ * @param {{ starts: string[], traps: object[], others?: Map<string, { uuid: string, name: string }[]> }} input
+ *   others: per element uuid, what uses it outside the traps (a mechanism, another zone on its region, a region made from this
+ *   tile). A user that is itself an element of a touched trap does not count: it is part of the same block.
+ * @returns {{ traps: object[], remove: object[], disable: object[], kept: object[], warn: object[] }|null}  null: no trap touched.
+ */
+export function deletionPlan({ starts=[], traps=[], others=new Map() }={}) {
+  const index = elementIndex(traps);
+  const touched = trapsTouching(starts, index);
+  if ( !touched.size ) return null;
+  const byUuid = new Map(traps.map(t => [t.uuid, t]));
+  const nameOf = uuid => byUuid.get(uuid)?.name || "";
+  const startSet = new Set(starts);
+  const inBlock = new Set([...touched].flatMap(t => byUuid.get(t).elements.map(e => e.uuid)));
+  const decided = new Map();
+  const warn = [];
+  for ( const trapUuid of touched ) {
+    for ( const e of byUuid.get(trapUuid).elements ) {
+      if ( decided.has(e.uuid) ) continue;
+      const users = (others.get(e.uuid) ?? []).filter(u => !inBlock.has(u.uuid)).map(u => u.name);
+      const sharedWith = (index.get(e.uuid) ?? []).map(x => x.trap).filter(t => !touched.has(t));
+      let verdict;
+      if ( startSet.has(e.uuid) ) verdict = { go: true };
+      else if ( e.keep ) verdict = { go: false, reason: e.keep, by: [] };
+      else if ( sharedWith.length ) verdict = { go: false, reason: "shared", by: sharedWith.map(nameOf) };
+      else if ( users.length && !e.roles.includes("carrier") ) verdict = { go: false, reason: "used", by: [...users] };
+      else verdict = { go: true };
+      if ( verdict.go && users.length ) warn.push({ ...pick(e), by: [...users] });
+      decided.set(e.uuid, { e, ...verdict });
+    }
+  }
+  const removed = new Set([...decided.values()].filter(d => d.go).map(d => d.e.uuid));
+  const remove = [...decided.values()].filter(d => d.go && !(d.e.parent && removed.has(d.e.parent))).map(d => pick(d.e));
+  const kept = [...decided.values()].filter(d => !d.go).map(d => ({ ...pick(d.e), reason: d.reason, by: d.by }));
+  const disable = [];
+  for ( const trapUuid of touched ) {
+    const t = byUuid.get(trapUuid);
+    if ( !["container", "door"].includes(t.kind) ) continue;
+    const carrier = t.elements.find(e => e.roles.includes("carrier"));
+    if ( !carrier || removed.has(carrier.uuid) || (carrier.parent && removed.has(carrier.parent)) ) continue;
+    disable.push({ uuid: t.uuid, kind: t.kind, name: t.name });
+  }
+  return { traps: [...touched].map(u => ({ uuid: u, kind: byUuid.get(u).kind, name: nameOf(u) })), remove, disable, kept, warn };
+}
+
+const pick = e => ({ uuid: e.uuid, documentName: e.documentName, name: e.name, roles: [...e.roles], parent: e.parent ?? null });
+
+/** The order in which deleted documents are recreated: regions, then tiles, tokens, walls, and behaviors last (their region exists). */
+export const RESTORE_ORDER = Object.freeze(["Region", "Tile", "Token", "Wall", "RegionBehavior"]);
+
+/** How long the « Restore the trap » button works (TRP-84). */
+export const RESTORE_MS = 10 * 60 * 1000;

@@ -1,0 +1,217 @@
+/**
+ * Lot 3a: a trap is one block (core/trap-group.mjs, adapter/trap-group.mjs) — its elements read from the four carriers and the 0.16
+ * zone, the index of shared elements, and what deleting one element does (TRP-09, TRP-10, TRP-83).
+ */
+import { describe, it, expect } from "vitest";
+import { installFakeFoundry, documents } from "./fake-foundry.mjs";
+import { trapElements, elementIndex, trapsTouching, deletionPlan } from "../module/scripts/core/trap-group.mjs";
+
+installFakeFoundry();
+foundry.utils.deepClone = value => structuredClone(value);
+const { describeTrap, sceneTrapGroups, clearTrapGroups, trapsOfElement, outsideUsers } = await import("../module/scripts/adapter/trap-group.mjs");
+const { allTraps } = await import("../module/scripts/adapter/trapped.mjs");
+const { TRAP_ZONE } = await import("../module/scripts/adapter/trap-behavior.mjs");
+const { CONTAINER_TYPE } = await import("../module/scripts/adapter/container-behavior.mjs");
+const { MECHANISM_ZONE } = await import("../module/scripts/adapter/zone-behaviors.mjs");
+
+const el = (role, uuid, documentName="Region", extra={}) => ({ role, uuid, documentName, name: uuid, ...extra });
+const ids = list => list.map(x => x.uuid).sort();
+
+describe("the elements of one trap", () => {
+  it("one-square zone: carrier region, trigger and effect area are one region, listed once with every role", () => {
+    const out = trapElements([el("carrier", "B", "RegionBehavior", { parent: "R" }), el("trigger", "R"), el("effect", "R")]);
+    expect(out).toHaveLength(2);
+    expect(out.find(e => e.uuid === "R").roles).toEqual(["trigger", "effect"]);
+  });
+  it("drops elements without a uuid and unknown roles", () => {
+    expect(trapElements([el("carrier", null), el("weird", "X"), null])).toEqual([]);
+  });
+  it("a container keeps its mark when another role adds it", () => {
+    const out = trapElements([el("carrier", "C", "RegionBehavior", { keep: "container" }), el("trigger", "C")]);
+    expect(out[0].keep).toBe("container");
+  });
+});
+
+describe("the index of elements", () => {
+  const t1 = { uuid: "T1", kind: "zone", name: "Darts", elements: trapElements([el("carrier", "B1", "RegionBehavior"), el("effect", "E1"), el("trigger", "S")]) };
+  const t2 = { uuid: "T2", kind: "zone", name: "Pit", elements: trapElements([el("carrier", "B2", "RegionBehavior"), el("effect", "E2"), el("trigger", "S")]) };
+  it("an element used by two traps is listed under both", () => {
+    const index = elementIndex([t1, t2]);
+    expect(index.get("S").map(x => x.trap)).toEqual(["T1", "T2"]);
+    expect(index.get("E1").map(x => x.trap)).toEqual(["T1"]);
+  });
+  it("which traps a document belongs to", () => {
+    const index = elementIndex([t1, t2]);
+    expect([...trapsTouching(["S"], index)]).toEqual(["T1", "T2"]);
+    expect([...trapsTouching(["E2"], index)]).toEqual(["T2"]);
+    expect(trapsTouching(["nothing"], index).size).toBe(0);
+  });
+});
+
+describe("deleting one element (TRP-09, TRP-10, TRP-83)", () => {
+  const zone = { uuid: "Z", kind: "zone", name: "Darts", elements: trapElements([el("carrier", "ZB", "RegionBehavior", { parent: "ZE" }),
+    el("effect", "ZE"), el("trigger", "ZS"), el("origin", "ZO", "Tile")]) };
+  const chest = { uuid: "CB", kind: "container", name: "Chest", elements: trapElements([el("carrier", "CB", "RegionBehavior", { parent: "CR", keep: "container" }),
+    el("trigger", "CR", "Region", { keep: "container" }), el("image", "CT", "Tile", { keep: "container" }), el("effect", "CE"), el("origin", "CO", "Tile")]) };
+  const door = { uuid: "W", kind: "door", name: "", elements: trapElements([el("carrier", "W", "Wall", { keep: "door" }), el("trigger", "W", "Wall", { keep: "door" }),
+    el("effect", "WE"), el("origin", "WO", "Tile")]) };
+  const token = { uuid: "K", kind: "token", name: "Statue", elements: trapElements([el("carrier", "K", "Token"), el("trigger", "KR"), el("effect", "KE")]) };
+
+  it("a zone: deleting its trigger takes the whole trap; the behavior goes with its region", () => {
+    const plan = deletionPlan({ starts: ["ZS"], traps: [zone] });
+    expect(ids(plan.remove)).toEqual(["ZE", "ZO", "ZS"]);
+    expect(plan.traps.map(t => t.uuid)).toEqual(["Z"]);
+    expect(plan.disable).toEqual([]);
+  });
+  it("a zone whose region carries another zone: the region stays, only the trap behavior goes", () => {
+    const plan = deletionPlan({ starts: ["ZS"], traps: [zone], others: new Map([["ZE", [{ uuid: "M", name: "Lever" }]]]) });
+    expect(ids(plan.remove)).toEqual(["ZB", "ZO", "ZS"]);
+    expect(plan.kept).toEqual([expect.objectContaining({ uuid: "ZE", reason: "used", by: ["Lever"] })]);
+  });
+  it("a chest: deleting its effect area turns the trap off, the chest, its region and tile stay (TRP-10)", () => {
+    const plan = deletionPlan({ starts: ["CE"], traps: [chest] });
+    expect(ids(plan.remove)).toEqual(["CE", "CO"]);
+    expect(plan.disable).toEqual([{ uuid: "CB", kind: "container", name: "Chest" }]);
+    expect(ids(plan.kept)).toEqual(["CB", "CR", "CT"]);
+    expect(plan.kept.every(k => k.reason === "container")).toBe(true);
+  });
+  it("a chest deleted itself: its effect area and origin go too, nothing left to turn off", () => {
+    const plan = deletionPlan({ starts: ["CR"], traps: [chest] });
+    expect(ids(plan.remove)).toEqual(["CE", "CO", "CR"]);
+    expect(plan.disable).toEqual([]);
+  });
+  it("a door: deleting its origin turns the trap off, the door stays", () => {
+    const plan = deletionPlan({ starts: ["WO"], traps: [door] });
+    expect(ids(plan.remove)).toEqual(["WE", "WO"]);
+    expect(plan.disable).toEqual([{ uuid: "W", kind: "door", name: "" }]);
+    expect(plan.kept).toEqual([expect.objectContaining({ uuid: "W", reason: "door" })]);
+  });
+  it("a door deleted itself: its effect area and origin go", () => {
+    const plan = deletionPlan({ starts: ["W"], traps: [door] });
+    expect(ids(plan.remove)).toEqual(["W", "WE", "WO"]);
+    expect(plan.disable).toEqual([]);
+  });
+  it("a trap token: deleting its effect area takes the token and its regions", () => {
+    const plan = deletionPlan({ starts: ["KE"], traps: [token] });
+    expect(ids(plan.remove)).toEqual(["K", "KE", "KR"]);
+  });
+  it("an element shared with another trap stays, and the other keeps it (TRP-83)", () => {
+    const other = { uuid: "O", kind: "zone", name: "Pit", elements: trapElements([el("carrier", "OB", "RegionBehavior", { parent: "OE" }), el("effect", "OE"), el("trigger", "ZS")]) };
+    const plan = deletionPlan({ starts: ["ZE"], traps: [zone, other] });
+    expect(plan.traps.map(t => t.uuid)).toEqual(["Z"]);
+    expect(ids(plan.remove)).toEqual(["ZE", "ZO"]);
+    expect(plan.kept).toEqual([expect.objectContaining({ uuid: "ZS", reason: "shared", by: ["Pit"] })]);
+  });
+  it("deleting the shared element itself takes both traps", () => {
+    const other = { uuid: "O", kind: "zone", name: "Pit", elements: trapElements([el("carrier", "OB", "RegionBehavior", { parent: "OE" }), el("effect", "OE"), el("trigger", "ZS")]) };
+    const plan = deletionPlan({ starts: ["ZS"], traps: [zone, other] });
+    expect(plan.traps.map(t => t.uuid).sort()).toEqual(["O", "Z"]);
+    expect(ids(plan.remove)).toEqual(["OE", "ZE", "ZO", "ZS"]);
+  });
+  it("a mechanism that fires the trap does not keep it: it is listed as a warning", () => {
+    const plan = deletionPlan({ starts: ["ZS"], traps: [zone], others: new Map([["ZB", [{ uuid: "M", name: "Lever" }]]]) });
+    expect(plan.warn).toEqual([expect.objectContaining({ uuid: "ZB", by: ["Lever"] })]);
+    expect(plan.kept).toEqual([]);
+  });
+  it("a user that is part of the same block does not keep an element (the tile a trigger was made from)", () => {
+    const plan = deletionPlan({ starts: ["ZE"], traps: [zone], others: new Map([["ZO", [{ uuid: "ZS", name: "slab" }]]]) });
+    expect(ids(plan.remove)).toContain("ZO");
+  });
+  it("a document that is no trap's element: no plan", () => {
+    expect(deletionPlan({ starts: ["elsewhere"], traps: [zone] })).toBeNull();
+  });
+});
+
+/* ---- the four carriers on the fake Foundry ---- */
+
+const hidden = { enabled: true, found: false };
+
+function scene() {
+  documents.clear();
+  const s = { id: "s", regions: [], walls: [], tokens: [], tiles: new Map() };
+  const region = id => {
+    const doc = { id, uuid: `Scene.s.Region.${id}`, documentName: "Region", name: id, parent: s, behaviors: [], flags: {},
+      getFlag(scope, key) { return this.flags[scope]?.[key]; } };
+    s.regions.push(doc);
+    documents.set(doc.uuid, doc);
+    return doc;
+  };
+  const tile = id => {
+    const doc = { id, uuid: `Scene.s.Tile.${id}`, documentName: "Tile", parent: s, texture: { src: `${id}.webp` } };
+    s.tiles.set(id, doc);
+    documents.set(doc.uuid, doc);
+    return doc;
+  };
+  const behavior = (on, id, type, system) => {
+    const doc = { id, uuid: `${on.uuid}.RegionBehavior.${id}`, documentName: "RegionBehavior", type, disabled: false, region: on, parent: on, name: id,
+      system: { displayName: "", ...system, toObject: () => structuredClone(system) } };
+    on.behaviors.push(doc);
+    return doc;
+  };
+  const trap = (on, data) => behavior(on, `trap-${on.id}`, TRAP_ZONE, { disarmed: false, triggerRegion: null, effectRegion: null,
+    source: { uuid: null, hidden }, hidden, activation: "enter", ...data });
+  return { s, region, tile, behavior, trap };
+}
+
+describe("groups read from the carriers (TRP-50, TRP-51: nothing written)", () => {
+  it("a 0.17 zone with a distant trigger and a tile origin", () => {
+    const { s, region, tile, trap } = scene();
+    const effect = region("effect"); const slab = region("slab"); const statue = tile("statue");
+    trap(effect, { triggerRegion: slab.uuid, source: { uuid: statue.uuid, hidden } });
+    const [t] = allTraps(s).map(describeTrap);
+    expect(t.kind).toBe("zone");
+    expect(t.elements.map(e => [e.uuid.split(".").pop(), e.roles.join("+")])).toEqual([
+      ["trap-effect", "carrier"], ["slab", "trigger"], ["effect", "effect"], ["statue", "origin"]]);
+  });
+  it("a one-square zone: carrier region is trigger and effect area", () => {
+    const { s, region, trap } = scene();
+    const cell = region("cell");
+    trap(cell, {});
+    const [t] = allTraps(s).map(describeTrap);
+    expect(t.elements.find(e => e.uuid === cell.uuid).roles).toEqual(["trigger", "effect"]);
+  });
+  it("a 0.16 zone not yet moved: its region is the trigger, the named one the effect area", () => {
+    const { s, region, trap } = scene();
+    const slab = region("slab"); const effect = region("effect");
+    trap(slab, { effectRegion: effect.uuid });
+    const [t] = allTraps(s).map(describeTrap);
+    expect(t.elements.find(e => e.uuid === slab.uuid).roles).toEqual(["trigger"]);
+    expect(t.elements.find(e => e.uuid === effect.uuid).roles).toEqual(["effect"]);
+  });
+  it("a trapped chest: behavior, region and its tile marked kept", () => {
+    const { s, region, tile, behavior } = scene();
+    const chestRegion = region("chest"); const img = tile("chest-img"); const effect = region("blast");
+    chestRegion.flags["darsh-loot"] = { tile: img.id };
+    behavior(chestRegion, "store", CONTAINER_TYPE, { trap: { enabled: true, hidden, effectRegion: effect.uuid, source: { uuid: null } } });
+    const [t] = allTraps(s).map(describeTrap);
+    expect(t.kind).toBe("container");
+    expect(t.elements.filter(e => e.keep === "container").map(e => e.uuid.split(".").pop()).sort()).toEqual(["chest", "chest-img", "store"]);
+    expect(t.elements.find(e => e.uuid === effect.uuid).keep).toBeNull();
+  });
+  it("an element shared by two traps; the scene index is kept until cleared", () => {
+    const { s, region, trap } = scene();
+    const slab = region("slab"); const a = region("a"); const b = region("b");
+    trap(a, { triggerRegion: slab.uuid });
+    trap(b, { triggerRegion: slab.uuid });
+    expect(trapsOfElement(slab).map(t => t.uuid.split(".").pop())).toEqual(["trap-a", "trap-b"]);
+    const first = sceneTrapGroups(s);
+    expect(sceneTrapGroups(s)).toBe(first);
+    clearTrapGroups(s);
+    expect(sceneTrapGroups(s)).not.toBe(first);
+  });
+  it("outside users: a mechanism's action and own tile, another zone on the region, a region made from a tile", () => {
+    const { s, region, tile, behavior, trap } = scene();
+    const lever = region("lever"); const slab = region("slab"); const img = tile("img"); const dart = tile("dart");
+    slab.flags["darsh-loot"] = { tile: img.id };
+    const effect = region("effect");
+    const trapB = trap(effect, { triggerRegion: slab.uuid });
+    behavior(lever, "mech", MECHANISM_ZONE, { label: "Lever", tile: dart.uuid, actions: [{ type: "trap", target: trapB.uuid }] });
+    behavior(slab, "macro", "darsh-loot.macro", { label: "Click" });
+    const users = outsideUsers(s);
+    expect(users.get(trapB.uuid).map(u => u.name)).toEqual(["Lever"]);
+    expect(users.get(dart.uuid).map(u => u.name)).toEqual(["Lever"]);
+    expect(users.get(slab.uuid).map(u => u.name)).toEqual(["Click"]);
+    expect(users.get(img.uuid).map(u => u.name)).toEqual(["slab"]);
+    expect(users.has(effect.uuid)).toBe(false);
+  });
+});
