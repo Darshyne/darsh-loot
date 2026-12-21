@@ -131,9 +131,9 @@ async function handleRoll({ behavior: uuid }, { user=null }={}) {
   // A locked chest that is already there has nothing to prepare — unless its store needs a repair (`storeState`).
   const sound = ["ok"].includes(storeState(behavior));
   // Lot 6 (review 2): in free mode the player has no token there; the same check as the other free queries, nothing hidden.
-  const free = !!user && freeSource(containerSource(behavior), user) && !freeConcealed(containerSource(behavior));
-  const mine = free || !!scene?.tokens.some(t => t.actor?.testUserPermission(user, "OWNER"));
-  if ( user && !user.isSelf && !user.isGM && ((sound && behavior.system.locked) || !mine) ) {
+  const mine = () => !!scene?.tokens.some(t => t.actor?.testUserPermission(user, "OWNER"))
+    || (freeSource(containerSource(behavior), user) && !freeConcealed(containerSource(behavior)));
+  if ( user && !user.isSelf && !user.isGM && ((sound && behavior.system.locked) || !mine()) ) {
     log.warn(`container roll query from ${user.name} refused`);
     return null;
   }
