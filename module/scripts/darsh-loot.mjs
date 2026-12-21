@@ -46,6 +46,7 @@ import { registerStolenMark } from "./runtime/stolen-mark.mjs";
 import { registerNecromancyInit, registerNecromancy, requestAnimate, raisable } from "./runtime/necromancy.mjs";
 import { registerDropInit, registerDrop, requestDrop, requestDropCoins, dropEnabled } from "./runtime/drop.mjs";
 import { registerTrapDrop } from "./runtime/trap-drop.mjs";
+import { registerTrapItemMark } from "./runtime/trap-item-mark.mjs";
 import { registerDropFx } from "./runtime/drop-fx.mjs";
 import { registerThrow } from "./runtime/throw.mjs";
 import { registerTradeInit, registerTrade, startTrade } from "./runtime/trade.mjs";
@@ -92,6 +93,7 @@ Hooks.once("init", () => {
   registerTheft();
   registerNecromancyInit();
   registerDropInit();
+  registerTrapItemMark();   // lot 5a: « Mark as trap (DAS) » in the items sidebar (its hook runs before ready)
   registerTradeInit();
   registerShopInit((source, looter) => openSource(source, looter));
 });

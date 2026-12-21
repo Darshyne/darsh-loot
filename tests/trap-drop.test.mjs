@@ -39,3 +39,21 @@ describe("an item dropped", () => {
     expect(dropKind(at("Item", "Item.N"), { gm: true, item: null })).toBeNull();
   });
 });
+
+import { DMG_TRAP_ITEMS, dmgTrapActorOf } from "../module/scripts/core/dmg-traps.mjs";
+
+describe("the DMG's trap items (core/dmg-traps.mjs)", () => {
+  const item = id => `Compendium.dnd-dungeon-masters-guide.equipment.Item.${id}`;
+  it("eight pairs, each to the DMG's actors pack", () => {
+    expect(Object.keys(DMG_TRAP_ITEMS)).toHaveLength(8);
+    expect(dmgTrapActorOf(item("dmgFallingNet000"))).toBe("Compendium.dnd-dungeon-masters-guide.actors.Actor.dmgFallingNetTra");
+    expect(dmgTrapActorOf(item("dmgFirecastingSt"))).toBe("Compendium.dnd-dungeon-masters-guide.actors.Actor.dmgFireCastingSt");
+    for ( const [i, a] of Object.entries(DMG_TRAP_ITEMS) ) expect(dmgTrapActorOf(item(i))).toBe(`Compendium.dnd-dungeon-masters-guide.actors.Actor.${a}`);
+  });
+  it("a hazard item, another DMG item, a copy in the world or on a sheet, another module: not a trap item", () => {
+    for ( const uuid of [item("dmgPoisonousGas0"), item("dmgQuicksandPit0"), item("dmgAmuletOfProof"), "Item.dmgFallingNet000",
+      "Actor.A.Item.dmgFallingNet000", "Compendium.other.equipment.Item.dmgFallingNet000", item("hasOwnProperty00"), null, undefined] ) {
+      expect(dmgTrapActorOf(uuid)).toBeNull();
+    }
+  });
+});

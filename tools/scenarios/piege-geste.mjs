@@ -151,6 +151,55 @@ async function actorDrop(ctx, gm, setup) {
   ctx.expect(r.hazard && !r.hazard.vetoed && !r.hazard.made, `a DMG hazard (Webs): still an ordinary NPC token (TRP-101)`);
 }
 
+/** 5a-3: a DMG trap item from its compendium; an item on a sheet stays loot; an item of the GM's own marked « trap ». */
+async function itemDrop(ctx, gm, setup) {
+  const r = await gm(`
+    const TEST = { "darsh-loot": { test: true } };
+    const folderBefore = game.folders.find(f => f.getFlag("darsh-loot", "trapActors"))?.id ?? null;
+    const drop = async (uuid, x, y) => {
+      const start = count();
+      const vetoed = Hooks.call("dropCanvasData", canvas, { type: "Item", uuid, x, y }) === false;
+      const behavior = vetoed ? await until(() => scene.regions.contents.flatMap(r => r.behaviors.contents)
+        .find(b => (b.type === "darsh-loot.trap") && editorOf(b.uuid)?.rendered && (scene.regions.size > start.regions))) : null;
+      const app = behavior ? editorOf(behavior.uuid) : null;
+      const out = { vetoed, made: !!behavior, actor: behavior?.system.actor ?? null, tiles: count().tiles - start.tiles, regions: count().regions - start.regions };
+      await app?.close(); await closed(app);
+      await until(() => count().regions === start.regions, 4000);
+      out.after = count().regions - start.regions;
+      return out;
+    };
+    const out = {};
+    // The items sidebar menu: « Mark as trap (DAS) » offered.
+    const options = [];
+    Hooks.callAll("getItemContextOptions", { documentName: "Item" }, options);
+    out.menu = options.map(o => o.label);
+    if ( game.packs.get("dnd-dungeon-masters-guide.equipment") ) {
+      out.dmg = await drop("Compendium.dnd-dungeon-masters-guide.equipment.Item.dmgFallingNet000", 450, 1250);
+    }
+    const marked = await Item.create({ name: "DAS test bell trap", type: "equipment", flags: { "darsh-loot": { test: true, trap: true } } });
+    out.marked1 = await drop(marked.uuid, 650, 1250);
+    out.marked2 = await drop(marked.uuid, 850, 1250);
+    const carriers = game.actors.filter(a => a.getFlag("darsh-loot", "fromItem") === marked.uuid);
+    out.carriers = carriers.map(a => ({ name: a.name, type: a.system.details?.type?.custom, items: a.items.size, folder: a.folder?.name ?? null }));
+    out.sameActor = (out.marked1.actor === carriers[0]?.uuid) && (out.marked2.actor === carriers[0]?.uuid);
+    // The same marked item on a sheet: loot, not a trap.
+    const holder = await Actor.create({ name: "DAS test holder", type: "npc", flags: TEST, items: [marked.toObject()] });
+    out.sheet = Hooks.call("dropCanvasData", canvas, { type: "Item", uuid: holder.items.contents[0].uuid, x: 1050, y: 1250 }) === false;
+    await new Promise(r => setTimeout(r, 500));
+    for ( const a of carriers ) await a.delete();
+    if ( !folderBefore ) await game.folders.find(f => f.getFlag("darsh-loot", "trapActors"))?.delete();
+    return out;`, setup);
+  ctx.log(`item drop: ${JSON.stringify(r)}`);
+  ctx.expect(r?.menu?.includes("DLO.TrapActor.Mark") && r.menu.includes("DLO.TrapActor.Unmark"), `the items sidebar menu offers the trap mark (${r?.menu})`);
+  if ( r?.dmg ) ctx.expect(r.dmg.vetoed && r.dmg.made && r.dmg.actor === "Compendium.dnd-dungeon-masters-guide.actors.Actor.dmgFallingNetTra"
+    && r.dmg.tiles === 1 && r.dmg.after === 0, `a DMG trap item: a trap on its DMG actor, nothing on the ground (${JSON.stringify(r.dmg)})`);
+  else ctx.log("DMG not installed: its items not checked");
+  ctx.expect(r?.marked1?.vetoed && r.marked1.made && r.marked2?.made && r.carriers?.length === 1 && r.sameActor,
+    `a marked item: a trap on a carrier actor made once, reused at the second drop (${JSON.stringify(r?.carriers)})`);
+  ctx.expect(r?.carriers?.[0]?.type === "Trap" && r.carriers[0].items === 1, `the carrier: a « Trap » NPC holding the item`);
+  ctx.expect(r?.sheet === false, `the same item from a sheet: not a trap (left to the ground drop)`);
+}
+
 export default {
   name: "loot — lot 5: the GM's gestures that make a trap (create and open, drop, regions tool, cell menu)",
 
@@ -191,5 +240,6 @@ export default {
 
     await gestureBase(ctx, gm, setup);
     await actorDrop(ctx, gm, setup);
+    await itemDrop(ctx, gm, setup);
   }
 };

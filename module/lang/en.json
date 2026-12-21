@@ -2184,6 +2184,14 @@
       "Refused": "No trap made: {reason}",
       "Created": "Trap created: {name}. Its window is open: « Save » keeps it, « Cancel » removes it.",
       "Cancelled": "Creation cancelled: nothing was kept."
+    },
+    "TrapActor": {
+      "Folder": "DAS · Traps",
+      "Name": "Trap — {name}",
+      "Mark": "Mark as trap (DAS)",
+      "Unmark": "Remove the trap mark (DAS)",
+      "Marked": "« {name} » is marked as a trap: dropped on the scene by the GM, it makes a trap.",
+      "Unmarked": "« {name} » is no longer marked as a trap: dropped on the scene, it falls on the ground as loot."
     }
   },
   "TYPES": {

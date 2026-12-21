@@ -2184,6 +2184,14 @@
       "Refused": "Aucun piège créé : {reason}",
       "Created": "Piège créé : {name}. Sa fenêtre est ouverte : « Enregistrer » le garde, « Annuler » l’efface.",
       "Cancelled": "Création annulée : rien n’a été gardé."
+    },
+    "TrapActor": {
+      "Folder": "DAS · Pièges",
+      "Name": "Piège — {name}",
+      "Mark": "Marquer comme piège (DAS)",
+      "Unmark": "Retirer la marque de piège (DAS)",
+      "Marked": "« {name} » est marqué comme piège : glissé sur la scène par le MJ, il crée un piège.",
+      "Unmarked": "« {name} » n’est plus marqué comme piège : glissé sur la scène, il tombe au sol comme butin."
     }
   },
   "TYPES": {
