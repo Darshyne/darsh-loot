@@ -53,9 +53,9 @@ export default {
         { name: "DAS test chest blast", shapes: square(1200, 200, 3) }]);
       const hidden = { enabled: true, found: false };
       await areaA.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap A",
-        system: { displayName: "Trap A", triggerRegion: slab.uuid, source: { uuid: tile.uuid, hidden }, hidden } }]);
+        system: { label: "Trap A", triggerRegion: slab.uuid, source: { uuid: tile.uuid, hidden }, hidden } }]);
       await areaB.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap B",
-        system: { displayName: "Trap B", triggerRegion: slab.uuid, hidden } }]);
+        system: { label: "Trap B", triggerRegion: slab.uuid, hidden } }]);
       const npc = await Actor.implementation.create({ name: "DAS test hand", type: "npc", flags: TEST });
       const [hand] = await scene.createEmbeddedDocuments("Token", [{ name: npc.name, actorId: npc.id, x: 100, y: 100 }]);
       const store = chest.behaviors.contents[0];
