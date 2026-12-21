@@ -86,3 +86,16 @@ export function openTrapEditor(doc, { enabled=false, undo=null }={}) {
   };
   return TrapEditor.show(carrier, actions, { enabled, created: !!undo });
 }
+
+/**
+ * Lot 5 (TRP-42): is a trap window already open on this document's carrier? Brought forward then (a creation on it would be
+ * written under that window, which would neither undo it nor know of it).
+ * @returns {boolean}
+ */
+export function focusOpenTrapEditor(doc) {
+  const carrier = carrierOf(doc);
+  const app = carrier ? TrapEditor.open.get(carrier.doc.uuid) : null;
+  if ( !app ) return false;
+  app.bringToFront();
+  return true;
+}

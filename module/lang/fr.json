@@ -2183,7 +2183,8 @@
       "OutOfScene": "Ce point est hors de la scène : aucun piège créé.",
       "Refused": "Aucun piège créé : {reason}",
       "Created": "Piège créé : {name}. Sa fenêtre est ouverte : « Enregistrer » le garde, « Annuler » l’efface.",
-      "Cancelled": "Création annulée : rien n’a été gardé."
+      "Cancelled": "Création annulée : rien n’a été gardé.",
+      "AlreadyOpen": "Une fenêtre de piège est déjà ouverte sur cet objet : elle passe au premier plan. Terminez-la (Enregistrer ou Annuler) avant de créer un autre piège ici."
     },
     "TrapActor": {
       "Folder": "DAS · Pièges",

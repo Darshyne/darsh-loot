@@ -7,10 +7,13 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { createTrap } from "./trap-create.mjs";
-import { openTrapEditor } from "./trap-editor.mjs";
+import { openTrapEditor, focusOpenTrapEditor } from "./trap-editor.mjs";
 import { occupiedAt } from "../adapter/trap-place.mjs";
 import { carrierTrapLive } from "../core/trap-carrier.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
+
+/** The last undo still running: a creation waits for it, so it never sees the elements a cancel is removing (review, 4). */
+let pendingUndo = Promise.resolve();
 
 /** What the undo deletes with: no trap-delete window, no « Restore », no follow, out of the layer's undo history (as lot 3c's rollback). */
 const UNDO = () => ({ dloTrapDelete: true, dloNoFollow: true, isUndo: true });
@@ -59,7 +62,7 @@ export async function undoCreate(made) {
   if ( made.before ) {
     const doc = made.carrier;
     // The object itself may be gone meanwhile (deleted with its region): nothing to put back then.
-    if ( doc && fromUuidSync(doc.uuid, { strict: false }) ) for ( const update of made.before ) await doc.update(update);
+    if ( doc && fromUuidSync(doc.uuid, { strict: false }) ) await restore(doc, made.before);
   } else {
     const scene = made.origin?.parent ?? made.trigger?.parent ?? made.effect?.parent;
     const regions = [...new Set([made.trigger?.id, made.effect?.id])].filter(id => id && scene?.regions.has(id));
@@ -80,6 +83,7 @@ export async function undoCreate(made) {
  */
 export async function createAndOpen({ point, level, actor=null, system=null, carrier=null, name, img, force=false }={}) {
   if ( !game.user.isGM ) return null;
+  await pendingUndo;
   // Tiles have no permission of their own (a GM creates them); regions do (V14 `REGION_CREATE`).
   if ( !carrier && !game.user.can("REGION_CREATE") ) {
     ui.notifications.warn(loc("TrapGesture.NoRight"));
@@ -93,6 +97,11 @@ export async function createAndOpen({ point, level, actor=null, system=null, car
   let replaced = null;
   if ( carrier ) {
     const doc = carrier.document ?? carrier;
+    // A window already open on this chest or door: it is brought forward and nothing is made under it (review, 1).
+    if ( focusOpenTrapEditor(doc) ) {
+      ui.notifications.warn(loc("TrapGesture.AlreadyOpen"));
+      return null;
+    }
     const present = (doc.documentName === "RegionBehavior") ? doc._source.system?.trap : doc.getFlag?.(MODULE_ID, "trap");
     if ( carrierTrapLive(present) && !force ) {
       if ( (await confirmLiveCarrier(doc, present)) !== "replace" ) return null;
@@ -100,19 +109,24 @@ export async function createAndOpen({ point, level, actor=null, system=null, car
     }
   } else if ( !force && !(await confirmOccupied(point)) ) return null;
   let made;
+  let before = null;
   try {
     // « Replace it anyway »: the live trap is switched off first (createTrap refuses a live one); a cancel writes it back whole.
-    const before = replaced ? await switchOff(replaced) : null;
+    if ( replaced ) before = await switchOff(replaced);
     made = await createTrap({ scene, point, level: level ?? canvas.level?.id ?? null, actor, system, carrier, name, img });
     if ( before ) made.before = [...(made.before ?? []), ...before];
   } catch(err) {
+    // The old trap, switched off for nothing, is written back (review, 2).
+    if ( before ) await restore(replaced, before).catch(e => log.warn("trap gesture: old trap not written back:", e.message));
     log.warn("trap gesture: refused:", err.message);
     ui.notifications.warn(loc("TrapGesture.Refused", { reason: err.message }));
     return null;
   }
   log.info(`trap gesture: ${made.kind} trap created`, made.behavior?.uuid ?? made.carrier?.uuid);
-  ui.notifications.info(loc("TrapGesture.Created", { name: made.behavior?.name || made.carrier?.name || loc("TrapGesture.Unnamed") }));
-  openTrapEditor(made.behavior ?? made.carrier, { undo: () => undoCreate(made) });
+  // A name may come from an actor or an item of anyone: escaped, the notification keeps HTML (as lot 4d).
+  const shown = made.behavior?.name || made.carrier?.name || loc("TrapGesture.Unnamed");
+  ui.notifications.info(loc("TrapGesture.Created", { name: foundry.utils.escapeHTML(shown) }));
+  openTrapEditor(made.behavior ?? made.carrier, { undo: () => (pendingUndo = undoCreate(made).catch(err => log.warn("trap gesture: undo failed:", err.message))) });
   return made;
 }
 
@@ -123,4 +137,9 @@ async function switchOff(doc) {
   const raw = foundry.utils.deepClone(foundry.utils.getProperty(doc._source, path));
   await doc.update({ [`${path}.enabled`]: false });
   return container ? [{ [path]: raw }] : [{ [`flags.${MODULE_ID}.-=trap`]: null }, { [path]: raw }];
+}
+
+/** Writes a carrier's former trap back, update by update (a door needs its flag removed first, then set again). */
+async function restore(doc, updates) {
+  for ( const update of updates ) await doc.update(update);
 }

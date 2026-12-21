@@ -2183,7 +2183,8 @@
       "OutOfScene": "That point is outside the scene: no trap made.",
       "Refused": "No trap made: {reason}",
       "Created": "Trap created: {name}. Its window is open: « Save » keeps it, « Cancel » removes it.",
-      "Cancelled": "Creation cancelled: nothing was kept."
+      "Cancelled": "Creation cancelled: nothing was kept.",
+      "AlreadyOpen": "A trap window is already open on this object: it is brought forward. Finish it (Save or Cancel) before making another trap here."
     },
     "TrapActor": {
       "Folder": "DAS · Traps",
