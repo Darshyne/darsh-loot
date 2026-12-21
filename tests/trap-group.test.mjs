@@ -225,3 +225,20 @@ describe("groups read from the carriers (TRP-50, TRP-51: nothing written)", () =
     expect(users.has(effect.uuid)).toBe(false);
   });
 });
+
+describe("the GM's « Delete the trap » entry (whole trap, no document named)", () => {
+  const chest = { uuid: "CB", kind: "container", name: "Chest", elements: trapElements([el("carrier", "CB", "RegionBehavior", { parent: "CR", keep: "container" }),
+    el("trigger", "CR", "Region", { keep: "container" }), el("effect", "CE")]) };
+  const zone = { uuid: "ZB", kind: "zone", name: "Darts", elements: trapElements([el("carrier", "ZB", "RegionBehavior", { parent: "ZE" }), el("effect", "ZE"), el("trigger", "ZS")]) };
+  it("a zone: all of it goes", () => {
+    expect(ids(deletionPlan({ whole: ["ZB"], traps: [zone, chest] }).remove)).toEqual(["ZE", "ZS"]);
+  });
+  it("a chest: only its trap goes, the chest stays", () => {
+    const plan = deletionPlan({ whole: ["CB"], traps: [zone, chest] });
+    expect(ids(plan.remove)).toEqual(["CE"]);
+    expect(plan.disable.map(d => d.uuid)).toEqual(["CB"]);
+  });
+  it("an unknown trap: no plan", () => {
+    expect(deletionPlan({ whole: ["nope"], traps: [zone] })).toBeNull();
+  });
+});

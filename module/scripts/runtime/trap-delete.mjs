@@ -40,25 +40,34 @@ function onPreDelete(doc, options, userId) {
   if ( !pending || (pending.scene !== scene) ) {
     pending = { scene, starts: new Set() };
     const batch = pending;
-    setTimeout(() => { if ( pending === batch ) pending = null; askAndDelete(batch.scene, [...batch.starts]).catch(err => log.warn("trap deletion:", err.message)); }, 0);
+    setTimeout(() => { if ( pending === batch ) pending = null; askAndDelete(batch.scene, { starts: [...batch.starts] }).catch(err => log.warn("trap deletion:", err.message)); }, 0);
   }
   pending.starts.add(doc.uuid);
   return false;
 }
 
-/** The plan for these documents of a scene, read as the scene is now. */
-export function planTrapDeletion(scene, starts) {
-  return deletionPlan({ starts, traps: sceneTrapGroups(scene).traps, others: outsideUsers(scene) });
+/** The plan for these documents (`starts`) or these traps (`whole`, their carriers' uuids) of a scene, read as the scene is now. */
+export function planTrapDeletion(scene, { starts=[], whole=[] }={}) {
+  return deletionPlan({ starts, whole, traps: sceneTrapGroups(scene).traps, others: outsideUsers(scene) });
 }
 
-async function askAndDelete(scene, starts) {
-  const plan = planTrapDeletion(scene, starts);
+async function askAndDelete(scene, what) {
+  const plan = planTrapDeletion(scene, what);
   if ( !plan ) return;
   if ( !(await confirmTrapDelete(plan)) ) {
     ui.notifications.info(loc("TrapDelete.Cancelled"));
     return;
   }
   await deleteTrapPlan(scene, plan);
+}
+
+/** The GM's right-click entry on a trap (runtime/traps.mjs `gmTrapEntries`): the same confirmation, then the whole trap. */
+export function deleteTrapEntry(h) {
+  return { icon: "fa-solid fa-trash", label: loc("TrapDelete.Menu"),
+    run: () => askAndDelete(h.scene, { whole: [h.uuid] }).catch(err => {
+      log.warn("trap deletion:", err.message);
+      ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
+    }) };
 }
 
 /**

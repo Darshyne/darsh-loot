@@ -64,16 +64,18 @@ export function trapsTouching(starts=[], index=new Map()) {
  *   and the other keeps it (TRP-83);
  * - a carrier that a mechanism names still goes (it *is* the trap): the mechanism is listed in `warn`;
  * - a behavior whose region goes is not listed apart (it goes with its region).
- * @param {{ starts: string[], traps: object[], others?: Map<string, { uuid: string, name: string }[]> }} input
+ * `whole`: traps deleted as such (the GM's « Delete the trap » entry), with no document named: a container or a door then only loses
+ * its trap.
+ * @param {{ starts?: string[], whole?: string[], traps: object[], others?: Map<string, { uuid: string, name: string }[]> }} input
  *   others: per element uuid, what uses it outside the traps (a mechanism, another zone on its region, a region made from this
  *   tile). A user that is itself an element of a touched trap does not count: it is part of the same block.
  * @returns {{ traps: object[], remove: object[], disable: object[], kept: object[], warn: object[] }|null}  null: no trap touched.
  */
-export function deletionPlan({ starts=[], traps=[], others=new Map() }={}) {
+export function deletionPlan({ starts=[], whole=[], traps=[], others=new Map() }={}) {
   const index = elementIndex(traps);
-  const touched = trapsTouching(starts, index);
-  if ( !touched.size ) return null;
   const byUuid = new Map(traps.map(t => [t.uuid, t]));
+  const touched = new Set([...trapsTouching(starts, index), ...whole.filter(u => byUuid.has(u))]);
+  if ( !touched.size ) return null;
   const nameOf = uuid => byUuid.get(uuid)?.name || "";
   const startSet = new Set(starts);
   const inBlock = new Set([...touched].flatMap(t => byUuid.get(t).elements.map(e => e.uuid)));

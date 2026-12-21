@@ -1158,6 +1158,7 @@
       "Configure": "Trap settings"
     },
     "TrapDelete": {
+      "Menu": "Delete the trap",
       "Title": "Delete the whole trap?",
       "Traps": "These traps are deleted:",
       "Removed": "Deleted with them:",
