@@ -133,7 +133,8 @@ export default {
       let app = await open(chest);
       await layout(app, "opener");
       await save(app);
-      const out = { unlinked: chest.system.trap.effectRegion === null, removed: !fromUuidSync(made, { strict: false }) };
+      const out = { unlinked: chest.system.trap.effectRegion === null, removed: !fromUuidSync(made, { strict: false }),
+        noQuestion: !document.querySelector(".application.dlo-trap-delete, .dlo-trap-delete-dialog") };
       app = await open(chest);
       await layout(app, "openerAround");
       out.hint = !!app.element.querySelector(".dlo-trap-area .hint")?.textContent.trim();
@@ -144,7 +145,8 @@ export default {
       await app.close();
       return out;`, setup);
     ctx.log(`opener: ${JSON.stringify(opener)}`);
-    ctx.expect(opener?.unlinked && opener.removed, "« only the opener »: the area made for the chest is removed and unlinked");
+    ctx.expect(opener?.unlinked && opener.removed && opener.noQuestion,
+      `« only the opener »: the area made for the chest is removed and unlinked, without asking to delete the trap (${JSON.stringify(opener)})`);
     ctx.expect(opener?.mode === "openerAround" && opener.reopened === "openerAround", `« the opener and their neighbours » written (${opener?.mode})`);
 
     // 5. The door: a line of 2 in front, across the wall.

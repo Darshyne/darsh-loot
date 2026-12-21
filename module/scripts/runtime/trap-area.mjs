@@ -184,7 +184,8 @@ export async function writeArea(carrier, draft, area, op) {
 async function dropMadeArea(target, op, label) {
   if ( !target?.getFlag(MODULE_ID, "layout") || target.behaviors?.size ) return {};
   const data = target.toObject();
-  await target.delete();
+  // On purpose, without lot 3a's « delete the whole trap » question: only this area goes, the trap stays.
+  await target.delete({ dloTrapAsk: false });
   op.did(label, () => target.parent.createEmbeddedDocuments("Region", [data], { keepId: true }));
   return {};
 }
