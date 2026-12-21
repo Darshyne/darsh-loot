@@ -503,7 +503,9 @@ async function placeMenu(ctx, gm, setup) {
     // The door (its trap live since step 1): its own entries, no « Trap this door ».
     out.door = labels(ui5.doorMenu(args.door));
     // With a token in hand: the same creation entries on an empty square.
-    const actor = game.actors.find(a => a.getFlag("darsh-loot", "test") && a.type === "npc");
+    // An ordinary creature, by its name: the first test NPC found may be the trap actor, whose token's deletion opens the « Delete the
+    // whole trap? » window, left open for the next scenarios.
+    const actor = game.actors.find(a => a.getFlag("darsh-loot", "test") && a.name === "DAS test plain NPC");
     const [tok] = actor ? await scene.createEmbeddedDocuments("Token", [{ name: "DAS test hand", actorId: actor.id, x: 1700, y: 1300, level: args.upper }]) : [];
     if ( tok ) { await until(() => tok.object, 3000); tok.object?.control({ releaseOthers: true }); }
     out.withToken = tok ? labels(ui5.groundMenu({ x: 250, y: 650 })) : null;
