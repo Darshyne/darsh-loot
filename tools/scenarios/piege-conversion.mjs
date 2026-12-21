@@ -38,8 +38,9 @@ export const TOOLS = `
   /** Every region, tile and token of the scene but the walkers, without the core's own statistics. */
   const state = () => canon(["regions", "tiles", "tokens"].map(k => scene[k].contents.filter(d => !d.name?.startsWith("DAS test walker")).map(d => {
     const o = d.toObject(); delete o._stats; delete o._movementHistory; delete o._regions; delete o.delta?._stats;
-    // The relays (« DAS · Trap trigger ») are the module's own, made again under a new id whenever the trap changes.
+    // The relays (« DAS · Trap trigger ») are the module's own, made again under a new id, so in another order, whenever the trap changes.
     for ( const b of o.behaviors ?? [] ) { delete b._stats; if ( b.type === "darsh-loot.trapTrigger" ) delete b._id; }
+    o.behaviors?.sort((a, b) => canon(a).localeCompare(canon(b)));
     return o; }).sort((a, b) => a._id.localeCompare(b._id))));
   /** The first place two such states differ, for the log. */
   const differ = (a, b) => { if ( a === b ) return null; let i = 0; while ( a[i] === b[i] ) i++; return [a.slice(Math.max(0, i - 120), i + 80), b.slice(Math.max(0, i - 120), i + 80)]; };
@@ -211,11 +212,18 @@ export default {
       const out = { atLoad: game.settings.get(...KEY), messagesAtLoad: mine().length };
       await game.settings.set(...KEY, false);
       const known = new Set(mine().map(m => m.id));
+      // One is in the chat already: a GM sent it and left before noting it. Noted, not sent again.
+      const old = mine();
+      out.again = old.length ? [await tellTrapTokens(), game.settings.get(...KEY)] : null;
+      for ( const m of old ) await m.update({ "flags.darsh-loot.trapNotice": false });
+      await game.settings.set(...KEY, false);
       out.sent = [await tellTrapTokens(), await tellTrapTokens()];
+      for ( const m of old ) await m.update({ "flags.darsh-loot.trapNotice": true });
       const fresh = mine().filter(m => !known.has(m.id));
       return { ...out, fresh: fresh.map(m => m.id), text: fresh[0]?.content.replace(/<[^>]+>/g, " "), named: fresh[0]?.content.includes(scene.name) };`, setup);
     ctx.log(`notice: ${JSON.stringify(notice)}`);
     ctx.expect(notice?.atLoad === true, `the message was dealt with at this world's first load (${notice?.messagesAtLoad} message(s))`);
+    ctx.expect(notice && (!notice.again || (notice.again.join() === "false,true")), `already in the chat: noted, not sent again (${notice?.again})`);
     ctx.expect(notice?.sent.join() === "true,false" && notice.fresh.length === 1 && notice.named, `sent once, it names the scene and its trap tokens`);
     if ( typeof ctx.asPlayer === "function" ) {
       const seen = await ctx.asPlayer(`return game.messages.filter(m => args.ids.includes(m.id) && m.visible).length;`, { ids: notice?.fresh ?? [] });

@@ -84,7 +84,8 @@ export default {
       await scene.activate();
       const viewed = !!(await until(() => (canvas.scene?.id === scene.id) && canvas.ready, 12000));
       if ( canvas.level?.id !== args.level ) await scene.view({ level: args.level });
-      const regions = !!(await until(() => ["plain", "held", "veil", "high", "orphan", "marked", "mate", "given", "cut"].every(k => autoRegionOf(token(k))), 6000));
+      const regions = !!(await until(() => ["plain", "held", "veil", "high", "orphan", "marked", "mate", "given", "cut"].every(k => autoRegionOf(token(k)))
+        && (scene.regions.get(args.slab).behaviors.filter(b => b.type === "darsh-loot.trapTrigger").length === 2), 10000));   // both traps of the shared slab
       await wait(1000);
       return { viewed, regions, attached: token("held").attachments.regions.size };`, setup) : null;
     if ( !ctx.expect(ready?.viewed && ready.regions && ready.attached === 2, `scene ready, nine trap tokens, two regions attached to one (${JSON.stringify({ setup, ready })})`) ) return;
