@@ -1736,7 +1736,7 @@
         "Remove": "Remove",
         "Legend": "What strikes",
         "ActorHint": "Drop a trap actor here (sidebar or compendium).",
-        "Effect": "Effect",
+        "Effect": "Effect used",
         "EffectHint": "Automatic: the activity that fits today's band.",
         "Initiative": "Trap's initiative",
         "InitiativeHint": "Its place in a fight it starts."

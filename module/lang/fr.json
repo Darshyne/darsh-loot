@@ -1736,7 +1736,7 @@
         "Remove": "Retirer",
         "Legend": "Ce qui frappe",
         "ActorHint": "Glisser ici un acteur piège (barre latérale ou compendium).",
-        "Effect": "Effet",
+        "Effect": "Effet lancé",
         "EffectHint": "Automatique : l'activité qui convient à la tranche du moment.",
         "Initiative": "Initiative du piège",
         "InitiativeHint": "Sa place dans un combat qu'il déclenche."
