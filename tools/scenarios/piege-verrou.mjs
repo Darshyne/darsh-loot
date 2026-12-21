@@ -7,7 +7,9 @@
  *  5. the slab and the area dragged together (one update): the origin and the image move once, not twice;
  *  6. the slab sent to the upper level takes the area, the origin and the image there; an UNLOCKED trap's trigger too (TRP-12);
  *  7. a trapped door: moving its effect area moves its origin, moving the origin moves the area; the door never moves (TRP-85);
- *  8. a trap token moved: its named effect area follows, its own region stays under it.
+ *  8. a trap token moved: its named effect area follows, its own region stays under it;
+ *  9. (review) the GM drags the slab, then ONE Ctrl+Z: the whole trap is back; only the GM's own move is in the undo history;
+ * 10. (review) the origin image resized: the slab and the area do not move.
  * Restored: the viewed scene, the test scene, the test actors.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -172,5 +174,37 @@ export default {
     ctx.expect(s8 && moved(s8.b0.token, s8.b1.token, 100, 0) && moved(s8.b0.area, s8.b1.area, 100, 0),
       `the trap token moved: its effect area followed (${JSON.stringify(s8)})`);
     ctx.expect(s8 && (s8.b1.auto.x === s8.b1.token.x) && (s8.b1.auto.y === s8.b1.token.y), "its own region stays under it (moved once)");
+
+    // 9. One Ctrl+Z brings the whole trap back; the follow writes are not in the undo history.
+    const s9 = await gm(`
+      const hist = () => ({ regions: canvas.regions.history.length, tiles: canvas.tiles.history.length });
+      const h0 = hist();
+      const before = state();
+      await moveRegion(args.slab, 200, 0);
+      const moved = state();
+      const h1 = hist();
+      await canvas.regions.undoHistory();
+      await wait(1800);
+      const back = state();
+      const h2 = hist();
+      return { h0, h1, h2, before, moved, back };`, setup);
+    const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    ctx.expect(s9 && moved(s9.before.area, s9.moved.area, 200, 0) && moved(s9.before.origin, s9.moved.origin, 200, 0),
+      `the slab dragged: the trap followed (${JSON.stringify(s9)})`);
+    ctx.expect(s9 && (s9.h1.regions === s9.h0.regions + 1) && (s9.h1.tiles === s9.h0.tiles),
+      "only the GM's own move is in the undo history (no follow write)");
+    ctx.expect(s9 && same(s9.before, s9.back) && (s9.h2.regions === s9.h0.regions) && (s9.h2.tiles === s9.h0.tiles),
+      "one Ctrl+Z: slab, image, area and origin back where they were, nothing new in the history");
+
+    // 10. Resizing the origin image does not move the rest of the trap.
+    const s10 = await gm(`
+      const before = state();
+      const t = scene.tiles.get(args.origin);
+      // As a corner handle does: the top-left corner stays, so the anchor (the centre, V14) moves by half the growth.
+      await t.update({ width: t._source.width + 100, height: t._source.height + 100, x: t._source.x + 50, y: t._source.y + 50 });
+      await wait(1500);
+      return { before, after: state() };`, setup);
+    ctx.expect(s10 && same(s10.before.slab, s10.after.slab) && same(s10.before.area, s10.after.area) && same(s10.before.slabImg, s10.after.slabImg),
+      `the origin image resized: slab and area stay (${JSON.stringify(s10)})`);
   }
 };

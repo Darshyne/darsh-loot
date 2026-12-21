@@ -14,9 +14,15 @@ import { fitsTile, shiftElevation, sameLevels } from "../core/tile-link.mjs";
 import { tileBounds, tileTransform, transformShapes, shapesShift, elevationShift, noteFollow, notedFollow } from "../core/shape-follow.mjs";
 import { addEdge, trapEdges, groupFollow } from "../core/trap-group.mjs";
 import { sceneTrapGroups } from "../adapter/trap-group.mjs";
+import { isTrapToken } from "../adapter/trapped.mjs";
 
-/** Options of a write made to follow: the hooks on the other side leave it alone. */
-export const NO_FOLLOW = Object.freeze({ dloNoFollow: true });
+/**
+ * Options of a write made to follow: the hooks on the other side leave it alone (`dloNoFollow`), and it stays out of the layer's undo
+ * history (`isUndo`: the core records an update of the current user unless it carries it, client/documents/scene.mjs
+ * `_preUpdateDescendantDocuments`). Ctrl+Z then undoes the GM's own move, and that undo makes the rest follow back; a follow write in
+ * the history would have been undone alone and noted as a new move (review of lot 3b, 2026-12-21).
+ */
+export const NO_FOLLOW = Object.freeze({ dloNoFollow: true, isUndo: true });
 
 /**
  * Where the noted state travels, inside the update's options, keyed by document id: the core hands the same options object to
@@ -74,7 +80,9 @@ export function noteTileChange(tile, changes, options) {
   const before = tileState(src);
   if ( linkedRegions(tile).length ) noteFollow(options, FOLLOW_TILE, tile.id, before);
   const tr = tileTransform(before, tileState({ ...src, ...changes, texture: src.texture }));
-  noteGroup(tile, { dx: tr.dx, dy: tr.dy, dz: (changes.elevation ?? src.elevation ?? 0) - (src.elevation ?? 0), levels }, options);
+  // Turned or resized: its anchor (the centre) moves without the image being moved — the rest of the trap stays (lot 3b review).
+  const move = tr.reshaped ? { dx: 0, dy: 0 } : { dx: tr.dx, dy: tr.dy };
+  noteGroup(tile, { ...move, dz: (changes.elevation ?? src.elevation ?? 0) - (src.elevation ?? 0), levels }, options);
 }
 
 /** One linked region's update after its tile changed; `kept`: the zone was reshaped by hand and did not turn or scale. */
@@ -204,7 +212,8 @@ const changedLevels = (src, changes) => (("levels" in changes) && !sameLevels(sr
 
 /** `preUpdateToken`, on the client that moves the token: a trap token moved, raised or sent to another level. */
 export function noteTokenChange(token, changes, options) {
-  if ( options?.dloNoFollow ) return;
+  // Every token move passes here: only a trap token can carry a trap group (cheap test before the scene's trap index).
+  if ( options?.dloNoFollow || !isTrapToken(token) ) return;
   const src = token._source;
   const d = k => ((k in changes) ? (Number(changes[k]) || 0) - (Number(src[k]) || 0) : 0);
   const level = (("level" in changes) && (changes.level !== src.level)) ? (changes.level ? [changes.level] : []) : null;
