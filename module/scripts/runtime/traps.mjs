@@ -25,10 +25,11 @@ import { channel, feedbackCard, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { haltScene } from "./hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf } from "../adapter/trap-behavior.mjs";
-import { trapLevelOf, creatureSize } from "../adapter/dnd5e.mjs";
+import { trapLevelOf } from "../adapter/dnd5e.mjs";
+import { setsOff, heavyEnough } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, handleDistance, trapDistance, allTraps, isDoorWall,
   isTrapToken, sceneTrapTokens, enterActivated, trapMasked } from "../adapter/trapped.mjs";
-import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, bigEnough, migrateZoneTrap } from "../core/traps.mjs";
+import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
 import { addPickButtons, DOOR_PICKS } from "./pick.mjs";
 import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
@@ -65,20 +66,6 @@ function armedNow(h) {
 /** Le piège (poignée ou document) est-il armé maintenant ? Pour les mécanismes (runtime/mechanisms.mjs). */
 export const trapArmed = target => armedNow(asHandle(target));
 
-/** Le sol de la zone sous ce token : le bas de la région s'il est fini, sinon la base de son niveau. */
-function groundOf(region, token) {
-  const bottom = region.elevation?.bottom;
-  if ( Number.isFinite(bottom) ) return bottom;
-  return region.parent.levels?.get?.(token._source.level)?.elevation?.base ?? 0;
-}
-
-/** Le token est-il assez bas pour déclencher (une créature qui vole au-dessus passe) ? */
-function lowEnough(h, token) {
-  return (token._source.elevation ?? 0) <= groundOf(h.triggerRegion, token) + (Number(h.trap.height) || 0);
-}
-
-/** 0.17.0 : la créature est-elle assez grande pour faire partir ce piège (Petite par défaut : un rat passe) ? */
-const heavyEnough = (h, token) => bigEnough(creatureSize(token), h.trap.minSize);
 
 /**
  * La zone d'effet (adapter/trapped.mjs) : une zone « DAS · Piège », sa région ; un coffre ou une porte, la région désignée ou aucune
@@ -354,11 +341,8 @@ function onRelayEnter(relay, event) {
 
 function entered(h, event) {
   const token = event.data?.token;
-  // Un objet (un token piège, une arme spirituelle) ne déclenche rien.
-  if ( !token || isTrapToken(token) || engineObjectToken(token) ) return;
-  // Étape 13 : un levier piégé ne part qu'au clic (runtime/mechanisms.mjs), pas quand on marche dessus.
-  if ( !enterActivated(h) ) return;
-  if ( !armedNow(h) || !lowEnough(h, token) || !heavyEnough(h, token) ) return;
+  // An object does not set it off; a lever's click-only trap neither (step 13); height and size (adapter/trap-reach.mjs, shared with hazards).
+  if ( !setsOff(h, token) || !armedNow(h) ) return;
   if ( event.user?.isSelf && !isHazard(h.trap) ) { try { token.stopMovement(); } catch(err) { /* déjà arrêté */ } }
   if ( isActiveGM() ) fireTrap(h, token);
 }
