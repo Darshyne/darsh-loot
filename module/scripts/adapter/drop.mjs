@@ -88,8 +88,10 @@ export async function realignPiles() {
         if ( Number.isFinite(fix.elevation) ) floors.push({ _id: tile.id, elevation: fix.elevation });
       }
     }
-    if ( regions.length ) await scene.updateEmbeddedDocuments("Region", regions);
-    if ( levelSync.length ) await scene.updateEmbeddedDocuments("Region", levelSync);
+    // `dloNoFollow` both ways (lot 1a review): the tile is placed below by its own absolute write; a zone move that the tile
+    // followed (runtime/follow.mjs) would race with it.
+    if ( regions.length ) await scene.updateEmbeddedDocuments("Region", regions, { dloNoFollow: true });
+    if ( levelSync.length ) await scene.updateEmbeddedDocuments("Region", levelSync, { dloNoFollow: true });
     // `dloNoFollow`: the regions were just placed above — the zone must not follow these tile moves a second time (tile-zone.mjs).
     if ( tiles.length ) await scene.updateEmbeddedDocuments("Tile", tiles, { dloNoFollow: true });
     if ( unseen.length ) await scene.updateEmbeddedDocuments("Tile", unseen);
