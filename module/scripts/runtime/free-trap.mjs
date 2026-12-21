@@ -27,6 +27,17 @@ const wouldFire = (h, moment) => !!h && (h.kind !== "zone") && !trapMasked(h) &&
 /* -------------------------------------------- */
 
 /**
+ * At the GM, for handleUnlock (review 2, point 4): the trap of a lock opened or failed in free mode, without making the unlock's answer
+ * wait for the GM's window. A token: as before, awaited. A character: the decision runs on; the container is marked as waiting
+ * (`freePending`) at once, so nothing is taken from it meanwhile, and the player's open joins the same decision.
+ */
+export async function springAfterLock(target, looter, moment) {
+  if ( !(looter instanceof Actor) ) return springFor(target, looter, moment);
+  springFor(target, looter, moment).catch(err => log.warn("free-mode trap after the lock:", err.message));
+  return false;
+}
+
+/**
  * At the GM: the trap of this container, opened (or failed to pick) by `looter`. A token: as for any opener. A character with no
  * linked token: a token of it on the scene (an unlinked one) takes the trap like any opener; with none at all (free mode), the GM is
  * asked and nothing goes off meanwhile — this waits for the answer. Returns true when the trap went off.
@@ -47,7 +58,19 @@ export async function springFor(target, looter, moment) {
 /** Per trap, the GM's decisions in progress: a second opener waits for the first answer, then is asked if the trap is still armed. */
 const queues = new Map();
 
+/** Per trap, opener and moment, the decision already asked (review 2, point 6): a repeated request joins it, no second window. */
+const asked = new Map();
+
 function decideInTurn(h, actor, moment) {
+  const once = `${h.uuid}|${actor.id}|${moment}`;
+  if ( asked.has(once) ) return asked.get(once);
+  const decision = decideQueued(h, actor, moment);
+  asked.set(once, decision);
+  decision.then(() => asked.delete(once));
+  return decision;
+}
+
+function decideQueued(h, actor, moment) {
   const key = h.uuid;
   const behind = queues.has(key);
   if ( behind ) log.info(`trap ${h.name || h.kind}: ${actor.name} opened it too, in free mode — asked after the GM's current answer`);
@@ -55,7 +78,7 @@ function decideInTurn(h, actor, moment) {
   freePending.add(container);
   const run = (queues.get(key) ?? Promise.resolve()).then(() => {
     const fresh = asHandle(h.doc) ?? h;
-    return wouldFire(fresh, moment) ? askGMToDecide(fresh, actor) : false;
+    return wouldFire(fresh, moment) ? askGMToDecide(fresh, actor, moment) : false;
   });
   const tail = run.catch(err => { log.warn("free-mode trap:", err.message); return false; });
   queues.set(key, tail);
@@ -72,13 +95,13 @@ function decideInTurn(h, actor, moment) {
  * opener, lot 4b's targets apply (adapter/trap-targets.mjs `trapTargets`): the creatures in its effect area, or, set to « the opener
  * and their neighbours », the creatures around the container; set to « the opener alone », nobody.
  */
-async function askGMToDecide(h, actor) {
+async function askGMToDecide(h, actor, moment) {
   const esc = text => foundry.utils.escapeHTML(String(text ?? ""));
   const container = h.name || loc("TrappedTrap.ThisContainer");
   const choice = await foundry.applications.api.DialogV2.wait({
     classes: ["dlo-loot", "das-themed"],
     window: { title: loc("FreeMode.TrapTitle"), icon: "fa-solid fa-burst" },
-    content: `<p>${esc(loc("FreeMode.TrapText", { name: actor.name, container }))}</p>
+    content: `<p>${esc(loc((moment === "pick") ? "FreeMode.TrapTextPick" : "FreeMode.TrapText", { name: actor.name, container }))}</p>
       <p class="hint">${esc(loc("FreeMode.TrapFireNote"))}</p>`,
     buttons: [
       { action: "fire", label: loc("FreeMode.TrapFire"), icon: "fa-solid fa-burst" },
@@ -94,6 +117,7 @@ async function askGMToDecide(h, actor) {
 async function handleFreeSpring({ target }, { user }) {
   const source = resolveSource({ kind: "container", uuid: target });
   if ( !source?.exists() || !freeSource(source, user) ) throw new Error(loc("Refus.Introuvable"));
+  if ( source.locked() ) throw new Error(loc("Lock.Locked"));   // review 2, point 6: the lid of a locked container does not open
   return { fired: await springFor(source.doc, freeReceiverFor(source, user), "open") };
 }
 
@@ -130,7 +154,7 @@ export async function freeTrapGate(target, moments=["open"]) {
       { action: "cancel", label: loc("TrapZone.ConfirmNo"), default: true }
     ],
     rejectClose: false
-  }).catch(() => null);
+  }).catch(err => { log.warn("free-mode trap gate:", err.message); return null; });
   return choice === "open";
 }
 

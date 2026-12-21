@@ -10,7 +10,7 @@ import { keyItem } from "../adapter/dnd5e.mjs";
 import { resolveSource, containerSource } from "../adapter/sources.mjs";
 import { rollContainer } from "../adapter/treasure.mjs";
 import { trapGate } from "./traps.mjs";
-import { springFor, freeTrapGate } from "./free-trap.mjs";
+import { springAfterLock, freeTrapGate } from "./free-trap.mjs";
 import { looterActor, freeSource, freeConcealed } from "../adapter/free-mode.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
@@ -200,12 +200,12 @@ async function handleUnlock(payload, { user }) {
   // réglé pour ce moment.
   if ( !ok ) {
     await unlockFeedback(looter, source, payload.method, false);
-    if ( (payload.method === "pick") && looter ) await springFor(behavior, looter, "pick");
+    if ( (payload.method === "pick") && looter ) await springAfterLock(behavior, looter, "pick");
     return { ok: false };
   }
   await behavior.update({ "system.locked": false });
   await unlockFeedback(looter, source, payload.method, true);
-  if ( looter ) await springFor(behavior, looter, "open");
+  if ( looter ) await springAfterLock(behavior, looter, "open");
   await prepare(behavior);
   return { ok: true };
 }

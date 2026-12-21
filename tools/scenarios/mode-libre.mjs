@@ -11,6 +11,8 @@
  *  3c. chest R, never rolled, with a treasure table: rolled by the GM for the player with no token, then taken (review 2, point 1);
  *  4. a click on T: nothing goes off and the window waits for the GM (« the GM decides » for the player, a forged take is refused
  *     meanwhile); the GM leaves the trap armed, then the window opens; a second click: the GM sets it off (no target), then it opens;
+ *  4c. chest LT, locked and trapped: a locked or repeated request opens no GM window; a failed pick and a picked lock answer the
+ *     player at once, the GM's window up meanwhile, the failed pick with its own text (review 2, points 4 to 6);
  *  5. no assigned character: the click on F says so, no window (OBJ-43);
  *  6. an UNLINKED token of the character on the scene: a click on T2 sets the trap off on it, no GM window (TRP-58, review 3e);
  *  7. the scene set to « never » through its configuration window (Grid tab field): the cursor over F says too far and the GM refuses
@@ -59,7 +61,8 @@ export default {
       const regions = await scene.createEmbeddedDocuments("Region", [
         chest("Chest F", 300, 1500), chest("Chest L", 600, 1500, { locked: true, dc: 10 }), chest("Chest M", 900, 1500, {}, { hidden: true }),
         chest("Chest T", 1200, 1500, { trap }), chest("Chest T2", 1500, 1500, { trap }),
-        chest("Chest R", 300, 1200, { table: table.uuid, draws: 1 })]);
+        chest("Chest R", 300, 1200, { table: table.uuid, draws: 1 }),
+        chest("Chest LT", 600, 1200, { locked: true, dc: 10, trap: { ...trap, trigger: "both" } })]);
       const [far] = await gridded.createEmbeddedDocuments("Region", [chest("Chest far", 1500, 1500)]);
       const [token] = await gridded.createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, actorLink: true, x: 300, y: 300 }]);
       const merchant = await Actor.implementation.create({ name: "DAS test merchant", type: "npc", img: "icons/svg/coins.svg",
@@ -80,7 +83,7 @@ export default {
       if ( game.paused ) game.togglePause(false, { broadcast: true });
       const centre = r => ({ x: r.shapes[0].x + 50, y: r.shapes[0].y + 50 });
       const texts = Object.fromEntries(["Lock.Locked", "Refus.Introuvable", "Refus.Loin", "FreeMode.NoCharacter", "FreeMode.TrapTitle", "FreeMode.TrapWait",
-        "FreeMode.TrapPending", "FreeMode.TrapFireNote", "Share.Alone"]
+        "FreeMode.TrapPending", "FreeMode.TrapFireNote", "FreeMode.TrapTextPick", "Share.Alone"]
         .map(k => [k, game.i18n.localize("DLO." + k)]));
       return { previous, table: table.id, player: player.id, actor: actor.id, scene: scene.id, gridded: gridded.id, merchant: merchant.id, stall: stall.id,
         tokenB: token.uuid, chests: Object.fromEntries(regions.map(r => [r.name.split(" ")[1], r.behaviors.contents[0].uuid])),
@@ -248,6 +251,44 @@ export default {
     ctx.log(`« Set off the trap »: GM ${JSON.stringify(fired)}, then ${JSON.stringify(afterFire)}`);
     ctx.expect(fired?.dialog && (fired?.armed === false), `TRP-58: « Set off the trap » sets it off (armed no more) (${JSON.stringify(fired)})`);
     ctx.expect(afterFire?.opened, "TRP-58: after the trap went off, the chest opens for the player");
+
+    // 4c. Chest LT, locked and trapped (lock and lid): a repeated or locked request opens no window; a failed pick and a picked lock
+    //     answer the player at once while the GM's window is up; the failed pick has its own text (review 2, points 4, 5, 6).
+    const lockFire = `const spring = () => ask("darsh-loot.freeSpring", { target: args.chests.LT });
+      const pick = async total => { const t0 = Date.now(); const r = await ask("darsh-loot.unlock", { source: { kind: "container", uuid: args.chests.LT },
+        looter: null, method: "pick", total }); return { ...r, ms: Date.now() - t0 }; };`;
+    const dialogs = `[...foundry.applications.instances.values()].filter(a => a.rendered && (a.title === args.texts["FreeMode.TrapTitle"]))`;
+    const gmHold = () => gm(`
+      let found = [];
+      for ( let i = 0; (i < 40) && !found.length; i++ ) { found = ${dialogs}; if ( !found.length ) await new Promise(r => setTimeout(r, 250)); }
+      await new Promise(r => setTimeout(r, 1500));
+      found = ${dialogs};
+      const text = found[0]?.element.querySelector(".window-content")?.textContent?.trim() ?? null;
+      for ( const d of found ) d.element.querySelector('[data-action="hold"]')?.click();
+      await new Promise(r => setTimeout(r, 800));
+      return { count: found.length, text };`, setup);
+    const failed = await asPlayer(`${lockFire}
+      const locked = [await spring(), await spring()];
+      const fail = await pick(0);
+      return { locked, fail };`);
+    const gmFail = await gmHold();
+    const pickPart = setup.texts["FreeMode.TrapTextPick"].split("{name}")[1].split("{container}")[0];
+    ctx.log(`chest LT, failed pick: player ${JSON.stringify(failed)}, GM ${JSON.stringify(gmFail)}`);
+    ctx.expect(failed?.locked?.every(r => r.error === setup.texts["Lock.Locked"]), `review 2, point 6: a locked container's lid request is refused, no window (${JSON.stringify(failed?.locked)})`);
+    ctx.expect((failed?.fail?.ok?.ok === false) && (failed.fail.ms < 8000), `review 2, point 4: a failed pick answers the player at once (${JSON.stringify(failed?.fail)})`);
+    ctx.expect((gmFail?.count === 1) && gmFail.text?.includes(pickPart), `review 2, point 5: the GM's window has the failed-pick text (${gmFail?.text})`);
+    const picked = await asPlayer(`${lockFire}
+      const ok = await pick(30);
+      globalThis.dloRepeats = Promise.all([spring(), spring()]);
+      await sleep(500);
+      const pending = await ask("darsh-loot.take", { source: { kind: "container", uuid: args.chests.LT }, looter: null, itemIds: [], coins: true });
+      return { ok, pending };`);
+    const gmPicked = await gmHold();
+    if ( picked ) picked.repeats = await ctx.asPlayer(`const r = await globalThis.dloRepeats; delete globalThis.dloRepeats; return r;`);
+    ctx.log(`chest LT, picked: player ${JSON.stringify(picked)}, GM ${JSON.stringify(gmPicked)}`);
+    ctx.expect(picked?.ok?.ok?.ok && (picked.ok.ms < 8000), `review 2, point 4: a picked lock answers the player before the GM's trap window is answered (${JSON.stringify(picked?.ok)})`);
+    ctx.expect(picked?.pending?.error === setup.texts["FreeMode.TrapPending"], `review 2, point 4: nothing is taken while the GM decides (${JSON.stringify(picked?.pending)})`);
+    ctx.expect(gmPicked?.count === 1, `review 2, point 6: the open after the lock and two repeated requests make one GM window (${gmPicked?.count})`);
 
     // 5. No assigned character (OBJ-43).
     await gm(`await game.users.get(args.player).update({ character: null }); return true;`, setup);
