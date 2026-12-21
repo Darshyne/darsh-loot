@@ -171,7 +171,7 @@
       },
       "Outlines": {
         "Name": "Contours de couleur des objets au sol",
-        "Hint": "Un liseré de couleur autour de chaque objet posé au sol : vert pour un objet ou un tas, doré pour un conteneur, rouge pour un piège repéré, orange pour un piège désamorcé. Désactivé : les icônes gardent leurs coins arrondis, sans liseré. Les couleurs se règlent dans « Couleurs des objets au sol »."
+        "Hint": "Un contour de couleur autour de chaque objet posé au sol : vert pour un objet ou un tas, doré pour un conteneur, rouge pour un piège repéré, orange pour un piège désamorcé. Désactivé : aucun contour. Les objets posés par le module gardent leur carte aux coins arrondis (ou leur icône carrée, si le monde l'avait choisie), les images de la carte restent telles quelles, et les pictogrammes des pièges restent affichés. Les couleurs se règlent dans « Couleurs des objets au sol »."
       },
       "DiscoveryVisibility": {
         "Name": "Qui voit où se trouve une découverte",
@@ -1990,7 +1990,7 @@
         "pile": "Objet ou tas au sol",
         "container": "Conteneur",
         "trap": "Piège repéré, ou conteneur au piège repéré",
-        "disarmed": "Piège désamorcé, ou déjà parti et qui ne se réarme pas"
+        "disarmed": "Piège désamorcé, ou déjà déclenché et qui ne se réarme pas"
       }
     },
     "ObjectLook": {

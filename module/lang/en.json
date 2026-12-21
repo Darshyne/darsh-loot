@@ -171,7 +171,7 @@
       },
       "Outlines": {
         "Name": "Coloured outlines on objects on the ground",
-        "Hint": "A coloured line around every object on the ground: green for an item or a pile, gold for a container, red for a spotted trap, orange for a disarmed trap. Off: icons keep their rounded corners, without a line. The colours are set in « Colours of objects on the ground »."
+        "Hint": "A coloured outline around every object on the ground: green for an item or a pile, gold for a container, red for a spotted trap, orange for a disarmed trap. Off: no outline. Objects the module places keep their rounded card (or their square icon, if the world had chosen it), map images stay as they are, and trap pictograms still show. The colours are set in « Colours of objects on the ground »."
       },
       "DiscoveryVisibility": {
         "Name": "Who sees where a discovery is",
@@ -1990,7 +1990,7 @@
         "pile": "Item or pile on the ground",
         "container": "Container",
         "trap": "Spotted trap, or container with a spotted trap",
-        "disarmed": "Trap disarmed, or gone off and not rearming"
+        "disarmed": "Trap disarmed, or already set off and not rearming"
       }
     },
     "ObjectLook": {
