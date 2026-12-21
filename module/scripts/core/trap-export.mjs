@@ -28,7 +28,7 @@ import { fieldsFor, fromDraft, setDraftValue, numberProblem, PREFIX } from "./tr
 import { normalizeTrap, SIZES } from "./traps.mjs";
 import { HIDDEN_SKILLS } from "./hidden.mjs";
 import { FX_MODES } from "./trap-fx.mjs";
-import { packageOf, compendiumLink, actorName, localPath, stripPremiumText } from "./trap-export-link.mjs";
+import { packageOf, compendiumLink, actorName, localPath, stripPremiumText, inertText, MAX_FILE } from "./trap-export-link.mjs";
 import { areaEntry, importArea } from "./trap-export-area.mjs";
 
 export { packageOf };
@@ -150,9 +150,10 @@ export const majorOf = version => (Number.isInteger(version) ? version
 
 /**
  * Reads a file's text.
- * @returns {{ file?: object, error?: "json"|"format"|"version", detail?: string }}
+ * @returns {{ file?: object, error?: "size"|"json"|"format"|"version", detail?: string }}
  */
 export function parseTrapFile(text) {
+  if ( (typeof text !== "string") || (text.length > MAX_FILE) ) return { error: "size" };
   let file;
   try { file = JSON.parse(text); }
   catch(err) { return { error: "json", detail: err.message }; }   // not JSON: the dialog tells the GM
@@ -184,9 +185,13 @@ const ENUMS = {
 const NUMBERS = new Set(["initiative", "height", "delay", "disarmDc", "hidden.dc", "hidden.passive", "hidden.radius", "source.hidden.dc",
   "source.hidden.passive", "source.hidden.radius"]);
 
+/** Upper bounds a file must keep where the window has none (it still accepts more when typed): height in scene units, delay in minutes. */
+const IMPORT_MAX = { height: 1000, delay: 525600 };   // 1,000 units; one year
+
 /** Does this value from a file fit the window's field exactly (type, bounds, choices)? A value that does not is refused, not coerced. */
 export function valueFits(path, value) {
-  if ( NUMBERS.has(path) ) return (typeof value === "number") && Number.isFinite(value) && !numberProblem(path, value);
+  if ( NUMBERS.has(path) ) return (typeof value === "number") && Number.isFinite(value) && !numberProblem(path, value)
+    && !(value > (IMPORT_MAX[path] ?? Infinity));
   if ( BOOLEANS.has(path) ) return typeof value === "boolean";
   if ( path in ENUMS ) return (typeof value === "string") && ENUMS[path](value);
   if ( path in STRINGS ) return (typeof value === "string") && (value.length <= STRINGS[path]);
@@ -241,6 +246,21 @@ function importActor(file, next, { actor, activities }, out) {
   return setDraftValue(setDraftValue(next, "actor", null), "activity", "");
 }
 
+/** The texts a file may set (made inert, shown to the GM). */
+const TEXTS = new Set(["label", "hidden.text", "source.hidden.text"]);
+
+/** The ambience image of a file: a plain object with a local path and a text caption, else refused (never read as « empty »). */
+function importHandout(handout, next, fields, out) {
+  if ( !fields.has("handout") ) { push(out.notCarried, "handout"); return next; }
+  const plain = handout && (typeof handout === "object") && !Array.isArray(handout);
+  const src = plain ? (handout.src ?? "") : null, caption = plain ? (handout.caption ?? "") : null;
+  if ( !plain || !localPath(src) || (typeof caption !== "string") ) { push(out.refused, "handout"); return next; }
+  const text = inertText(caption.slice(0, 500));
+  if ( text ) out.texts.push({ field: "handout", text });
+  out.set.push("handout");
+  return setDraftValue(setDraftValue(next, "handout.src", src), "handout.caption", text);
+}
+
 /**
  * What an import does on a window's draft: what it sets, what this place does not have, what is refused, what is missing.
  * @param {object} file     a parsed file (`parseTrapFile`)
@@ -251,17 +271,20 @@ function importActor(file, next, { actor, activities }, out) {
  * @param {object|null} [found.area]  the target window's runtime/trap-area.mjs `areaInfo` (null: no area block)
  * @returns {{ draft: object, set: string[], notCarried: string[], refused: string[], missing: object[], checks: string[],
  *   area: object|null, kindDiffers: boolean, variantDiffers: boolean }}
- *   `missing`: `{ name, module, made }` — `made`: an actor made in another world (name only); `checks`: the DC fields the file set
+ *   `missing`: `{ name, module, made }` — `made`: an actor made in another world (name only); `checks`: the DC fields the file set;
+ *   `texts`: `{ field, text }`, the texts taken (made inert), for the GM to read before « Import »
  */
 export function importPlan(file, draft, { actor=null, activities=null, area: info=null }={}) {
   const fields = fieldsFor(draft.kind, draft.variant);
   let next = structuredClone(draft);
-  const out = { set: [], notCarried: [], refused: [], missing: [] };
+  const out = { set: [], notCarried: [], refused: [], missing: [], texts: [] };
   for ( const [path, value, top] of flatSettings(file.settings) ) {
     if ( NOT_EXPORTED.has(top) || (top === "activity") || path.endsWith(".found") || (getPath(draft, path) === undefined) ) continue;
     if ( !fields.has(top) ) { push(out.notCarried, top); continue; }
     if ( !valueFits(path, value) ) { push(out.refused, top); continue; }
-    next = setDraftValue(next, path, value);
+    const text = TEXTS.has(path) ? inertText(value) : value;
+    if ( TEXTS.has(path) && text ) out.texts.push({ field: top, text });
+    next = setDraftValue(next, path, text);
     push(out.set, top);
   }
   const checks = CHECK_PATHS.filter(p => out.set.includes(p.split(".")[0]) && (getPath(file.settings, p) !== undefined)
@@ -271,13 +294,7 @@ export function importPlan(file, draft, { actor=null, activities=null, area: inf
     if ( fields.has("actor") ) next = importActor(file, next, { actor, activities }, out);
     else push(out.notCarried, "actor");
   }
-  if ( file.handout ) {
-    if ( !fields.has("handout") ) push(out.notCarried, "handout");
-    else if ( localPath(file.handout.src ?? "") && (typeof (file.handout.caption ?? "") === "string") ) {
-      next = setDraftValue(setDraftValue(next, "handout.src", file.handout.src ?? ""), "handout.caption", String(file.handout.caption ?? "").slice(0, 500));
-      out.set.push("handout");
-    } else push(out.refused, "handout");
-  }
+  if ( (file.handout !== undefined) && (file.handout !== null) ) next = importHandout(file.handout, next, fields, out);
   let area = null;
   if ( (file.area !== undefined) && (file.area !== null) ) {
     const got = importArea(file.area, next, info);
@@ -285,8 +302,9 @@ export function importPlan(file, draft, { actor=null, activities=null, area: inf
     else push(got.status === "refused" ? out.refused : out.notCarried, "area");
   }
   if ( fields.has("label") && !out.set.includes("label") && !out.refused.includes("label") && valueFits("label", file.name) && file.name ) {
-    next = setDraftValue(next, "label", file.name);
+    next = setDraftValue(next, "label", inertText(file.name));
     out.set.push("label");
+    out.texts.push({ field: "label", text: inertText(file.name) });
   }
   return { draft: next, ...out, checks, area,
     kindDiffers: file.kind !== draft.kind, variantDiffers: (file.variant ?? "trap") !== (draft.variant ?? "trap") };

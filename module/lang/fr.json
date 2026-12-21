@@ -1824,7 +1824,8 @@
         "json": "Ce fichier est illisible (ce n'est pas du JSON).",
         "format": "Ce fichier n'est pas un fichier de piège de Butin et commerce.",
         "version": "Ce fichier vient d'une autre version de Butin et commerce, que celle-ci ne sait pas lire.",
-        "read": "Le fichier n'a pas pu être lu."
+        "read": "Le fichier n'a pas pu être lu.",
+        "size": "Ce fichier est trop gros pour un fichier de piège (1 Mo au plus)."
       },
       "Kind": {
         "zone": "zone de piège",
@@ -1858,7 +1859,8 @@
       },
       "DoneName": "Piège « {name} » exporté. Son acteur « {actor} » a été fait dans ce monde : le fichier n'en garde que le nom, le piège sera à choisir dans la fenêtre à l'import.",
       "Warn": "Si vous l'avez fait à partir d'un contenu premium, ne partagez pas ce fichier.",
-      "MadeElsewhere": "Le piège « {name} » a été fait dans un autre monde : le fichier ne contient que son nom. Choisissez le piège dans la fenêtre."
+      "MadeElsewhere": "Le piège « {name} » a été fait dans un autre monde : le fichier ne contient que son nom. Choisissez le piège dans la fenêtre.",
+      "TextsTitle": "Textes repris du fichier (relisez-les)"
     },
     "TrapEditor": {
       "Title": "Piège — {name}",

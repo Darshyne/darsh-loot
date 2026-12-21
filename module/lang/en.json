@@ -1824,7 +1824,8 @@
         "json": "This file is not readable (not JSON).",
         "format": "This file is not a Loot & Trade trap file.",
         "version": "This file was made by another version of Loot & Trade, which this one cannot read.",
-        "read": "The file could not be read."
+        "read": "The file could not be read.",
+        "size": "This file is too big for a trap file (1 MB at most)."
       },
       "Kind": {
         "zone": "trap zone",
@@ -1858,7 +1859,8 @@
       },
       "DoneName": "Trap « {name} » exported. Its actor « {actor} » was made in this world: the file holds only its name, the trap is to be chosen in the window on import.",
       "Warn": "If you made it from premium content, do not share this file.",
-      "MadeElsewhere": "The trap « {name} » was made in another world: the file holds only its name. Choose the trap in the window."
+      "MadeElsewhere": "The trap « {name} » was made in another world: the file holds only its name. Choose the trap in the window.",
+      "TextsTitle": "Texts taken from the file (read them)"
     },
     "TrapEditor": {
       "Title": "Trap — {name}",

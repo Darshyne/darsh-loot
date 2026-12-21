@@ -178,6 +178,10 @@ export default {
       // An untrusted file: an actor's data with a script and an HTML name.
       const crafted = structuredClone(json);
       crafted.actor = { name: '<img src=x onerror="window.dasEvil=1">Evil', data: { type: "npc", name: "Evil", flags: { "midi-qol": { onUseMacroName: "evil" } } } };
+      // Outside URLs behind a leading space (the readers trim a path) and an enricher in the caption (security review of 83e519a).
+      crafted.handout = { src: " https://evil.example/x.png", caption: "" };
+      crafted.settings.sound = { mode: "pick", src: " //evil.example/x.ogg" };
+      crafted.settings.animation = { mode: "pick", src: "\u00a0https://evil.example/a.webm" };
       const count = game.actors.size;
       const wall = fromUuidSync(args.door);
       const door = await open(wall);
@@ -188,11 +192,13 @@ export default {
       await closed(door);
       const flag = wall.getFlag("darsh-loot", "trap");
       return { actor: json.actor, text: file.data, dialog: dialog.missing, img, evil: !!window.dasEvil, draftActor,
-        created: game.actors.size - count, flagActor: flag?.actor ?? null, disarmDc: flag?.disarmDc };`, setup);
+        created: game.actors.size - count, flagActor: flag?.actor ?? null, disarmDc: flag?.disarmDc,
+        outside: JSON.stringify(wall.flags ?? {}).includes("evil.example"), refused: dialog.summary };`, setup);
     ctx.log(`4: ${JSON.stringify({ ...four, text: undefined })}`);
     ctx.expect(four?.actor?.name === "DAS hand-made trap (test)" && !four.actor.link && !four.actor.data && !four.text.includes("Hand-made test text"),
       `the hand-made actor is in the file by its name only (${JSON.stringify(four?.actor)})`);
     ctx.expect(four?.dialog?.some(m => m.includes("Evil")) && !four.img && !four.evil, "the name made elsewhere is shown as plain text, escaped; no script ran");
+    ctx.expect(four && !four.outside, "a path with a leading space (an outside URL once trimmed) is refused, never stored");
     ctx.expect(four?.draftActor === null && four.created === 0 && !four.flagActor && four.disarmDc === 17,
       `« Save » creates no actor and « Which trap? » stays empty for the GM to choose (${JSON.stringify({ created: four?.created, actor: four?.flagActor })})`);
 

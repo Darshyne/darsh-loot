@@ -6,6 +6,10 @@
  */
 import { loc, log } from "../shared.mjs";
 import { parseTrapFile, importPlan, leftOutOf } from "../core/trap-export.mjs";
+import { MAX_FILE } from "../core/trap-export-link.mjs";
+
+/** A text shown in the summary, cut for reading (the window shows it whole). */
+const cutText = s => ((s.length > 200) ? `${s.slice(0, 200)}…` : s);
 
 const KINDS = ["zone", "container", "door", "token", "prototype"];
 const esc = s => foundry.utils.escapeHTML(String(s ?? ""));
@@ -43,7 +47,8 @@ function summary(plan, file) {
     + list(loc("TrapExport.Set"), plan.set.map(field), "dlo-import-set")
     + list(loc("TrapExport.NotCarried"), plan.notCarried.map(field), "dlo-import-not")
     + list(loc("TrapExport.Refused"), plan.refused.map(field), "dlo-import-missing")
-    + list(loc("TrapExport.MissingTitle"), missing, "dlo-import-missing");
+    + list(loc("TrapExport.MissingTitle"), missing, "dlo-import-missing")
+    + list(loc("TrapExport.TextsTitle"), plan.texts.map(t => `${field(t.field)} : ${cutText(t.text)}`), "dlo-import-texts");
 }
 
 /**
@@ -64,7 +69,7 @@ export async function importTrapDialog(draft, resolve, areaInfo=null) {
     button.disabled = true;
     const chosen = input.files?.[0];
     if ( !chosen ) { out.innerHTML = ""; return; }
-    const text = await foundry.utils.readTextFromFile(chosen);
+    const text = (chosen.size > MAX_FILE) ? null : await foundry.utils.readTextFromFile(chosen);
     const { file, error, detail } = parseTrapFile(text);
     if ( error ) {
       log.info(`trap import: ${chosen.name} refused (${error}${detail ? `: ${detail}` : ""})`);

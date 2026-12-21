@@ -55,7 +55,7 @@ const DYNAMIC = {
   // Lot 4d: the trap import dialog (apps/trap-import-dialog.mjs).
   "DLO.TrapExport.Field": SUMMARY_FIELDS.map(k => k.replace(".", "_")),
   "DLO.TrapExport.Kind": [...CARRIERS],
-  "DLO.TrapExport.Error": ["json", "format", "version", "read"],
+  "DLO.TrapExport.Error": ["size", "json", "format", "version", "read"],
   "DLO.Tables": GENERIC_TABLES.map(t => t.key),
   "DLO.Merchant.Attitude": Object.keys(ATTITUDES),
   "DLO.Merchant.StolenPolicy": [...STOLEN_POLICIES],

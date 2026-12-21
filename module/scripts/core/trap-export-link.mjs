@@ -46,13 +46,24 @@ export const actorName = v => (typeof v === "string") ? v.replace(/[\u0000-\u001
 
 /**
  * A path a file may hold for an image or a sound: a local path of this Foundry, no URL (no scheme, no `//`), no `..`, nothing over 500
- * characters. An external URL would be fetched by every client (a beacon); `..` leaves the data folder.
+ * characters. An external URL would be fetched by every client (a beacon); `..` leaves the data folder. No whitespace at either end
+ * (Unicode included): the readers trim a path (core/trap-fx.mjs, core/handout.mjs), so " https://…" would become a URL after the check.
  */
 export function localPath(v) {
-  if ( (typeof v !== "string") || (v.length > 500) || /[\u0000-\u001f]/.test(v) ) return false;
+  if ( (typeof v !== "string") || (v.length > 500) || /[\u0000-\u001f\u007f]/.test(v) || (v !== v.trim()) ) return false;
   if ( /^[a-z][a-z0-9+.-]*:/i.test(v) || /^[/\\]{2}/.test(v) ) return false;
   return !v.split(/[/\\]/).includes("..");
 }
+
+/**
+ * Text from a file made inert for Foundry's and dnd5e's enrichers, which run when a chat message or a journal renders: `@Word[` and
+ * `&Word[` (a document link — a Macro runs on click, under the clicker's rights — or a reference) and `[[` (an inline roll) get a
+ * zero-width space, so they read as typed but are never enriched.
+ */
+export const inertText = v => String(v).replace(/([@&])(?=[A-Za-z]+\[)/g, "$1\u200B").replace(/\[\[/g, "[\u200B[");
+
+/** The largest trap file read (characters, or bytes before reading): a trap's settings take a few kilobytes. */
+export const MAX_FILE = 1_000_000;
 
 const PATH = /(?:\/)?modules\/([^/"'\s)<>]+)\/[^"'\s)<>]*/g;
 
