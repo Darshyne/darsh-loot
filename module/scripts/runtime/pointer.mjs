@@ -168,7 +168,9 @@ function cursorFor(source) {
   }
   // Le MJ n'a pas de limite de portée ; mais avec un token sélectionné hors de portée, il y marche comme un joueur
   // (décision utilisateur 2026-09-30) — sans sélection, il ouvre de loin (préparation).
-  else if ( gmToken() && canApproach() && (source.distance(gmToken()) > sceneSetting("reach", gmToken().parent)) ) return "go";
+  else if ( game.user.isGM && gmToken() && canApproach() && (source.distance(gmToken()) > sceneSetting("reach", gmToken().parent)) ) {
+    return "go";   // lot 6: GM only (a player in free mode reaches this branch too, and walks nowhere)
+  }
   return source.locked() ? "locked" : "loot";
 }
 

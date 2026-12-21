@@ -54,7 +54,7 @@ export default {
       const merchant = await Actor.implementation.create({ name: "DAS test merchant", type: "npc", img: "icons/svg/coins.svg",
         system: { attributes: { hp: { value: 10, max: 10 } }, currency: { gp: 0 } },
         flags: { "darsh-loot": { test: true, merchant: { enabled: true, infiniteCoins: true } } },
-        items: [{ name: "DAS test rope", type: "loot", system: { quantity: 3, price: { value: 1, denomination: "gp" } }, flags: { "darsh-loot": { shop: { base: 3 } } } }] });
+        items: [{ name: "DAS test rope", type: "loot", system: { quantity: 3, price: { value: 1, denomination: "gp" }, properties: ["gear"] }, flags: { "darsh-loot": { shop: { base: 3 } } } }] });
       const [stall] = await scene.createEmbeddedDocuments("Token", [{ name: merchant.name, actorId: merchant.id, actorLink: true, x: 1000, y: 300 }]);
       const all = [...regions, far];
       for ( let i = 0; i < 40 && all.some(r => !r.behaviors.contents[0].system.actor); i++ ) await new Promise(r => setTimeout(r, 250));
@@ -198,10 +198,14 @@ export default {
       return true;`, setup);
     await pause(1500);
     const trapT2 = await asPlayer(`
+      const fm = await import("/modules/darsh-loot/scripts/adapter/free-mode.mjs");
+      const scene = game.scenes.get(args.scene);
+      const diag = { free: fm.freeModeFor(scene, game.user), gridless: scene.grid?.isGridless, choice: fm.sceneFreeChoice(scene),
+        hasToken: fm.userHasToken(scene, game.user), viewed: canvas.scene?.id === scene.id, layer: canvas.activeLayer?.name };
       const cursor = await hover(args.centres.T2);
       await click(args.centres.T2);
       for ( const w of windows() ) await w.close();
-      return { cursor, warnings };`);
+      return { cursor, diag, warnings };`);
     await pause(2000);
     const gmT2 = await gm(`
       const dialog = [...foundry.applications.instances.values()].find(a => a.rendered && (a.title === args.texts["FreeMode.TrapTitle"]));
