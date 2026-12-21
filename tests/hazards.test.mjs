@@ -90,6 +90,14 @@ describe("making a hazard", () => {
       "source.hidden.found": false });
   });
 
+  it("lot 3c review: a hazard set again (its box) writes nothing to its origin; an older one, turned back, keeps its origin as it was", () => {
+    const older = { variant: "hazard", source: { uuid: "Scene.s.Tile.t", hidden: { enabled: true, found: false } } };
+    const { changes, memo } = toHazard(older, { disarmable: true });
+    expect(memo).toBe(null);
+    expect(Object.keys(changes).some(k => k.startsWith("source."))).toBe(false);
+    expect(Object.keys(toTrap({ hiddenEnabled: true, hiddenFound: false, minSize: "sm", triggerRegion: null })).some(k => k.startsWith("source."))).toBe(false);
+  });
+
   it("lot 3c review: the origin is shown while a hazard, its spotting given back (found stays found); an older memo leaves it", () => {
     const found = { ...trap, source: { uuid: "Scene.s.Tile.t", hidden: { enabled: true, found: true } } };
     expect(toTrap(toHazard(found).memo)).toMatchObject({ "source.hidden.enabled": true, "source.hidden.found": true });

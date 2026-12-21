@@ -72,8 +72,10 @@ const memoOf = system => ({ hiddenEnabled: system?.hidden?.enabled !== false, hi
  */
 export function toHazard(system, { disarmable=false }={}) {
   const changes = { variant: HAZARD, disarmable: disarmable === true, hazardHits: { turn: "", ids: [] }, "hidden.enabled": false,
-    "hidden.found": true, "source.hidden.enabled": false, "source.hidden.found": true, minSize: "tiny",
-    ...(HAZARD_ONE_AREA ? { triggerRegion: null } : {}) };
+    "hidden.found": true, minSize: "tiny", ...(HAZARD_ONE_AREA ? { triggerRegion: null } : {}) };
+  // The origin only when it becomes one: a hazard set again (its box changed) keeps its first memo, which may predate the origin's keys
+  // (a hazard made before lot 3c) — its origin then stays as it is, so toTrap gives it back unchanged.
+  if ( !isHazard(system) ) Object.assign(changes, { "source.hidden.enabled": false, "source.hidden.found": true });
   return { changes, memo: isHazard(system) ? null : memoOf(system) };
 }
 
