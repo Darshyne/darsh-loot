@@ -128,7 +128,8 @@ async function handleDrop(payload, { user }) {
     return { region: region.uuid, quantity: 1 };
   }
   const quantity = owner ? payload.quantity : (item.system.quantity ?? 1);
-  const region = await putOnGround({ scene, point, level, elevation, from, item, owner, quantity });
+  // OBJ-48: only the GM's own drop (no owner) may join a disabled (out of play) pile.
+  const region = await putOnGround({ scene, point, level, elevation, from, item, owner, quantity, gmOwnDrop: !owner });
   if ( !region ) throw new Error(loc("Drop.NotGear", { item: item.name }));
   return { region: region.uuid, quantity };
 }
@@ -141,9 +142,11 @@ const pendingPiles = new Map();
  * Chez le MJ : pose un objet au sol, **au centre de la case** où tombe `point` — dans le tas de cette case s'il y en
  * a un (un seul tas par case, §3.8), sinon dans un nouveau — avec l'effet de lancer depuis `from`. Sert au geste de
  * poser, aux armes de jet (§3.10) ; `owner` : l'acteur qui perd l'objet (sinon une copie de `item`).
+ * `gmOwnDrop` (OBJ-48): the GM's own drop of a world or compendium item, the only one that may join a disabled pile.
  * @returns {Promise<RegionDocument>}  La région du tas.
  */
-export async function putOnGround({ scene, point, level=null, elevation=0, from, item, owner=null, quantity=1, flight=true, alreadySpent=false }) {
+export async function putOnGround({ scene, point, level=null, elevation=0, from, item, owner=null, quantity=1, flight=true, alreadySpent=false,
+  gmOwnDrop=false }) {
   // 0.15.1 : l'attaque d'un PNJ (arme naturelle, « Dague ombrale » sans équipement) ne tombe pas au sol : pas de tas.
   if ( owner && !canLeaveOwner({ fromNpc: owner.type === "npc", properties: item.system.properties }) ) return null;
   // Dans le quart haut-gauche de la case où tombe le point (visible sous une créature, un seul tas par case).
@@ -151,7 +154,8 @@ export async function putOnGround({ scene, point, level=null, elevation=0, from,
   // `flight: false` (arme de jet, §3.10) : pas de vol — le lancer est déjà animé par le moteur ; le son seul.
   const lastDrop = { id: foundry.utils.randomID(), from: from ?? center, to: center, img: item.img,
     sound: soundKind({ type: item.type, subtype: item.system.type?.value }), ...(flight ? {} : { noFlight: true }) };
-  let region = pileAt(scene, center, level);
+  // OBJ-48: a disabled (out of play) pile is not there for this drop unless it is the GM's own: a new visible pile is made.
+  let region = pileAt(scene, center, level, { gmOwnDrop });
   let tile;
   let created = false;
   if ( region ) {

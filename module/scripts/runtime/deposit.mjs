@@ -13,6 +13,7 @@ import { checkAccess, sourceRef, combatCost, payAction } from "./take.mjs";
 import { ensureStore } from "./containers.mjs";
 import { playForAll, SOUNDS } from "./feedback.mjs";
 import { canDeposit } from "../core/deposit.mjs";
+import { takesDeposit } from "../core/drop.mjs";
 import { PHYSICAL_TYPES, clampCoins, coinsOf, takenQuantity, COINS_DRAG } from "../core/loot.mjs";
 import { inTurn, operation } from "../adapter/ledger.mjs";
 import { moveItemNow, moveCoinsNow, canHandOver, isPileRegion, pileTile, pileImage, COIN_PILE_IMG } from "../adapter/drop.mjs";
@@ -106,6 +107,7 @@ export async function depositCoins(source, depositor, key=null) {
 /**
  * The container under a point of the viewed scene that takes deposits from this user, or null: what a drop on the map aims at.
  * A ground pile is left out — dropping on it already joins it (runtime/drop.mjs).
+ * OBJ-48: a disabled (out of play) container is not there for a player: the item makes its own pile on the ground instead.
  */
 export function depositTargetAt(point) {
   if ( !canvas?.ready || !Number.isFinite(point?.x) || !Number.isFinite(point?.y) ) return null;
@@ -114,6 +116,7 @@ export function depositTargetAt(point) {
     const region = behavior.region;
     if ( isPileRegion(region) || (level && !region.includedInLevel(level)) ) continue;
     if ( !region.polygonTree.testPoint(point) ) continue;
+    if ( !takesDeposit({ masked: !!region.hidden, byGM: game.user.isGM }) ) continue;
     const source = containerSource(behavior);
     if ( acceptsDeposit(source) ) return source;
   }

@@ -6,7 +6,7 @@
 import { MODULE_ID, loc } from "../shared.mjs";
 import { CONTAINER_TYPE } from "./container-behavior.mjs";
 import { stackTarget, canLeaveOwner, addCoins, clampCoins, COINS } from "../core/loot.mjs";
-import { PILE_FRACTION, pileSpot, pileLevelFix } from "../core/drop.mjs";
+import { PILE_FRACTION, pileSpot, pileLevelFix, choosePile } from "../core/drop.mjs";
 import { levelBase } from "./sight.mjs";
 import { inTurn, operation } from "./ledger.mjs";
 import { snapshotWithContents, clearAttunement } from "./dnd5e.mjs";
@@ -27,10 +27,14 @@ export function pileImage(store) {
 /** La région d'un tas. */
 export const isPileRegion = region => !!region?.getFlag(MODULE_ID, "pile");
 
-/** Le tas (région) sous ce point de la scène, sur ce niveau, s'il y en a un. */
-export function pileAt(scene, point, level) {
-  return scene.regions.find(r => isPileRegion(r) && (!level || r.includedInLevel(level))
-    && r.polygonTree.testPoint(point)) ?? null;
+/**
+ * The pile (region) under this point of the scene, on this level, if there is one. OBJ-48: a disabled (out of play) pile is not
+ * there for a drop, except the GM's own (`gmOwnDrop`); a visible pile comes first (core/drop.mjs `choosePile`).
+ */
+export function pileAt(scene, point, level, { gmOwnDrop=false }={}) {
+  const piles = scene.regions.filter(r => isPileRegion(r) && (!level || r.includedInLevel(level)) && r.polygonTree.testPoint(point));
+  const id = choosePile(piles.map(r => ({ id: r.id, masked: !!r.hidden })), { gmOwnDrop });
+  return id ? scene.regions.get(id) : null;
 }
 
 /** La tuile d'un tas. */

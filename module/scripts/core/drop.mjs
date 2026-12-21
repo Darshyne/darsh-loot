@@ -114,3 +114,20 @@ export function pileLevelFix({ tileLevels=[], regionLevels=[], elevation=0, base
   if ( (tileLevels.length === 1) && Number.isFinite(base) && (elevation < base) ) fix.elevation = base;
   return fix;
 }
+
+/**
+ * OBJ-48 (owner, 2026-12-21): which pile of a square a drop joins. A disabled (out of play, `masked`) pile only takes the GM's own
+ * drop (a world or compendium item: today's behaviour); any other drop — a character's, a thrown weapon, a creature's — ignores it
+ * and joins the visible pile, or makes its own, as if the disabled one were not there. A visible pile always comes first.
+ * @param {{ id: string, masked: boolean }[]} piles  The piles under the point, in scene order.
+ * @param {{ gmOwnDrop?: boolean }} [options]
+ * @returns {string|null}  The id of the pile to join, null for a new one.
+ */
+export function choosePile(piles, { gmOwnDrop=false }={}) {
+  const shown = piles.find(p => !p.masked);
+  if ( shown ) return shown.id;
+  return gmOwnDrop ? (piles[0]?.id ?? null) : null;
+}
+
+/** OBJ-48: does a disabled (out of play) container take a deposit? Only from the GM; for anyone else it is not there. */
+export const takesDeposit = ({ masked=false, byGM=false }={}) => !masked || byGM;

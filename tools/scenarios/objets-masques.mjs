@@ -10,6 +10,7 @@
  *  4. the region's own « Hidden » box masks the tiles too, and unticking it gives them back;
  *  5. traps: a masked trapped chest does not go off when opened, a masked trap zone does not go off (fireTrap), and neither is
  *     offered to passive Perception.
+ *  6. OBJ-48: a player's drop on the square of a disabled pile makes its own visible pile; the GM's own drop still joins it.
  * Without the bench's player client: not applicable. Restored: the viewed scene; the test scene and the chest's store are deleted.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/objets-masques.mjs"`
@@ -182,5 +183,93 @@ export default {
     ctx.expect(fired && !fired.chestFired && fired.chestArmed, `opening the masked trapped chest sets nothing off (${JSON.stringify(fired)})`);
     ctx.expect(fired && !fired.zoneFired && fired.zoneArmed, "the masked trap zone does not go off");
     ctx.expect(fired?.offered === 0, "no masked trap is offered to passive Perception");
+
+    await maskedPileDrop(ctx, gm, setup);
   }
 };
+
+/**
+ * 6. OBJ-48 (owner, 2026-12-21): a drop on the square of a disabled (out of play) pile. A pile is made on the square right of the
+ * character and disabled; the GM's own drop of a world item still joins it (kept as before); the player's drop of an item of
+ * the character does not: it makes its own visible pile on that square, the disabled one keeps what it had. Then realignPiles
+ * neither merges nor moves the two, and « Put back in play » leaves two piles on the square (logged: no merge rule yet).
+ */
+async function maskedPileDrop(ctx, gm, setup) {
+  const made = await gm(`
+    const S = "/modules/darsh-loot/scripts/";
+    const drops = await import(S + "adapter/drop.mjs");
+    const { pileSpot } = await import(S + "core/drop.mjs");
+    const scene = game.scenes.get(args.scene);
+    const actor = scene.tokens.get(args.token).actor;
+    const { region, tile } = await drops.createPile(scene, pileSpot({ x: 500, y: 400 }, 100), { img: drops.MIXED_PILE_IMG, name: "Disabled pile (test)", shown: true });
+    await region.update({ hidden: true });
+    await new Promise(r => setTimeout(r, 1500));
+    const [pebble] = await actor.createEmbeddedDocuments("Item", [{ name: "DAS test pebble", type: "loot", system: { quantity: 1 } }]);
+    const worldItem = await Item.create({ name: "DAS test GM coin", type: "loot" });
+    return { pile: region.id, pileTile: tile.id, pebble: pebble.uuid, worldItem: worldItem.uuid, masked: region.hidden,
+      tileHidden: tile.hidden };`, setup);
+  if ( !ctx.expect(made?.masked && made.tileHidden, `a disabled pile beside the character (${JSON.stringify(made)})`) ) return;
+  ctx.restore(() => gm(`
+    await fromUuidSync(args.pebble, { strict: false })?.delete();
+    await fromUuidSync(args.worldItem, { strict: false })?.delete();
+    return true;`, made).catch(err => ctx.log(`cleanup: ${err.message}`)));
+  const args = { ...setup, ...made };
+  const piles = `
+    const scene = game.scenes.get(args.scene);
+    const all = scene.regions.filter(r => r.getFlag("darsh-loot", "pile"));
+    const storeOf = r => fromUuidSync(r.behaviors.contents[0]?.system.actor ?? "", { strict: false });
+    const names = r => (storeOf(r)?.items.map(i => i.name) ?? []).sort();
+    const masked = scene.regions.get(args.pile);
+    const others = all.filter(r => r.id !== args.pile);`;
+
+  // The GM's own drop (a world item) joins the disabled pile, as before.
+  const gmDrop = await gm(`
+    const drop = await import("/modules/darsh-loot/scripts/runtime/drop.mjs");
+    const result = await drop.requestGroundDrop(args.worldItem, { x: 550, y: 450 });
+    await new Promise(r => setTimeout(r, 1500));
+    ${piles}
+    return { joined: result?.region === masked.uuid, masked: names(masked), others: others.length };`, args);
+  ctx.expect(gmDrop?.joined && gmDrop.masked.includes("DAS test GM coin") && (gmDrop.others === 0),
+    `the GM's own drop still joins the disabled pile (${JSON.stringify(gmDrop)})`);
+
+  // The player's drop: its own visible pile on the same square.
+  const sent = await ctx.asPlayer(`
+    try {
+      const r = await game.users.activeGM.query("darsh-loot.drop", { item: args.pebble, x: 550, y: 450, scene: args.scene, level: null,
+        dropper: args.tokenUuid, quantity: 1 }, { timeout: 15000 });
+      return { answer: "accepted", region: r?.region ?? null };
+    } catch(err) { return { answer: "refused: " + err.message }; }`, args);
+  await pause(3000);
+  const after = await gm(`${piles}
+    const fresh = others[0];
+    const tile = fresh ? scene.tiles.get(fresh.getFlag("darsh-loot", "pile").tile) : null;
+    const spot = r => [r.shapes[0].x, r.shapes[0].y].join(",");
+    return { others: others.length, masked: names(masked), maskedHidden: masked.hidden,
+      freshHidden: fresh?.hidden ?? null, tileShown: !!tile && !tile.hidden && (tile.alpha === 1), sameSquare: !!fresh && (spot(fresh) === spot(masked)),
+      fresh: fresh?.id ?? null, freshNames: fresh ? names(fresh) : null };`, args);
+  ctx.log(`player drop: ${JSON.stringify(sent)} — piles: ${JSON.stringify(after)}`);
+  ctx.expect(sent?.answer === "accepted", `the player's drop is accepted, no refusal (${sent?.answer})`);
+  ctx.expect(after?.others === 1 && after.freshNames?.includes("DAS test pebble") && !after.freshHidden && after.tileShown,
+    "the dropped item makes its own visible pile");
+  ctx.expect(after?.sameSquare, "on the same square as the disabled pile");
+  ctx.expect(after?.maskedHidden && !after.masked.includes("DAS test pebble"), `the disabled pile did not take it (${JSON.stringify(after?.masked)})`);
+  const seen = await ctx.asPlayer(`
+    const scene = game.scenes.get(args.scene);
+    return scene.regions.filter(r => r.getFlag("darsh-loot", "pile") && !r.hidden).map(r => r.id);`, args);
+  ctx.expect(Array.isArray(seen) && (seen.length === 1) && (seen[0] === after?.fresh), `the player sees one pile there (${JSON.stringify(seen)})`);
+
+  // Neighbours: realignPiles keeps the two apart; « Put back in play » leaves two piles on one square.
+  const later = await gm(`
+    const drops = await import("/modules/darsh-loot/scripts/adapter/drop.mjs");
+    await drops.realignPiles();
+    await new Promise(r => setTimeout(r, 1000));
+    ${piles}
+    const realigned = { piles: all.length, masked: masked.hidden, maskedItems: names(masked) };
+    await masked.update({ hidden: false });
+    await new Promise(r => setTimeout(r, 1500));
+    const back = scene.regions.filter(r => r.getFlag("darsh-loot", "pile")).map(r => ({ hidden: r.hidden, items: names(r) }));
+    return { realigned, back };`, args);
+  ctx.expect(later?.realigned?.piles === 2 && later.realigned.masked && later.realigned.maskedItems.includes("DAS test GM coin"),
+    `realignPiles neither merges nor shows the two piles (${JSON.stringify(later?.realigned)})`);
+  ctx.log(`« Put back in play » with a visible pile on the square: ${JSON.stringify(later?.back)} (two piles stay; no merge rule)`);
+}
