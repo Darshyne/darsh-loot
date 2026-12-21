@@ -16,10 +16,10 @@ import { feetToSceneUnits } from "../core/units.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden, tileOrigin, tileHidden, HIDDEN_SKILLS } from "../core/hidden.mjs";
-import { concealedThings, regionConcealed, reaches, passiveScore, tilesIn, playerToken, wallHidden,
+import { concealedThings, regionConcealed, reaches, passiveScore, playerToken, wallHidden,
   readersOf } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch } from "../adapter/engine.mjs";
-import { concealedTraps, regionHiddenByTraps, hiddenByTraps, tilesHiddenByTraps } from "../adapter/trapped.mjs";
+import { concealedTraps, regionHiddenByTraps, hiddenByTraps, tilesHiddenByTraps, regionOwnTiles, restoredTiles } from "../adapter/trapped.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage, diceShown } from "../adapter/dice.mjs";
 
@@ -51,7 +51,7 @@ async function syncRegion(region) {
     const memo = region.getFlag(MODULE_ID, "concealed");
     const hide = regionConcealed(region) || regionHiddenByTraps(region);
     if ( hide && !memo ) {
-      const tiles = tilesIn(region);
+      const tiles = regionOwnTiles(region);   // lot 3c review: never a trap's origin tile (syncTrapParts owns it)
       const cores = region.behaviors.filter(b => !isDasZone(b));
       await region.setFlag(MODULE_ID, "concealed", {
         tiles: Object.fromEntries(tiles.map(t => [t.id, tileOrigin(t.id, t.hidden, { masked: region.getFlag(MODULE_ID, "gmHidden") })])),
@@ -62,7 +62,7 @@ async function syncRegion(region) {
     } else if ( !hide && memo ) {
       const tiles = Object.entries(memo.tiles ?? {}).filter(([id]) => region.parent.tiles.has(id));
       const cores = Object.entries(memo.behaviors ?? {}).filter(([id]) => region.behaviors.has(id));
-      if ( tiles.length ) await region.parent.updateEmbeddedDocuments("Tile", tiles.map(([id, hidden]) => ({ _id: id, hidden: tileHidden({ origin: hidden, masked: region.hidden }) })));
+      if ( tiles.length ) await region.parent.updateEmbeddedDocuments("Tile", restoredTiles(region.parent, tiles.map(([id, hidden]) => [id, tileHidden({ origin: hidden, masked: region.hidden })])));
       if ( cores.length ) await region.updateEmbeddedDocuments("RegionBehavior", cores.map(([id, disabled]) => ({ _id: id, disabled })));
       await region.unsetFlag(MODULE_ID, "concealed");
     }
