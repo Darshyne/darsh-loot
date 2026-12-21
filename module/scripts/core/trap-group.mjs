@@ -222,3 +222,32 @@ export function groupFollow(moves=[], { moveEdges=new Map(), levelEdges=new Map(
   }
   return out;
 }
+
+/**
+ * TRP-96 (owner, 2026-12-21): what a move dragged outside the moved trap, for the GM's notification. `own`: the documents the GM moved
+ * (and their image ↔ zone partners) — every trap holding one of them is « the moved trap » and is never named. `targets`: what followed
+ * (`groupFollow`'s keys). Named: each other trap holding a target, then each container whose region followed and that is neither an
+ * element of a moved trap nor already named as a trap. A nameless one gets `fallback`.
+ * @param {{ own: string[], targets: string[], traps: object[], containers?: { uuid: string, name: string }[], fallback?: string }} input
+ * @returns {string[]}
+ */
+export function alsoMoved({ own=[], targets=[], traps=[], containers=[], fallback="" }={}) {
+  const node = e => e.parent ?? e.uuid;
+  const ownSet = new Set(own);
+  const holds = (t, set) => (t.elements ?? []).some(e => set.has(node(e)) || set.has(e.uuid));
+  const ownTraps = traps.filter(t => holds(t, ownSet));
+  const ownElements = new Set(ownTraps.flatMap(t => t.elements.map(node)));
+  const targetSet = new Set(targets);
+  const others = traps.filter(t => !ownTraps.includes(t) && holds(t, targetSet));
+  const namedElements = new Set(others.flatMap(t => t.elements.map(node)));
+  const names = others.map(t => t.name || fallback);
+  for ( const c of containers ) {
+    if ( targetSet.has(c.uuid) && !ownElements.has(c.uuid) && !namedElements.has(c.uuid) ) names.push(c.name || fallback);
+  }
+  return names;
+}
+
+/** A list of names cut after `max`: `{ shown, rest }` (`rest`: how many were left out). */
+export function cutNames(names=[], max=3) {
+  return { shown: names.slice(0, max), rest: Math.max(0, names.length - max) };
+}

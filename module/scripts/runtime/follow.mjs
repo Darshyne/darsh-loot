@@ -12,9 +12,10 @@
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { fitsTile, shiftElevation, sameLevels } from "../core/tile-link.mjs";
 import { tileBounds, tileTransform, transformShapes, shapesShift, elevationShift, noteFollow, notedFollow } from "../core/shape-follow.mjs";
-import { addEdge, trapEdges, groupFollow } from "../core/trap-group.mjs";
+import { addEdge, trapEdges, groupFollow, alsoMoved, cutNames } from "../core/trap-group.mjs";
 import { sceneTrapGroups } from "../adapter/trap-group.mjs";
 import { isTrapToken } from "../adapter/trapped.mjs";
+import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 
 /**
  * Options of a write made to follow: the hooks on the other side leave it alone (`dloNoFollow`), and it stays out of the layer's undo
@@ -108,9 +109,9 @@ function regionUpdate(region, before, tile, tr) {
 }
 
 /** `updateTile`, active GM: the linked zones follow their image. */
-export async function followTile(tile, changes, options) {
+export async function followTile(tile, changes, options, userId) {
+  await followGroup(tile, options, userId);
   if ( !isActiveGM() || options?.dloNoFollow ) return;
-  await followGroup(tile, options);
   const before = notedFollow(options, FOLLOW_TILE, tile.id);
   const levelsChanged = "levels" in changes;
   if ( !before && !levelsChanged ) return;
@@ -146,9 +147,9 @@ export function noteRegionChange(region, changes, options) {
 }
 
 /** `updateRegion`, active GM: the image follows its zone (move, elevation, levels). */
-export async function followRegion(region, changes, options) {
+export async function followRegion(region, changes, options, userId) {
+  await followGroup(region, options, userId);
   if ( !isActiveGM() || options?.dloNoFollow ) return;
-  await followGroup(region, options);
   const tile = linkedTile(region);
   if ( !tile ) return;
   const shift = notedFollow(options, FOLLOW_REGION, region.id);
@@ -238,17 +239,46 @@ function followUpdate(doc, { dx, dy, dz, levels }) {
   return update;
 }
 
-/** `update…`, active GM: the rest of the trap follows the batch. */
-export async function followGroup(doc, options) {
+/** What the batch's moves make follow (`groupFollow`), and what the GM moved (`own`: the batch and its image ↔ zone partners). */
+function batchPlan(scene, moves) {
+  const partners = moves.flatMap(m => directPartners(fromUuidSync(m.uuid, { strict: false })).map(d => d.uuid));
+  const skip = new Set(partners);
+  for ( const region of scene.regions ) if ( region.getFlag(MODULE_ID, "trapToken") ) skip.add(region.uuid);
+  const plan = groupFollow(moves, { moveEdges: followEdges(scene, true), levelEdges: followEdges(scene, false), skip });
+  return { plan, own: [...moves.map(m => m.uuid), ...partners] };
+}
+
+/**
+ * TRP-96: the GM who made the gesture is told what followed outside the moved trap — other traps through a shared element, a container
+ * whose image is the trap's origin, unlocked traps taken to another level. One notification per batch; nothing when only the trap's own
+ * elements followed. An undo is a gesture too: when it brings another trap back, the GM is told again.
+ */
+function tellAlsoMoved(scene, own, plan) {
+  const containers = scene.regions.filter(r => r.behaviors.some(b => (b.type === CONTAINER_TYPE) && !b.disabled))
+    .map(r => ({ uuid: r.uuid, name: r.behaviors.find(b => b.type === CONTAINER_TYPE).system.displayName || r.name }));
+  const names = alsoMoved({ own, targets: [...plan.keys()], traps: sceneTrapGroups(scene).traps, containers, fallback: loc("TrapZone.ThisTrap") });
+  if ( !names.length ) return;
+  const { shown, rest } = cutNames([...new Set(names)]);
+  const list = rest ? loc("TrapFollow.AndMore", { names: shown.join(", "), count: rest }) : shown.join(", ");
+  ui.notifications.info(loc("TrapFollow.AlsoMoved", { names: list }));
+}
+
+/**
+ * `update…`: on the active GM, the rest of the trap follows the batch; on the client of the GM who made the gesture (`userId`), the
+ * notification of TRP-96. The plan only reads the trap graph, so both find the same one; each client plans a batch once.
+ */
+export async function followGroup(doc, options, userId) {
   const batch = options?.[FOLLOW_BATCH];
-  if ( !isActiveGM() || options?.dloNoFollow || !batch || doneBatches.includes(batch) ) return;
+  if ( options?.dloNoFollow || !batch || doneBatches.includes(batch) ) return;
+  const writer = isActiveGM();
+  const mover = game.user.isGM && (userId === game.user.id);
+  if ( !writer && !mover ) return;
   doneBatches.push(batch);
   if ( doneBatches.length > 50 ) doneBatches.shift();
   const scene = doc.parent;
-  const moves = Object.values(options[FOLLOW_GROUP] ?? {});
-  const skip = new Set(moves.flatMap(m => directPartners(fromUuidSync(m.uuid, { strict: false })).map(d => d.uuid)));
-  for ( const region of scene.regions ) if ( region.getFlag(MODULE_ID, "trapToken") ) skip.add(region.uuid);
-  const plan = groupFollow(moves, { moveEdges: followEdges(scene, true), levelEdges: followEdges(scene, false), skip });
+  const { plan, own } = batchPlan(scene, Object.values(options[FOLLOW_GROUP] ?? {}));
+  if ( mover ) tellAlsoMoved(scene, own, plan);
+  if ( !writer ) return;
   const byKind = {};
   for ( const [uuid, move] of plan ) {
     const target = fromUuidSync(uuid, { strict: false });

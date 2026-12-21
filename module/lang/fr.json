@@ -1148,6 +1148,10 @@
       "BackDone": "{name} : c'est de nouveau un tas.",
       "Notice": "DAS · Butin : {count} tas encore verrouillé(s) ou piégé(s) ({list}). Ils marchent toujours ; leur fenêtre de réglages propose « En faire un conteneur »."
     },
+    "TrapFollow": {
+      "AlsoMoved": "Aussi déplacé, par un élément partagé : {names}.",
+      "AndMore": "{names} et {count} de plus"
+    },
     "TrapMask": {
       "AlsoOut": "Aussi désactivé (hors jeu), par un élément partagé : {names}."
     },

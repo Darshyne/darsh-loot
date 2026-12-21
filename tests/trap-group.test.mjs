@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { installFakeFoundry, documents } from "./fake-foundry.mjs";
-import { trapElements, elementIndex, trapsTouching, deletionPlan, trapEdges, followSet, groupFollow, addEdge }
+import { trapElements, elementIndex, trapsTouching, deletionPlan, trapEdges, followSet, groupFollow, addEdge, alsoMoved, cutNames }
   from "../module/scripts/core/trap-group.mjs";
 
 installFakeFoundry();
@@ -370,5 +370,31 @@ describe("lot 3b: the follow graph (TRP-08, TRP-12, TRP-85)", () => {
     expect(groupFollow([{ uuid: "plate", dx: 10, dy: 0, dz: 0 }], opts).size).toBe(0);
     const plan = groupFollow([{ uuid: "plate", dx: 0, dy: 0, dz: 0, levels: ["up"] }], opts);
     expect(plan.get("L")).toEqual({ dx: 0, dy: 0, dz: 0, levels: ["up"] });
+  });
+});
+
+describe("TRP-96: what a move dragged outside the moved trap", () => {
+  const el = (uuid, documentName, parent=null) => ({ uuid, documentName, roles: ["x"], parent });
+  const a = { uuid: "A.b", name: "Trap A", elements: [el("A.b", "RegionBehavior", "A"), el("A", "Region"), el("slab", "Region")] };
+  const b = { uuid: "B.b", name: "", elements: [el("B.b", "RegionBehavior", "B"), el("B", "Region"), el("slab", "Region"), el("statue", "Tile")] };
+  const lone = { uuid: "L.b", name: "Lone", elements: [el("L.b", "RegionBehavior", "L"), el("L", "Region"), el("plate", "Region")] };
+  it("moving trap A's area: the shared slab drags trap B, named (fallback for a nameless trap)", () => {
+    expect(alsoMoved({ own: ["A"], targets: ["slab", "B", "statue"], traps: [a, b, lone], fallback: "this trap" })).toEqual(["this trap"]);
+  });
+  it("moving the shared slab itself: both traps are the moved ones, nothing named", () => {
+    expect(alsoMoved({ own: ["slab"], targets: ["A", "B", "statue"], traps: [a, b] })).toEqual([]);
+  });
+  it("a lone trap: only its own elements followed, nothing named", () => {
+    expect(alsoMoved({ own: ["plate"], targets: ["L"], traps: [lone] })).toEqual([]);
+  });
+  it("a container whose image is the origin is named; not when it is an element of the moved trap", () => {
+    const containers = [{ uuid: "chest", name: "Chest" }];
+    expect(alsoMoved({ own: ["A"], targets: ["slab", "chest"], traps: [a], containers })).toEqual(["Chest"]);
+    const c = { uuid: "C.b", name: "C", elements: [el("C.b", "RegionBehavior", "C"), el("C", "Region"), el("chest", "Region")] };
+    expect(alsoMoved({ own: ["C"], targets: ["chest"], traps: [c], containers })).toEqual([]);
+  });
+  it("a long list is cut with the count of the rest", () => {
+    expect(cutNames(["a", "b", "c", "d", "e"])).toEqual({ shown: ["a", "b", "c"], rest: 2 });
+    expect(cutNames(["a"])).toEqual({ shown: ["a"], rest: 0 });
   });
 });

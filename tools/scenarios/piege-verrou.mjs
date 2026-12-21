@@ -9,7 +9,9 @@
  *  7. a trapped door: moving its effect area moves its origin, moving the origin moves the area; the door never moves (TRP-85);
  *  8. a trap token moved: its named effect area follows, its own region stays under it;
  *  9. (review) the GM drags the slab, then ONE Ctrl+Z: the whole trap is back; only the GM's own move is in the undo history;
- * 10. (review) the origin image resized: the slab and the area do not move.
+ * 10. (review) the origin image resized: the slab and the area do not move;
+ * 11. (TRP-96) a second trap shares the slab: moving the first trap's area tells the GM « Also moved » with the other's name; a lone
+ *     locked trap moved: no such message.
  * Restored: the viewed scene, the test scene, the test actors.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -206,5 +208,35 @@ export default {
       return { before, after: state() };`, setup);
     ctx.expect(s10 && same(s10.before.slab, s10.after.slab) && same(s10.before.area, s10.after.area) && same(s10.before.slabImg, s10.after.slabImg),
       `the origin image resized: slab and area stay (${JSON.stringify(s10)})`);
+
+    // 11. TRP-96: the GM is told what followed outside the moved trap, once.
+    const s11 = await gm(`
+      const notices = [];
+      const info = ui.notifications.info;
+      ui.notifications.info = (msg, ...rest) => { notices.push(String(msg)); return info.call(ui.notifications, msg, ...rest); };
+      const slab = scene.regions.get(args.slab);
+      const sq = (x, y, n=1) => [{ type: "rectangle", x, y, width: 100 * n, height: 100 * n }];
+      try {
+        const [areaB, loneSlab, loneArea] = await scene.createEmbeddedDocuments("Region", [
+          { name: "DAS test area B", shapes: sq(2200, 200, 2) }, { name: "DAS test lone slab", shapes: sq(2600, 600) },
+          { name: "DAS test lone area", shapes: sq(2600, 800, 2) }]);
+        await areaB.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap B",
+          system: { label: "Trap B", triggerRegion: slab.uuid, hidden: { enabled: true, found: false } } }]);
+        await loneArea.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap Lone",
+          system: { label: "Trap Lone", triggerRegion: loneSlab.uuid, hidden: { enabled: true, found: false } } }]);
+        await wait(800);
+        const b0 = rect(areaB.id);
+        notices.length = 0;
+        await moveRegion(args.area, 0, 100);
+        const shared = notices.filter(n => n.includes("Trap B"));
+        const b1 = rect(areaB.id);
+        notices.length = 0;
+        await moveRegion(loneArea.id, 100, 0);
+        const lone = [...notices];
+        return { shared, b0, b1, lone, all: notices, expected: game.i18n.format("DLO.TrapFollow.AlsoMoved", { names: "Trap B" }) };
+      } finally { ui.notifications.info = info; }`, setup);
+    ctx.expect(s11 && (s11.shared.length === 1) && (s11.shared[0] === s11.expected) && (s11.b1.y - s11.b0.y === 100),
+      `moving trap L's area drags trap B through the shared slab: one « Also moved » naming it (${JSON.stringify(s11)})`);
+    ctx.expect(s11 && !s11.lone.some(n => n.startsWith(s11.expected.split(":")[0])), "a lone trap moved: no « Also moved » message");
   }
 };
