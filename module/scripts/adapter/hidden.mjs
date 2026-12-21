@@ -102,6 +102,8 @@ export function concealedThings(scene) {
   const out = [];
   if ( !scene ) return out;
   for ( const region of scene.regions ) {
+    // Lot 1a (OBJ-30): a region masked from players hides nothing that can be found.
+    if ( region.hidden ) continue;
     for ( const behavior of region.behaviors ) {
       if ( !behavior.disabled && behaviorConcealed(behavior) ) out.push(zoneThing(behavior));
     }

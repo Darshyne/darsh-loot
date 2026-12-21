@@ -26,6 +26,26 @@ export function normalizeHidden(raw={}) {
 export const concealed = raw => !!raw?.enabled && !raw.found;
 
 /**
+ * Lot 1a (OBJ-30): one rule for a tile in a region both « masked from players » and « to discover ». Each state keeps a memo of
+ * what the tile was before (`flags.darsh-loot.gmHidden`: id → hidden; `flags.darsh-loot.concealed.tiles`: id → hidden). The
+ * first memo written holds the tile's origin; the second state reads it from there, never from the tile it already hid.
+ * @param {string} id
+ * @param {boolean} current          the tile's `hidden` now
+ * @param {object} memos
+ * @param {object} [memos.masked]    the masking memo, if the region is masked
+ * @param {object} [memos.concealed] the to-discover memo's `tiles`, if the region is still to discover
+ * @returns {boolean} whether the tile was hidden before either state
+ */
+export function tileOrigin(id, current, { masked, concealed: hiddenTiles }={}) {
+  if ( masked && (id in masked) ) return masked[id] === true;
+  if ( hiddenTiles && (id in hiddenTiles) ) return hiddenTiles[id] === true;
+  return current === true;
+}
+
+/** A tile is hidden when it was before, or while its region is masked, or while it is still to discover. */
+export const tileHidden = ({ origin=false, masked=false, concealed: toDiscover=false }={}) => !!(origin || masked || toDiscover);
+
+/**
  * La Perception passive (ou l'Investigation passive) d'un personnage trouve-t-elle l'objet ? Il faut qu'il soit à la
  * distance de détection passive (0 : pas de détection passive) et que sa valeur passive atteigne le DD.
  */

@@ -179,6 +179,13 @@ export const sourceKnown = h => !!h && !h.trap.disarmed && (h.source.doc ? !conc
 /** Le piège est-il repéré, par son déclencheur ou par sa source ? */
 export const anyKnown = h => handleKnown(h) || sourceKnown(h);
 
+/**
+ * Lot 1a (OBJ-30): the trap belongs to an object masked from players — the region it is set on (a container, a trap zone) or its
+ * trigger region is hidden with the core's switch. Such a trap cannot be found or disarmed by a player and goes off neither on entry,
+ * nor on a click, nor from a lever. (Masking a whole trap group — trigger, effect, source — is lot 3.)
+ */
+export const trapMasked = h => !!(h?.region?.hidden || h?.triggerRegion?.hidden);
+
 /** Tous les pièges d'une scène, sous forme de poignées : zones, coffres, portes, et (0.17.0) tokens pièges. */
 export function allTraps(scene) {
   if ( !scene ) return [];
@@ -311,7 +318,7 @@ export function sourceThing(h) {
 export function concealedTraps(scene) {
   const out = [];
   for ( const h of allTraps(scene) ) {
-    if ( h.trap.disarmed ) continue;
+    if ( h.trap.disarmed || trapMasked(h) ) continue;
     if ( concealed(h.hidden) && (h.wall || h.triggerRegion || h.region) ) out.push(trapThing(h));
     if ( h.source.doc && concealed(h.source.hidden) ) out.push(sourceThing(h));
   }

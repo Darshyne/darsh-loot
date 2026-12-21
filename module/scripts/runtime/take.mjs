@@ -82,7 +82,8 @@ export function checkAccess({ source: ref, looter: looterUuid, force=false }, us
   if ( !source || !looter?.actor || !source.exists() ) throw new Error(loc("Refus.Introuvable"));
   if ( !looter.actor.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
   if ( user.isGM ) return { source, looter };
-  if ( ["container", "zone"].includes(source.kind) && behaviorConcealed(source.doc) ) throw new Error(loc("Refus.Introuvable"));
+  // Lot 1a (OBJ-30): a forged request on an object masked from players is refused like one still to discover.
+  if ( ["container", "zone"].includes(source.kind) && (behaviorConcealed(source.doc) || source.doc.parent?.hidden) ) throw new Error(loc("Refus.Introuvable"));
   if ( (source.kind === "corpse") && (setting("whoLoots") === "gm") ) throw new Error(loc("Refus.MJSeul"));
   // Lot 0 (defect 16): within reach is not enough — no wall between the character and what it searches.
   const obstacle = (source.distance(looter) > sceneSetting("reach", looter.parent)) ? loc("Refus.Loin")

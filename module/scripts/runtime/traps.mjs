@@ -27,7 +27,7 @@ import { haltScene } from "./hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf } from "../adapter/trap-behavior.mjs";
 import { trapLevelOf, creatureSize } from "../adapter/dnd5e.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, handleDistance, trapDistance, allTraps, isDoorWall,
-  isTrapActor, isTrapToken, sceneTrapTokens, autoRegionOf, enterActivated } from "../adapter/trapped.mjs";
+  isTrapActor, isTrapToken, sceneTrapTokens, autoRegionOf, enterActivated, trapMasked } from "../adapter/trapped.mjs";
 import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, bigEnough, migrateZoneTrap,
   objectImmunities } from "../core/traps.mjs";
 import { concealed } from "../core/hidden.mjs";
@@ -154,9 +154,9 @@ const firing = new Set();
  * scène, le piège à son initiative ; en combat, la fenêtre du MJ tout de suite. Rend true si le piège est parti (ou attend son
  * tour).
  */
-export async function fireTrap(target, triggerer=null) {
+export async function fireTrap(target, triggerer=null, { gm=false }={}) {
   const h = asHandle(target);
-  if ( !h || firing.has(h.uuid) ) return false;
+  if ( !h || firing.has(h.uuid) || (trapMasked(h) && !gm) ) return false;   // Lot 1a: masked, only the GM's own « Fire » sets it off.
   firing.add(h.uuid);
   try {
     haltScene(h.scene);
@@ -653,7 +653,7 @@ async function handleDisarm({ behavior: uuid, looter: looterUuid, total }, { use
   if ( !h || !looter?.actor ) throw new Error(loc("Refus.Introuvable"));
   if ( !looter.actor.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
   // 0.17.0 : il se désamorce de ce qui en est repéré, son déclencheur ou sa source.
-  if ( !user.isGM && !anyKnown(h) ) throw new Error(loc("Refus.Introuvable"));
+  if ( !user.isGM && (!anyKnown(h) || trapMasked(h)) ) throw new Error(loc("Refus.Introuvable"));
   if ( !user.isGM && (trapDistance(looter, h) > sceneSetting("reach", looter.parent)) ) throw new Error(loc("Refus.Loin"));
   if ( h.trap.disarmed ) return { ok: true };
   // 0.17.1 : l'issue se voit et s'entend chez tous — carte publique, texte flottant au-dessus du token, son (runtime/feedback.mjs).
@@ -709,7 +709,7 @@ export async function applyTrapChecks(target) {
 export function knownTrapPlaces(scene) {
   const out = [];
   for ( const h of allTraps(scene) ) {
-    if ( h.trap.disarmed ) continue;
+    if ( h.trap.disarmed || (trapMasked(h) && !game.user.isGM) ) continue;
     if ( (h.kind === "zone") && h.triggerRegion && handleKnown(h) ) out.push({ h, place: h.triggerRegion });
     // 0.17.0 : un token piège repéré se désamorce aussi d'un clic sur lui (ou sur son déclencheur désigné ailleurs).
     if ( (h.kind === "token") && handleKnown(h) ) out.push({ h, place: (h.triggerRegion === h.region) ? h.token : h.triggerRegion });
@@ -791,7 +791,7 @@ export function gmTrapEntries(target) {
   const h = asHandle(target);
   if ( !h || !game.user.isGM ) return [];
   const entries = [
-    { icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), run: () => fireTrap(h, null) },
+    { icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), run: () => fireTrap(h, null, { gm: true }) },
     { icon: "fa-solid fa-rotate-left", label: loc("TrapMenu.Reset"), run: () => resetTrap(h) }
   ];
   if ( !h.trap.disarmed ) entries.push({ icon: "fa-solid fa-screwdriver-wrench", label: loc("TrapMenu.GmDisarm"),
