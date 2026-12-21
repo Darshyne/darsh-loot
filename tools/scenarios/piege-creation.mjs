@@ -13,7 +13,9 @@
  *     redraw; disarmed → nothing drawn.
  * Review of lot 3c (between 4 and 5): the origin tile spotted before or after the trigger, with « one » and « cell », ends shown;
  * a live trap on the chest is refused untouched, a spent one is replaced clean; a scene of two levels, not viewed, no level given,
- * is refused; a created trap moved by its trigger, then by its tile, moves every element once.
+ * is refused; a created trap moved by its trigger, then by its tile, moves every element once. Secrecy (after 5, player side): a
+ * decoration tile on the trigger stays shown; the origin stays hidden once disarmed and once removed from its trap; out of play then
+ * found, it shows when back in play.
  * Needs the bench's player client (step 5): without it, steps 1–4 only.
  * Restored: active scene, both test scenes, stores.
  *
@@ -124,6 +126,61 @@ async function movedOnce(ctx, gm, setup) {
     && (p.effect.x === r.start.effect.x + dx) && (p.effect.y === r.start.effect.y + dy) && (p.tile.x === r.start.tile.x + dx) && (p.tile.y === r.start.tile.y + dy);
   ctx.expect(ok(r?.byTrigger, 100, 0), `moved by its trigger: effect area and tile follow, once (${JSON.stringify(r?.byTrigger)})`);
   ctx.expect(ok(r?.byTile, 100, 100), `moved by its tile: trigger and effect area follow, once (${JSON.stringify(r?.byTile)})`);
+}
+
+/**
+ * Lot 3c review, second round (secrecy), on the PLAYER's client: a decoration tile on a created trap's square stays shown; the created
+ * origin stays hidden once the trap is disarmed, and once the GM removes it from the trap; a trap out of play whose origin is marked
+ * found meanwhile shows its tile when it comes back in play (not hidden for good).
+ */
+async function secrecy(ctx, gm, setup) {
+  const made = await gm(`
+    const one = await api.createTrap({ scene, point: { x: 1150, y: 350 }, area: "one", level: args.ground, name: "DAS test secret" });
+    const two = await api.createTrap({ scene, point: { x: 1150, y: 750 }, area: "one", level: args.ground, name: "DAS test out of play" });
+    const [deco] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/item-bag.svg" }, x: 1100, y: 300, width: 100,
+      height: 100, levels: [args.ground], hidden: false }]);
+    await new Promise(r => setTimeout(r, 1500));
+    return { one: { behavior: one.behavior.uuid, trigger: one.trigger.id, effect: one.effect.id, origin: one.origin.id },
+      two: { behavior: two.behavior.uuid, trigger: two.trigger.id, effect: two.effect.id, origin: two.origin.id }, deco: deco.id };`, setup);
+  if ( !ctx.expect(made?.deco, `secrecy: two traps and a decoration tile made (${JSON.stringify(made)})`) ) return;
+  const look = () => ctx.asPlayer(`
+    const scene = game.scenes.get(args.scene);
+    if ( canvas.scene?.id !== scene.id || canvas.level?.id !== args.level ) await scene.view({ level: args.level });
+    for ( let i = 0; i < 40 && (!canvas.ready || canvas.loading); i++ ) await new Promise(r => setTimeout(r, 250));
+    await new Promise(r => setTimeout(r, 1000));
+    const seen = id => { const t = scene.tiles.get(id); return t ? (!t.hidden && !!t.object?.visible) : null; };
+    return { gm: game.user.isGM, deco: seen(args.deco), one: seen(args.one), two: seen(args.two) };`,
+  { scene: setup.scene, level: setup.ground, deco: made.deco, one: made.one.origin, two: made.two.origin });
+  const gmDo = code => gm(`${code}; await new Promise(r => setTimeout(r, 1500)); return true;`, { ...setup, made });
+  const states = {};
+  states.made = await look();
+  await gmDo(`await fromUuidSync(args.made.one.behavior).update({ "system.disarmed": true })`);
+  states.disarmed = await look();
+  await gmDo(`await fromUuidSync(args.made.one.behavior).update({ "system.source.uuid": null })`);
+  states.removed = await look();
+  const mask = on => gmDo(`
+    const { maskTrapGroup } = await import("/modules/darsh-loot/scripts/runtime/trap-mask.mjs");
+    const { trapHandle } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
+    await maskTrapGroup(trapHandle(fromUuidSync(args.made.two.behavior)), ${on})`);
+  await mask(true);
+  await gmDo(`await fromUuidSync(args.made.two.behavior).update({ "system.source.hidden.found": true })`);
+  states.outFound = await look();
+  await mask(false);
+  states.back = await look();
+  const gmSide = await gm(`
+    const t = scene.tiles.get(args.made.one.origin);
+    const out = { removedHidden: t?.hidden ?? null, memo: t?.getFlag("darsh-loot", "concealedTile") ?? "none" };
+    for ( const m of [args.made.one, args.made.two] ) await drop({ trigger: scene.regions.get(m.trigger), effect: scene.regions.get(m.effect), origin: scene.tiles.get(m.origin) });
+    await scene.deleteEmbeddedDocuments("Tile", [args.made.deco]);
+    return out;`, { ...setup, made });
+  ctx.log(`secrecy, player: ${JSON.stringify(states)}`);
+  ctx.expect(states.made && !states.made.gm && states.made.deco === true && states.made.one === false,
+    `a decoration tile on the trigger stays shown, the origin hidden (${JSON.stringify(states.made)})`);
+  ctx.expect(states.disarmed?.one === false, `disarmed, origin never spotted: the origin tile stays hidden (${JSON.stringify(states.disarmed)})`);
+  ctx.expect(states.removed?.one === false && gmSide?.removedHidden === true && gmSide.memo === "none",
+    `origin removed from the trap: the tile stays hidden, no memo left (${JSON.stringify([states.removed, gmSide])})`);
+  ctx.expect(states.outFound?.two === false && states.back?.two === true,
+    `out of play, origin found meanwhile: hidden while out, shown once back in play (${JSON.stringify([states.outFound, states.back])})`);
 }
 
 export default {
@@ -276,6 +333,7 @@ export default {
     ctx.expect(states.waiting.effects === 0 && states.rearmed.effects === 1 && states.rearmed.drawn > states.waiting.drawn,
       `re-armed by delay: the area is drawn again when the clock moves, with no forced redraw (${JSON.stringify([states.waiting, states.rearmed])})`);
     ctx.expect(states.disarmed.traps === 0 && states.disarmed.effects === 0, `disarmed: nothing drawn (${JSON.stringify(states.disarmed)})`);
+    await secrecy(ctx, gm, setup);
     await pause(200);
   }
 };
