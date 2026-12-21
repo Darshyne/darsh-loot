@@ -10,6 +10,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { readTrapBackup, convertedTrap, trapBackups, trapCopy } from "../adapter/trap-backup.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
+import { leftConcealed } from "../adapter/trap-origin.mjs";
 import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
 import { confirmBack, confirmForget } from "../apps/trap-convert-dialog.mjs";
 import { openWindowOf } from "./trap-editor.mjs";
@@ -42,16 +43,42 @@ export function settingsWindow(doc) {
 }
 
 /**
- * The regions and images the GM gave the zone trap since the replacement (another trigger, another origin), by name. They are the
- * scene's own: a way back leaves them there, with nothing of the trap on them — its behavior is deleted, and the active GM removes the
- * relay a trigger carried (runtime/traps.mjs `syncRelays`), which names a trap that is gone and sets nothing off meanwhile.
+ * The regions and images the GM gave the zone trap since the replacement (another trigger, another origin). They are the scene's own: a
+ * way back leaves them there, with nothing of the trap on them — its behavior is deleted, and the active GM removes the relay a trigger
+ * carried (runtime/traps.mjs `syncRelays`), which names a trap that is gone and sets nothing off meanwhile. What the trap concealed on
+ * them stays concealed (`keepConcealed`).
  */
+function addedDocs(scene, backup, trap) {
+  const known = new Set([backup.made.region, backup.made.tile, backup.made.area, backup.region?._id, ...backup.named.map(n => n.data._id)]);
+  const { triggerRegion, source } = trap?.system ?? {};
+  return [...new Set([triggerRegion, source?.uuid])].map(uuid => (uuid ? fromUuidSync(uuid, { strict: false }) : null))
+    .filter(d => ["Region", "Tile"].includes(d?.documentName) && (d.parent === scene) && !known.has(d.id));
+}
+
+/** The same, by name: said by the confirmation. */
 export function addedElements(scene, trapId) {
   const trap = convertedTrap(scene, trapId);
   const backup = trap ? readTrapBackup(scene, trapId) : null;
   if ( !backup ) return [];
-  const known = new Set([backup.made.region, backup.made.tile, backup.made.area, backup.region?._id, trapId, ...backup.named.map(n => n.data._id)]);
-  return describeTrap(trapHandle(trap)).elements.filter(e => !known.has(e.uuid.split(".").at(-1))).map(e => e.name);
+  const h = trapHandle(trap);   // null for one switched off in Foundry's own window
+  const names = new Map(h ? describeTrap(h).elements.map(e => [e.uuid, e.name]) : []);
+  return addedDocs(scene, backup, trap).map(d => names.get(d.uuid) ?? d.name ?? "");
+}
+
+/**
+ * The zone trap is off and the token not back: what it concealed on the elements it was given since is not given back once it is gone.
+ * Players had not found this trap: a statue would appear, a teleporter would work again, because of a « Back ». The memo goes, the
+ * tiles stay hidden and the core behaviors off, for the GM to show.
+ */
+async function keepConcealed(scene, op, backup, trap) {
+  for ( const doc of addedDocs(scene, backup, trap) ) {
+    const left = leftConcealed(doc);
+    if ( !left ) continue;
+    const path = key => `flags.${MODULE_ID}.${key}`;
+    const noted = () => doc.getFlag(MODULE_ID, left.key) !== undefined;
+    op.did(loc("TrapConvert.DidElement"), () => sure(() => doc.update({ [path(left.key)]: left.memo }, WRITE()), noted));
+    await sure(() => doc.update({ [path(`-=${left.key}`)]: null }, WRITE()), () => !noted());
+  }
 }
 
 /** Where an element stands, and a region's look: what a way back writes on one that still exists. */
@@ -108,16 +135,22 @@ async function restoreToken(scene, backup, trap) {
     if ( trap && backup.pending ) await finishZone(scene, backup);   // the zone trap is the only one left: it stays the trap for good
     throw new Error(reason);
   }
-  await operation({ label: loc("TrapConvert.BackLabel", { name: backup.name }), journal: false }, async op => {
+  await operation({ label: loc("TrapConvert.BackLabel", { name: backup.name }), journal: false }, async steps => {
+    let undone = true;
+    const op = { did: (text, undo) => steps.did(text, async () => {
+      try { await undo(); }
+      catch(err) { undone = false; throw err; }
+    }) };
     if ( !backup.pending ) {
-      // The mark stays when the zone trap could not be switched on again: the next load then has something to repair.
-      op.did(loc("TrapConvert.DidMark"), () => ((!trap || (trap.disabled === was)) ? mark(scene, backup.id, null) : null));
+      // Undone last. The mark stays when anything could not be put back: the next load then finishes the way back.
+      op.did(loc("TrapConvert.DidMark"), () => (undone ? mark(scene, backup.id, null) : null));
       await mark(scene, backup.id, game.user.id);
     }
     if ( trap ) {
       // No trap until the token is back: what this one conceals stays so meanwhile (`swapElements`).
       op.did(loc("TrapConvert.DidOff"), () => (scene.tokens.has(backup.token._id) ? null : switchTo(was)));
       await switchTo(true);
+      await keepConcealed(scene, op, backup, trap);
     }
     for ( const { type, data } of backup.named ) {
       const doc = scene.getEmbeddedCollection(type).get(data._id);
@@ -263,7 +296,7 @@ export async function repairConversions() {
       try { text = (await putTokenBack(scene, id)) ? loc("TrapConvert.Repaired", data) : loc("TrapConvert.RepairedPartly", data); }
       catch(err) {
         // Its token has no place to come back to: the zone trap was finished instead (`restoreToken`), and nothing is left to try.
-        text = loc(trapCopy(scene, id)?.pending ? "TrapConvert.NotRepaired" : "TrapConvert.RepairedZone", data); 
+        text = loc(trapCopy(scene, id)?.pending ? "TrapConvert.NotRepaired" : "TrapConvert.RepairedZone", data);
         log.warn(`trap token ${name}: not put back:`, err.message);
       }
       count++;

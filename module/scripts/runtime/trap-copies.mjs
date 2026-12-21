@@ -8,6 +8,7 @@
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { readTrapBackup, trapCopies, trapCopy } from "../adapter/trap-backup.mjs";
+import { TrapEditor } from "../apps/trap-editor.mjs";
 import { askBack, askForget } from "./trap-convert-back.mjs";
 
 const entries = (scene, id, readable, name="") => [
@@ -49,6 +50,18 @@ function onDelete(scene, ids, options, userId) {
   if ( copies.length ) tellCopies(scene, copies).catch(err => log.warn("trap token copy:", err.message));
 }
 
+/**
+ * A trap window open here on a token another GM has just replaced (or deleted): it could not be saved any more. Closed, and what was
+ * not saved is said lost. `created` is taken off first: its undo would remove the regions the zone trap now uses.
+ */
+export function closeLostWindow(token, options, userId) {
+  const app = (userId === game.user.id) ? null : TrapEditor.open.get(token.uuid);
+  if ( !app ) return;
+  if ( app.unsaved ) ui.notifications.warn(loc("TrapConvert.WindowLost", { name: foundry.utils.escapeHTML(token.name) }));
+  app.created = false;
+  app.cancel().catch(err => log.warn("trap window of a token that is gone:", err.message));
+}
+
 /** After their deletion: a private message with the two buttons for each copy. */
 export async function tellCopies(scene, copies) {
   const escape = foundry.utils.escapeHTML;
@@ -83,6 +96,7 @@ function onRenderMessage(message, html) {
 }
 
 export function registerTrapCopies() {
+  route("deleteToken", "trap: the window of a token another GM replaced", closeLostWindow);
   route("deleteRegionBehavior", "trap: the copy kept of a converted token",
     (behavior, options, userId) => onDelete(behavior.parent?.parent, [behavior.id], options, userId));
   route("deleteRegion", "trap: the copy kept of a converted token",
