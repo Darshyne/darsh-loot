@@ -5,7 +5,8 @@
  *     « Automatic » first; the DC to spot says « different » while trigger and origin differ;
  *  2. changing the DC to disarm, the rearm and its delay, then « Save », writes those and nothing else (the DC to spot untouched);
  *  3. « Cancel » writes nothing;
- *  4. the door: its name and the one DC to spot (written to trigger and origin); the container: its trap name in `system.trap.label`;
+ *  4. the door (no origin): its name and the one DC to spot, written to the trigger only (an origin's DC is written only when the trap
+ *     has an origin — lot 4a review); the container: its trap name in `system.trap.label`;
  *  5. the token and the prototype token: the name is the token's, not editable; a change lands in the flag (prototype: in
  *     `prototypeToken`);
  *  6. advanced view (4a-3): three cards in the order trigger → origin → effect area, each element described in words, its id folded;
@@ -136,8 +137,8 @@ export default {
       return out;`, setup);
     ctx.log(`door/chest: ${JSON.stringify(door)}`);
     ctx.expect(!door?.raw?.length && door?.title?.length > 0, `door: translated window (« ${door?.title} »)`);
-    ctx.expect(door?.door?.label === "Crypt door" && door.door.hidden?.dc === 18 && door.door.source?.hidden?.dc === 18 && door.door.enabled === true,
-      `door: name and one DC to spot written to trigger and origin (${JSON.stringify(door?.door)})`);
+    ctx.expect(door?.door?.label === "Crypt door" && door.door.hidden?.dc === 18 && door.door.source?.hidden?.dc === undefined && door.door.enabled === true,
+      `door: name and one DC to spot written to the trigger, nothing to an origin it does not have (${JSON.stringify(door?.door)})`);
     ctx.expect(door?.chestPlaceholder.includes("Bishop's chest"), `container: default name from the container (« ${door?.chestPlaceholder} »)`);
     ctx.expect(door?.chest === "Poison needle", `container: trap name saved in system.trap.label (${door?.chest})`);
 

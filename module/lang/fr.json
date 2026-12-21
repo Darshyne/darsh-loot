@@ -1894,6 +1894,11 @@
         "Button": "Modifier sur la scène",
         "Prompt": "Déplacer ou retoucher avec les outils de la scène, puis :",
         "Done": "Terminé"
+      },
+      "Invalid": {
+        "Range": "Saisir un nombre entier de {min} à {max}.",
+        "Min": "Saisir un nombre d'au moins {min}.",
+        "Save": "Un champ n'est pas valide : le corriger avant d'enregistrer."
       }
     }
   },

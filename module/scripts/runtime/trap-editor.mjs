@@ -10,7 +10,7 @@ import { carrierOf } from "../adapter/trap-carrier.mjs";
 import { TrapEditor } from "../apps/trap-editor.mjs";
 import { pickOnMap } from "./pick.mjs";
 import { resetTrap } from "./traps.mjs";
-import { editOnScene, revertScene } from "./trap-scene-edit.mjs";
+import { editOnScene, revertScene, stopSceneEdit } from "./trap-scene-edit.mjs";
 
 /**
  * Writes the window's changes on the carrier. Refused (false) without the right to; a failed write is undone and told to the GM.
@@ -59,7 +59,8 @@ export function openTrapEditor(doc, { enabled=false }={}) {
   const actions = {
     save: changes => saveTrap(carrier, changes),
     pick: (types, app) => pickElement(carrier, types, app),
-    editOnScene: (uuid, app) => editOnScene(carrier.doc, uuid, app),
+    editOnScene: (uuid, app, keep) => editOnScene(carrier.doc, uuid, app, keep),
+    stopSceneEdit: app => stopSceneEdit(app),
     revert: snapshots => revertScene(snapshots).catch(err => log.warn("trap editor: revert failed:", err.message)),
     reset: async () => { await resetTrap(carrier.doc); return carrierOf(carrier.doc)?.draft ?? null; }
   };

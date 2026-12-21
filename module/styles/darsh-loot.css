@@ -583,3 +583,6 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-scene-edit-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; align-items: center;
   gap: 10px; padding: 6px 12px; border: 1px solid var(--dlo-edge); border-radius: 6px; background: var(--dlo-card); color: var(--dlo-text); }
 .dlo-scene-edit-bar button { width: auto; padding: 0 12px; }
+
+/* Lot 4: a number out of its bounds in the trap window (the draft keeps the old value). */
+.dlo-trap-editor input.dlo-invalid { outline: 2px solid var(--dlo-warn); }

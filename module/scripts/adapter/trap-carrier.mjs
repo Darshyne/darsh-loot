@@ -33,7 +33,7 @@ export function carrierOf(doc) {
     return carrier("zone", doc, doc.region?.parent, toDraft("zone", doc._source.system, { handout: flagOf(doc._source, "handout") }));
   }
   if ( (name === "RegionBehavior") && (doc.type === CONTAINER_TYPE) ) {
-    return carrier("container", doc, doc.region?.parent, toDraft("container", doc._source.system?.trap, { handout: flagOf(doc._source, "handout") }));
+    return carrier("container", doc, doc.region?.parent, toDraft("container", doc._source.system?.trap));
   }
   if ( isDoorWall(doc) ) {
     return carrier("door", doc, doc.parent, toDraft("door", doc.getFlag(MODULE_ID, "trap"), { handout: doc.getFlag(MODULE_ID, "handout") }));

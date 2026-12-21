@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toDraft, fromDraft, fieldsFor, draftChanges, setDraftValue, spotDc, setSpotDc, PREFIX, CARRIERS }
+import { toDraft, fromDraft, fieldsFor, draftChanges, setDraftValue, spotDc, setSpotDc, numberProblem, PREFIX, CARRIERS }
   from "../module/scripts/core/trap-draft.mjs";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 import { normalizeHidden } from "../module/scripts/core/hidden.mjs";
@@ -82,7 +82,7 @@ describe("trap draft: lossless round trip for the five carriers", () => {
 
 describe("trap draft: what each carrier has", () => {
   it("prefixes", () => {
-    expect(Object.keys(fromDraft("container", toDraft("container", {}))).every(k => k.startsWith("system.trap.") || k.startsWith("flags.darsh-loot.handout."))).toBe(true);
+    expect(Object.keys(fromDraft("container", toDraft("container", {}))).every(k => k.startsWith("system.trap."))).toBe(true);
     expect(fromDraft("door", toDraft("door", {}))).toHaveProperty(["flags.darsh-loot.trap.trigger"]);
     expect(fromDraft("zone", toDraft("zone", {}))).toHaveProperty(["system.activation"]);
   });
@@ -114,6 +114,18 @@ describe("trap draft: editing", () => {
     expect(setDraftValue(base, "label", "New").label).toBe("New");
     expect(base.label).toBe("Darts");   // a copy
   });
+  it("a number out of the schema's bounds is refused, the old value kept (lot 4a review)", () => {
+    for ( const [path, value] of [["disarmDc", "41"], ["disarmDc", "12.5"], ["disarmDc", "0"], ["delay", "-5"], ["initiative", "41"],
+      ["hidden.dc", "0"], ["hidden.passive", "121"], ["height", "-1"]] ) {
+      expect(numberProblem(path, value)).not.toBeNull();
+      expect(setDraftValue(base, path, value)).toEqual(base);
+    }
+    for ( const [path, value] of [["disarmDc", "40"], ["delay", "2.5"], ["height", "0"], ["disarmDc", ""], ["label", "x"]] ) {
+      expect(numberProblem(path, value)).toBeNull();
+    }
+    expect(numberProblem("disarmDc", "41")).toEqual({ min: 1, max: 40, integer: true });
+    expect(numberProblem("delay", "-5")).toEqual({ min: 0 });
+  });
   it("refuses an unknown path or the carrier", () => {
     expect(setDraftValue(base, "kind", "door")).toBe(base);
     expect(setDraftValue(base, "nope.x", 1)).toBe(base);
@@ -122,6 +134,11 @@ describe("trap draft: editing", () => {
     const after = setDraftValue(setDraftValue(base, "rearm", "gm"), "hidden.text", "x");
     expect(draftChanges("zone", base, after)).toEqual({ "system.rearm": "gm", "system.hidden.text": "x" });
     expect(draftChanges("zone", base, base)).toEqual({});
+  });
+  it("a zone renamed: its behavior takes the name too; emptied, the behavior keeps its own (lot 4a review)", () => {
+    expect(draftChanges("zone", base, setDraftValue(base, "label", " Spikes "))).toEqual({ "system.label": " Spikes ", name: "Spikes" });
+    expect(draftChanges("zone", base, setDraftValue(base, "label", ""))).toEqual({ "system.label": "" });
+    expect(draftChanges("door", toDraft("door", {}), setDraftValue(toDraft("door", {}), "label", "X"))).not.toHaveProperty("name");
   });
 });
 
@@ -136,5 +153,11 @@ describe("trap draft: one DC to spot (TRP-64)", () => {
     const d = setSpotDc(toDraft("zone", ZONE), 18);
     expect([d.hidden.dc, d.source.hidden.dc]).toEqual([18, 18]);
     expect(spotDc(d).differs).toBe(false);
+  });
+  it("no origin: the origin's DC left from a removed origin is not touched (lot 4a review)", () => {
+    const d = setSpotDc(toDraft("zone", { ...ZONE, source: { uuid: null, hidden: { dc: 12 } } }), 18);
+    expect([d.hidden.dc, d.source.hidden.dc]).toEqual([18, 12]);
+    const t = setSpotDc(toDraft("token", { hidden: { dc: 14 }, source: { hidden: { dc: 11 } } }), 16);
+    expect([t.hidden.dc, t.source.hidden.dc]).toEqual([16, 11]);
   });
 });

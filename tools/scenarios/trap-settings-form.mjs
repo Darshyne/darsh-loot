@@ -2,12 +2,15 @@
  * Lot 4a-4 (TRP-71, TRP-41, TRP-42) — where the single trap window opens from, GM side. Rewritten for lot 4: the old trap forms of
  * the core's windows are gone. On a temporary scene with a trap zone (an origin tile), a container, a door and an NPC token:
  *  1. the door's window: only « Trapped » and « Trap… », no other trap field; « Trap… » with the box just ticked opens the trap window,
- *     whose « Save » writes `enabled` and the change made there; the core's window, submitted, sends only the box;
+ *     whose « Save » writes `enabled`, the change made there and a new ambience image; the core's window, submitted, sends only the
+ *     box (it has no image field any more: one writer per image, lot 4a review);
  *  2. the NPC token's and its prototype's windows: the same box and button in the Identity tab, nothing else of the trap;
  *  3. the container's window: Contents, Lock, Cache, then « Trap » with the box and « Trap… » only;
  *  4. the trap zone's behavior window and the GM menu's « Settings » open the trap window (one window per trap);
  *  5. « Edit on the scene » on the origin tile: the window steps aside, a « Done » bar shows; the tile moved, then « Cancel »: the tile
- *     is back where it was.
+ *     is back where it was;
+ *  6. the window closed by its cross in the middle of an edit: the tile and the zone are put back, the bar goes, no error;
+ *  7. a number out of its bounds (disarm DC 41): the field is marked, « Save » refuses, nothing is written.
  * Restored: scene, actor, open windows.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/trap-settings-form.mjs"`
@@ -76,11 +79,14 @@ export default {
       const editor = await editorOf(args.door);
       out.opened = !!editor;
       out.draftEnabled = editor?.draft.enabled ?? null;
+      out.imageFields = app.element.querySelectorAll('[name^="flags.darsh-loot.handout"]').length;
       if ( editor ) {
-        const dc = editor.element.querySelector('[data-draft="disarmDc"]');
-        dc.value = "16";
-        dc.dispatchEvent(new Event("change", { bubbles: true }));
-        await new Promise(r => setTimeout(r, 300));
+        for ( const [path, value] of [["disarmDc", "16"], ["handout.caption", "New caption"]] ) {
+          const field = editor.element.querySelector('[data-draft="' + path + '"]');
+          field.value = value;
+          field.dispatchEvent(new Event("change", { bubbles: true }));
+          await new Promise(r => setTimeout(r, 300));
+        }
         await editor.submit();
         await until(() => !editor.rendered, 4000);
       }
@@ -88,6 +94,7 @@ export default {
       await app.submit();
       await new Promise(r => setTimeout(r, 500));
       out.afterCore = wall.getFlag("darsh-loot", "trap") ?? null;
+      out.caption = wall.getFlag("darsh-loot", "handout")?.caption ?? null;
       if ( app.rendered ) await app.close();
       return out;`, setup);
     ctx.log(`door: ${JSON.stringify(door)}`);
@@ -97,6 +104,8 @@ export default {
     ctx.expect(door.opened && door.draftEnabled === true, "« Trap… » with the box just ticked opens the trap window on a trap that is on");
     ctx.expect(door.afterEditor?.enabled === true && door.afterEditor.disarmDc === 16, `its « Save »: enabled and the DC (${JSON.stringify(door.afterEditor)})`);
     ctx.expect(door.afterCore?.enabled === true && door.afterCore.disarmDc === 16, `the core's window then keeps them (${JSON.stringify(door.afterCore)})`);
+    ctx.expect(door.imageFields === 0 && door.caption === "New caption",
+      `the image set in the trap window survives the door window's « Update » (fields in the door window: ${door.imageFields}, caption: ${door.caption})`);
 
     // 2. The NPC token and its prototype.
     const tokens = await gm(`
@@ -193,5 +202,57 @@ export default {
     ctx.expect(edit.bar && edit.minimized && edit.controlled, `the window steps aside, the tile is selected, « Done » shows (${JSON.stringify(edit)})`);
     ctx.expect(edit.moved === 400 && edit.closed && edit.back?.x === 100 && edit.back.y === 100, `« Cancel » puts the tile back (${JSON.stringify(edit.back)})`);
     ctx.expect(edit.zoneBack, `and the rest of the trap, which followed it as a block (followed: ${edit.zoneFollowed})`);
+
+    // 6. The cross in the middle of an edit.
+    const cross = await gm(`
+      const { openTrapEditor } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
+      const editor = openTrapEditor(fromUuidSync(args.zone));
+      await editorOf(args.zone);
+      editor.changeTab("advanced", "view");
+      await new Promise(r => setTimeout(r, 300));
+      const zoneRegion = fromUuidSync(args.zone).parent;
+      const shapes = () => JSON.stringify(zoneRegion.toObject().shapes);
+      const zoneBefore = shapes();
+      const errors = [];
+      const onError = e => errors.push(String(e.reason?.message ?? e.message ?? e));
+      window.addEventListener("unhandledrejection", onError);
+      editor.element.querySelector('[data-action="editOnScene"][data-uuid="' + args.tile + '"]')?.click();
+      const bar = await until(() => document.querySelector(".dlo-scene-edit-bar"));
+      await fromUuidSync(args.tile).update({ x: 500, y: 500 });
+      const moved = fromUuidSync(args.tile).x;
+      await editor.close();
+      await until(() => fromUuidSync(args.tile).x === 100, 4000);
+      await until(() => shapes() === zoneBefore, 3000);
+      await new Promise(r => setTimeout(r, 500));
+      window.removeEventListener("unhandledrejection", onError);
+      return { bar: !!bar, moved, back: fromUuidSync(args.tile).x, zoneBack: shapes() === zoneBefore,
+        barGone: !document.querySelector(".dlo-scene-edit-bar"), closed: !editor.rendered, errors };`, setup);
+    ctx.log(`cross: ${JSON.stringify(cross)}`);
+    ctx.expect(cross?.bar && cross.moved === 500 && cross.back === 100 && cross.zoneBack,
+      `closed by its cross during « Edit on the scene »: the tile and the zone are put back (${JSON.stringify(cross)})`);
+    ctx.expect(cross?.barGone && cross.closed && !cross.errors.length, "the « Done » bar goes with the window, no error");
+
+    // 7. A number out of its bounds.
+    const bad = await gm(`
+      const { openTrapEditor } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
+      const b = fromUuidSync(args.zone);
+      const before = b.system.disarmDc;
+      const editor = openTrapEditor(b);
+      await editorOf(args.zone);
+      const field = editor.element.querySelector('[data-draft="disarmDc"]');
+      field.value = "41";
+      field.dispatchEvent(new Event("change", { bubbles: true }));
+      await new Promise(r => setTimeout(r, 300));
+      const out = { marked: field.classList.contains("dlo-invalid"), message: field.validationMessage, draft: editor.draft.disarmDc, before };
+      await editor.submit();
+      await new Promise(r => setTimeout(r, 500));
+      out.stillOpen = editor.rendered;
+      out.after = fromUuidSync(args.zone).system.disarmDc;
+      await editor.close();
+      return out;`, setup);
+    ctx.log(`bounds: ${JSON.stringify(bad)}`);
+    ctx.expect(bad?.marked && bad.message && !bad.message.includes("DLO.") && bad.draft === bad.before,
+      `a disarm DC of 41: the field is marked and says why, the draft keeps ${bad?.before} (${JSON.stringify(bad)})`);
+    ctx.expect(bad?.stillOpen && bad.after === bad.before, "« Save » refuses: the window stays open, nothing written");
   }
 };

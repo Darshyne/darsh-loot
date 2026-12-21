@@ -2,8 +2,8 @@
  * Lot 4 (TRP-41, TRP-42, TRP-63): « Edit on the scene » from the trap window. No hand-made handles: the window steps aside, the view
  * pans to the element, the core's layer is activated with its select tool and the element is controlled; the GM moves or reshapes it
  * with the core's own gestures, then « Done » brings the window back. Those gestures write for real, and a locked trap moves as one
- * block (lot 3b, runtime/follow.mjs): the window keeps what every element of the trap was before the first edit, and « Cancel » (or
- * closing the window) writes it back (`revertScene`).
+ * block (lot 3b, runtime/follow.mjs): the window keeps what every element of the trap was before the edit starts, and « Cancel » (or
+ * closing the window, even in the middle of an edit) writes it back (`revertScene`). A world reload in the middle of an edit keeps it.
  */
 import { loc, log } from "../shared.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
@@ -29,8 +29,11 @@ function groupOf(carrierDoc, uuid) {
   return [...uuids].map(u => fromUuidSync(u, { strict: false })).filter(doc => doc && KEPT[doc.documentName]);
 }
 
-/** The bar shown on the scene while the GM edits (main-page UI, outside any window). */
-function doneBar() {
+/** The edit under way, if any: its window and how to end it (« Done », or the window closed). */
+let current = null;
+
+/** The bar shown on the scene while the GM edits (main-page UI, outside any window). Resolves true on « Done », false if stopped. */
+function doneBar(app) {
   return new Promise(resolve => {
     const bar = document.createElement("div");
     bar.className = "dlo-loot dlo-scene-edit-bar";
@@ -40,10 +43,17 @@ function doneBar() {
     button.type = "button";
     button.innerHTML = `<i class="fa-solid fa-check" inert></i> `;
     button.append(loc("TrapEditor.SceneEdit.Done"));
-    button.addEventListener("click", () => { bar.remove(); resolve(); });
+    const finish = done => { bar.remove(); current = null; resolve(done); };
+    button.addEventListener("click", () => finish(true));
     bar.append(text, button);
     document.body.append(bar);
+    current = { app, finish };
   });
+}
+
+/** The trap window closes in the middle of an edit: the bar goes, the edit ends (the window then puts the elements back). */
+export function stopSceneEdit(app) {
+  if ( current?.app === app ) current.finish(false);
 }
 
 /**
@@ -51,17 +61,18 @@ function doneBar() {
  * @param {foundry.abstract.Document} carrierDoc  the trap's carrier (behavior, wall, token)
  * @param {string} uuid  a region or a tile of the scene shown
  * @param {ApplicationV2} app  the trap window (minimized meanwhile)
- * @returns {Promise<Map<string, object>|null>} what each element of the trap was before (UUID → `toObject()`), or null when it could
- *   not be edited
+ * @param {function(Map<string, object>)} keep  given, before anything moves, what each element of the trap was (UUID → `toObject()`)
+ * @returns {Promise<boolean>} true when the GM clicked « Done », false when it could not be edited or the window was closed
  */
-export async function editOnScene(carrierDoc, uuid, app) {
+export async function editOnScene(carrierDoc, uuid, app, keep) {
   const doc = uuid ? fromUuidSync(uuid, { strict: false }) : null;
-  if ( !doc?.object || !["Region", "Tile"].includes(doc.documentName) ) return null;
+  if ( !doc?.object || !["Region", "Tile"].includes(doc.documentName) ) return false;
   if ( doc.parent !== canvas.scene ) {
     ui.notifications.warn(loc("TrapEditor.Element.OtherScene"));
-    return null;
+    return false;
   }
-  const before = new Map(groupOf(carrierDoc, uuid).map(d => [d.uuid, d.toObject()]));
+  if ( current ) current.finish(false);
+  keep(new Map(groupOf(carrierDoc, uuid).map(d => [d.uuid, d.toObject()])));
   await app.minimize();
   const previous = canvas.activeLayer;
   const layer = (doc.documentName === "Tile") ? canvas.tiles : canvas.regions;
@@ -69,11 +80,11 @@ export async function editOnScene(carrierDoc, uuid, app) {
   const { x, y, width, height } = doc.object.bounds;
   await canvas.animatePan({ x: x + (width / 2), y: y + (height / 2) });
   doc.object.control({ releaseOthers: true });
-  await doneBar();
+  const done = await doneBar(app);
   doc.object?.release();
   previous?.activate();   // back to the layer the GM was on (the tokens, usually)
-  await app.maximize();
-  return before;
+  if ( done && app.rendered ) await app.maximize();
+  return done && app.rendered;
 }
 
 /**

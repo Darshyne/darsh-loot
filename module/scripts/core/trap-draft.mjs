@@ -11,7 +11,8 @@
  * - `token`     a placed trap token, `flags.darsh-loot.trap.*` (its actor strikes; its squares are trigger and area by default);
  * - `prototype` a trap actor's prototype token, `prototypeToken.flags.darsh-loot.trap.*` (a model copied at each drop: no scene
  *               element, no state).
- * The ambience image (lot 2) is `flags.darsh-loot.handout` of the same document (not of a prototype).
+ * The ambience image (lot 2) is `flags.darsh-loot.handout` of the same document, edited here for a zone, a door and a placed token
+ * only: a container's stays in its own window, a prototype's in the prototype token's window (one writer per image).
  *
  * Every field absent from a carrier reads as today's default (`normalizeTrap`, `normalizeHidden`): an old world needs no migration.
  */
@@ -41,7 +42,7 @@ const COMMON = ["activity", "initiative", "minSize", "hidden", "source.hidden", 
 const STATE = ["armed", "disarmed", "triggeredAt"];
 const BY_KIND = {
   zone: ["label", "actor", "triggerRegion", "activation", "height", "source.uuid", "handout", ...STATE],
-  container: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "handout", ...STATE],
+  container: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", ...STATE],
   door: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "handout", ...STATE],
   token: ["enabled", "triggerRegion", "height", "source.uuid", "effectRegion", "handout", ...STATE],
   prototype: ["enabled", "height"]
@@ -145,10 +146,13 @@ export function fromDraft(kind, draft) {
 /**
  * What changed between the draft read at opening and the one to save: only those writes. A field the window did not touch is never
  * written back — the trap going off meanwhile (armed, last time) or the DCs read from a new actor (TRP-16) are not overwritten.
+ * A zone's new name is also its behavior's name: the behavior's own sheet is the trap window, which has no other name field.
  */
 export function draftChanges(kind, before, after) {
   const a = fromDraft(kind, before), b = fromDraft(kind, after);
-  return Object.fromEntries(Object.entries(b).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(a[k])));
+  const out = Object.fromEntries(Object.entries(b).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(a[k])));
+  if ( (kind === "zone") && after.label?.trim() && ("system.label" in out) ) out.name = after.label.trim();
+  return out;
 }
 
 /* -------------------------------------------- */
@@ -157,18 +161,38 @@ export function draftChanges(kind, before, after) {
 
 const NUMBERS = new Set(["initiative", "height", "delay", "disarmDc", "hidden.dc", "hidden.passive", "hidden.radius",
   "source.hidden.dc", "source.hidden.passive", "source.hidden.radius"]);
+/** The schema's bounds of each number (adapter/trap-behavior.mjs, adapter/hidden.mjs): a value outside is refused, not stored. */
+const DC = Object.freeze({ min: 1, max: 40, integer: true });
+const RANGE = Object.freeze({ min: 0, max: 120 });
+const BOUNDS = Object.freeze({ initiative: DC, disarmDc: DC, height: { min: 0 }, delay: { min: 0 },
+  "hidden.dc": DC, "hidden.passive": RANGE, "hidden.radius": RANGE, "source.hidden.dc": DC, "source.hidden.passive": RANGE,
+  "source.hidden.radius": RANGE });
+
+/**
+ * What is wrong with a value typed in a number field, or null when it fits (empty: kept as it was, not an error).
+ * @returns {{ min: number, max?: number, integer?: boolean }|null}  the bounds it misses
+ */
+export function numberProblem(path, value) {
+  const bounds = BOUNDS[path];
+  if ( !bounds || (value === "") || (value === null) || (value === undefined) ) return null;
+  const n = Number(value);
+  const bad = !Number.isFinite(n) || (n < bounds.min) || ((bounds.max !== undefined) && (n > bounds.max)) || (bounds.integer && !Number.isInteger(n));
+  return bad ? bounds : null;
+}
+
 const BOOLEANS = new Set(["enabled", "armed", "disarmed", "hidden.enabled", "hidden.found", "source.hidden.enabled", "source.hidden.found"]);
 const UUIDS = new Set(["actor", "triggerRegion", "source.uuid", "effectRegion"]);
 
 /**
- * A copy of the draft with one field set from a form value, coerced to the field's type (a number left empty keeps the old value;
- * an emptied id becomes null). An unknown path or the carrier itself is refused (the draft is returned as is).
+ * A copy of the draft with one field set from a form value, coerced to the field's type (a number left empty or out of its schema's
+ * bounds keeps the old value; an emptied id becomes null). An unknown path or the carrier itself is refused (the draft is returned as is).
  */
 export function setDraftValue(draft, path, value) {
   if ( (path === "kind") || (getPath(draft, path) === undefined && !UUIDS.has(path)) ) return draft;
   let v = value;
   if ( NUMBERS.has(path) ) {
-    v = (value === "" || value === null || !Number.isFinite(Number(value))) ? getPath(draft, path) : Number(value);
+    const keep = (value === "") || (value === null) || !Number.isFinite(Number(value)) || numberProblem(path, value);
+    v = keep ? getPath(draft, path) : Number(value);
   } else if ( BOOLEANS.has(path) ) v = (value === true) || (value === "true") || (value === "on");
   else if ( UUIDS.has(path) ) v = (typeof value === "string" && value.trim()) ? value.trim() : null;
   else v = (value === null || value === undefined) ? "" : String(value);
@@ -185,11 +209,14 @@ export function setDraftValue(draft, path, value) {
  * @returns {{ value: number, differs: boolean }}
  */
 export function spotDc(draft) {
-  const ownOrigin = !!draft.source?.uuid || ((draft.kind === "token") && !!draft.triggerRegion);
-  return { value: draft.hidden.dc, differs: ownOrigin && (draft.source.hidden.dc !== draft.hidden.dc) };
+  return { value: draft.hidden.dc, differs: hasOwnOrigin(draft) && (draft.source.hidden.dc !== draft.hidden.dc) };
 }
 
-/** The simple view's DC to spot, written to the trigger and the origin alike (TRP-64). */
+/** An origin of its own: one chosen, or a token whose trigger is elsewhere (the token is then the origin). */
+const hasOwnOrigin = draft => !!draft.source?.uuid || ((draft.kind === "token") && !!draft.triggerRegion);
+
+/** The simple view's DC to spot, written to the trigger, and to the origin when the trap has one (TRP-64). */
 export function setSpotDc(draft, value) {
-  return setDraftValue(setDraftValue(draft, "hidden.dc", value), "source.hidden.dc", value);
+  const next = setDraftValue(draft, "hidden.dc", value);
+  return hasOwnOrigin(draft) ? setDraftValue(next, "source.hidden.dc", value) : next;
 }

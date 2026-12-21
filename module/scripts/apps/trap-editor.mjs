@@ -5,7 +5,7 @@
  * `runtime/`: its gestures are passed in (`actions.save(changes)`, `actions.pick(types, app)`, `actions.reset()`).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
-import { setDraftValue, setSpotDc, draftChanges } from "../core/trap-draft.mjs";
+import { setDraftValue, setSpotDc, draftChanges, numberProblem } from "../core/trap-draft.mjs";
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
 
@@ -107,12 +107,24 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( !el ) return;
     const path = el.dataset.draft;
     const value = (el.type === "checkbox") ? el.checked : el.value;
+    if ( !this.#checkNumber(el, (path === "spotDc") ? "hidden.dc" : path, value) ) return;
     if ( path === "spotDc" ) this.draft = setSpotDc(this.draft, value);
     else if ( path === "dmgActor" ) this.draft = setDraftValue(setDraftValue(this.draft, "actor", value), "activity", "");
     else if ( path === "actor" ) this.draft = setDraftValue(setDraftValue(this.draft, "actor", value), "activity", "");
     else this.draft = setDraftValue(this.draft, path, value);
     this.#applyToggles();
     this.#redraw(path, el);
+  }
+
+  /** A number out of the schema's bounds: the field is marked and says why, the draft keeps the old value (no silent fix). */
+  #checkNumber(el, path, value) {
+    const bounds = numberProblem(path, value);
+    const text = !bounds ? "" : (bounds.max === undefined) ? loc("TrapEditor.Invalid.Min", { min: bounds.min })
+      : loc("TrapEditor.Invalid.Range", { min: bounds.min, max: bounds.max });
+    el.classList.toggle("dlo-invalid", !!bounds);
+    el.setCustomValidity?.(text);
+    if ( bounds ) el.reportValidity?.();
+    return !bounds;
   }
 
   /** Redraws what shows this field elsewhere: never the part being typed in (it already shows the value). */
@@ -153,10 +165,11 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render();
   }
 
-  /** Closing without « Save » (« Cancel », the cross) puts back what was edited on the scene. */
+  /** Closing without « Save » (« Cancel », the cross, even during « Edit on the scene ») puts back what was edited on the scene. */
   _onClose(options) {
     super._onClose(options);
     TrapEditor.open.delete(this.carrier.doc.uuid);
+    this.actions.stopSceneEdit?.(this);
     if ( this.sceneSnapshots.size ) this.actions.revert?.(new Map(this.sceneSnapshots));
   }
 
@@ -182,10 +195,9 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** « Edit on the scene » (TRP-41): the core's gestures, then « Done »; what the trap's elements were is kept for « Cancel ». */
   static async #onEditOnScene(event, target) {
-    const uuid = target.dataset.uuid;
-    const before = await this.actions.editOnScene?.(uuid, this);
-    for ( const [key, data] of before ?? [] ) if ( !this.sceneSnapshots.has(key) ) this.sceneSnapshots.set(key, data);
-    this.render();
+    const keep = before => { for ( const [key, data] of before ) if ( !this.sceneSnapshots.has(key) ) this.sceneSnapshots.set(key, data); };
+    const done = await this.actions.editOnScene?.(target.dataset.uuid, this, keep);
+    if ( done ) this.render();
   }
 
   /** « None »: the element goes back to its default (the zone itself, the opener, no origin). */
@@ -222,6 +234,10 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** « Save »: only what changed since the window opened (core/trap-draft.mjs `draftChanges`). */
   static async #onSubmit() {
+    if ( this.element.querySelector(".dlo-invalid") ) {
+      ui.notifications.warn(loc("TrapEditor.Invalid.Save"));
+      return;
+    }
     const changes = draftChanges(this.carrier.kind, this.initial, this.draft);
     if ( !Object.keys(changes).length ) { this.sceneSnapshots.clear(); return this.close(); }
     let saved = false;

@@ -120,9 +120,12 @@ function onTokenMenu(entries, { target }={}) {
   if ( isTrapToken(token) ) entries.push(...menuEntries([token]));
 }
 
-/* ---- the settings windows of a door and of a trap token ---- */
+/* ---- the settings window of a trap actor's prototype token ---- */
 
-/** The section, put right after the trap's own (runtime/traps.mjs, routed before this file). */
+/**
+ * The section, put right after the trap's own box (runtime/trap-entry.mjs, routed before this file). Lot 4: a door's and a placed
+ * token's image are set in the single trap window only (one writer); a prototype has no scene element, so its image stays here.
+ */
 function addSection(root, anchor, raw) {
   if ( !game.user.isGM || !anchor || root.querySelector(".dlo-handout-fields") ) return null;
   const fieldset = handoutFieldset(raw);
@@ -133,17 +136,12 @@ function addSection(root, anchor, raw) {
 
 const rootOf = (app, html) => ((html instanceof HTMLElement) ? html : app.element);
 
-function onRenderWallConfig(app, html) {
-  const root = rootOf(app, html);
-  if ( addSection(root, root?.querySelector(".dlo-wall-trap"), app.document?.getFlag(MODULE_ID, "handout")) ) app.setPosition?.({ height: "auto" });
-}
-
-/** A token, or an actor's prototype token (each placed token then starts with that image): shown while the « Trap » box is ticked. */
-function onRenderTokenConfig(app, html) {
+/** An actor's prototype token (each placed token then starts with that image): shown while the « Trap » box is ticked. */
+function onRenderPrototypeConfig(app, html) {
   const root = rootOf(app, html);
   const trap = root?.querySelector(".dlo-token-trap");
-  const placed = app.document?.documentName === "Token";
-  const source = placed ? app.document : (app.actor ?? app.document?.actor ?? app.token?.actor)?.prototypeToken;
+  if ( app.document?.documentName === "Token" ) return;
+  const source = (app.actor ?? app.document?.actor ?? app.token?.actor)?.prototypeToken;
   const fieldset = addSection(root, trap, source?.flags?.[MODULE_ID]?.handout);
   const toggle = trap?.querySelector(`[name="flags.${MODULE_ID}.trap.enabled"]`);
   if ( !fieldset || !toggle ) return;
@@ -179,9 +177,7 @@ export function registerHandout() {
   route(GROUND_MENU_HOOK, "menu: show an ambience image", onGroundMenu);
   route(DOOR_MENU_HOOK, "menu: show an ambience image", onDoorMenu);
   route(TOKEN_MENU_HOOK, "menu: show an ambience image", onTokenMenu);
-  route("renderWallConfig", "ambience image settings", onRenderWallConfig);
-  route("renderTokenConfig", "ambience image settings", onRenderTokenConfig);
-  route("renderPrototypeTokenConfig", "ambience image settings", onRenderTokenConfig);
+  route("renderPrototypeTokenConfig", "ambience image settings", onRenderPrototypeConfig);
   route("renderChatMessageHTML", "ambience image: enlarge", onRenderMessage);
   route("createChatMessage", "ambience image: sound", onCreateMessage);
 }

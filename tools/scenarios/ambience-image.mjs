@@ -1,8 +1,9 @@
 /**
  * Lot 2 (2026-12-20) — the ambience image of an object, with a REAL player client. On a temporary ACTIVE scene with a container, a trap
  * zone, a door and a trap token:
- *  1. the four settings windows have the « Ambience image » section; filled in and submitted, the flag holds the image and the caption;
- *     emptied, nothing is left to show;
+ *  1. the « Ambience image » section: in the container's window, and in the single trap window for the trap zone, the door and the
+ *     trap token (lot 4: their core windows no longer carry it — one writer per image); filled in and saved, the flag holds the image
+ *     and the caption; emptied, nothing is left to show;
  *  2. the Core's right-click menus: one entry at the GM with an image, none without, none at the player; the listeners accept a menu
  *     built with no token in hand (Core #470);
  *  3. the menu's entry opens the dialog (mode of the world setting ticked); « Show »: the image window opens at the player, titled with the
@@ -92,12 +93,12 @@ export default {
         door: await mine(ui.doorMenu(fromUuidSync(args.door))), trap: await mine(ui.tokenMenu(fromUuidSync(args.trap).object)) };
       const counts = Object.fromEntries(Object.entries(menus).map(([k, v]) => [k, v.length]));`;
 
-    // 1. The settings windows. The trap token's box is ticked first: an NPC that is not a trap has the section folded.
+    // 1. The settings windows. The trap token is made a trap in its trap window (« Trap… » with the box just ticked).
     const bare = await gm(`${MENUS} return counts;`, setup);
     ctx.expect(Object.values(bare ?? { x: 1 }).every(n => n === 0), `no image yet: no entry on any object (${JSON.stringify(bare)})`);
     const FORM = `
       const fill = async (doc, src, caption, { tick=false }={}) => {
-        if ( doc.type === "darsh-loot.trap" ) return fillTrapWindow(doc, src, caption);
+        if ( doc.documentName !== "RegionBehavior" || doc.type === "darsh-loot.trap" ) return fillTrapWindow(doc, src, caption, { enabled: tick });
         const app = doc.sheet;
         await app.render({ force: true });
         const field = n => app.element?.querySelector('[name="flags.darsh-loot.handout.' + n + '"]');
@@ -117,15 +118,23 @@ export default {
       };`;
     // Lot 4: a trap zone's settings are the single trap window (apps/trap-editor.mjs), its image fields named by the draft.
     const TRAP_WINDOW = `
-      const fillTrapWindow = async (doc, src, caption) => {
+      const fillTrapWindow = async (doc, src, caption, { enabled=false }={}) => {
+        const core = doc.documentName === "RegionBehavior" ? null : doc.sheet;
+        let coreFields = null;
+        if ( core ) {
+          await core.render({ force: true });
+          await until(() => core.element?.querySelector(".dlo-wall-trap, .dlo-token-trap"));
+          coreFields = core.element?.querySelectorAll('[name^="flags.darsh-loot.handout"]').length ?? null;
+          await core.close();
+        }
         const { openTrapEditor } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
-        const app = openTrapEditor(doc);
+        const app = openTrapEditor(doc, { enabled });
         const field = n => app?.element?.querySelector('[data-draft="handout.' + n + '"]');
         await until(() => app?.rendered && field("caption"));
         if ( !field("src") || !field("caption") ) { await app?.close(); return { found: false }; }
         const box = field("src").closest("fieldset");
         const out = { found: true, legend: box.querySelector("legend").innerText.trim(), icon: !!box.querySelector("legend i"), hint: !!box.querySelector(".hint"),
-          labels: [...box.querySelectorAll("label")].map(l => l.innerText.trim()), folded: box.hidden };
+          labels: [...box.querySelectorAll("label")].map(l => l.innerText.trim()), folded: box.hidden, coreFields };
         for ( const [n, v] of [["src", src], ["caption", caption]] ) { field(n).value = v; field(n).dispatchEvent(new Event("change", { bubbles: true })); await new Promise(r => setTimeout(r, 200)); }
         await app.submit();
         await until(() => !app.rendered, 4000);
@@ -140,7 +149,8 @@ export default {
       ctx.expect(f.found && f.icon && f.hint && !`${f.legend}${f.labels}`.includes("DLO."), `${k}: the section, its icon, hint and translated labels (${JSON.stringify(f)})`);
       ctx.expect(f.flag?.src === IMAGE && f.flag?.caption === CAPTION, `${k}: image and caption saved (${JSON.stringify(f.flag)})`);
     }
-    ctx.expect(forms?.trap?.folded === true && forms.trap.unfolded === true, "an NPC token that is not a trap: the section shows once « Trap » is ticked");
+    ctx.expect(forms?.door?.coreFields === 0 && forms?.trap?.coreFields === 0,
+      `the door's and the token's own windows no longer carry the image (${forms?.door?.coreFields}, ${forms?.trap?.coreFields})`);
 
     // 2. The menus.
     const atGM = await gm(`${MENUS}

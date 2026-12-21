@@ -1894,6 +1894,11 @@
         "Button": "Edit on the scene",
         "Prompt": "Move or reshape it with the scene's own tools, then:",
         "Done": "Done"
+      },
+      "Invalid": {
+        "Range": "Enter a whole number from {min} to {max}.",
+        "Min": "Enter a number of at least {min}.",
+        "Save": "A field is not valid: fix it before saving."
       }
     }
   },
