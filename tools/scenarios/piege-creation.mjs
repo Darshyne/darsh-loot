@@ -16,7 +16,8 @@
  * is refused; a created trap moved by its trigger, then by its tile, moves every element once. Secrecy (after 5, player side): a
  * decoration tile on the trigger stays shown; the origin stays hidden once disarmed and once removed from its trap; out of play then
  * found, it shows when back in play. Hazard round trip (player side): made a hazard, the origin shows and the kept trigger stays in the
- * group; a trap again, everything is given back and the tile is hidden again.
+ * group; a trap again, everything is given back and the tile is hidden again. Back in play (player side, three rounds): an area « one »
+ * trap and a door with a tile origin, out of play then found, show their origin tile once back.
  * Needs the bench's player client (step 5): without it, steps 1–4 only.
  * Restored: active scene, both test scenes, stores.
  *
@@ -240,6 +241,63 @@ async function hazardRoundTrip(ctx, gm, setup) {
     `a trap again: trigger and origin spotting given back, the tile hidden again (${JSON.stringify([back, trapAgain])})`);
 }
 
+/**
+ * Lot 3c final review, point 1, on the PLAYER's client, three times in a row: a trap out of play whose origin is found meanwhile shows
+ * its origin tile once back in play — a created trap of area « one » (its tile inside the effect area that carries the behavior) and a
+ * trapped door whose origin is a tile. The order of the writes used to decide it; now one owner does.
+ */
+async function backInPlay(ctx, gm, setup) {
+  const made = await gm(`
+    const one = await api.createTrap({ scene, point: { x: 1550, y: 750 }, area: "one", level: args.ground, name: "DAS test back in play" });
+    const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [1800, 1100, 1800, 1300], door: 1 }]);
+    await api.createTrap({ carrier: door });
+    const [statue] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/statue.svg" }, x: 1700, y: 1150, width: 100,
+      height: 100, levels: [args.ground], hidden: false }]);
+    await door.update({ "flags.darsh-loot.trap.source": { uuid: statue.uuid, hidden: { enabled: true, found: false } } });
+    await new Promise(r => setTimeout(r, 1500));
+    return { zone: one.behavior.uuid, zoneTile: one.origin.id, zoneRegions: [one.trigger.id, one.effect.id], door: door.uuid, doorTile: statue.id };`, setup);
+  if ( !ctx.expect(made?.doorTile, `back in play: a zone and a door with a tile origin (${JSON.stringify(made)})`) ) return;
+  const look = () => ctx.asPlayer(`
+    const scene = game.scenes.get(args.scene);
+    if ( canvas.scene?.id !== scene.id || canvas.level?.id !== args.level ) await scene.view({ level: args.level });
+    for ( let i = 0; i < 40 && (!canvas.ready || canvas.loading); i++ ) await new Promise(r => setTimeout(r, 250));
+    await new Promise(r => setTimeout(r, 1000));
+    const seen = id => { const t = scene.tiles.get(id); return t ? (!t.hidden && !!t.object?.visible) : null; };
+    return { zone: seen(args.zone), door: seen(args.door) };`, { scene: setup.scene, level: setup.ground, zone: made.zoneTile, door: made.doorTile });
+  const round = () => gm(`
+    const { maskTrapGroup } = await import("/modules/darsh-loot/scripts/runtime/trap-mask.mjs");
+    const { trapHandle } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
+    const zone = fromUuidSync(args.made.zone), door = fromUuidSync(args.made.door);
+    await zone.update({ "system.source.hidden.found": false });
+    await door.update({ "flags.darsh-loot.trap.source.hidden.found": false });
+    await new Promise(r => setTimeout(r, 1000));
+    await maskTrapGroup(trapHandle(zone), true);
+    await maskTrapGroup(trapHandle(door), true);
+    await zone.update({ "system.source.hidden.found": true });
+    await door.update({ "flags.darsh-loot.trap.source.hidden.found": true });
+    await new Promise(r => setTimeout(r, 1000));
+    const out = { zone: scene.tiles.get(args.made.zoneTile).hidden, door: scene.tiles.get(args.made.doorTile).hidden };
+    await maskTrapGroup(trapHandle(zone), false);
+    await maskTrapGroup(trapHandle(door), false);
+    await new Promise(r => setTimeout(r, 2000));
+    const t = id => ({ hidden: scene.tiles.get(id).hidden, memo: scene.tiles.get(id).getFlag("darsh-loot", "concealedTile") ?? "none",
+      was: scene.tiles.get(id).getFlag("darsh-loot", "trapMaskWas") ?? "none" });
+    return { whileOut: out, back: { zone: t(args.made.zoneTile), door: t(args.made.doorTile) } };`, { ...setup, made });
+  for ( let i = 1; i <= 3; i++ ) {
+    const r = await round();
+    const seen = await look();
+    ctx.log(`back in play, round ${i}: ${JSON.stringify({ r, seen })}`);
+    ctx.expect(r?.whileOut.zone === true && r.whileOut.door === true && r.back.zone.hidden === false && r.back.door.hidden === false
+      && r.back.zone.memo === "none" && r.back.door.memo === "none" && seen?.zone === true && seen.door === true,
+      `round ${i}: out of play, found meanwhile — hidden while out; back in play, both origin tiles shown to the player (${JSON.stringify([r, seen])})`);
+  }
+  await gm(`
+    for ( const id of args.made.zoneRegions ) if ( scene.regions.has(id) ) await scene.regions.get(id).delete({ dloTrapDelete: true });
+    for ( const id of [args.made.zoneTile, args.made.doorTile] ) if ( scene.tiles.has(id) ) await scene.tiles.get(id).delete({ dloTrapDelete: true });
+    await fromUuidSync(args.made.door)?.delete({ dloTrapDelete: true });
+    return true;`, { ...setup, made });
+}
+
 export default {
   name: "loot — lot 3c: create a trap with its three elements; the effect area in red for the player once spotted",
   players: true,
@@ -392,6 +450,7 @@ export default {
     ctx.expect(states.disarmed.traps === 0 && states.disarmed.effects === 0, `disarmed: nothing drawn (${JSON.stringify(states.disarmed)})`);
     await secrecy(ctx, gm, setup);
     await hazardRoundTrip(ctx, gm, setup);
+    await backInPlay(ctx, gm, setup);
     await pause(200);
   }
 };
