@@ -62,6 +62,8 @@ export function areaContext(app) {
     canRotate: !!chosen?.rotates && (info.rotations.length > 1),
     length: chosen?.length ? { value: app.area.length, min: chosen.length.min, max: chosen.length.max, unit: loc(UNITS[id]) } : null,
     aroundHint: id === "openerAround",
+    // A region counts a creature by its centre; « the opener and their neighbours » counts the squares stood on (its own hint).
+    centreHint: chosen?.rule === "region",
     opener: ["container", "door"].includes(info.carrier)
   };
 }

@@ -1715,7 +1715,7 @@
         "around5": "Around {obj} (5 × 5)"
       },
       "Legend": "Area hit",
-      "Hint": "One click lays out what the trap hits around its trigger, or from the opener. Nothing is written before « Save ». An area hits a creature whose centre is inside it.",
+      "Hint": "One click lays out what the trap hits around its trigger, or from the opener. Nothing is written before « Save ».",
       "Hex": {
         "single": "The hex alone",
         "area3": "1 hex around",
@@ -1748,6 +1748,7 @@
         "object": "chest or door",
         "opener": "opener"
       },
+      "CentreHint": "An area hits a creature whose centre is inside it.",
       "AroundHint": "Worked out when the trap goes off: the opener and every creature on a square next to them.",
       "Blocked": {
         "trigger": "The trigger is the area itself. Pick a trigger of its own in the advanced view, or draw the area with « Other shape ».",

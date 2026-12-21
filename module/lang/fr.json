@@ -1715,7 +1715,7 @@
         "around5": "Autour {obj} (5 × 5)"
       },
       "Legend": "Zone touchée",
-      "Hint": "Un clic dispose ce que le piège touche autour de son déclencheur, ou à partir de qui ouvre. Rien n'est écrit avant « Enregistrer ». Une zone touche une créature dont le centre est dedans.",
+      "Hint": "Un clic dispose ce que le piège touche autour de son déclencheur, ou à partir de qui ouvre. Rien n'est écrit avant « Enregistrer ».",
       "Hex": {
         "single": "L'hexagone seul",
         "area3": "1 hexagone autour",
@@ -1748,6 +1748,7 @@
         "object": "coffre ou porte",
         "opener": "qui ouvre"
       },
+      "CentreHint": "Une zone touche une créature dont le centre est à l'intérieur.",
       "AroundHint": "Calculé quand le piège part : qui ouvre et toute créature sur une case à côté.",
       "Blocked": {
         "trigger": "Le déclencheur est la zone elle-même. Choisissez-lui un déclencheur à part dans la vue avancée, ou dessinez la zone avec « Autre forme ».",
