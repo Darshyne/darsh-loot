@@ -5,18 +5,27 @@
  *
  * The layouts themselves are pure (core/trap-layouts.mjs). What is written: the shapes of the effect area region — the zone's own
  * region when its trigger is elsewhere or it is a hazard (one area), else a region of its own made for it (container, door, token),
- * marked `flags.darsh-loot.layout`. « Only the opener » and « the opener and their neighbours » write no region (TRP-82).
+ * marked `flags.darsh-loot.layout` (the layout and the footprint it started from). « Only the opener » and « the opener and their
+ * neighbours » write no region (TRP-82). A region that is not the trap's alone is never reshaped (review of lot 4b, point 3).
+ *
+ * Undo (review of lot 4b, point 4): every write here stays out of the core's Ctrl+Z history (`isUndo`), the creation as the reshape
+ * and the removal; the window's own operation undoes them together with the trap's link to its area. In the core history, Ctrl+Z
+ * would delete a made area and leave the trap pointing to nothing.
  * Not here yet: splitting a zone whose trigger is its own region (lot 3c's shape function does it): its block says so.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { PREFIX } from "../core/trap-draft.mjs";
 import { layoutsFor, layoutShapes, layoutCells, layoutRule, doorRotations, doorAnchorPoint, sameShapes, clampLength,
-  CONE_ANGLE } from "../core/trap-layouts.mjs";
-import { autoRegionOf } from "../adapter/trapped.mjs";
+  footprintOf, CONE_ANGLE } from "../core/trap-layouts.mjs";
+import { autoRegionOf, trapHandle, trapMasked } from "../adapter/trapped.mjs";
+import { trapsOfElement, outsideUsers } from "../adapter/trap-group.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
 
 /** The colour of an effect area made here (red: what the trap hits, lot 3c). */
 const AREA_COLOR = "#c62828";
+
+/** Out of the core's Ctrl+Z history: the window's operation undoes these writes (see above). */
+const OUT_OF_HISTORY = Object.freeze({ isUndo: true });
 
 const uuidDoc = uuid => (uuid ? fromUuidSync(uuid, { strict: false }) : null);
 const coneAngle = () => Number(CONFIG.MeasuredTemplate?.defaults?.angle) || CONE_ANGLE;
@@ -38,29 +47,85 @@ function centreOf(doc) {
 }
 
 /**
+ * The squares a region or a token covers, as a footprint (review of lot 4b, point 2): « around » grows from all of them. On a hex or
+ * gridless scene, the one square under its centre.
+ */
+function footprintFrom(doc, grid) {
+  if ( !grid.isSquare ) {
+    const c = centreOf(doc);
+    return c ? { ...grid.getOffset(c), rows: 1, cols: 1 } : null;
+  }
+  const s = grid.size;
+  if ( doc?.documentName === "Token" ) {
+    const t = doc._source;
+    return footprintOf({ i: t.y / s, j: t.x / s, rows: t.height, cols: t.width });
+  }
+  const b = doc?.object?.bounds;
+  return b ? footprintOf({ i: b.y / s, j: b.x / s, rows: b.height / s, cols: b.width / s }) : null;
+}
+
+/** The squares the expected shapes moved by, when the region was dragged as a whole since it was laid out; null otherwise. */
+function shiftOf(expected, shapes, size) {
+  const [a, b] = [expected[0], shapes[0]];
+  if ( !Number.isFinite(a?.x) || !Number.isFinite(b?.x) ) return null;
+  const di = Math.round((b.y - a.y) / size), dj = Math.round((b.x - a.x) / size);
+  const moved = expected.map(s => ({ ...s, x: s.x + (dj * size), y: s.y + (di * size) }));
+  return sameShapes(moved, shapes) ? { di, dj } : null;
+}
+
+/**
+ * Where a hazard's layout starts (review of lot 4b, point 1). A hazard's area is its own region, so its region cannot give the start
+ * once it was laid out (« 1 square around » would grow again each time): the footprint it was laid out from is kept in its
+ * `layout` flag, moved along when the region was dragged since. A region never laid out (or reshaped by hand) starts from itself.
+ */
+function hazardFootprint(region, scene) {
+  const own = footprintFrom(region, scene.grid);
+  const flag = region.getFlag(MODULE_ID, "layout");
+  if ( !flag?.anchor ) return own;
+  const anchor = footprintOf(flag.anchor);
+  const expected = layoutShapes(flag.id, { carrier: "hazard", rotation: flag.rotation, length: flag.length }, gridOf(scene, anchor));
+  if ( !expected?.length ) return own;
+  const shapes = region.toObject().shapes;
+  if ( sameShapes(expected, shapes) ) return anchor;
+  const shift = shiftOf(expected, shapes, scene.grid.size);
+  return shift ? { ...anchor, i: anchor.i + shift.di, j: anchor.j + shift.dj } : own;
+}
+
+/** Whether a region is used by something else than this trap: another trap, a container, a mechanism, any other behavior. */
+function sharedRegion(region, own) {
+  if ( !region ) return false;
+  if ( trapsOfElement(region).length > 1 ) return true;
+  if ( outsideUsers(region.parent).get(region.uuid)?.length ) return true;
+  return region.behaviors.some(b => b !== own);
+}
+
+/**
  * Where the layout of this trap starts and which region it shapes, as the window's draft stands.
- * @returns {{ anchor: {i, j}|null, target: RegionDocument|null, own: boolean, blocked: string|null }}  `own`: the target is a
- *   region the window may reshape (not a trigger, not a container's own region); `blocked`: why no layout can be written
+ * @returns {{ anchor: {i, j, rows, cols}|null, target: RegionDocument|null, blocked: string|null }}  `target`: the region the window
+ *   reshapes — the trap's alone (review of lot 4b, point 3), else none and a region of its own is made; `blocked`: why no layout can
+ *   be written
  */
 function placeOf(carrier, draft, rotation) {
   const { kind, doc, scene } = carrier;
-  if ( !scene || (canvas.scene !== scene) ) return { anchor: null, target: null, own: false, blocked: "scene" };
+  if ( !scene || (canvas.scene !== scene) ) return { anchor: null, target: null, blocked: "scene" };
   const grid = scene.grid;
-  const effect = uuidDoc(draft.effectRegion);
   if ( kind === "zone" ) {
+    const hazard = draft.variant === "hazard";
     const trigger = uuidDoc(draft.triggerRegion);
-    if ( (draft.variant !== "hazard") && (!trigger || (trigger === doc.region)) ) return { anchor: null, target: null, own: false, blocked: "trigger" };
-    const from = (draft.variant === "hazard") ? doc.region : trigger;
-    return { anchor: grid.getOffset(centreOf(from)), target: doc.region, own: true, blocked: null };
+    if ( !hazard && (!trigger || (trigger === doc.region)) ) return { anchor: null, target: null, blocked: "trigger" };
+    // A zone's area is its own region: never reshaped when another trap or element lives on it too.
+    if ( sharedRegion(doc.region, doc) ) return { anchor: null, target: null, blocked: "shared" };
+    return { anchor: hazard ? hazardFootprint(doc.region, scene) : footprintFrom(trigger, grid), target: doc.region, blocked: null };
   }
-  const separate = (effect?.documentName === "Region") && (effect.parent === scene) ? effect : null;
-  if ( kind === "token" ) {
-    const auto = autoRegionOf(doc);
-    return { anchor: grid.getOffset(centreOf(doc)), target: (separate !== auto) ? separate : null, own: true, blocked: null };
+  const effect = uuidDoc(draft.effectRegion);
+  const own = (effect?.documentName === "Region") && (effect.parent === scene) && (effect !== doc.region)
+    && !effect.behaviors.size && !sharedRegion(effect) ? effect : null;
+  if ( kind === "token" ) return { anchor: footprintFrom(doc, grid), target: (own !== autoRegionOf(doc)) ? own : null, blocked: null };
+  if ( kind === "container" ) return { anchor: footprintFrom(doc.region, grid), target: own, blocked: null };
+  if ( kind === "door" ) {
+    return { anchor: { ...grid.getOffset(doorAnchorPoint(doc.c, rotation, grid.size)), rows: 1, cols: 1 }, target: own, blocked: null };
   }
-  if ( kind === "container" ) return { anchor: grid.getOffset(centreOf(doc.region)), target: separate, own: true, blocked: null };
-  if ( kind === "door" ) return { anchor: grid.getOffset(doorAnchorPoint(doc.c, rotation, grid.size)), target: separate, own: true, blocked: null };
-  return { anchor: null, target: null, own: false, blocked: "scene" };
+  return { anchor: null, target: null, blocked: "scene" };
 }
 
 /** The grid the pure layouts need. */
@@ -119,7 +184,7 @@ export function drawAreaPreview(carrier, draft, area) {
     g.lineStyle(line ? 3 : 1, line ?? 0x7f1d1d, 0.9).beginFill(fill, alpha).drawPolygon(pts).endFill();
   };
   for ( const c of cells.hit ) poly(c, 0xc62828, 0.35);
-  for ( const c of [cells.trigger, cells.object].filter(Boolean) ) poly(c, 0x000000, 0, 0xf59e0b);
+  for ( const c of [...(cells.trigger ?? []), ...(cells.object ?? [])] ) poly(c, 0x000000, 0, 0xf59e0b);
   if ( cells.opener ) poly(cells.opener, 0x000000, 0, 0x2563eb);
   if ( (area.id === "cone") || (area.id === "frontCone") ) {
     const [s] = layoutShapes(area.id, { carrier: lc, rotation: area.rotation, length: area.length }, gridOf(carrier.scene, place.anchor)) ?? [];
@@ -163,7 +228,7 @@ export async function writeArea(carrier, draft, area, op) {
   const length = clampLength(area.id, area.length);
   const shapes = layoutShapes(area.id, { carrier: lc, rotation: area.rotation, length }, gridOf(carrier.scene, place.anchor));
   if ( !shapes?.length ) return {};
-  const layout = { id: area.id, rotation: area.rotation, length };
+  const layout = { id: area.id, rotation: area.rotation, length, anchor: footprintOf(place.anchor) };
   if ( place.target ) {
     const before = { shapes: place.target.toObject().shapes, [`flags.${MODULE_ID}.layout`]: place.target.getFlag(MODULE_ID, "layout") ?? null };
     // A new shape, not a move: the rest of a locked trap (lot 3b) must not follow it.
@@ -173,19 +238,21 @@ export async function writeArea(carrier, draft, area, op) {
     return {};
   }
   const name = loc("TrapArea.RegionName", { name: draft.label || carrier.doc.name || loc("TrapEditor.TitleBare") });
+  // A masked trap's new area is hidden too, or it would show the trap to the players (review of lot 4b, point 5).
+  const hidden = trapMasked(trapHandle(carrier.doc));
   const [region] = await carrier.scene.createEmbeddedDocuments("Region", [{ name, color: AREA_COLOR, shapes, levels: levelsOf(carrier),
-    flags: { [MODULE_ID]: { layout } } }]);
-  op.did(label, () => region.delete());
+    hidden, flags: { [MODULE_ID]: { layout } } }], { ...OUT_OF_HISTORY });
+  op.did(label, () => region.delete({ dloTrapAsk: false, ...OUT_OF_HISTORY }));
   log.info(`trap area: ${area.id} made as ${region.uuid}`);
   return { [`${PREFIX[carrier.kind]}effectRegion`]: region.uuid };
 }
 
 /** Back to « only the opener » (or « and their neighbours »): an effect area this window made is removed (put back on undo). */
 async function dropMadeArea(target, op, label) {
-  if ( !target?.getFlag(MODULE_ID, "layout") || target.behaviors?.size ) return {};
+  if ( !target?.getFlag(MODULE_ID, "layout") || target.behaviors?.size || sharedRegion(target) ) return {};
   const data = target.toObject();
   // On purpose, without lot 3a's « delete the whole trap » question: only this area goes, the trap stays.
-  await target.delete({ dloTrapAsk: false });
-  op.did(label, () => target.parent.createEmbeddedDocuments("Region", [data], { keepId: true }));
+  await target.delete({ dloTrapAsk: false, ...OUT_OF_HISTORY });
+  op.did(label, () => target.parent.createEmbeddedDocuments("Region", [data], { keepId: true, ...OUT_OF_HISTORY }));
   return {};
 }

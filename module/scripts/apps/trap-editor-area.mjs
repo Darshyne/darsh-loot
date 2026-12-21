@@ -22,7 +22,7 @@ const UNITS = { line: "TrapArea.Length.line", corridor: "TrapArea.Length.corrido
   front: "TrapArea.Length.front", frontCone: "TrapArea.Length.frontCone" };
 const OBJECTS = { container: { front: "TrapArea.Object.container.front", around: "TrapArea.Object.container.around" },
   door: { front: "TrapArea.Object.door.front", around: "TrapArea.Object.door.around" } };
-const BLOCKED = { trigger: "TrapArea.Blocked.trigger", scene: "TrapArea.Blocked.scene" };
+const BLOCKED = { trigger: "TrapArea.Blocked.trigger", scene: "TrapArea.Blocked.scene", shared: "TrapArea.Blocked.shared" };
 
 /** Reads, once, what the block may show; the layout the trap has now is the starting choice. */
 export function initArea(app) {

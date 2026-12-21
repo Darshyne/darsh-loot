@@ -1715,7 +1715,7 @@
         "around5": "Around {obj} (5 × 5)"
       },
       "Legend": "Area hit",
-      "Hint": "One click lays out what the trap hits around its trigger, or from the opener. Nothing is written before « Save ».",
+      "Hint": "One click lays out what the trap hits around its trigger, or from the opener. Nothing is written before « Save ». An area hits a creature whose centre is inside it.",
       "Hex": {
         "single": "The hex alone",
         "area3": "1 hex around",
@@ -1751,7 +1751,8 @@
       "AroundHint": "Worked out when the trap goes off: the opener and every creature on a square next to them.",
       "Blocked": {
         "trigger": "The trigger is the area itself. Pick a trigger of its own in the advanced view, or draw the area with « Other shape ».",
-        "scene": "Show the trap's scene to lay out its area."
+        "scene": "Show the trap's scene to lay out its area.",
+        "shared": "Another trap or element also uses this region: it is not reshaped here. Draw the area with « Other shape »."
       },
       "Undo": "Trap area",
       "RegionName": "{name} — area hit"
