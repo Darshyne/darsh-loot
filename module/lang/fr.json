@@ -780,7 +780,7 @@
       "NotDisarmable": "{hazard} ne peut pas être désamorcé."
     },
     "TrapZone": {
-      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le fait partir : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun ; un déclencheur repéré se montre en rouge et le chemin du moteur l'évite, un déclencheur ou une source repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; l'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
+      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le fait partir : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun. Un déclencheur ou une source repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; le chemin du moteur évite un déclencheur repéré. L'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
       "FIELDS": {
         "variant": {
           "label": "Genre",

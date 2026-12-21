@@ -215,3 +215,18 @@ describe("effect mode without an effect area (lot 4b, TRP-82)", () => {
     expect(Object.keys(fromDraft("token", toDraft("token", {}))).some(k => k.endsWith("effectMode"))).toBe(false);
   });
 });
+
+describe("a trap made by createTrap (lot 3c review)", () => {
+  // What runtime/trap-create.mjs writes on the behavior, before and after the schema fills the rest.
+  const sparse = { label: "Darts", actor: "Actor.a", triggerRegion: "Scene.s.Region.t", source: { uuid: "Scene.s.Tile.u" } };
+  const filled = { ...normalizeTrap(sparse), label: "Darts", activation: "enter", height: 0, variant: "trap" };
+
+  it("Save with no change writes nothing", () => {
+    for ( const raw of [sparse, filled] ) {
+      const before = toDraft("zone", raw);
+      expect(draftChanges("zone", before, structuredClone(before))).toEqual({});
+      // The simple view's DC typed again as it was: still nothing.
+      expect(draftChanges("zone", before, setSpotDc(before, String(before.hidden.dc)))).toEqual({});
+    }
+  });
+});
