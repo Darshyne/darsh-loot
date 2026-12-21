@@ -1853,7 +1853,8 @@
         "effectMode": "Who is hit",
         "animation": "Animation when it goes off",
         "sound": "Sound when it goes off",
-        "enabled": "Trapped"
+        "enabled": "Trapped",
+        "area": "Area hit"
       },
       "DoneName": "Trap « {name} » exported. Its actor « {actor} » was made in this world: the file holds only its name, the trap is to be chosen in the window on import.",
       "Warn": "If you made it from premium content, do not share this file.",

@@ -68,6 +68,18 @@ export function areaContext(app) {
   };
 }
 
+/** Lot 4d: the area as « Export » carries it — the layout shown, « custom » for an area not made by a layout, null without the block. */
+export function exportedArea(app) {
+  if ( !app.areaInfo ) return null;
+  return app.area ? { ...app.area } : "custom";
+}
+
+/** Lot 4d, option A: a file's layout (already checked against this window) taken as if its thumbnail was clicked; « Save » draws it. */
+export function importedArea(app, area) {
+  app.area = { ...area };
+  app.actions.preview?.(app.draft, app.area);
+}
+
 /** Shows the choice on the scene (the GM's client only) and redraws the simple view. */
 function refresh(app) {
   app.actions.preview?.(app.draft, app.area);

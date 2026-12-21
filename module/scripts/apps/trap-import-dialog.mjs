@@ -50,9 +50,10 @@ function summary(plan, file) {
  * Asks for a trap file and shows what it will do.
  * @param {object} draft                       the trap window's draft
  * @param {(file: object) => Promise<{ actor: string|null }>} resolve  looks up the file's actor in this world
+ * @param {object|null} [areaInfo]  the trap window's area block (runtime/trap-area.mjs `areaInfo`), null without one
  * @returns {Promise<object|null>}  core/trap-export.mjs `importPlan` (with `file`), or null if dismissed
  */
-export async function importTrapDialog(draft, resolve) {
+export async function importTrapDialog(draft, resolve, areaInfo=null) {
   let current = null;
   const content = `<div class="form-group stacked"><label>${esc(loc("TrapExport.File"))}</label>`
     + `<input type="file" name="file" accept=".json,application/json"></div><div class="dlo-import-summary"></div>`;
@@ -70,7 +71,7 @@ export async function importTrapDialog(draft, resolve) {
       out.innerHTML = `<p class="notification error">${esc(loc(`TrapExport.Error.${error}`))}</p>`;
       return;
     }
-    const plan = importPlan(file, draft, await resolve(file));
+    const plan = importPlan(file, draft, { ...(await resolve(file)), area: areaInfo });
     current = { ...plan, file };
     out.innerHTML = summary(plan, file);
     button.disabled = false;

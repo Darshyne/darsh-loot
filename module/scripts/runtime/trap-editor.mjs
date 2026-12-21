@@ -78,7 +78,7 @@ export function openTrapEditor(doc, { enabled=false }={}) {
     editOnScene: (uuid, app, keep) => editOnScene(carrier.doc, uuid, app, keep),
     stopSceneEdit: app => stopSceneEdit(app),
     revert: snapshots => revertScene(snapshots).catch(err => log.warn("trap editor: revert failed:", err.message)),
-    exportFile: (draft, name) => exportTrapFile(carrier, draft, name),
+    exportFile: (draft, name, area) => exportTrapFile(carrier, draft, name, area),
     resolveImport,
     reset: async () => { await resetTrap(carrier.doc); return carrierOf(carrier.doc)?.draft ?? null; }
   };

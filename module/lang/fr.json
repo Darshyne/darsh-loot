@@ -1853,7 +1853,8 @@
         "effectMode": "Qui est touché",
         "animation": "Animation au déclenchement",
         "sound": "Son au déclenchement",
-        "enabled": "Piégé"
+        "enabled": "Piégé",
+        "area": "Zone touchée"
       },
       "DoneName": "Piège « {name} » exporté. Son acteur « {actor} » a été fait dans ce monde : le fichier n'en garde que le nom, le piège sera à choisir dans la fenêtre à l'import.",
       "Warn": "Si vous l'avez fait à partir d'un contenu premium, ne partagez pas ce fichier.",

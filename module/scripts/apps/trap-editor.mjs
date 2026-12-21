@@ -9,7 +9,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { setDraftValue, setSpotDc, numberProblem } from "../core/trap-draft.mjs";
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
-import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength } from "./trap-editor-area.mjs";
+import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, exportedArea, importedArea } from "./trap-editor-area.mjs";
 import { GROUP_ACTIONS, addTrashButton, applyNow } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
 import { importTrapDialog, missingText } from "./trap-import-dialog.mjs";
@@ -266,15 +266,16 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** « Export » (lot 4d, TRP-43): the trap as the window shows it now, saved or not. */
   static async #onExport() {
-    await this.actions.exportFile?.(this.draft, this.draft.label || defaultName(this.carrier));
+    await this.actions.exportFile?.(this.draft, this.draft.label || defaultName(this.carrier), exportedArea(this));
   }
 
   /** « Import » (lot 4d): a file fills the draft; its trap actor is relinked when it is here, else the GM chooses one (TRP-94). */
   static async #onImport() {
-    const plan = await importTrapDialog(this.draft, file => this.actions.resolveImport(file));
+    const plan = await importTrapDialog(this.draft, file => this.actions.resolveImport(file), this.areaInfo ?? null);
     if ( !plan ) return;
     this.draft = plan.draft;
     this.imported = plan.checks;
+    if ( plan.area ) importedArea(this, plan.area);
     this.which = (this.draft.actor && !isDmgActor(this.draft.actor)) ? "own" : "dmg";
     for ( const m of plan.missing ) ui.notifications.warn(missingText(m, { html: true }));
     this.render();

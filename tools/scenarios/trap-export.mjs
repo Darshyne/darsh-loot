@@ -10,7 +10,9 @@
  *  4. « Export » of the hand-made zone: the file holds the actor's name only, never its data (owner, 2026-12-21, « Route 1 »); the file
  *     is then crafted (an actor's data with a script, an HTML name); importing it onto the door names the trap made elsewhere, escaped,
  *     and asks the GM to choose; « Save » creates no actor and « Which trap? » stays empty;
- *  5. a file that is not a trap file: the dialog says so and « Import » stays greyed.
+ *  5. a file that is not a trap file: the dialog says so and « Import » stays greyed;
+ *  6. the area hit (option A, owner 2026-12-21): a cone chosen on the hand-made zone is exported as its layout; imported into the
+ *     empty zone it is taken, and after « Save » a region shaped as that cone exists on the scene (lot 4b's writeArea).
  * Restored: scene, actors, open windows, `URL.createObjectURL` and the anchors' `dispatchEvent` (the download is caught there).
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/trap-export.mjs"`
@@ -200,5 +202,31 @@ export default {
       await app.close();
       return dialog;`, setup);
     ctx.expect(five?.disabled === true && five.summary.length > 0 && !five.raw.length, `a wrong file is refused in words (« ${five?.summary} »)`);
+
+    // 6. The area hit travels as its layout (option A).
+    const six = await gm(`
+      const cones = () => canvas.scene.regions.filter(r => r.getFlag("darsh-loot", "layout")?.id === "cone").map(r => r.id);
+      const before = cones();
+      const app = await open(fromUuidSync(args.d));
+      app.element.querySelector('[data-action="areaLayout"][data-layout="cone"]')?.click();
+      await new Promise(r => setTimeout(r, 300));
+      const file = await exported(app);
+      await app.close();
+      const json = JSON.parse(file?.data ?? "null");
+      const target = await open(fromUuidSync(args.b));
+      const dialog = await importText(target, file?.data ?? "");
+      const area = target.area;
+      await target.submit();
+      await closed(target);
+      await new Promise(r => setTimeout(r, 500));
+      const made = cones().filter(id => !before.includes(id));
+      const layout = made.length ? canvas.scene.regions.get(made[0]).getFlag("darsh-loot", "layout") : null;
+      return { area: json?.area, set: dialog.summary, windowArea: area, made: made.length, layout };`, setup);
+    ctx.log(`6: ${JSON.stringify({ ...six, set: undefined })}`);
+    ctx.expect(six?.area?.id === "cone" && Number.isInteger(six.area.rotation) && Number.isInteger(six.area.length),
+      `the cone is in the file as its layout (${JSON.stringify(six?.area)})`);
+    ctx.expect(six?.windowArea?.id === "cone", "the import takes the cone in the target window");
+    ctx.expect(six?.made === 1 && six.layout?.id === "cone" && six.layout.length === six.area.length && six.layout.rotation === six.area.rotation,
+      `after « Save » a region shaped as that cone exists (${JSON.stringify(six?.layout)})`);
   }
 };

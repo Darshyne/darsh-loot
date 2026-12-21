@@ -8,6 +8,7 @@
  * { format: "darsh-loot.trap", version: 1, module: "0.28.0", kind: "zone", variant: "trap", name: "…",
  *   settings: { …the draft's settings… },
  *   actor: { name, link?: { uuid, module } } | null,
+ *   area: { id, rotation, length } | null,
  *   handout: { src, caption } | null,
  *   left: ["…what was left out…"] }
  * ```
@@ -21,13 +22,14 @@
  * - the **scene's ids** (trigger elsewhere, origin, old effect area);
  * - the **trap actor** itself (owner, 2026-12-21, « Route 1 »): only its compendium link, or its name (core/trap-export-link.mjs);
  * - a path into a premium package's files, or any path that is not local to this Foundry.
- * The area hit (lot 4b) is not in version 1.
+ * The area hit (lot 4b) travels as its layout only (core/trap-export-area.mjs); a custom area drawn by hand does not.
  */
 import { fieldsFor, fromDraft, setDraftValue, numberProblem, PREFIX } from "./trap-draft.mjs";
 import { normalizeTrap, SIZES } from "./traps.mjs";
 import { HIDDEN_SKILLS } from "./hidden.mjs";
 import { FX_MODES } from "./trap-fx.mjs";
 import { packageOf, compendiumLink, actorName, localPath, stripPremiumText } from "./trap-export-link.mjs";
+import { areaEntry, importArea } from "./trap-export-area.mjs";
 
 export { packageOf };
 export const FORMAT = "darsh-loot.trap";
@@ -92,11 +94,14 @@ function keptPath(src, where, left) {
  * @param {object} context
  * @param {string} context.name     the trap's name as the window shows it
  * @param {object|null} context.actor  see `actorEntry`
+ * @param {object|string|null} [context.area]  the window's layout, « custom », or null (core/trap-export-area.mjs `areaEntry`)
  * @param {string} [context.version]  the module's version
  */
-export function exportTrap(draft, { name="", actor=null, version="" }={}) {
+export function exportTrap(draft, { name="", actor=null, area=null, version="" }={}) {
   const entry = actorEntry(actor);
   const left = [];
+  const layout = areaEntry(area);
+  if ( layout.left ) left.push("area");
   let handout = null;
   if ( draft.handout?.src || draft.handout?.caption ) {
     handout = { src: keptPath(draft.handout.src ?? "", "handout.src", left), caption: stripPremiumText(draft.handout.caption ?? "") };
@@ -113,7 +118,7 @@ export function exportTrap(draft, { name="", actor=null, version="" }={}) {
   else if ( !entry ) delete settings.activity;
   return {
     format: FORMAT, version: VERSION, module: version, kind: draft.kind, variant: draft.variant ?? "trap", name,
-    settings, actor: entry,
+    settings, actor: entry, area: layout.area,
     handout: (handout?.src || handout?.caption) ? handout : null,
     left
   };
@@ -243,11 +248,12 @@ function importActor(file, next, { actor, activities }, out) {
  * @param {object} [found]  what the caller found in this world for the file's actor link
  * @param {string|null} [found.actor]   the UUID of the linked actor if it is an Actor of a compendium here, else null
  * @param {Set<string>|null} [found.activities]  that actor's activity ids
+ * @param {object|null} [found.area]  the target window's runtime/trap-area.mjs `areaInfo` (null: no area block)
  * @returns {{ draft: object, set: string[], notCarried: string[], refused: string[], missing: object[], checks: string[],
- *   kindDiffers: boolean, variantDiffers: boolean }}
+ *   area: object|null, kindDiffers: boolean, variantDiffers: boolean }}
  *   `missing`: `{ name, module, made }` — `made`: an actor made in another world (name only); `checks`: the DC fields the file set
  */
-export function importPlan(file, draft, { actor=null, activities=null }={}) {
+export function importPlan(file, draft, { actor=null, activities=null, area: info=null }={}) {
   const fields = fieldsFor(draft.kind, draft.variant);
   let next = structuredClone(draft);
   const out = { set: [], notCarried: [], refused: [], missing: [] };
@@ -272,11 +278,17 @@ export function importPlan(file, draft, { actor=null, activities=null }={}) {
       out.set.push("handout");
     } else push(out.refused, "handout");
   }
+  let area = null;
+  if ( (file.area !== undefined) && (file.area !== null) ) {
+    const got = importArea(file.area, next, info);
+    if ( got.status === "set" ) { ({ area, draft: next } = got); out.set.push("area"); }
+    else push(got.status === "refused" ? out.refused : out.notCarried, "area");
+  }
   if ( fields.has("label") && !out.set.includes("label") && !out.refused.includes("label") && valueFits("label", file.name) && file.name ) {
     next = setDraftValue(next, "label", file.name);
     out.set.push("label");
   }
-  return { draft: next, ...out, checks,
+  return { draft: next, ...out, checks, area,
     kindDiffers: file.kind !== draft.kind, variantDiffers: (file.variant ?? "trap") !== (draft.variant ?? "trap") };
 }
 
@@ -332,4 +344,4 @@ export function leftOutOf(left) {
 
 /** Every field an import summary may name (its label key is `DLO.TrapExport.Field.<key with _ for .>`). */
 const ALL_FIELDS = new Set(["zone", "container", "door", "token", "prototype"].flatMap(k => [...fieldsFor(k)]));
-export const SUMMARY_FIELDS = Object.freeze([...ALL_FIELDS].filter(k => !NOT_EXPORTED.has(k)).concat("actor", "handout"));
+export const SUMMARY_FIELDS = Object.freeze([...ALL_FIELDS].filter(k => !NOT_EXPORTED.has(k)).concat("actor", "handout", "area"));

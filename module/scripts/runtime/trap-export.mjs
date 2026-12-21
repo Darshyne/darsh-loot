@@ -33,11 +33,12 @@ const typedText = file => [file.settings?.hidden?.text, file.settings?.source?.h
  * @param {object} carrier  adapter/trap-carrier.mjs `carrierOf`
  * @param {object} draft    the window's draft as it is now (unsaved changes included)
  * @param {string} name     the trap's name as the window shows it
+ * @param {object|string|null} [area]  the window's layout, « custom », or null (apps/trap-editor-area.mjs `exportedArea`)
  */
-export async function exportTrapFile(carrier, draft, name) {
+export async function exportTrapFile(carrier, draft, name, area=null) {
   const actor = await actorInfo(carrier, draft);
   const version = game.modules.get(MODULE_ID)?.version ?? "";
-  const file = exportTrap(draft, { name, actor, version });
+  const file = exportTrap(draft, { name, actor, area, version });
   foundry.utils.saveDataToFile(JSON.stringify(file, null, 2), "application/json", exportFileName(name));
   const how = file.actor?.link ? "link" : file.actor ? "name" : "none";
   log.info(`trap export: ${carrier.kind} ${carrier.doc.uuid} → ${exportFileName(name)} (actor: ${how}; left out: ${file.left.join(", ") || "nothing"})`);
