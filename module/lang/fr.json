@@ -653,6 +653,9 @@
         }
       }
     },
+    "TileFollow": {
+      "HandEdited": "Zone retouchée à la main : elle suit les déplacements de son image, pas ses rotations ni ses tailles ({names})."
+    },
     "TileZone": {
       "HudTooltip": "Créer une zone DAS de la forme de cette tuile",
       "Title": "Tuile → zone DAS",

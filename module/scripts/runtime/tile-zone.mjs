@@ -11,7 +11,9 @@ import { MACRO_ZONE, SCENE_ZONE, DOCUMENT_ZONE, MECHANISM_ZONE } from "../adapte
 import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
 import { tileShape } from "../adapter/tile-outline.mjs";
 import { prettyName } from "../core/outline.mjs";
-import { tileRect, fitsTile, tileShift, shiftShapes, shiftElevation, sameLevels } from "../core/tile-link.mjs";
+import { fitsTile } from "../core/tile-link.mjs";
+import { tileBounds } from "../core/shape-follow.mjs";
+import { linkedTileId, noteTileChange, followTile, noteRegionChange, followRegion } from "./follow.mjs";
 import { promptTileZone } from "../apps/tile-zone-dialog.mjs";
 
 /** Les zones que l'outil sait créer, dans l'ordre de la liste. */
@@ -95,8 +97,6 @@ function onRenderTileHUD(hud, html) {
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
-/** L'id de la tuile liée à une région : celle d'un tas au sol (§3.8) ou celle d'où la zone a été faite. */
-const linkedTileId = region => region.getFlag(MODULE_ID, "pile")?.tile ?? region.getFlag(MODULE_ID, "tile") ?? null;
 
 /** Une région qui porte une zone DAS (conteneur, macro, scène, document, piège, objet caché…). */
 const hasDasZone = region => region.behaviors.some(b => b.type?.startsWith(`${MODULE_ID}.`));
@@ -115,44 +115,10 @@ async function onDeleteTile(tile) {
   if ( ids.length ) await tile.parent.deleteEmbeddedDocuments("Region", ids);
 }
 
-/**
- * 2026-11-27 (reported by the user): the zone follows its tile. Deleting one already deleted the other, but a GM who moved the
- * tile of a container — or sent it to another V14 level — left the region where it was: the image was in one place, the click
- * and the reach in another.
- *
- * Where the tile was is only known before the update, on the client that moves it: `preUpdateTile` notes the shift in the
- * update's options, which reach every client; the active GM then moves the linked regions by the same amount (`updateTile`).
- * The levels are copied from the tile as they are. A move the module makes itself (pile realignment) says `dloNoFollow`.
+/*
+ * 2026-11-27, then lot 1a step 4 (OBJ-13, OBJ-46): the image and its zone follow each other both ways — moved, raised, sent
+ * to another level, and the zone turns or scales with its image. The planner lives in runtime/follow.mjs.
  */
-const FOLLOW = `${MODULE_ID}Follow`;
-
-function onPreUpdateTile(tile, changes, options) {
-  if ( options?.dloNoFollow ) return;
-  if ( !["x", "y", "elevation"].some(k => k in changes) ) return;
-  const src = tile._source;
-  const shift = tileShift(src, { x: changes.x ?? src.x, y: changes.y ?? src.y, elevation: changes.elevation ?? src.elevation });
-  if ( shift ) options[FOLLOW] = shift;
-}
-
-async function onUpdateTile(tile, changes, options) {
-  if ( !isActiveGM() || options?.dloNoFollow ) return;
-  const shift = options?.[FOLLOW] ?? null;
-  const levelsChanged = "levels" in changes;
-  if ( !shift && !levelsChanged ) return;
-  const scene = tile.parent;
-  const tileLevels = [...(tile._source.levels ?? [])];
-  const updates = [];
-  for ( const region of scene?.regions ?? [] ) {
-    if ( linkedTileId(region) !== tile.id ) continue;
-    const src = region._source;
-    const update = { _id: region.id };
-    if ( shift && (shift.dx || shift.dy) ) update.shapes = shiftShapes(src.shapes.map(s => ({ ...s })), shift.dx, shift.dy);
-    if ( shift?.dz && (Number.isFinite(src.elevation?.bottom) || Number.isFinite(src.elevation?.top)) ) update.elevation = shiftElevation(src.elevation, shift.dz);
-    if ( levelsChanged && !sameLevels(src.levels, tileLevels) ) update.levels = tileLevels;
-    if ( Object.keys(update).length > 1 ) updates.push(update);
-  }
-  if ( updates.length ) await scene.updateEmbeddedDocuments("Region", updates);
-}
 
 /**
  * Chez le MJ, au chargement : les zones faites d'une tuile avant la 0.15.5 n'avaient pas de lien. Une région DAS sans lien reçoit
@@ -165,8 +131,7 @@ async function linkOldZones() {
     for ( const region of scene.regions ) {
       if ( linkedTileId(region) || !hasDasZone(region) ) continue;
       const bounds = region.bounds;
-      const fits = scene.tiles.filter(t => !linked.has(t.id) && fitsTile(bounds, tileRect({ x: t.x, y: t.y, width: t.width,
-        height: t.height, anchorX: t.texture.anchorX, anchorY: t.texture.anchorY })));
+      const fits = scene.tiles.filter(t => !linked.has(t.id) && fitsTile(bounds, tileBounds(t._source)));
       if ( fits.length !== 1 ) continue;
       linked.add(fits[0].id);
       updates.push({ _id: region.id, [`flags.${MODULE_ID}.tile`]: fits[0].id });
@@ -179,7 +144,9 @@ export function registerTileZone() {
   route("renderTileHUD", "tile → zone button", onRenderTileHUD);
   route("deleteRegion", "zone and its tile", region => onDeleteRegion(region));
   route("deleteTile", "zone and its tile", tile => onDeleteTile(tile));
-  route("preUpdateTile", "zone follows its tile", onPreUpdateTile);
-  route("updateTile", "zone follows its tile", (tile, changes, options) => { onUpdateTile(tile, changes, options).catch(err => log.warn("zone not moved with its tile:", err.message)); });
+  route("preUpdateTile", "zone follows its tile", noteTileChange);
+  route("updateTile", "zone follows its tile", followTile);
+  route("preUpdateRegion", "tile follows its zone", noteRegionChange);
+  route("updateRegion", "tile follows its zone", followRegion);
   if ( isActiveGM() ) linkOldZones().catch(err => log.warn("linking zones to their tiles:", err.message));
 }

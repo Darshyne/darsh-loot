@@ -653,6 +653,9 @@
         }
       }
     },
+    "TileFollow": {
+      "HandEdited": "Zone reshaped by hand: it follows its image's moves, not its turns or resizes ({names})."
+    },
     "TileZone": {
       "HudTooltip": "Create a DAS zone shaped like this tile",
       "Title": "Tile → DAS zone",
