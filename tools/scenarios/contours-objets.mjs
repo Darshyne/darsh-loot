@@ -76,10 +76,12 @@ export default {
         ...(placed ? { flags: { "${MODULE}": { objectTile: true } } } : {}) });
       const tiles = await scene.createEmbeddedDocuments("Tile", [chest(300, true), chest(500, true), chest(700, false), chest(900, false),
         chest(1100, false), chest(1300, false), { ...chest(1100, false), y: 600 }]);
+      // Foundry does not always give documents created in one call back in the order asked: found back by place.
+      const idAt = (x, y=300) => tiles.find(t => (t.x === x) && (t.y === y)).id;
       const item = await Item.create({ name: "DAS test goblet", type: "loot", img: "icons/containers/kitchenware/goblet-jeweled-gold-red.webp",
         flags: { "${MODULE}": { test: true } } });
       return { previous, scene: scene.id, token: token.id, item: item.uuid, itemId: item.id,
-        tileIds: { A: tiles[0].id, E: tiles[1].id, B: tiles[2].id, C: tiles[3].id, D: tiles[4].id, F: tiles[5].id, G: tiles[6].id } };`);
+        tileIds: { A: idAt(300), E: idAt(500), B: idAt(700), C: idAt(900), D: idAt(1100), F: idAt(1300), G: idAt(1100, 600) } };`);
     if ( setup?.missing ) { ctx.log("no character owned by « claude player »: not applicable"); return; }
     if ( !ctx.expect(setup?.scene, `test scene created (${JSON.stringify(setup)?.slice(0, 300)})`) ) return;
     ctx.restore(() => gm(`

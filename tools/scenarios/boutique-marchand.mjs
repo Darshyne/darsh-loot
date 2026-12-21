@@ -42,9 +42,12 @@ export default {
           { name: "DAS test drawn kept", type: "loot", system: { quantity: 1, price: { value: 2, denomination: "gp" } }, flags: { "darsh-loot": { shop: { rolled: true, locked: true } } } }] });
       const npc = await Actor.implementation.create({ name: "DAS test villager", type: "npc", img: "icons/svg/mystery-man.svg", flags: TEST });
       const [ware] = await Item.implementation.create([{ name: "DAS test lantern", type: "equipment", system: { quantity: 2, price: { value: 5, denomination: "gp" } }, flags: TEST }]);
-      const tokens = await scene.createEmbeddedDocuments("Token", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by actor.
+      const byActor = (list, ...actors) => actors.map(a => list.find(t => t.actorId === a.id));
+      const tokens = byActor(await scene.createEmbeddedDocuments("Token", [
         { name: actor.name, actorId: actor.id, actorLink: true, x: 300, y: 300 },
-        { name: merchant.name, actorId: merchant.id, actorLink: true, x: 400, y: 300 }]);
+        { name: merchant.name, actorId: merchant.id, actorLink: true, x: 400, y: 300 }]),
+        actor, merchant);
       if ( (actor.system.currency.gp ?? 0) < 10 ) await actor.update({ "system.currency.gp": 10 });
       await game.settings.set("darsh-loot", "reach", 5);
       await game.settings.set("darsh-loot", "shopView", "list");

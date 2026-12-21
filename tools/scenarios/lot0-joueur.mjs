@@ -51,9 +51,12 @@ export default {
       const other = await Actor.implementation.create({ name: "DAS test companion", type: "character", img: "icons/svg/mystery-man.svg", flags: TEST });
       const bystander = await Actor.implementation.create({ name: "DAS test bystander", type: "npc", img: "icons/svg/mystery-man.svg", flags: TEST });
       const at = (a, x, y, extra={}) => ({ name: a.name, actorId: a.id, x, y, elevation: 0, level: ground.id, ...extra });
-      const tokens = await scene.createEmbeddedDocuments("Token", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by actor.
+      const byActor = (list, ...actors) => actors.map(a => list.find(t => t.actorId === a.id));
+      const tokens = byActor(await scene.createEmbeddedDocuments("Token", [
         at(actor, 300, 300, { actorLink: true }), at(walled, 400, 300), at(near, 300, 400),
-        at(above, 200, 300, { level: upper.id }), at(merchant, 2000, 2000)]);
+        at(above, 200, 300, { level: upper.id }), at(merchant, 2000, 2000)]),
+        actor, walled, near, above, merchant);
       for ( const t of tokens.slice(1, 4) ) await t.actor.toggleStatusEffect("dead", { active: true, overlay: true });
       if ( (actor.system.currency.gp ?? 0) < 5 ) await actor.update({ "system.currency.gp": 5 });
       await game.settings.set("darsh-loot", "whoLoots", "all");

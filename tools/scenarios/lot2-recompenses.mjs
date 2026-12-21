@@ -52,10 +52,13 @@ export default {
         ownership: { default: 2 }, flags: TEST });
       const H = CONST.TOKEN_DISPOSITIONS.HOSTILE, F = CONST.TOKEN_DISPOSITIONS.FRIENDLY;
       const at = (a, x, y, extra={}) => ({ name: a.name, actorId: a.id, x, y, elevation: 0, ...extra });
-      const tokens = await scene.createEmbeddedDocuments("Token", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by actor.
+      const byActor = (list, ...actors) => actors.map(a => list.find(t => t.actorId === a.id));
+      const tokens = byActor(await scene.createEmbeddedDocuments("Token", [
         at(actor, 300, 300, { actorLink: true, disposition: F }), at(companion, 300, 500, { actorLink: true, disposition: F }),
         at(g1, 700, 300, { disposition: H }), at(g2, 700, 500, { disposition: H }), at(orc, 900, 400, { disposition: H }),
-        at(ally, 400, 700, { disposition: F }), at(g3, 1100, 400, { disposition: H })]);
+        at(ally, 400, 700, { disposition: F }), at(g3, 1100, 400, { disposition: H })]),
+        actor, companion, g1, g2, orc, ally, g3);
       await actor.update({ "system.details.xp.value": 0 });
       await companion.update({ "system.details.xp.value": 280 });
       // Lot 3: this scenario is about XP alone — the end-of-combat loot (on by default) would keep the shortcuts and the window.

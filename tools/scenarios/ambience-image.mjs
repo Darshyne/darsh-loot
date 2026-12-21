@@ -46,14 +46,19 @@ export default {
         grid: { size: 100, distance: 5 }, tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } },
         ownership: { default: 2 }, flags: TEST });
       const square = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 100 }];
-      const [chest, zone] = await scene.createEmbeddedDocuments("Region", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by name.
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const [chest, zone] = named(await scene.createEmbeddedDocuments("Region", [
         { name: "DAS test chest", shapes: square(500, 300), behaviors: [{ type: "darsh-loot.container" }] },
-        { name: "DAS test trap", shapes: square(700, 300), behaviors: [{ type: "darsh-loot.trap" }] }]);
+        { name: "DAS test trap", shapes: square(700, 300), behaviors: [{ type: "darsh-loot.trap" }] }]),
+        "DAS test chest", "DAS test trap");
       const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [300, 600, 400, 600], door: 1 }]);
       const npc = await Actor.implementation.create({ name: "DAS test trap actor", type: "npc", img: "icons/svg/trap.svg", flags: TEST });
-      const tokens = await scene.createEmbeddedDocuments("Token", [
+      const byActor = (list, ...actors) => actors.map(a => list.find(t => t.actorId === a.id));
+      const tokens = byActor(await scene.createEmbeddedDocuments("Token", [
         { name: actor.name, actorId: actor.id, actorLink: true, x: 300, y: 300 },
-        { name: npc.name, actorId: npc.id, x: 900, y: 300 }]);
+        { name: npc.name, actorId: npc.id, x: 900, y: 300 }]),
+        actor, npc);
       await game.settings.set("darsh-loot", "handoutMode", "screen");
       await scene.activate();
       await scene.view();

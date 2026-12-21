@@ -37,7 +37,10 @@ export default {
           { name: "DAS test daggers", type: "weapon", system: { quantity: 3, properties: ["gear"] } }] });
       const [near, far] = [await dead("DAS archer near"), await dead("DAS archer far")];
       const at = (a, x, y, extra={}) => ({ name: a.name, actorId: a.id, x, y, elevation: 0, ...extra });
-      const tokens = await scene.createEmbeddedDocuments("Token", [at(actor, 300, 300, { actorLink: true }), at(near, 400, 300), at(far, 1500, 300)]);
+      // Foundry does not always give documents created in one call back in the order asked: found back by actor.
+      const byActor = (list, ...actors) => actors.map(a => list.find(t => t.actorId === a.id));
+      const tokens = byActor(await scene.createEmbeddedDocuments("Token", [at(actor, 300, 300, { actorLink: true }), at(near, 400, 300), at(far, 1500, 300)]),
+        actor, near, far);
       for ( const t of tokens.slice(1) ) await t.actor.toggleStatusEffect("dead", { active: true, overlay: true });
       await game.settings.set("darsh-loot", "whoLoots", "all");
       await game.settings.set("darsh-loot", "reach", 5);

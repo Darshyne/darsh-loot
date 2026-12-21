@@ -45,14 +45,18 @@ export default {
       const [upper] = await scene.createEmbeddedDocuments("Level", [{ name: "Upper", elevation: { bottom: 20, top: 40 } }]);
       const square = (x, y, n=1) => [{ type: "rectangle", x, y, width: 100 * n, height: 100 * n }];
       const img = (x, y) => ({ texture: { src: "icons/svg/trap.svg" }, x, y, width: 100, height: 100 });
-      const [slabImg, origin, darts, uImg] = await scene.createEmbeddedDocuments("Tile", [img(550, 550), img(950, 350), img(1950, 350), img(550, 1450)]);
-      const [slab, area, blast, uSlab, uArea, tokenArea] = await scene.createEmbeddedDocuments("Region", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by place, name or actor.
+      const imgs = await scene.createEmbeddedDocuments("Tile", [img(550, 550), img(950, 350), img(1950, 350), img(550, 1450)]);
+      const [slabImg, origin, darts, uImg] = [[550, 550], [950, 350], [1950, 350], [550, 1450]].map(([x, y]) => imgs.find(t => (t.x === x) && (t.y === y)));
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const [slab, area, blast, uSlab, uArea, tokenArea] = named(await scene.createEmbeddedDocuments("Region", [
         { name: "DAS test slab", shapes: square(500, 500), flags: { "darsh-loot": { tile: slabImg.id } } },
         { name: "DAS test area", shapes: square(400, 700, 3) },
         { name: "DAS test door blast", shapes: square(1600, 400, 2) },
         { name: "DAS test loose slab", shapes: square(500, 1400) },
         { name: "DAS test loose area", shapes: square(800, 1400, 2) },
-        { name: "DAS test token area", shapes: square(2400, 1200, 2) }]);
+        { name: "DAS test token area", shapes: square(2400, 1200, 2) }]),
+        "DAS test slab", "DAS test area", "DAS test door blast", "DAS test loose slab", "DAS test loose area", "DAS test token area");
       const hidden = { enabled: true, found: false };
       const [trap] = await area.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap L",
         system: { label: "Trap L", triggerRegion: slab.uuid, source: { uuid: origin.uuid, hidden }, hidden } }]);
@@ -62,9 +66,11 @@ export default {
         flags: { "darsh-loot": { trap: { enabled: true, effectRegion: blast.uuid, source: { uuid: darts.uuid } } } } }]);
       const npc = await Actor.implementation.create({ name: "DAS test trap token", type: "npc", flags: TEST });
       const hand = await Actor.implementation.create({ name: "DAS test hand", type: "npc", flags: TEST });
-      const [trapToken, handToken] = await scene.createEmbeddedDocuments("Token", [
+      const byActor = (list, ...actors) => actors.map(a => list.find(t => t.actorId === a.id));
+      const [trapToken, handToken] = byActor(await scene.createEmbeddedDocuments("Token", [
         { name: npc.name, actorId: npc.id, x: 2000, y: 1200, flags: { "darsh-loot": { trap: { enabled: true, effectRegion: tokenArea.uuid } } } },
-        { name: hand.name, actorId: hand.id, x: 100, y: 100 }]);
+        { name: hand.name, actorId: hand.id, x: 100, y: 100 }]),
+        npc, hand);
       await scene.view({ level: ground.id });
       await until(() => (canvas.scene?.id === scene.id) && canvas.ready, 10000);
       const auto = await until(() => scene.regions.find(r => r.getFlag("darsh-loot", "trapToken") === trapToken.id));
@@ -217,9 +223,11 @@ export default {
       const slab = scene.regions.get(args.slab);
       const sq = (x, y, n=1) => [{ type: "rectangle", x, y, width: 100 * n, height: 100 * n }];
       try {
-        const [areaB, loneSlab, loneArea] = await scene.createEmbeddedDocuments("Region", [
+        const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+        const [areaB, loneSlab, loneArea] = named(await scene.createEmbeddedDocuments("Region", [
           { name: "DAS test area B", shapes: sq(2200, 200, 2) }, { name: "DAS test lone slab", shapes: sq(2600, 600) },
-          { name: "DAS test lone area", shapes: sq(2600, 800, 2) }]);
+          { name: "DAS test lone area", shapes: sq(2600, 800, 2) }]),
+          "DAS test area B", "DAS test lone slab", "DAS test lone area");
         await areaB.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap B",
           system: { label: "Trap B", triggerRegion: slab.uuid, hidden: { enabled: true, found: false } } }]);
         await loneArea.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap Lone",

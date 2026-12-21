@@ -42,7 +42,10 @@ export default {
       const [companion, distant] = [await pc("DAS test companion"), await pc("DAS test distant friend")];
       const [potion] = await actor.createEmbeddedDocuments("Item", [{ name: "DAS test potion", type: "consumable", system: { quantity: 4 } }]);
       const at = (a, x, y) => ({ name: a.name, actorId: a.id, actorLink: true, x, y, elevation: 0 });
-      const tokens = await scene.createEmbeddedDocuments("Token", [at(actor, 300, 300), at(companion, 400, 300), at(distant, 1500, 300)]);
+      // Foundry does not always give documents created in one call back in the order asked: found back by actor.
+      const byActor = (list, ...actors) => actors.map(a => list.find(t => t.actorId === a.id));
+      const tokens = byActor(await scene.createEmbeddedDocuments("Token", [at(actor, 300, 300), at(companion, 400, 300), at(distant, 1500, 300)]),
+        actor, companion, distant);
       await actor.update({ "system.currency": { pp: 0, gp: 10, ep: 0, sp: 0, cp: 0 } });
       await game.settings.set("darsh-loot", "reach", 5);
       await game.settings.set("darsh-loot", "giveMode", "direct");

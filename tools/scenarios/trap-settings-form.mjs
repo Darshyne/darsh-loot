@@ -44,9 +44,12 @@ export default {
         grid: { size: 100, distance: 5 }, flags: TEST });
       const square = (x, y, w=100, h=100) => [{ type: "rectangle", x, y, width: w, height: h }];
       const [tile] = await scene.createEmbeddedDocuments("Tile", [{ x: 100, y: 100, width: 100, height: 100, texture: { src: "icons/svg/trap.svg" } }]);
-      const [zone, chest] = await scene.createEmbeddedDocuments("Region", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by name.
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const [zone, chest] = named(await scene.createEmbeddedDocuments("Region", [
         { name: "DAS test trap zone", shapes: square(300, 300), behaviors: [{ type: "darsh-loot.trap", system: { label: "Darts", source: { uuid: tile.uuid } } }] },
-        { name: "DAS test chest", shapes: square(800, 300), behaviors: [{ type: "darsh-loot.container", system: { label: "Bishop's chest" } }] }]);
+        { name: "DAS test chest", shapes: square(800, 300), behaviors: [{ type: "darsh-loot.container", system: { label: "Bishop's chest" } }] }]),
+        "DAS test trap zone", "DAS test chest");
       const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [600, 700, 700, 700], door: 1 }]);
       const actor = await Actor.create({ name: "DAS trap entries (test)", type: "npc", flags: TEST });
       const [token] = await scene.createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, x: 1000, y: 600 }]);

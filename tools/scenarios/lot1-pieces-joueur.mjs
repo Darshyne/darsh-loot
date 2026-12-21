@@ -52,9 +52,12 @@ export default {
         system: { members: [{ actor: actor.id }, { actor: companion.id }] } });
       await game.settings.set("dnd5e", "primaryParty", { actor: group.id });
       const at = (a, x, y, extra={}) => ({ name: a.name, actorId: a.id, x, y, elevation: 0, level: ground.id, ...extra });
-      const tokens = await scene.createEmbeddedDocuments("Token", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by actor.
+      const byActor = (list, ...actors) => actors.map(a => list.find(t => t.actorId === a.id));
+      const tokens = byActor(await scene.createEmbeddedDocuments("Token", [
         at(actor, 300, 300, { actorLink: true }), at(companion, 300, 200, { actorLink: true }), at(near, 400, 300), at(far, 1500, 300),
-        at(above, 200, 300, { level: upper.id, elevation: 20 }), at(menu, 300, 400), at(alive, 200, 400)]);
+        at(above, 200, 300, { level: upper.id, elevation: 20 }), at(menu, 300, 400), at(alive, 200, 400)]),
+        actor, companion, near, far, above, menu, alive);
       for ( const t of [tokens[2], tokens[3], tokens[4], tokens[5]] ) await t.actor.toggleStatusEffect("dead", { active: true, overlay: true });
       await actor.update({ "system.currency": { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 } });
       await S("whoLoots", "all"); await S("reach", 5); await S("shareWith", "party"); await S("shareRemainder", "source");

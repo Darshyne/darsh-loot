@@ -55,9 +55,12 @@ export default {
         system: { attributes: { hp: { value: 50, max: 50 } } } });
       const other = await Actor.implementation.create({ name: "DAS test bystander", type: "npc", flags: TEST,
         system: { attributes: { hp: { value: 50, max: 50 } } } });
-      const [walker, bystander] = await scene.createEmbeddedDocuments("Token", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by actor.
+      const byActor = (list, ...actors) => actors.map(a => list.find(t => t.actorId === a.id));
+      const [walker, bystander] = byActor(await scene.createEmbeddedDocuments("Token", [
         { name: npc.name, actorId: npc.id, actorLink: false, x: 100, y: 100 },
-        { name: other.name, actorId: other.id, actorLink: false, x: 1500, y: 1500 }]);
+        { name: other.name, actorId: other.id, actorLink: false, x: 1500, y: 1500 }]),
+        npc, other);
       globalThis.dloDangerFired = [];
       globalThis.dloDangerHook = Hooks.on("darsh-loot.trapFired", p => globalThis.dloDangerFired.push({ kind: p.kind,
         targets: (p.targets ?? []).map(t => t.id), behavior: p.behavior?.uuid ?? null }));

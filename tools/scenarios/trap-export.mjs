@@ -86,10 +86,13 @@ export default {
         items: [{ name: "Test darts", type: "weapon", system: { description: { value: "<p>Hand-made test text</p>" } } }] });
       const trap = (label, actor, extra={}) => ({ type: "darsh-loot.trap", system: { label, actor, disarmDc: 17, rearm: "time", delay: 10,
         hidden: { enabled: true, dc: 14, text: "A glint" }, armed: false, source: { uuid: tile.uuid, hidden: { enabled: true, dc: 12 } }, ...extra } });
-      const [a, b, d] = await scene.createEmbeddedDocuments("Region", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by name.
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const [a, b, d] = named(await scene.createEmbeddedDocuments("Region", [
         { name: "DAS export A", shapes: square(200, 200), behaviors: [trap("Roof test", dmg)] },
         { name: "DAS export B", shapes: square(600, 200), behaviors: [{ type: "darsh-loot.trap", system: { label: "", armed: true } }] },
-        { name: "DAS export D", shapes: square(200, 600), behaviors: [trap("Own darts", own.uuid)] }]);
+        { name: "DAS export D", shapes: square(200, 600), behaviors: [trap("Own darts", own.uuid)] }]),
+        "DAS export A", "DAS export B", "DAS export D");
       const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [900, 700, 1000, 700], door: 1, flags: { "darsh-loot": { trap: { enabled: true } } } }]);
       await scene.view();
       return { previous, scene: scene.id, dmg, own: own.id, ownUuid: own.uuid, a: a.behaviors.contents[0].uuid, b: b.behaviors.contents[0].uuid,
@@ -216,11 +219,14 @@ export default {
       const before = cones();
       const scene = canvas.scene;
       const cell = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 100 }];
-      const [t1, t2] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS export T1", shapes: cell(1100, 200) },
-        { name: "DAS export T2", shapes: cell(1100, 600) }]);
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const [t1, t2] = named(await scene.createEmbeddedDocuments("Region", [{ name: "DAS export T1", shapes: cell(1100, 200) },
+        { name: "DAS export T2", shapes: cell(1100, 600) }]),
+        "DAS export T1", "DAS export T2");
       const zone = (name, trigger, y) => ({ name, shapes: cell(1200, y), behaviors: [{ type: "darsh-loot.trap",
         system: { label: name, triggerRegion: trigger.uuid } }] });
-      const [z1, z2] = await scene.createEmbeddedDocuments("Region", [zone("DAS export Z1", t1, 200), zone("DAS export Z2", t2, 600)]);
+      const [z1, z2] = named(await scene.createEmbeddedDocuments("Region", [zone("DAS export Z1", t1, 200), zone("DAS export Z2", t2, 600)]),
+        "DAS export Z1", "DAS export Z2");
       const app = await open(z1.behaviors.contents[0]);
       app.element.querySelector('[data-action="areaLayout"][data-layout="cone"]')?.click();
       await new Promise(r => setTimeout(r, 300));

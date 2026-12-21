@@ -69,11 +69,14 @@ export default {
         npc("DAS loot C", [gear("DAS ruby C")])]);
       // The server does not always return created documents in the order asked: find each by its name.
       const of = name => actors.find(a => a.name === name).id;
-      const tokens = await scene.createEmbeddedDocuments("Token", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by name.
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const tokens = named(await scene.createEmbeddedDocuments("Token", [
         { name: actor.name, actorId: actor.id, x: 500, y: 500, sight: { enabled: true, range: 60 } },
         { name: "DAS loot A", actorId: of("DAS loot A"), actorLink: false, x: 700, y: 400 },
         { name: "DAS loot B", actorId: of("DAS loot B"), actorLink: false, x: 700, y: 600 },
-        { name: "DAS loot C", actorId: of("DAS loot C"), actorLink: false, x: 900, y: 500 }]);
+        { name: "DAS loot C", actorId: of("DAS loot C"), actorLink: false, x: 900, y: 500 }]),
+        actor.name, "DAS loot A", "DAS loot B", "DAS loot C");
       for ( const t of tokens.slice(1) ) await t.actor.toggleStatusEffect("dead", { active: true, overlay: true });
       const item = await Item.create({ name: "DAS test goblet", type: "loot", img: "icons/containers/kitchenware/goblet-jeweled-gold-red.webp",
         flags: { "${MODULE}": { test: true } } });

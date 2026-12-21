@@ -56,12 +56,15 @@ export default {
         grid: { size: 100, distance: 5 }, tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, flags: TEST });
       const square = (x, y, n=1) => [{ type: "rectangle", x, y, width: 100 * n, height: 100 * n }];
       const [tile] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/trap.svg" }, x: 900, y: 300, width: 100, height: 100 }]);
-      const [slab, areaA, areaB, chest, blast] = await scene.createEmbeddedDocuments("Region", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by name.
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const [slab, areaA, areaB, chest, blast] = named(await scene.createEmbeddedDocuments("Region", [
         { name: "DAS test slab", shapes: square(500, 500) },
         { name: "DAS test area A", shapes: square(400, 400, 3) },
         { name: "DAS test area B", shapes: square(500, 800, 2) },
         { name: "DAS test chest", shapes: square(1300, 300), behaviors: [{ type: "darsh-loot.container" }] },
-        { name: "DAS test chest blast", shapes: square(1200, 200, 3) }]);
+        { name: "DAS test chest blast", shapes: square(1200, 200, 3) }]),
+        "DAS test slab", "DAS test area A", "DAS test area B", "DAS test chest", "DAS test chest blast");
       const hidden = { enabled: true, found: false };
       await areaA.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap A",
         system: { label: "Trap A", triggerRegion: slab.uuid, source: { uuid: tile.uuid, hidden }, hidden } }]);
@@ -176,10 +179,12 @@ export default {
     // 8. A zone triggered by a chest's region: the chest keeps its region and its image.
     const onChest = await gm(`
       const [image] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/chest.svg" }, x: 1650, y: 1250, width: 100, height: 100 }]);
-      const [box, gas] = await scene.createEmbeddedDocuments("Region", [
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const [box, gas] = named(await scene.createEmbeddedDocuments("Region", [
         { name: "DAS test chest two", shapes: [{ type: "rectangle", x: 1600, y: 1200, width: 100, height: 100 }],
           flags: { "darsh-loot": { tile: image.id } }, behaviors: [{ type: "darsh-loot.container" }] },
-        { name: "DAS test gas", shapes: [{ type: "rectangle", x: 1500, y: 1100, width: 300, height: 300 }] }]);
+        { name: "DAS test gas", shapes: [{ type: "rectangle", x: 1500, y: 1100, width: 300, height: 300 }] }]),
+        "DAS test chest two", "DAS test gas");
       await gas.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Trap C",
         system: { label: "Trap C", triggerRegion: box.uuid, hidden: { enabled: true, found: false } } }]);
       await new Promise(r => setTimeout(r, 800));

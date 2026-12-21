@@ -51,19 +51,23 @@ export default {
         grid: { size: 100, distance: 5, type: 1 }, flags: TEST });
       const square = (x, y, w=100, h=100) => [{ type: "rectangle", x, y, width: w, height: h }];
       const [slab] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test slab", shapes: square(600, 300) }]);
-      const [zone, chest] = await scene.createEmbeddedDocuments("Region", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by name.
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const [zone, chest] = named(await scene.createEmbeddedDocuments("Region", [
         { name: "DAS test trap zone", shapes: square(200, 200, 300, 300), behaviors: [{ type: "darsh-loot.trap", system: {
           label: "Darts", triggerRegion: slab.uuid, hidden: { enabled: true, dc: 15 }, disarmDc: 13 } }] },
         { name: "DAS test chest", shapes: square(1000, 300), behaviors: [{ type: "darsh-loot.container", system: { label: "Chest",
-          trap: { enabled: true } } }] }]);
+          trap: { enabled: true } } }] }]),
+        "DAS test trap zone", "DAS test chest");
       const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [1400, 800, 1500, 800], door: 1, flags: { "darsh-loot": { trap: { enabled: true } } } }]);
       await scene.view();
-      const [hazard, shared] = await scene.createEmbeddedDocuments("Region", [
+      const [hazard, shared] = named(await scene.createEmbeddedDocuments("Region", [
         { name: "DAS test hazard", shapes: square(200, 1000), behaviors: [{ type: "darsh-loot.trap", system: { label: "Brambles",
           variant: "hazard" } }, { type: "modifyMovementCost", name: "Thorny ground" }] },
         { name: "DAS test shared", shapes: square(1600, 200, 200, 200), behaviors: [
           { type: "darsh-loot.trap", system: { label: "Needles", triggerRegion: slab.uuid } },
-          { type: "darsh-loot.container", system: { label: "Crate" } }] }]);
+          { type: "darsh-loot.container", system: { label: "Crate" } }] }]),
+        "DAS test hazard", "DAS test shared");
       return { previous, scene: scene.id, zone: zone.behaviors.contents[0].uuid, region: zone.uuid, chest: chest.behaviors.contents[0].uuid,
         door: door.uuid, slab: slab.uuid, hazard: hazard.behaviors.contents[0].uuid, hazardRegion: hazard.uuid,
         sharedZone: shared.behaviors.find(b => b.type === "darsh-loot.trap").uuid, shared: shared.uuid, chestRegion: chest.uuid };`);

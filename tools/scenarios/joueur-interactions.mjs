@@ -64,9 +64,12 @@ export default {
         shapes: rect(200, 300), behaviors: [{ type: "darsh-loot.container", name: "Chest", system: {} }],
         flags: { "darsh-loot": { tile: chestTile.id } } }]);
       regions.push(tileChest);
-      const items = await actor.createEmbeddedDocuments("Item", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by name.
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const items = named(await actor.createEmbeddedDocuments("Item", [
         { name: "DAS test lantern A", type: "loot", system: { quantity: 1 }, flags: { "darsh-loot": { test: true } } },
-        { name: "DAS test lantern B", type: "loot", system: { quantity: 1 }, flags: { "darsh-loot": { test: true } } }]);
+        { name: "DAS test lantern B", type: "loot", system: { quantity: 1 }, flags: { "darsh-loot": { test: true } } }]),
+        "DAS test lantern A", "DAS test lantern B");
       await scene.activate();
       // The report: the game is unpaused.
       if ( game.paused ) game.togglePause(false, { broadcast: true });

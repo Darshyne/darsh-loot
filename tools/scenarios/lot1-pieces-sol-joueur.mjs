@@ -38,9 +38,12 @@ export default {
       const [upper] = await scene.createEmbeddedDocuments("Level", [{ name: "Upper", elevation: { bottom: 20, top: 40 } }]);
       const other = await Actor.implementation.create({ name: "DAS test stranger", type: "character", img: "icons/svg/mystery-man.svg",
         system: { currency: { gp: 9 } }, flags: TEST });
-      const tokens = await scene.createEmbeddedDocuments("Token", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by actor.
+      const byActor = (list, ...actors) => actors.map(a => list.find(t => t.actorId === a.id));
+      const tokens = byActor(await scene.createEmbeddedDocuments("Token", [
         { name: actor.name, actorId: actor.id, actorLink: true, x: 500, y: 500, elevation: 20, level: upper.id },
-        { name: other.name, actorId: other.id, actorLink: true, x: 900, y: 500, elevation: 20, level: upper.id }]);
+        { name: other.name, actorId: other.id, actorLink: true, x: 900, y: 500, elevation: 20, level: upper.id }]),
+        actor, other);
       await actor.update({ "system.currency": { pp: 0, gp: 10, ep: 0, sp: 6, cp: 0 } });
       await game.settings.set("darsh-loot", "reach", 5);
       await game.settings.set("darsh-loot", "dropMode", "on");

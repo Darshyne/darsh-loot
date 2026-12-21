@@ -58,11 +58,14 @@ export default {
       const table = await RollTable.implementation.create({ name: "DAS free test table", formula: "1d1", replacement: true, flags: TEST,
         results: [{ type: "text", range: [1, 1], weight: 1, name: "DAS free trinket", description: "DAS free trinket" }] });
       const trap = { enabled: true, armed: true, trigger: "open", rearm: "never", hidden: { enabled: true, dc: 30, passive: 0 } };
-      const regions = await scene.createEmbeddedDocuments("Region", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by name.
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const regions = named(await scene.createEmbeddedDocuments("Region", [
         chest("Chest F", 300, 1500), chest("Chest L", 600, 1500, { locked: true, dc: 10 }), chest("Chest M", 900, 1500, {}, { hidden: true }),
         chest("Chest T", 1200, 1500, { trap }), chest("Chest T2", 1500, 1500, { trap }),
         chest("Chest R", 300, 1200, { table: table.uuid, draws: 1 }),
-        chest("Chest LT", 600, 1200, { locked: true, dc: 10, trap: { ...trap, trigger: "both" } })]);
+        chest("Chest LT", 600, 1200, { locked: true, dc: 10, trap: { ...trap, trigger: "both" } })]),
+        "Chest F", "Chest L", "Chest M", "Chest T", "Chest T2", "Chest R", "Chest LT");
       const [far] = await gridded.createEmbeddedDocuments("Region", [chest("Chest far", 1500, 1500)]);
       const [token] = await gridded.createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, actorLink: true, x: 300, y: 300 }]);
       const merchant = await Actor.implementation.create({ name: "DAS test merchant", type: "npc", img: "icons/svg/coins.svg",

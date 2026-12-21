@@ -47,10 +47,13 @@ export default {
         system: { skills: { arc: { bonuses: { check: "+30", passive: "+30" } } } } });
       const [tok] = await scene.createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, x: 1000, y: 0, actorLink: true }]);
       const square = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 100 }];
-      const [a, b, e, c, d] = await scene.createEmbeddedDocuments("Region", [
+      // Foundry does not always give documents created in one call back in the order asked: found back by name.
+      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
+      const [a, b, e, c, d] = named(await scene.createEmbeddedDocuments("Region", [
         { name: "Lot3e A arcana", shapes: square(1200, 500) }, { name: "Lot3e B perception", shapes: square(800, 300) },
         { name: "Lot3e E search", shapes: square(800, 500) }, { name: "Lot3e C fail", shapes: square(1000, 700) },
-        { name: "Lot3e D tools", shapes: square(1000, 900) }]);
+        { name: "Lot3e D tools", shapes: square(1000, 900) }]),
+        "Lot3e A arcana", "Lot3e B perception", "Lot3e E search", "Lot3e C fail", "Lot3e D tools");
       const trap = async (region, system) => (await region.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap",
         name: region.name, system: { label: region.name, failure: "nothing", ...system } }]))[0];
       const hidden = (skill, passive) => ({ enabled: true, found: false, skill, dc: 20, passive, radius: 15 });
