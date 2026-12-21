@@ -21,16 +21,17 @@ export function lockTrapEntry(h) {
   };
 }
 
-/** Lock or unlock a trap; the GM is told what it changes. */
+/** Lock or unlock a trap; the GM is told what it changes. True when written, false when refused (the GM is told why). */
 export async function setTrapLinked(h, linked) {
   try {
     await h.update({ linked });
   } catch(err) {
     log.warn("trap lock:", err.message);
     ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
-    return;
+    return false;
   }
   const name = h.name || loc("TrapZone.ThisTrap");
   log.info(`trap ${name}: ${linked ? "locked" : "unlocked"} by the GM`);
   ui.notifications.info(loc(linked ? "TrapMenu.LockDone" : "TrapMenu.UnlockDone", { name }));
+  return true;
 }

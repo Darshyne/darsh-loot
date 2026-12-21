@@ -1,0 +1,14 @@
+/* DAS · Loot & Trade — the single trap window, lot 4c's additions (darsh-loot.css is over 500 lines and does not grow). */
+
+/* The lock on the footer's left, as in the mock-up. */
+.dlo-trap-editor .dlo-trap-footer .dlo-trap-lock-btn { margin-right: auto; }
+
+/* TRP-93: the banner image of an origin tile is a button (Enter and Space work), drawn like the plain image. */
+.dlo-trap-editor .dlo-trap-ident button.dlo-trap-img-edit { grid-row: span 2; width: 64px; height: 64px; padding: 0; margin: 0;
+  border: none; background: none; cursor: pointer; line-height: 0; }
+.dlo-trap-editor .dlo-trap-ident button.dlo-trap-img-edit img { grid-row: auto; }
+.dlo-trap-editor .dlo-trap-ident button.dlo-trap-img-edit:hover img,
+.dlo-trap-editor .dlo-trap-ident button.dlo-trap-img-edit:focus-visible img { outline: 2px solid var(--dlo-gold); }
+
+/* A warning under the « Trap / Hazard » list. */
+.dlo-trap-editor .dlo-trap-kind .dlo-trap-warn-hint { color: var(--dnd5e-color-warning, var(--dlo-gold)); }

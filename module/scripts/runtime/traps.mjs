@@ -24,12 +24,11 @@ import { askGM } from "./take.mjs";
 import { channel, feedbackCard, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { haltScene } from "./hidden.mjs";
-import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf } from "../adapter/trap-behavior.mjs";
+import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf, trapFx } from "../adapter/trap-behavior.mjs";
 import { trapLevelOf } from "../adapter/dnd5e.mjs";
 import { setsOff, heavyEnough } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, handleDistance, trapDistance, allTraps, isDoorWall,
   isTrapToken, sceneTrapTokens, enterActivated, trapMasked } from "../adapter/trapped.mjs";
-import { normalizeFx } from "../core/trap-fx.mjs";
 import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
 import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
@@ -163,8 +162,7 @@ export async function resolveTrap(h, triggerer, choice=null) {
   // pas). On ne connaît pas qui l'écoute. `behavior` : le comportement (zone ou conteneur), null pour une porte (`wall`).
   Hooks.callAll(TRAP_FIRED_HOOK, { behavior: h.wall ? null : h.doc, region: h.triggerRegion ?? h.region, effectRegion: effectRegionOf(h),
     source: h.source.doc,
-    actor: activity.actor, activity, triggerer, targets, kind: h.kind, wall: h.wall, token: h.token ?? null,
-    animation: normalizeFx(h.trap?.animation), sound: normalizeFx(h.trap?.sound) });   // lot 4c (TRP-70)
+    actor: activity.actor, activity, triggerer, targets, kind: h.kind, wall: h.wall, token: h.token ?? null, ...trapFx(h) });
   // Un jet d'attaque vaut pour toutes ses cibles : des faveurs différentes font une attaque par groupe (le moteur, son §249, n'inverse
   // le mode sur le jet que si ses cibles s'accordent). Une sauvegarde est demandée à chacune avec son mode : une seule utilisation.
   if ( (activity.type === "attack") && (new Set(targets.map(t => modes[t.uuid] ?? "")).size > 1) ) {

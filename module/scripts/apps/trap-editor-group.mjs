@@ -4,12 +4,25 @@
  * at once by `actions` (runtime/trap-editor-group.mjs), like « Reset »: they are not in the draft, « Cancel » does not undo them.
  * Kept apart so that apps/trap-editor.mjs stays small: its actions here are called with the window as `this`.
  */
-import { loc } from "../shared.mjs";
+import { MODULE_ID, loc } from "../shared.mjs";
 import { trapLinked } from "../core/traps.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 
 /** What « Trap / Hazard » writes again in the draft (core/hazards.mjs `toHazard`, `toTrap`): read back from the carrier after it. */
 const VARIANT_PATHS = ["variant", "hidden.enabled", "hidden.found", "minSize", "triggerRegion"];
+
+/** Those of them the GM may have changed in the window, with the name the warning gives them. */
+const UNSAVED_NAMES = { "hidden.enabled": "TrapEditor.Kind.Unsaved.Fields.hidden", "hidden.found": "TrapEditor.Kind.Unsaved.Fields.hidden",
+  minSize: "TrapEditor.Kind.Unsaved.Fields.minSize", triggerRegion: "TrapEditor.Kind.Unsaved.Fields.triggerRegion" };
+
+/** The key under which the window keeps the banner tile's former image, beside the « Edit on the scene » snapshots. */
+export const BANNER_KEY = "banner:";
+
+/** A hazard keeps its former trigger region on the scene, unused (core/hazards.mjs `HAZARD_ONE_AREA`): the window says so. */
+function strayTrigger(doc) {
+  const uuid = doc.getFlag?.(MODULE_ID, "beforeHazard")?.triggerRegion;
+  return !!uuid && (fromUuidSync(uuid, { strict: false })?.documentName === "Region");
+}
 
 const handleOf = app => (app.carrier.kind === "prototype") ? null : trapHandle(app.carrier.doc);
 
@@ -28,10 +41,12 @@ export function groupContext(app) {
     lockLabel: loc(linked ? "TrapEditor.Lock.Unlock" : "TrapEditor.Lock.Lock"),
     lockTip: loc(linked ? "TrapEditor.Lock.TipLinked" : "TrapEditor.Lock.TipFree"),
     maskable: !!h && (kind !== "container"),   // a container goes out of play whole, from its own window and menu
+    door: kind === "door",   // its out-of-play hint: the door stays visible, only its trap is out of play
     masked: !!h && trapMasked(h),
     switchable: kind === "zone",
     hazard,
     disarmable: hazard && (doc.system?.disarmable === true),
+    strayTrigger: hazard && (kind === "zone") && strayTrigger(doc),
     variants: { trap: loc("TrapZone.Variant.trap"), hazard: loc("TrapZone.Variant.hazard") }
   };
 }
@@ -61,11 +76,38 @@ async function onLock() {
   if ( await this.actions.lock?.(!trapLinked(h.trap)) ) redraw(this);
 }
 
-/** The trash (TRP-68): deleted, the window closes without putting anything back. */
+/**
+ * The trash (TRP-68). Once the trap is deleted, what the window had changed and kept (« Edit on the scene », the banner image) is put
+ * back on what remains of it (a shared slab, a chest), then the window closes.
+ */
 async function onDeleteTrap() {
   if ( !(await this.actions.trash?.()) ) return;
+  if ( this.sceneSnapshots.size ) await this.actions.revert?.(new Map(this.sceneSnapshots));
   this.sceneSnapshots.clear();
   this.close();
+}
+
+/** The fields of VARIANT_PATHS changed in the window and not saved, by name (for the warning), or an empty list. */
+function unsavedVariantFields(app) {
+  const names = new Set();
+  for ( const [path, name] of Object.entries(UNSAVED_NAMES) ) {
+    const was = foundry.utils.getProperty(app.initial, path);
+    const now = foundry.utils.getProperty(app.draft, path);
+    if ( JSON.stringify(was ?? null) !== JSON.stringify(now ?? null) ) names.add(name);
+  }
+  return [...names].map(key => loc(key));
+}
+
+/** Before a switch that writes over unsaved fields: the reason, and the GM goes on or stays (suite rule: a refusal can be forced). */
+async function switchAnyway(app) {
+  const fields = unsavedVariantFields(app);
+  if ( !fields.length ) return true;
+  return foundry.applications.api.DialogV2.confirm({
+    window: { title: loc("TrapEditor.Kind.Unsaved.Title") },
+    content: `<p>${foundry.utils.escapeHTML(loc("TrapEditor.Kind.Unsaved.Content", { fields: fields.join(", ") }))}</p>`,
+    yes: { label: loc("TrapEditor.Kind.Unsaved.Go") }, no: { label: loc("TrapEditor.Kind.Unsaved.Stay"), default: true },
+    rejectClose: false
+  });
 }
 
 /**
@@ -79,9 +121,13 @@ export async function applyNow(app, el) {
     await app.actions.outOfPlay?.(value);
     return redraw(app);
   }
-  const hazard = (el.dataset.apply === "variant") ? (value === "hazard") : true;
-  const disarmable = (el.dataset.apply === "disarmable") ? value : false;
-  const fresh = await app.actions.setVariant?.({ hazard, disarmable });
+  if ( el.dataset.apply === "disarmable" ) {   // only `disarmable`: the hazard's « once per turn » memory stays
+    await app.actions.setDisarmable?.(value);
+    return redraw(app, ["advanced"]);
+  }
+  if ( !(await switchAnyway(app)) ) return redraw(app, ["advanced"]);   // stays: the list shows the variant again
+  const hazard = value === "hazard";
+  const fresh = await app.actions.setVariant?.({ hazard });
   if ( fresh ) {
     for ( const path of VARIANT_PATHS ) {
       const v = foundry.utils.getProperty(fresh, path);
@@ -101,10 +147,15 @@ function onChangeImage() {
   const uuid = this.draft.source?.uuid;
   const tile = uuid ? fromUuidSync(uuid, { strict: false }) : null;
   if ( tile?.documentName !== "Tile" ) return;
-  const keep = before => { for ( const [key, data] of before ) if ( !this.sceneSnapshots.has(key) ) this.sceneSnapshots.set(key, data); };
+  const key = BANNER_KEY + uuid;
   const FilePicker = foundry.applications.apps.FilePicker.implementation;
-  const picker = new FilePicker({ type: "imagevideo", current: tile.texture.src,
-    callback: async src => { if ( await this.actions.setOriginImage?.(uuid, src, keep) ) redraw(this, ["header"]); } });
+  const picker = new FilePicker({ type: "imagevideo", current: tile.texture.src, callback: async src => {
+    const before = await this.actions.setOriginImage?.(uuid, src);
+    if ( before === undefined || before === null ) return;
+    // Only this tile's image, and only what this window set: « Cancel » puts it back unless it changed again meanwhile.
+    this.sceneSnapshots.set(key, { src: this.sceneSnapshots.get(key)?.src ?? before, set: src });
+    redraw(this, ["header"]);
+  } });
   picker.render({ force: true });
 }
 

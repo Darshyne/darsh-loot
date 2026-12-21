@@ -18,7 +18,7 @@ import { MODULE_ID } from "../shared.mjs";
 import { hiddenField } from "./hidden.mjs";
 import { TRAP_DEFAULTS, SIZES } from "../core/traps.mjs";
 import { disarmCheckChoices } from "../core/trap-disarm.mjs";
-import { FX_MODES } from "../core/trap-fx.mjs";
+import { FX_MODES, normalizeFx } from "../core/trap-fx.mjs";
 
 export const TRAP_ZONE = `${MODULE_ID}.trap`;
 export const TRAP_RELAY = `${MODULE_ID}.trapTrigger`;
@@ -199,6 +199,9 @@ export function registerTrapBehavior() {
 }
 
 /** Les relais d'une région (0.17.0). */
+/** Lot 4c (TRP-70): the trap's animation and sound choices, for the `darsh-loot.trapFired` payload. */
+export const trapFx = h => ({ animation: normalizeFx(h.trap?.animation), sound: normalizeFx(h.trap?.sound) });
+
 export const relaysOf = region => (region?.behaviors ?? []).filter(b => b.type === TRAP_RELAY);
 
 /** Les pièges d'une scène (actifs). */

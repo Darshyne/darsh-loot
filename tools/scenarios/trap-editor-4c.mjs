@@ -5,9 +5,10 @@
  *  2. the zone's window: « Unlock » in the footer, written at once (`system.linked`), and back;
  *  3. « Disabled (out of play) » ticked puts the whole trap out of play at once (its regions hidden, the pill shown), unticked back;
  *  4. « Trap / Hazard » → hazard at once: one visible area, its settings kept in the memo; the simple view says « Which hazard? »
- *     with only « My own hazard »; « Disarmable » written at once; back to a trap: its detection and distant trigger given back;
+ *     with only « My own hazard »; « Disarmable » written at once, alone (the « once per turn » memory stays); an unsaved size makes
+ *     the switch warn (« Stay » / « Switch anyway »); the unused trigger region is named; back to a trap: its settings given back;
  *  5. the banner: the origin tile's image is clicked, a new file chosen: the tile takes it at once, « Cancel » puts it back, « Save »
- *     keeps it (TRP-93);
+ *     keeps it, an image changed meanwhile by something else is left (TRP-93);
  *  6. the trash of the title bar opens lot 3a's confirmation; « Cancel »: nothing deleted, the window stays; « Delete »: the
  *     trap's regions are gone and the window closes.
  * Restored: scene, actor, open windows.
@@ -31,7 +32,19 @@ const TOOLS = `
   const click = async (app, action, ms=1000) => { const b = app.element.querySelector('[data-action="' + action + '"]'); b?.click(); await new Promise(r => setTimeout(r, ms)); return !!b; };
   const pills = app => [...app.element.querySelectorAll(".dlo-trap-pill")].map(p => p.textContent.trim());
   const dialogs = () => [...foundry.applications.instances.values()].filter(a => a.options?.classes?.includes("dlo-trap-delete") && a.rendered);
-  const closed = app => until(() => !app.rendered, 4000);`;
+  const closed = app => until(() => !app.rendered, 4000);
+  const confirms = () => [...foundry.applications.instances.values()].filter(a => a.rendered
+    && (a.options?.window?.title === game.i18n.localize("DLO.TrapEditor.Kind.Unsaved.Title")));
+  const pickers = () => [...foundry.applications.instances.values()].filter(a => (a instanceof foundry.applications.apps.FilePicker) && a.rendered);
+  const choose = async (app, src) => {
+    app.element.querySelector('button[data-action="changeImage"]')?.click();
+    const picker = await until(() => pickers()[0] ?? null);
+    if ( !picker ) return false;
+    await (picker.callback ?? picker.options?.callback)?.(src, picker);
+    await picker.close();
+    await new Promise(r => setTimeout(r, 800));
+    return true;
+  };`;
 
 export default {
   name: "loot — lot 4c: the trap window's whole-trap part (lock, out of play, trap / hazard, trash)",
@@ -122,21 +135,35 @@ export default {
       const doc = fromUuidSync(args.zone);
       const app = await open(doc);
       app.changeTab("advanced", "view");
+      const answer = async which => { const d = await until(() => confirms()[0] ?? null); d?.element.querySelector('button[data-action="' + which + '"]')?.click();
+        await new Promise(r => setTimeout(r, 1500)); return !!d; };
+      app.draft.minSize = "lg";   // an unsaved change the switch would write over
       await apply(app, "variant", "hazard");
+      const warned = { asked: await answer("no"), variant: doc.system.variant, draftKept: app.draft.minSize === "lg",
+        list: app.element.querySelector('[data-apply="variant"]')?.value };
+      await apply(app, "variant", "hazard");
+      warned.again = await answer("yes");
       const s = () => ({ variant: doc.system.variant, hidden: doc.system.hidden.enabled, trigger: doc.system.triggerRegion, minSize: doc.system.minSize,
         disarmable: doc.system.disarmable, memo: !!doc.getFlag("darsh-loot", "beforeHazard") });
-      const out = { hazard: s(), draftVariant: app.draft.variant,
+      await doc.update({ "system.hazardHits": { "DAS-test": 1 } });
+      const out = { warned, hazard: s(), draftVariant: app.draft.variant,
+        stray: !!app.element.querySelector(".dlo-trap-kind .dlo-trap-warn-hint"),
         legend: (app.element.querySelector(".dlo-trap-which-box legend")?.textContent.trim() ?? "") === game.i18n.localize("DLO.TrapEditor.Which.LegendHazard"),
         dmgRadio: !!app.element.querySelector('input[name="dlo-which"][value="dmg"]'),
         disarmBox: !!app.element.querySelector('[data-apply="disarmable"]') };
       await apply(app, "disarmable", true);
       out.disarmable = doc.system.disarmable;
+      out.hitsKept = doc.system.hazardHits?.["DAS-test"] === 1;
       await apply(app, "variant", "trap");
       out.trap = s();
       out.disarmBoxGone = !app.element.querySelector('[data-apply="disarmable"]');
       await app.close();
       return out;`, setup);
     ctx.log(`hazard: ${JSON.stringify(hz)}`);
+    ctx.expect(hz?.warned?.asked && hz.warned.variant === "trap" && hz.warned.draftKept && hz.warned.list === "trap" && hz.warned.again,
+      `an unsaved size: the switch warns; « Stay » keeps the trap and the draft, « Switch anyway » goes on (${JSON.stringify(hz?.warned)})`);
+    ctx.expect(hz?.stray === true, "a hazard whose trigger region stays on the scene: the window says it is unused");
+    ctx.expect(hz?.hitsKept === true, "« Disarmable » writes only that field: the hazard's « once per turn » memory stays");
     ctx.expect(hz?.hazard?.variant === "hazard" && hz.hazard.hidden === false && hz.hazard.trigger === null && hz.hazard.memo && hz.draftVariant === "hazard",
       `« Hazard »: one visible area, the trap's settings kept (${JSON.stringify(hz?.hazard)})`);
     ctx.expect(hz?.legend === true && !hz.dmgRadio, "a hazard: « Which hazard? », only « My own hazard » (TRP-74)");
@@ -148,19 +175,9 @@ export default {
     const banner = await gm(`
       const doc = fromUuidSync(args.zone);
       const tile = fromUuidSync(args.tile);
-      const pickers = () => [...foundry.applications.instances.values()].filter(a => (a instanceof foundry.applications.apps.FilePicker) && a.rendered);
-      const choose = async (app, src) => {
-        app.element.querySelector('img[data-action="changeImage"]')?.click();
-        const picker = await until(() => pickers()[0] ?? null);
-        if ( !picker ) return false;
-        await (picker.callback ?? picker.options?.callback)?.(src, picker);
-        await picker.close();
-        await new Promise(r => setTimeout(r, 800));
-        return true;
-      };
       const out = { before: tile.texture.src };
       let app = await open(doc);
-      out.clickable = !!app.element.querySelector('img[data-action="changeImage"]');
+      out.clickable = !!app.element.querySelector('button[data-action="changeImage"]');
       out.picked = await choose(app, "icons/svg/skull.svg");
       out.changed = tile.texture.src;
       out.bannerShows = app.element.querySelector(".dlo-trap-ident img")?.getAttribute("src") ?? "";
@@ -168,6 +185,13 @@ export default {
       await closed(app);
       await new Promise(r => setTimeout(r, 1000));
       out.afterCancel = tile.texture.src;
+      app = await open(doc);
+      await choose(app, "icons/svg/skull.svg");
+      await tile.update({ "texture.src": "icons/svg/door-closed.svg" });   // changed in play meanwhile: not the window's to undo
+      await app.close();
+      await closed(app);
+      await new Promise(r => setTimeout(r, 1000));
+      out.otherKept = tile.texture.src;
       app = await open(doc);
       await choose(app, "icons/svg/skull.svg");
       await app.submit();
@@ -179,6 +203,7 @@ export default {
     ctx.expect(banner?.clickable && banner.picked, "the origin tile's image in the banner opens the file picker");
     ctx.expect(banner?.changed === "icons/svg/skull.svg" && banner.bannerShows === "icons/svg/skull.svg", `the tile and the banner take the new image (${JSON.stringify(banner)})`);
     ctx.expect(banner?.afterCancel === banner?.before, "« Cancel » puts the old image back");
+    ctx.expect(banner?.otherKept === "icons/svg/door-closed.svg", "an image changed since by something else is not put back");
     ctx.expect(banner?.afterSave === "icons/svg/skull.svg", "« Save » keeps the new image");
 
     // 6. The trash: lot 3a's confirmation; « Cancel » keeps everything, « Delete » deletes the trap and closes the window.
@@ -186,6 +211,8 @@ export default {
       const doc = fromUuidSync(args.zone);
       const scene = game.scenes.get(args.scene);
       const app = await open(doc);
+      const tileBefore = fromUuidSync(args.tile)?.texture.src;
+      await choose(app, "icons/svg/fire.svg");
       const button = app.element.querySelector('.window-header [data-action="deleteTrap"]');
       const out = { inHeader: !!button };
       button?.click();
@@ -201,10 +228,14 @@ export default {
       out.closed = !!(await closed(app));
       await new Promise(r => setTimeout(r, 1000));
       out.gone = !scene.regions.has(args.region) && !scene.regions.has(args.slab);
+      const left = fromUuidSync(args.tile, { strict: false });
+      out.tile = left ? left.texture.src : null;
+      out.tileOk = !left || (left.texture.src === tileBefore);
       return out;`, setup);
     ctx.log(`trash: ${JSON.stringify(trash)}`);
     ctx.expect(trash?.inHeader && trash.dialog, "the trash in the title bar opens lot 3a's confirmation");
     ctx.expect(trash?.kept === true, "« Cancel »: nothing deleted, the window stays");
+    ctx.expect(trash?.tileOk === true, `a tile left after the trash has its image from before the window (${JSON.stringify(trash)})`);
     ctx.expect(trash?.closed && trash.gone, `« Delete »: the trap's regions are gone, the window closes (${JSON.stringify(trash)})`);
   }
 };

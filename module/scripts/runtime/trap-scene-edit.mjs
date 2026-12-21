@@ -9,11 +9,12 @@ import { loc, log } from "../shared.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { describeTrap } from "../adapter/trap-group.mjs";
+import { BANNER_KEY } from "../apps/trap-editor-group.mjs";
 
 /** What « Cancel » writes back, per kind of element: its place and shape, nothing of its behaviors or flags. */
 const KEPT = {
   Region: ["shapes", "elevation", "levels"],
-  Tile: ["x", "y", "width", "height", "rotation", "elevation", "levels", "texture"],   // texture: the banner image (lot 4c, TRP-93)
+  Tile: ["x", "y", "width", "height", "rotation", "elevation", "levels"],
   Token: ["x", "y", "elevation", "level"],
   Wall: ["c"]
 };
@@ -87,12 +88,21 @@ export async function editOnScene(carrierDoc, uuid, app, keep) {
   return done && app.rendered;
 }
 
+/** The banner's image (lot 4c, TRP-93): its tile gets its former image back, unless it changed again since the window set it. */
+async function putBackImage(uuid, { src, set }) {
+  const tile = fromUuidSync(uuid, { strict: false });
+  if ( !tile || (tile.texture.src !== set) || (src === set) ) return;
+  try { await tile.update({ "texture.src": src }, { ...NO_FOLLOW }); }
+  catch(err) { log.warn("trap editor: could not put back the image of", uuid, err.message); }
+}
+
 /**
  * « Cancel » after « Edit on the scene »: each edited element gets back its place and shape (without the lot 3b follow).
  * @param {Map<string, object>} snapshots  UUID → what the element was before its first edit
  */
 export async function revertScene(snapshots) {
   for ( const [uuid, before] of snapshots ) {
+    if ( uuid.startsWith(BANNER_KEY) ) { await putBackImage(uuid.slice(BANNER_KEY.length), before); continue; }
     const doc = fromUuidSync(uuid, { strict: false });
     if ( !doc ) continue;
     const now = doc.toObject();

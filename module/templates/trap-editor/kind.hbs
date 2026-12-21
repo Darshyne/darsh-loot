@@ -6,6 +6,7 @@
     <label>{{localize "DLO.TrapEditor.Kind.Label"}}</label>
     <div class="form-fields"><select data-apply="variant">{{selectOptions group.variants selected=draft.variant}}</select></div>
     <p class="hint">{{localize "DLO.TrapEditor.Kind.Hint"}}</p>
+    {{#if group.strayTrigger}}<p class="hint dlo-trap-warn-hint">{{localize "DLO.TrapEditor.Kind.StrayTrigger"}}</p>{{/if}}
   </div>
   {{#if group.hazard}}
   <div class="form-group">

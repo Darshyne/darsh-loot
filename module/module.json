@@ -64,7 +64,8 @@
   ],
   "styles": [
     "styles/darsh-loot.css",
-    "styles/trap-area.css"
+    "styles/trap-area.css",
+    "styles/trap-editor.css"
   ],
   "languages": [
     {

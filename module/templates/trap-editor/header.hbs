@@ -1,8 +1,8 @@
 <div class="dlo-trap-head">
   <div class="dlo-trap-ident">
     {{#if header.imgEditable}}
-    <img src="{{header.img}}" alt="{{localize "DLO.TrapEditor.Image.Change"}}" class="dlo-trap-img-edit" data-action="changeImage"
-         data-tooltip="DLO.TrapEditor.Image.Change" role="button" tabindex="0">
+    <button type="button" class="dlo-trap-img-edit" data-action="changeImage" data-tooltip="DLO.TrapEditor.Image.Change"
+            aria-label="{{localize "DLO.TrapEditor.Image.Change"}}"><img src="{{header.img}}" alt=""></button>
     {{else}}
     <img src="{{header.img}}" alt="">
     {{/if}}

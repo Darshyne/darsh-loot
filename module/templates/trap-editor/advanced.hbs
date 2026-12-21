@@ -147,9 +147,10 @@
     </div>
     {{#if group.maskable}}
     <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.OutOfPlay.Label"}}</label>
-      <div class="form-fields"><input type="checkbox" data-apply="masked" {{checked group.masked}}></div>
-      <p class="hint">{{localize "DLO.TrapEditor.OutOfPlay.Hint"}}</p>
+      <label data-tooltip="DLO.TrapEditor.OutOfPlay.Tip">{{localize "DLO.TrapEditor.OutOfPlay.Label"}}</label>
+      <div class="form-fields"><input type="checkbox" data-apply="masked" {{checked group.masked}}
+           data-tooltip="DLO.TrapEditor.OutOfPlay.Tip" aria-label="{{localize "DLO.TrapEditor.OutOfPlay.Tip"}}"></div>
+      <p class="hint">{{#if group.door}}{{localize "DLO.TrapEditor.OutOfPlay.HintDoor"}}{{else}}{{localize "DLO.TrapEditor.OutOfPlay.Hint"}}{{/if}}</p>
     </div>
     {{/if}}
     <div class="dlo-trap-state">

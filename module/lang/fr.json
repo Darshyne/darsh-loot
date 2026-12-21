@@ -1988,13 +1988,15 @@
       "Lock": {
         "Lock": "Verrouiller",
         "Unlock": "Déverrouiller",
-        "TipLinked": "Verrouillé : déplacer un élément déplace les trois. Cliquer déverrouille, tout de suite.",
+        "TipLinked": "Verrouillé : déplacer un élément déplace tous les autres. Cliquer déverrouille, tout de suite.",
         "TipFree": "Déverrouillé : chaque élément bouge seul. Cliquer verrouille, tout de suite."
       },
       "Trash": "Supprimer le piège (confirmation qui liste ce qui partage ses éléments)",
       "OutOfPlay": {
         "Label": "Désactivé (hors jeu)",
-        "Hint": "Tout le piège (déclencheur, zone d’effet, origine) devient invisible aux joueurs : on ne peut ni le trouver ni le fouiller, et il ne part pas. Écrit tout de suite ; décocher le remet en jeu."
+        "Hint": "Tout le piège (déclencheur, zone d’effet, origine) disparaît pour les joueurs : impossible de le trouver ou de le fouiller, et il ne part pas. Écrit tout de suite. Décocher remet le piège en jeu.",
+        "HintDoor": "Le piège de la porte sort du jeu : la porte reste visible et s’ouvre comme une porte ordinaire, son piège ne peut être ni trouvé ni déclenché. Écrit tout de suite. Décocher remet le piège en jeu.",
+        "Tip": "Coché : désactivé (hors jeu). Décocher : remettre en jeu."
       },
       "Kind": {
         "Legend": "Piège ou danger",
@@ -2005,7 +2007,19 @@
         "HazardDone": "{name} : c’est maintenant un danger.",
         "TrapDone": "{name} : c’est de nouveau un piège, avec ses réglages d’avant.",
         "DisarmableOn": "{name} : le danger peut être désamorcé.",
-        "DisarmableOff": "{name} : le danger ne peut pas être désamorcé."
+        "DisarmableOff": "{name} : le danger ne peut pas être désamorcé.",
+        "StrayTrigger": "La zone de déclenchement séparée reste sur la scène mais ne sert plus : un danger n’a qu’une zone. Elle resservira si le danger redevient un piège.",
+        "Unsaved": {
+          "Title": "Changements non enregistrés",
+          "Content": "Cette bascule réécrit tout de suite la détection, la taille minimale et le déclencheur. Ce qui a été changé là sans « Enregistrer » sera perdu : {fields}.",
+          "Go": "Basculer quand même",
+          "Stay": "Rester",
+          "Fields": {
+            "hidden": "la détection",
+            "minSize": "la taille minimale",
+            "triggerRegion": "le déclencheur"
+          }
+        }
       },
       "Fx": {
         "Legend": "Animation et son",

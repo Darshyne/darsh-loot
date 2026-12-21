@@ -1988,13 +1988,15 @@
       "Lock": {
         "Lock": "Lock",
         "Unlock": "Unlock",
-        "TipLinked": "Locked: moving one element moves the three. A click unlocks it, at once.",
+        "TipLinked": "Locked: moving one element moves all the others. A click unlocks it, at once.",
         "TipFree": "Unlocked: each element moves alone. A click locks it, at once."
       },
       "Trash": "Delete the trap (a confirmation lists what shares its elements)",
       "OutOfPlay": {
         "Label": "Disabled (out of play)",
-        "Hint": "The whole trap (trigger, effect area, origin) becomes invisible to players: it cannot be found or searched, and it does not go off. Written at once; untick to put it back in play."
+        "Hint": "The whole trap (trigger, effect area, origin) disappears for players: it cannot be found or searched, and it does not go off. Written at once. Untick to put the trap back in play.",
+        "HintDoor": "The door's trap goes out of play: the door stays visible and opens like an ordinary door, its trap can be neither found nor set off. Written at once. Untick to put the trap back in play.",
+        "Tip": "Ticked: disabled (out of play). Untick: put back in play."
       },
       "Kind": {
         "Legend": "Trap or hazard",
@@ -2005,7 +2007,19 @@
         "HazardDone": "{name}: now a hazard.",
         "TrapDone": "{name}: a trap again, with its earlier settings.",
         "DisarmableOn": "{name}: the hazard can be disarmed.",
-        "DisarmableOff": "{name}: the hazard cannot be disarmed."
+        "DisarmableOff": "{name}: the hazard cannot be disarmed.",
+        "StrayTrigger": "The separate trigger region stays on the scene but is no longer used: a hazard has one area. It is used again if the hazard becomes a trap again.",
+        "Unsaved": {
+          "Title": "Unsaved changes",
+          "Content": "This switch rewrites detection, minimum size and trigger at once. What was changed there without « Save » will be lost: {fields}.",
+          "Go": "Switch anyway",
+          "Stay": "Stay",
+          "Fields": {
+            "hidden": "detection",
+            "minSize": "minimum size",
+            "triggerRegion": "trigger"
+          }
+        }
       },
       "Fx": {
         "Legend": "Animation and sound",

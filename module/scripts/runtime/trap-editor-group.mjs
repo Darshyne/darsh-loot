@@ -7,7 +7,7 @@
  * - the trash of the title bar (lot 3a, runtime/trap-delete.mjs `askAndDelete`, its confirmation lists what shares an element);
  * - trap ↔ hazard and « Disarmable » (lot 3d, runtime/hazards.mjs `setHazard`, which keeps the trap's settings and gives them back);
  * - the banner's image, when the origin is a tile: a click changes that tile's image (TRP-93), written at once so the GM sees it
- *   on the scene; what the tile was goes to the window (`keep`), whose « Cancel » puts it back, as after « Edit on the scene ».
+ *   on the scene; the former image goes back to the window, whose « Cancel » puts it back (runtime/trap-scene-edit.mjs).
  * GM gestures: a notification to the GM, no sound (lot 4 study §H).
  */
 import { loc, log } from "../shared.mjs";
@@ -32,8 +32,7 @@ function refused(what, err) {
 async function lock(carrier, linked) {
   const h = handleOf(carrier);
   if ( !h || (carrier.kind === "door") ) return false;
-  await setTrapLinked(h, linked);
-  return true;
+  return setTrapLinked(h, linked);   // false when refused: the GM was told why, the window shows the lock unchanged
 }
 
 /** « Disabled (out of play) » (true) or « Put back in play » (false), the whole trap (TRP-95). */
@@ -61,38 +60,50 @@ async function trash(carrier) {
  * Trap ↔ hazard, and « Disarmable » (TRP-98), on a trap zone. Returns the carrier's fresh draft (what the switch wrote, for the
  * window), or null when nothing was written.
  */
-async function setVariant(carrier, { hazard, disarmable=false }) {
+async function setVariant(carrier, { hazard }) {
   if ( carrier.kind !== "zone" ) return null;
-  const was = carrier.doc.system.variant === "hazard";
+  if ( hazard === (carrier.doc.system.variant === "hazard") ) return null;   // already so: nothing written, no memory emptied
   const name = carrier.doc.system.label || carrier.doc.name || loc("TrapZone.ThisTrap");
   try {
-    if ( !(await setHazard(carrier.doc, { hazard, disarmable })) ) return null;
+    if ( !(await setHazard(carrier.doc, { hazard, disarmable: false })) ) return null;
   } catch(err) { refused("trap / hazard", err); return null; }
-  const key = (hazard && was) ? (disarmable ? "TrapEditor.Kind.DisarmableOn" : "TrapEditor.Kind.DisarmableOff")
-    : (hazard ? "TrapEditor.Kind.HazardDone" : "TrapEditor.Kind.TrapDone");
-  ui.notifications.info(loc(key, { name }));
+  ui.notifications.info(loc(hazard ? "TrapEditor.Kind.HazardDone" : "TrapEditor.Kind.TrapDone", { name }));
   return carrierOf(carrier.doc)?.draft ?? null;
 }
 
-/**
- * TRP-93: a new image for the origin tile. `keep` gets what the tile was before (UUID → `toObject()`). True when written.
- * @param {string} uuid  the origin tile
- * @param {string} src   the image chosen in the file picker
- * @param {function(Map<string, object>)} keep
- */
-async function setOriginImage(uuid, src, keep) {
-  const tile = fromUuidSync(uuid, { strict: false });
-  if ( (tile?.documentName !== "Tile") || !src || (tile.texture.src === src) ) return false;
-  if ( !game.user.isGM || !tile.canUserModify(game.user, "update") ) {
+/** « Disarmable » on a hazard (TRP-98): that field only — not the switch, which would empty the hazard's « once per turn » memory. */
+async function setDisarmable(carrier, disarmable) {
+  const doc = carrier.doc;
+  if ( (carrier.kind !== "zone") || (doc.system.variant !== "hazard") || (doc.system.disarmable === disarmable) ) return false;
+  if ( !game.user.isGM || !doc.canUserModify(game.user, "update") ) {
     ui.notifications.warn(loc("TrapEditor.NoRight"));
     return false;
   }
-  keep(new Map([[tile.uuid, tile.toObject()]]));
+  try { await doc.update({ "system.disarmable": disarmable }); }
+  catch(err) { return refused("disarmable", err); }
+  const name = doc.system.label || doc.name || loc("TrapZone.ThisTrap");
+  ui.notifications.info(loc(disarmable ? "TrapEditor.Kind.DisarmableOn" : "TrapEditor.Kind.DisarmableOff", { name }));
+  return true;
+}
+
+/**
+ * TRP-93: a new image for the origin tile. Returns the former image when written, else null.
+ * @param {string} uuid  the origin tile
+ * @param {string} src   the image chosen in the file picker
+ */
+async function setOriginImage(uuid, src) {
+  const tile = fromUuidSync(uuid, { strict: false });
+  if ( (tile?.documentName !== "Tile") || !src || (tile.texture.src === src) ) return null;
+  if ( !game.user.isGM || !tile.canUserModify(game.user, "update") ) {
+    ui.notifications.warn(loc("TrapEditor.NoRight"));
+    return null;
+  }
+  const before = tile.texture.src;
   try { await tile.update({ "texture.src": src }); }
-  catch(err) { return refused("origin image", err); }
+  catch(err) { refused("origin image", err); return null; }
   log.info(`trap window: origin tile ${tile.uuid} image → ${src}`);
   ui.notifications.info(loc("TrapEditor.Image.Done"));
-  return true;
+  return before;
 }
 
 /** The window's whole-trap gestures, for `TrapEditor` (`actions`). */
@@ -102,6 +113,7 @@ export function groupActions(carrier) {
     outOfPlay: masked => outOfPlay(carrier, masked),
     trash: () => trash(carrier),
     setVariant: choice => setVariant(carrier, choice),
+    setDisarmable: value => setDisarmable(carrier, value),
     setOriginImage
   };
 }
