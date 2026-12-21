@@ -1754,6 +1754,103 @@
       "Nothing": "Nothing to put in.",
       "Op": "{who} puts something in {container}",
       "ForcedWhat": "{who} put something in {container}"
+    },
+    "TrapEditor": {
+      "Title": "Trap — {name}",
+      "TitleBare": "Trap",
+      "Name": "Name of the trap",
+      "DefaultName": {
+        "container": "Trap of the container — {name}",
+        "door": "Trap of the door"
+      },
+      "Carrier": {
+        "zone": "Trap zone",
+        "container": "Trapped container",
+        "door": "Trapped door",
+        "token": "Trap token",
+        "prototype": "Trap actor (prototype token)"
+      },
+      "View": {
+        "simple": "Simple view",
+        "advanced": "Advanced view"
+      },
+      "Pill": {
+        "Armed": "Armed",
+        "NotArmed": "Not armed",
+        "ToDiscover": "To discover"
+      },
+      "Which": {
+        "Legend": "Which trap?",
+        "Dmg": "A trap of the Dungeon Master's Guide",
+        "DmgHint": "The DMG 2024 traps (premium module installed). DCs and effects come from its sheet.",
+        "Own": "My own trap",
+        "OwnHint": "An actor you made, dropped here.",
+        "Trap": "Trap",
+        "TrapHint": "The DCs of its sheet fill « Difficulty » once: a value changed afterwards is never overwritten.",
+        "NoDmg": "The Dungeon Master's Guide module is not active in this world.",
+        "Drop": "Drop an actor here (sidebar or compendium)",
+        "None": "— Choose —"
+      },
+      "Strike": {
+        "Actor": "Trap actor",
+        "TokenActor": "This token's actor ({name})",
+        "Remove": "Remove"
+      },
+      "Power": {
+        "Label": "Power",
+        "Auto": "Automatic: adapts to the party",
+        "Hint": "A DMG trap has one effect per band of levels. Automatic takes the band of the highest character on the scene (no character: the highest CR among the targets).",
+        "Band": "Today: level {level} → effect of levels {min} to {max}."
+      },
+      "Difficulty": {
+        "Legend": "Difficulty",
+        "Spot": "DC to spot it",
+        "SpotHint": "Passive Perception in passing, or a search.",
+        "SpotBoth": "The trigger and the origin both get this DC; the advanced view gives each its own.",
+        "Differs": "different — see the advanced view",
+        "Disarm": "DC to disarm it",
+        "DisarmHint": "Thieves' tools check."
+      },
+      "After": {
+        "Legend": "After it goes off"
+      },
+      "Rearm": {
+        "Label": "Rearms",
+        "never": "Never",
+        "gm": "When the GM resets it",
+        "time": "By itself, after a delay",
+        "Delay": "Delay",
+        "Minutes": "min of world time",
+        "Hint": "The delay counts in minutes of world time (calendar), not real minutes."
+      },
+      "Failure": {
+        "nothing": "Nothing happens",
+        "trigger": "The trap goes off"
+      },
+      "Activation": {
+        "enter": "A creature walks in",
+        "click": "A character clicks it (lever, button)",
+        "both": "Both"
+      },
+      "Trigger": {
+        "open": "Someone opens it",
+        "pick": "A lockpicking fails",
+        "both": "Both"
+      },
+      "MinSize": {
+        "tiny": "Tiny (anything sets it off)",
+        "sm": "Small",
+        "med": "Medium",
+        "lg": "Large",
+        "huge": "Huge",
+        "grg": "Gargantuan"
+      },
+      "Cancel": "Cancel",
+      "Save": "Save",
+      "SaveLabel": "Save the trap's settings",
+      "Saved": "Trap saved.",
+      "SaveFailed": "The trap could not be saved: the window stays open with your changes.",
+      "NoRight": "You may not change this trap."
     }
   },
   "TYPES": {

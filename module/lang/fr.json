@@ -1754,6 +1754,103 @@
       "Nothing": "Rien à ranger.",
       "Op": "Dépôt de {who} dans {container}",
       "ForcedWhat": "{who} a rangé quelque chose dans {container}"
+    },
+    "TrapEditor": {
+      "Title": "Piège — {name}",
+      "TitleBare": "Piège",
+      "Name": "Nom du piège",
+      "DefaultName": {
+        "container": "Piège du coffre — {name}",
+        "door": "Piège de la porte"
+      },
+      "Carrier": {
+        "zone": "Zone de piège",
+        "container": "Coffre piégé",
+        "door": "Porte piégée",
+        "token": "Token piège",
+        "prototype": "Acteur piège (token prototype)"
+      },
+      "View": {
+        "simple": "Vue simple",
+        "advanced": "Vue avancée"
+      },
+      "Pill": {
+        "Armed": "Armé",
+        "NotArmed": "Pas armé",
+        "ToDiscover": "À découvrir"
+      },
+      "Which": {
+        "Legend": "Quel piège ?",
+        "Dmg": "Un piège du Guide du maître",
+        "DmgHint": "Les pièges du DMG 2024 (module premium installé). DD et effets viennent de sa fiche.",
+        "Own": "Mon propre piège",
+        "OwnHint": "Un acteur fait par vous, glissé ici.",
+        "Trap": "Piège",
+        "TrapHint": "Les DD de la fiche remplissent « Difficulté » une seule fois : une valeur changée ensuite n'est jamais écrasée.",
+        "NoDmg": "Le module du Guide du maître n'est pas actif dans ce monde.",
+        "Drop": "Glissez ici un acteur (barre latérale ou compendium)",
+        "None": "— Choisir —"
+      },
+      "Strike": {
+        "Actor": "Acteur du piège",
+        "TokenActor": "L'acteur de ce token ({name})",
+        "Remove": "Retirer"
+      },
+      "Power": {
+        "Label": "Puissance",
+        "Auto": "Automatique : s'adapte au groupe",
+        "Hint": "Un piège du Guide du maître a un effet par tranche de niveaux. En automatique, le piège prend la tranche du personnage le plus haut de la scène (sans personnage : le FP le plus haut parmi les cibles).",
+        "Band": "Aujourd'hui : niveau {level} → effet des niveaux {min} à {max}."
+      },
+      "Difficulty": {
+        "Legend": "Difficulté",
+        "Spot": "DD pour le repérer",
+        "SpotHint": "Perception passive en passant, ou fouille.",
+        "SpotBoth": "Le déclencheur et l'origine reçoivent ce DD ; la vue avancée leur en donne un chacun.",
+        "Differs": "différents — voir la vue avancée",
+        "Disarm": "DD pour le désamorcer",
+        "DisarmHint": "Test d'outils de voleur."
+      },
+      "After": {
+        "Legend": "Après le déclenchement"
+      },
+      "Rearm": {
+        "Label": "Se réarme",
+        "never": "Jamais",
+        "gm": "Quand le MJ le remet en état",
+        "time": "Tout seul, après un délai",
+        "Delay": "Délai",
+        "Minutes": "min de temps du monde",
+        "Hint": "Le délai se compte en minutes de temps du monde (calendrier), pas en minutes réelles."
+      },
+      "Failure": {
+        "nothing": "Rien ne se passe",
+        "trigger": "Le piège part"
+      },
+      "Activation": {
+        "enter": "Une créature entre dedans",
+        "click": "Un personnage clique dessus (levier, bouton)",
+        "both": "Les deux"
+      },
+      "Trigger": {
+        "open": "Quelqu'un l'ouvre",
+        "pick": "Un crochetage rate",
+        "both": "Les deux"
+      },
+      "MinSize": {
+        "tiny": "Très petite (tout le fait partir)",
+        "sm": "Petite",
+        "med": "Moyenne",
+        "lg": "Grande",
+        "huge": "Très grande",
+        "grg": "Gigantesque"
+      },
+      "Cancel": "Annuler",
+      "Save": "Enregistrer",
+      "SaveLabel": "Enregistrer les réglages du piège",
+      "Saved": "Piège enregistré.",
+      "SaveFailed": "Le piège n'a pas pu être enregistré : la fenêtre reste ouverte avec vos changements.",
+      "NoRight": "Vous ne pouvez pas modifier ce piège."
     }
   },
   "TYPES": {

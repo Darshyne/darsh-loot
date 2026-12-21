@@ -535,3 +535,30 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-loot-rules .dlo-rule-table select { flex: 1; min-width: 0; }
 .dlo-loot-rules input, .dlo-loot-rules select { color: var(--dlo-text); background: var(--dlo-field); border: 1px solid var(--dlo-edge); }
 .dlo-loot-rules .dlo-hint { color: var(--dlo-muted); font-size: 0.85rem; }
+
+/* Lot 4 (2026-12-21) — the single trap window (apps/trap-editor.mjs, templates/trap-editor/). Layout only: colours through the
+   `--dlo-*` variables above (themselves dnd5e's `--dnd5e-*`), the frame and the form bricks are the system's (`dnd5e2 standard-form`). */
+.dlo-trap-editor .window-content { gap: 10px; }
+.dlo-trap-editor [hidden] { display: none !important; }
+.dlo-trap-editor .dlo-trap-head { display: flex; flex-direction: column; gap: 8px; }
+.dlo-trap-editor .dlo-trap-ident { display: grid; grid-template-columns: 64px 1fr; gap: 4px 12px; align-items: center; }
+.dlo-trap-editor .dlo-trap-ident img { width: 64px; height: 64px; grid-row: span 2; object-fit: contain; padding: 4px;
+  border: 1px solid var(--dlo-gold); border-radius: 6px; background: var(--dlo-row); }
+.dlo-trap-editor .dlo-trap-name { font-family: var(--dnd5e-font-roboto-slab, inherit); font-size: var(--font-size-20, 20px); height: auto; }
+.dlo-trap-editor .dlo-trap-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.dlo-trap-editor .dlo-trap-pill { display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 10px;
+  font-size: var(--font-size-12, 12px); border: 1px solid var(--dlo-gold); color: var(--dlo-text); }
+.dlo-trap-editor .dlo-trap-pill.dlo-trap-ok { border-color: var(--dlo-ok); color: var(--dlo-ok); }
+.dlo-trap-editor .dlo-trap-pill.dlo-trap-warn { border-color: var(--dlo-warn); color: var(--dlo-warn); }
+.dlo-trap-editor nav.sheet-tabs { justify-content: center; }
+.dlo-trap-editor .dlo-trap-which { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 6px; }
+.dlo-trap-editor .dlo-trap-which label { display: flex; gap: 8px; align-items: flex-start; padding: 8px; cursor: pointer;
+  border: 1px solid var(--dlo-gold); border-radius: 6px; }
+.dlo-trap-editor .dlo-trap-which label:has(input:checked) { box-shadow: 0 0 0 2px var(--dlo-gold) inset; }
+.dlo-trap-editor .dlo-trap-which strong { display: block; font-family: var(--dnd5e-font-roboto-slab, inherit); }
+.dlo-trap-editor .dlo-trap-which small { color: var(--dlo-muted); }
+.dlo-trap-editor .dlo-trap-drop { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 10px;
+  border: 2px dashed var(--dlo-gold); border-radius: 6px; color: var(--dlo-text); }
+.dlo-trap-editor .dlo-trap-drop button.icon { width: 24px; height: 24px; flex: 0 0 auto; }
+.dlo-trap-editor input.dlo-trap-short { max-width: 5rem; }
+.dlo-trap-editor .dlo-trap-footer button { flex: 0 0 auto; width: auto; padding: 0 12px; }

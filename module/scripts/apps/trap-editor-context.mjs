@@ -1,0 +1,118 @@
+/**
+ * Lot 4 (TRP-40): what the single trap window shows, prepared from its draft — the banner, the choices of each list, the DMG traps,
+ * the trap actor's activities and today's band (TRP-62), the one DC to spot (TRP-64). Kept apart so that apps/trap-editor.mjs stays
+ * small. Visible text from `module/lang/` only.
+ */
+import { MODULE_ID, loc } from "../shared.mjs";
+import { fieldsFor, spotDc } from "../core/trap-draft.mjs";
+import { dmgTraps, isDmgActor, activitiesOf, autoBand } from "../adapter/trap-carrier.mjs";
+
+/** Pictogram and label key of each carrier (the banner's first pill, the banner's image without an actor). */
+const CARRIER = {
+  zone: { icon: "fa-solid fa-draw-polygon", img: "icons/svg/trap.svg", label: "TrapEditor.Carrier.zone" },
+  container: { icon: "fa-solid fa-box-open", img: "icons/svg/chest.svg", label: "TrapEditor.Carrier.container" },
+  door: { icon: "fa-solid fa-door-closed", img: "icons/svg/door-closed.svg", label: "TrapEditor.Carrier.door" },
+  token: { icon: "fa-solid fa-user", img: "icons/svg/trap.svg", label: "TrapEditor.Carrier.token" },
+  prototype: { icon: "fa-solid fa-user", img: "icons/svg/trap.svg", label: "TrapEditor.Carrier.prototype" }
+};
+
+/** The choices of each list: value → translation key (written out, for the translation tests). */
+const LISTS = {
+  rearm: { never: "TrapEditor.Rearm.never", gm: "TrapEditor.Rearm.gm", time: "TrapEditor.Rearm.time" },
+  failure: { nothing: "TrapEditor.Failure.nothing", trigger: "TrapEditor.Failure.trigger" },
+  activation: { enter: "TrapEditor.Activation.enter", click: "TrapEditor.Activation.click", both: "TrapEditor.Activation.both" },
+  trigger: { open: "TrapEditor.Trigger.open", pick: "TrapEditor.Trigger.pick", both: "TrapEditor.Trigger.both" },
+  minSize: { tiny: "TrapEditor.MinSize.tiny", sm: "TrapEditor.MinSize.sm", med: "TrapEditor.MinSize.med", lg: "TrapEditor.MinSize.lg",
+    huge: "TrapEditor.MinSize.huge", grg: "TrapEditor.MinSize.grg" }
+};
+const translated = list => Object.fromEntries(Object.entries(list).map(([k, key]) => [k, loc(key)]));
+
+/** The name shown when the trap has none of its own (decision 4 of the lot 4 study). */
+export function defaultName(carrier) {
+  const { kind, doc } = carrier;
+  if ( kind === "zone" ) return doc.region?.name ?? "";
+  if ( kind === "container" ) return loc("TrapEditor.DefaultName.container", { name: doc.system?.label || doc.region?.name || "" });
+  if ( kind === "door" ) return loc("TrapEditor.DefaultName.door");
+  if ( kind === "token" ) return doc.name ?? "";
+  return doc.prototypeToken?.name || doc.name || "";
+}
+
+/** The trap actor: the token's or the prototype's own, else the one the draft names (cached on the window by UUID). */
+async function actorOf(app) {
+  if ( app.carrier.actor ) return app.carrier.actor;
+  const uuid = app.draft.actor;
+  if ( !uuid ) return null;
+  app.actorCache ??= new Map();
+  if ( !app.actorCache.has(uuid) ) app.actorCache.set(uuid, await fromUuid(uuid).catch(() => null));
+  return app.actorCache.get(uuid);
+}
+
+/** The banner (TRP-40): image (decision 7: the origin's tile, else the trap actor), name, pills. */
+function headerContext(app, actor) {
+  const { kind } = app.carrier;
+  const d = app.draft;
+  const origin = d.source.uuid ? fromUuidSync(d.source.uuid, { strict: false }) : null;
+  const tileImg = (origin?.documentName === "Tile") ? origin.texture?.src : null;
+  return {
+    img: tileImg || actor?.img || CARRIER[kind].img,
+    carrierIcon: CARRIER[kind].icon,
+    carrierLabel: loc(CARRIER[kind].label),
+    nameEditable: ["zone", "container", "door"].includes(kind),
+    name: ["zone", "container", "door"].includes(kind) ? d.label : defaultName(app.carrier),
+    placeholder: defaultName(app.carrier),
+    state: kind !== "prototype",
+    armed: d.armed && !d.disarmed,
+    toDiscover: d.hidden.enabled && !d.hidden.found
+  };
+}
+
+/** The « Which trap? » block and the « Power » list (TRP-62). */
+async function strikeContext(app, actor) {
+  const d = app.draft;
+  app.dmgList ??= await dmgTraps();
+  const fixed = !!app.carrier.actor;
+  const activities = activitiesOf(actor);
+  const options = [{ value: "", label: loc("TrapEditor.Power.Auto") }, ...activities.map(a => ({ value: a.id, label: a.label }))];
+  if ( d.activity && !activities.some(a => a.id === d.activity) ) options.push({ value: d.activity, label: loc("TrapSections.ActivityMissing", { id: d.activity }) });
+  const band = autoBand(actor, app.carrier.scene);
+  return {
+    fixed,
+    actorName: actor?.name ?? "",
+    which: app.which,
+    dmgAvailable: app.dmgList.length > 0,
+    dmg: [{ value: "", label: loc("TrapEditor.Which.None") }, ...app.dmgList.map(t => ({ value: t.uuid, label: t.name }))],
+    dmgSelected: isDmgActor(d.actor) ? d.actor : "",
+    ownActor: (!fixed && d.actor && !isDmgActor(d.actor)) ? (actor?.name ?? d.actor) : "",
+    activities: options,
+    bandHint: band ? loc("TrapEditor.Power.Band", band) : ""
+  };
+}
+
+/** Every list of choices, translated. */
+function listsContext() {
+  const skills = { prc: game.i18n.localize("DND5E.SkillPrc"), inv: game.i18n.localize("DND5E.SkillInv") };
+  return { ...Object.fromEntries(Object.entries(LISTS).map(([k, list]) => [k, translated(list)])), skills };
+}
+
+/**
+ * The whole context of the window.
+ * @param {import("./trap-editor.mjs").TrapEditor} app
+ */
+export async function editorContext(app) {
+  const actor = await actorOf(app);
+  const { kind } = app.carrier;
+  const shown = fieldsFor(kind);
+  const has = Object.fromEntries([...shown].map(k => [k.replace(".", "_"), true]));
+  const spot = spotDc(app.draft);
+  return {
+    draft: app.draft,
+    kind,
+    is: { [kind]: true, opener: ["container", "door"].includes(kind) },
+    has,
+    header: headerContext(app, actor),
+    strike: await strikeContext(app, actor),
+    lists: listsContext(),
+    spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: has.source_uuid || (kind === "token") },
+    moduleId: MODULE_ID
+  };
+}

@@ -1,0 +1,27 @@
+<div class="dlo-trap-head">
+  <div class="dlo-trap-ident">
+    <img src="{{header.img}}" alt="">
+    <input type="text" class="dlo-trap-name" data-draft="label" value="{{header.name}}" placeholder="{{header.placeholder}}"
+           aria-label="{{localize "DLO.TrapEditor.Name"}}" {{#unless header.nameEditable}}disabled{{/unless}}>
+    <div class="dlo-trap-pills">
+      <span class="dlo-trap-pill"><i class="{{header.carrierIcon}}" inert></i> {{header.carrierLabel}}</span>
+      {{#if header.state}}
+        {{#if header.armed}}
+          <span class="dlo-trap-pill dlo-trap-ok"><i class="fa-solid fa-bolt" inert></i> {{localize "DLO.TrapEditor.Pill.Armed"}}</span>
+        {{else}}
+          <span class="dlo-trap-pill dlo-trap-warn"><i class="fa-solid fa-power-off" inert></i> {{localize "DLO.TrapEditor.Pill.NotArmed"}}</span>
+        {{/if}}
+      {{/if}}
+      {{#if header.toDiscover}}
+        <span class="dlo-trap-pill"><i class="fa-solid fa-eye-slash" inert></i> {{localize "DLO.TrapEditor.Pill.ToDiscover"}}</span>
+      {{/if}}
+    </div>
+  </div>
+  <nav class="sheet-tabs tabs" aria-roledescription="{{localize "SHEETS.FormNavLabel"}}">
+    {{#each tabs as |tab|}}
+    <a data-action="tab" data-group="{{tab.group}}" data-tab="{{tab.id}}" {{#if tab.cssClass}}class="{{tab.cssClass}}"{{/if}}>
+      <i class="{{tab.icon}}" inert></i> <span>{{localize tab.label}}</span>
+    </a>
+    {{/each}}
+  </nav>
+</div>

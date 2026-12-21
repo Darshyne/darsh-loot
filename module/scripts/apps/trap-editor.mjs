@@ -1,0 +1,173 @@
+/**
+ * Lot 4 (TRP-40 to TRP-75): the single trap window, in dnd5e's look, for the five carriers (zone, container, door, token, prototype
+ * token). A simple view and an advanced view, two tabs of one form. The window never works on the document: it edits a draft
+ * (core/trap-draft.mjs) and « Save » hands only what changed to `actions.save`. It writes nothing itself and does not know
+ * `runtime/`: its gestures are passed in (`actions.save(changes)`, `actions.pick(types, app)`, `actions.reset()`).
+ */
+import { MODULE_ID, loc, log } from "../shared.mjs";
+import { setDraftValue, setSpotDc, draftChanges } from "../core/trap-draft.mjs";
+import { isDmgActor } from "../adapter/trap-carrier.mjs";
+import { editorContext, defaultName } from "./trap-editor-context.mjs";
+
+const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
+const TEMPLATES = `modules/${MODULE_ID}/templates/trap-editor`;
+
+/** Changing these redraws the banner (its pills). */
+const HEADER_PATHS = new Set(["armed", "disarmed", "hidden.enabled", "hidden.found", "source.uuid"]);
+/** Changing these redraws both views (the actor's activities, the band, the one DC). */
+const BOTH_PATHS = new Set(["actor", "dmgActor", "spotDc", "hidden.dc", "source.hidden.dc", "source.uuid", "triggerRegion"]);
+
+export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
+  /**
+   * @param {object} options
+   * @param {object} options.carrier   adapter/trap-carrier.mjs `carrierOf`
+   * @param {object} options.actions   `save(changes) → boolean`, `pick(types, app) → uuid|null`, `reset() → void`
+   */
+  constructor({ carrier, actions, ...options }) {
+    super({ id: `${MODULE_ID}-trap-editor-${carrier.doc.uuid.replaceAll(".", "-")}`, ...options });
+    this.carrier = carrier;
+    this.actions = actions;
+    this.initial = carrier.draft;
+    this.draft = structuredClone(carrier.draft);
+    this.which = (!this.draft.actor || isDmgActor(this.draft.actor)) ? "dmg" : "own";
+  }
+
+  static DEFAULT_OPTIONS = {
+    tag: "form",
+    classes: ["dlo-loot", "dlo-trap-editor", "standard-form", "dnd5e2", "das-themed"],
+    window: { icon: "fa-solid fa-burst", resizable: true },
+    position: { width: 640, height: "auto" },
+    form: { handler: TrapEditor.#onSubmit, submitOnChange: false, closeOnSubmit: false },
+    actions: {
+      which: TrapEditor.#onWhich,
+      removeActor: TrapEditor.#onRemoveActor,
+      cancel: TrapEditor.#onCancel
+    }
+  };
+
+  static PARTS = {
+    header: { template: `${TEMPLATES}/header.hbs` },
+    simple: { template: `${TEMPLATES}/simple.hbs`, scrollable: [""] },
+    footer: { template: `${TEMPLATES}/footer.hbs` }
+  };
+
+  static TABS = {
+    view: {
+      tabs: [{ id: "simple", icon: "fa-solid fa-feather", label: "DLO.TrapEditor.View.simple" }],
+      initial: "simple"
+    }
+  };
+
+  /** One window per carrier (UUID → window). */
+  static open = new Map();
+
+  /**
+   * Opens the window on a carrier, or brings forward the one already open.
+   * @param {object} carrier
+   * @param {object} actions
+   * @param {{ enabled?: boolean }} [options]  `enabled`: the « Trapped » box was just ticked in the core's window (TRP-71).
+   */
+  static show(carrier, actions, { enabled=false }={}) {
+    const existing = TrapEditor.open.get(carrier.doc.uuid);
+    if ( existing ) { existing.render({ force: true }); existing.bringToFront(); return existing; }
+    const app = new TrapEditor({ carrier, actions });
+    if ( enabled ) app.draft.enabled = true;
+    TrapEditor.open.set(carrier.doc.uuid, app);
+    app.render({ force: true });
+    return app;
+  }
+
+  get title() {
+    const name = this.draft.label || defaultName(this.carrier);
+    return name ? loc("TrapEditor.Title", { name }) : loc("TrapEditor.TitleBare");
+  }
+
+  async _prepareContext(options) {
+    return { ...(await super._prepareContext(options)), ...(await editorContext(this)) };
+  }
+
+  /** Each field change updates the draft; the other view and the banner are redrawn from it. */
+  _onChangeForm(formConfig, event) {
+    super._onChangeForm(formConfig, event);
+    const el = event.target.closest?.("[data-draft]");
+    if ( !el ) return;
+    const path = el.dataset.draft;
+    const value = (el.type === "checkbox") ? el.checked : el.value;
+    if ( path === "spotDc" ) this.draft = setSpotDc(this.draft, value);
+    else if ( path === "dmgActor" ) this.draft = setDraftValue(setDraftValue(this.draft, "actor", value), "activity", "");
+    else if ( path === "actor" ) this.draft = setDraftValue(setDraftValue(this.draft, "actor", value), "activity", "");
+    else this.draft = setDraftValue(this.draft, path, value);
+    this.#applyToggles();
+    this.#redraw(path, el);
+  }
+
+  /** Redraws what shows this field elsewhere: never the part being typed in (it already shows the value). */
+  #redraw(path, el) {
+    const here = el.closest("[data-application-part]")?.dataset.applicationPart;
+    const views = Object.keys(this.constructor.PARTS).filter(p => !["header", "footer"].includes(p));
+    const parts = new Set(views.filter(p => (p !== here) || BOTH_PATHS.has(path)));
+    if ( HEADER_PATHS.has(path) ) parts.add("header");
+    if ( parts.size ) this.render({ parts: [...parts] });
+  }
+
+  _onRender(context, options) {
+    super._onRender(context, options);
+    this.#applyToggles();
+    for ( const zone of this.element.querySelectorAll("[data-dlo-drop]") ) {
+      zone.addEventListener("dragover", event => event.preventDefault());
+      zone.addEventListener("drop", this.#onDropActor.bind(this));
+    }
+  }
+
+  /** What shows or folds without a redraw: the rearm delay, the « To discover » blocks (TRP-73). */
+  #applyToggles() {
+    const root = this.element;
+    if ( !root ) return;
+    for ( const el of root.querySelectorAll("[data-show-rearm]") ) el.hidden = this.draft.rearm !== el.dataset.showRearm;
+    for ( const el of root.querySelectorAll("[data-fold]") ) el.hidden = !foundry.utils.getProperty(this.draft, el.dataset.fold);
+  }
+
+  /** An actor dropped on the window (sidebar, compendium) becomes the trap actor (TRP-40, « My own trap »). */
+  #onDropActor(event) {
+    const TextEditor = foundry.applications.ux.TextEditor.implementation;
+    const data = TextEditor.getDragEventData(event);
+    if ( (data?.type !== "Actor") || !data.uuid || this.carrier.actor ) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.draft = setDraftValue(setDraftValue(this.draft, "actor", data.uuid), "activity", "");
+    this.which = isDmgActor(data.uuid) ? "dmg" : "own";
+    this.render();
+  }
+
+  _onClose(options) {
+    super._onClose(options);
+    TrapEditor.open.delete(this.carrier.doc.uuid);
+  }
+
+  /** « Which trap? »: a DMG trap or the GM's own (nothing is written until « Save »). */
+  static #onWhich(event, target) {
+    this.which = target.value;
+    this.render();
+  }
+
+  static #onRemoveActor() {
+    this.draft = setDraftValue(setDraftValue(this.draft, "actor", null), "activity", "");
+    this.render();
+  }
+
+  /** « Cancel »: the draft is thrown away; nothing was written. */
+  static #onCancel() {
+    this.close();
+  }
+
+  /** « Save »: only what changed since the window opened (core/trap-draft.mjs `draftChanges`). */
+  static async #onSubmit() {
+    const changes = draftChanges(this.carrier.kind, this.initial, this.draft);
+    if ( !Object.keys(changes).length ) return this.close();
+    let saved = false;
+    try { saved = await this.actions.save(changes); }
+    catch(err) { log.warn("trap editor: save failed:", err.message); }
+    if ( saved ) return this.close();
+    ui.notifications.warn(loc("TrapEditor.SaveFailed"));
+  }
+}

@@ -123,6 +123,8 @@ export function trapField() {
   hidden.fields.enabled.initial = true;
   return new fields.SchemaField({
     enabled: new fields.BooleanField({ initial: d.enabled }),
+    // Lot 4 (decision 4 of its study): the trap's own name, optional; empty, the window says « Trap of the container — <its name> ».
+    label: new fields.StringField({ required: true, blank: true, initial: "" }),
     actor: new fields.DocumentUUIDField({ type: "Actor", nullable: true, initial: null }),
     activity: new fields.StringField({ required: true, blank: true, initial: d.activity }),
     effectRegion: new fields.DocumentUUIDField({ type: "Region", nullable: true, initial: null }),

@@ -1,0 +1,98 @@
+<section class="tab {{tabs.simple.cssClass}}" data-group="view" data-tab="simple">
+
+  <fieldset class="dlo-trap-which-box">
+    <legend>{{localize "DLO.TrapEditor.Which.Legend"}}</legend>
+    {{#if strike.fixed}}
+      <div class="form-group">
+        <label>{{localize "DLO.TrapEditor.Strike.Actor"}}</label>
+        <div class="form-fields"><input type="text" value="{{localize "DLO.TrapEditor.Strike.TokenActor" name=strike.actorName}}" readonly></div>
+      </div>
+    {{else}}
+      <div class="dlo-trap-which">
+        <label>
+          <input type="radio" name="dlo-which" value="dmg" data-action="which" {{checked (eq strike.which "dmg")}} {{#unless strike.dmgAvailable}}disabled{{/unless}}>
+          <span><strong>{{localize "DLO.TrapEditor.Which.Dmg"}}</strong><small>{{localize "DLO.TrapEditor.Which.DmgHint"}}</small></span>
+        </label>
+        <label>
+          <input type="radio" name="dlo-which" value="own" data-action="which" {{checked (eq strike.which "own")}}>
+          <span><strong>{{localize "DLO.TrapEditor.Which.Own"}}</strong><small>{{localize "DLO.TrapEditor.Which.OwnHint"}}</small></span>
+        </label>
+      </div>
+      {{#if (eq strike.which "dmg")}}
+        <div class="form-group">
+          <label>{{localize "DLO.TrapEditor.Which.Trap"}}</label>
+          <div class="form-fields">
+            <select data-draft="dmgActor" {{#unless strike.dmgAvailable}}disabled{{/unless}}>
+              {{selectOptions strike.dmg selected=strike.dmgSelected valueAttr="value" labelAttr="label"}}
+            </select>
+          </div>
+          <p class="hint">{{#if strike.dmgAvailable}}{{localize "DLO.TrapEditor.Which.TrapHint"}}{{else}}{{localize "DLO.TrapEditor.Which.NoDmg"}}{{/if}}</p>
+        </div>
+      {{else}}
+        <div class="dlo-trap-drop" data-dlo-drop>
+          {{#if strike.ownActor}}
+            <i class="fa-solid fa-user-gear" inert></i> <b>{{strike.ownActor}}</b>
+            <button type="button" class="icon fa-solid fa-xmark" data-action="removeActor"
+                    data-tooltip="DLO.TrapEditor.Strike.Remove" aria-label="{{localize "DLO.TrapEditor.Strike.Remove"}}"></button>
+          {{else}}
+            <i class="fa-solid fa-hand-pointer" inert></i> {{localize "DLO.TrapEditor.Which.Drop"}}
+          {{/if}}
+        </div>
+      {{/if}}
+    {{/if}}
+
+    <div class="form-group">
+      <label>{{localize "DLO.TrapEditor.Power.Label"}}</label>
+      <div class="form-fields">
+        <select data-draft="activity">{{selectOptions strike.activities selected=draft.activity valueAttr="value" labelAttr="label"}}</select>
+      </div>
+      <p class="hint">{{localize "DLO.TrapEditor.Power.Hint"}} {{#if strike.bandHint}}<b>{{strike.bandHint}}</b>{{/if}}</p>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "DLO.TrapEditor.Difficulty.Legend"}}</legend>
+    <div class="form-group">
+      <label>{{localize "DLO.TrapEditor.Difficulty.Spot"}}</label>
+      <div class="form-fields">
+        <input type="number" min="1" max="40" step="1" data-draft="spotDc" value="{{spot.value}}"
+               {{#if spot.differs}}placeholder="{{localize "DLO.TrapEditor.Difficulty.Differs"}}"{{/if}}>
+      </div>
+      <p class="hint">{{localize "DLO.TrapEditor.Difficulty.SpotHint"}}{{#if spot.both}} {{localize "DLO.TrapEditor.Difficulty.SpotBoth"}}{{/if}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize "DLO.TrapEditor.Difficulty.Disarm"}}</label>
+      <div class="form-fields"><input type="number" min="1" max="40" step="1" data-draft="disarmDc" value="{{draft.disarmDc}}"></div>
+      <p class="hint">{{localize "DLO.TrapEditor.Difficulty.DisarmHint"}}</p>
+    </div>
+  </fieldset>
+
+  <fieldset>
+    <legend>{{localize "DLO.TrapEditor.After.Legend"}}</legend>
+    <div class="form-group">
+      <label>{{localize "DLO.TrapEditor.Rearm.Label"}}</label>
+      <div class="form-fields">
+        <select data-draft="rearm">{{selectOptions lists.rearm selected=draft.rearm}}</select>
+        <input type="number" min="0" step="1" class="dlo-trap-short" data-draft="delay" value="{{draft.delay}}" data-show-rearm="time"
+               aria-label="{{localize "DLO.TrapEditor.Rearm.Delay"}}">
+        <span data-show-rearm="time">{{localize "DLO.TrapEditor.Rearm.Minutes"}}</span>
+      </div>
+      <p class="hint">{{localize "DLO.TrapEditor.Rearm.Hint"}}</p>
+    </div>
+  </fieldset>
+
+  {{#if has.handout}}
+  <fieldset>
+    <legend>{{localize "DLO.TrapSections.Handout.Legend"}}</legend>
+    <div class="form-group">
+      <label>{{localize "DLO.Handout.Field.Image"}}</label>
+      <div class="form-fields"><file-picker type="imagevideo" data-draft="handout.src" value="{{draft.handout.src}}"></file-picker></div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "DLO.Handout.Field.Caption"}}</label>
+      <div class="form-fields"><input type="text" data-draft="handout.caption" value="{{draft.handout.caption}}"></div>
+      <p class="hint">{{localize "DLO.TrapSections.Handout.Hint"}}</p>
+    </div>
+  </fieldset>
+  {{/if}}
+</section>

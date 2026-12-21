@@ -1,0 +1,48 @@
+/**
+ * Lot 4 (TRP-40): opening the single trap window and doing what it asks — its gestures, passed to it as `actions` (a window does not
+ * know `runtime/`). A GM's window: a GM opens it and writes himself, on the carrier only, in one operation (adapter/ledger.mjs). What
+ * the active GM already does follows these writes on its own: relays of a trigger elsewhere (`syncRelays`), DCs read from a new
+ * trap actor (`applyTrapChecks`, never over a field set by hand — TRP-16).
+ */
+import { loc, log } from "../shared.mjs";
+import { operation } from "../adapter/ledger.mjs";
+import { carrierOf } from "../adapter/trap-carrier.mjs";
+import { TrapEditor } from "../apps/trap-editor.mjs";
+
+/**
+ * Writes the window's changes on the carrier. Refused (false) without the right to; a failed write is undone and told to the GM.
+ * @param {object} carrier
+ * @param {object} changes  `{ path: value }`, paths relative to the written document (core/trap-draft.mjs `draftChanges`)
+ */
+export async function saveTrap(carrier, changes) {
+  const target = carrier.target;
+  if ( !game.user.isGM || !target?.canUserModify(game.user, "update") ) {
+    log.warn("trap editor: no right to update", target?.uuid);
+    ui.notifications.warn(loc("TrapEditor.NoRight"));
+    return false;
+  }
+  const before = Object.fromEntries(Object.keys(changes).map(k => [k, foundry.utils.getProperty(target._source, k) ?? null]));
+  await operation({ label: loc("TrapEditor.SaveLabel"), journal: false }, async op => {
+    await target.update(changes);
+    op.did(loc("TrapEditor.SaveLabel"), () => target.update(before));
+  });
+  log.info(`trap editor: ${carrier.kind} ${target.uuid} saved (${Object.keys(changes).join(", ")})`);
+  ui.notifications.info(loc("TrapEditor.Saved"));
+  return true;
+}
+
+/**
+ * Opens the trap window on this document, at a GM's (nothing at a player's).
+ * @param {foundry.abstract.Document} doc  a « DAS · Trap » or « DAS · Container » behavior, a door, a token, an actor (prototype)
+ * @param {{ enabled?: boolean }} [options] `enabled`: the « Trapped » box was just ticked, not yet saved (TRP-71)
+ * @returns {TrapEditor|null}
+ */
+export function openTrapEditor(doc, { enabled=false }={}) {
+  if ( !game.user.isGM ) return null;
+  const carrier = carrierOf(doc);
+  if ( !carrier ) { log.warn("trap editor: not a trap carrier", doc?.uuid); return null; }
+  const actions = {
+    save: changes => saveTrap(carrier, changes)
+  };
+  return TrapEditor.show(carrier, actions, { enabled });
+}
