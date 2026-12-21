@@ -1,0 +1,51 @@
+/**
+ * The traps of a square in the Core's right-click menu (`groundMenu`), with a token in hand: « Disarm the trap » for the character when
+ * the trap is spotted and seen, and the GM's own entries of every trap with an element there. Moved out of runtime/pointer.mjs (lot 5,
+ * review 8) with `trapPlaceAt`, which the search click reads too.
+ */
+import { sceneSetting, loc } from "../shared.mjs";
+import { trapSource } from "../adapter/sources.mjs";
+import { trapsUnder } from "../adapter/trap-place.mjs";
+import { pointSeen, regionFloor } from "../adapter/sight.mjs";
+import { knownTrapPlaces, requestDisarm, gmTrapEntries } from "./traps.mjs";
+import { canApproach, approachSource } from "./approach.mjs";
+
+/** The spotted place of a trap under this point (a region of the viewed level, or a visible tile or token), or null. */
+export function trapPlaceAt(point) {
+  for ( const entry of knownTrapPlaces(canvas.scene) ) {
+    const place = entry.place;
+    if ( ["Tile", "Token"].includes(place.documentName) ) {
+      if ( place.object?.visible && place.object.bounds.contains(point.x, point.y)
+        && pointSeen(point, place.elevation ?? 0) ) return entry;
+    } else if ( place.viewed && place.polygonTree.testPoint(point) && pointSeen(point, regionFloor(place)) ) return entry;
+  }
+  return null;
+}
+
+/** « Disarm the trap »: the character walks there first when out of reach (Core), then the thieves' tools check. */
+export function disarmEntry(h, looter) {
+  return { icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"), run: async () => {
+    const source = trapSource(h.doc, h.token ?? h.source.doc ?? h.triggerRegion);
+    if ( canApproach() && (source.distance(looter) > sceneSetting("reach", looter.parent)) && !(await approachSource(source, looter)) ) return;
+    await requestDisarm(h, looter);
+  } };
+}
+
+/** A square's traps: spotted and seen for a player; every one for the GM (token, trigger, origin, effect area). */
+export function trapGroundEntries(entries, token, point) {
+  const looter = token.document ?? token;
+  const done = new Set();
+  const known = trapPlaceAt(point);
+  if ( known && !known.h.trap.disarmed ) {
+    done.add(known.h.uuid);
+    entries.push(disarmEntry(known.h, looter));
+    entries.push(...gmTrapEntries(known.h));
+  }
+  if ( !game.user.isGM ) return;
+  // Lot 5b: the traps with an element under the point, on the viewed level (adapter/trap-place.mjs, shared with runtime/place-menu.mjs).
+  for ( const h of trapsUnder(point) ) {
+    if ( done.has(h.uuid) ) continue;
+    done.add(h.uuid);
+    entries.push(...gmTrapEntries(h));
+  }
+}

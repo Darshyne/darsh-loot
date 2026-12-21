@@ -108,9 +108,9 @@ function awaitMapClick(prompt, app, choose) {
 }
 
 /**
- * Attendre un clic sur la carte : rend l'UUID de ce qui est désigné, ou null si le MJ renonce.
+ * Waits for a click on the map: resolves to the UUID of what was picked, or null when the GM gives up.
  * @param {string[]} types       "Region", "Tile"
- * @param {Application} [app]    La fenêtre à réduire pendant le choix.
+ * @param {Application} [app]    the window to minimise while picking
  */
 export function pickOnMap(types, app=null) {
   if ( !canvas.ready ) return Promise.resolve(null);

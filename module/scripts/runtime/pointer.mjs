@@ -13,9 +13,9 @@ import { setting, sceneSetting, loc } from "../shared.mjs";
 import { searchableCorpse, actingToken, lootView } from "../adapter/dnd5e.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { corpseSource, containerSource, merchantSource, zoneSource, trapSource, leverSource } from "../adapter/sources.mjs";
-import { knownTrapPlaces, requestDisarm, gmTrapEntries } from "./traps.mjs";
+import { requestDisarm, gmTrapEntries } from "./traps.mjs";
 import { trapHandle, anyKnown, isTrapToken, clickTrapsOn } from "../adapter/trapped.mjs";
-import { trapsUnder } from "../adapter/trap-place.mjs";
+import { trapPlaceAt, disarmEntry, trapGroundEntries } from "./trap-ground-menu.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
 import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting } from "../adapter/engine.mjs";
@@ -120,18 +120,6 @@ function sourceAt(event) {
   // Un piège repéré se désamorce d'un clic (SPEC §3.12) : son déclencheur, ou (0.17.0) sa source.
   const trap = trapPlaceAt(point);
   return trap ? trapSource(trap.h.doc, trap.place) : null;
-}
-
-/** L'endroit repéré d'un piège sous ce point (une région du niveau affiché, ou une tuile visible). */
-function trapPlaceAt(point) {
-  for ( const entry of knownTrapPlaces(canvas.scene) ) {
-    const place = entry.place;
-    if ( ["Tile", "Token"].includes(place.documentName) ) {
-      if ( place.object?.visible && place.object.bounds.contains(point.x, point.y)
-        && pointSeen(point, place.elevation ?? 0) ) return entry;
-    } else if ( place.viewed && place.polygonTree.testPoint(point) && pointSeen(point, regionFloor(place)) ) return entry;
-  }
-  return null;
 }
 
 /* ---- curseur ---- */
@@ -442,34 +430,6 @@ function mechanismGroundEntries(entries, token, point) {
       await actuate(region, looter);
     } });
     entries.push(...gmMechanismEntries(region));
-  }
-}
-
-/** « Désamorcer le piège » : on y va d'abord s'il est hors de portée (moteur), puis le test d'outils de voleur. */
-function disarmEntry(h, looter) {
-  return { icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"), run: async () => {
-    const source = trapSource(h.doc, h.token ?? h.source.doc ?? h.triggerRegion);
-    if ( canApproach() && (source.distance(looter) > sceneSetting("reach", looter.parent)) && !(await approachSource(source, looter)) ) return;
-    await requestDisarm(h, looter);
-  } };
-}
-
-/** Les pièges d'une case : repéré et vu pour un joueur ; tous pour le MJ (token, déclencheur, source, zone d'effet). */
-function trapGroundEntries(entries, token, point) {
-  const looter = token.document ?? token;
-  const done = new Set();
-  const known = trapPlaceAt(point);
-  if ( known && !known.h.trap.disarmed ) {
-    done.add(known.h.uuid);
-    entries.push(disarmEntry(known.h, looter));
-    entries.push(...gmTrapEntries(known.h));
-  }
-  if ( !game.user.isGM ) return;
-  // Lot 5b: the traps with an element under the point, on the viewed level (adapter/trap-place.mjs, shared with runtime/place-menu.mjs).
-  for ( const h of trapsUnder(point) ) {
-    if ( done.has(h.uuid) ) continue;
-    done.add(h.uuid);
-    entries.push(...gmTrapEntries(h));
   }
 }
 
