@@ -6,6 +6,7 @@
  * - `hide` / `show`: mask it from the players (OBJ-30) or show it again. Offered in every state: masking an object still to
  *   discover keeps the players from finding it, and showing it again leaves it to discover.
  * - `lock` / `unlock`: a pile offers no lock (OBJ-07); a pile already locked in an existing world can still be unlocked (OBJ-08).
+ * - `sheet` (OBJ-49): the sheet of the actor that holds its contents, right before the settings of the object itself.
  * - `configure` (its settings window) and `region` (its region's configuration).
  *
  * @param {object} state
@@ -22,6 +23,6 @@ export function containerGmActions({ discovery=false, found=false, masked=false,
   out.push(masked ? "show" : "hide");
   if ( locked ) out.push("unlock");
   else if ( !pile ) out.push("lock");
-  out.push("configure", "region");
+  out.push("sheet", "configure", "region");
   return out;
 }

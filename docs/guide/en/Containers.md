@@ -13,7 +13,8 @@ flagstone, a pile of items dropped on the ground.
   is usually a **tile** (the chest's picture) on top of it.
 - Its **contents** live in a dnd5e **Group actor**, created automatically with the container and filed in the **"Loot — containers"**
   actor folder. Players have no permission on that actor and don't see it in their actor sidebar: they only see the search window.
-- To fill a chest by hand, open that actor's sheet (the **"Contents sheet"** button in the search window, GM side) and drop items and
+- To fill a chest by hand, open that actor's sheet (right-click the container → **"Open the container's sheet"**, or the **"Contents sheet"**
+  button in the search window, GM side) and drop items and
   coins into it, like any other sheet.
 
 ## Four ways to place one

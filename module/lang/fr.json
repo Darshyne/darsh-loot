@@ -1164,6 +1164,8 @@
       "Show": "Remettre en jeu",
       "Lock": "Verrouiller le conteneur",
       "Unlock": "Déverrouiller le conteneur (MJ)",
+      "Sheet": "Ouvrir la fiche du conteneur",
+      "NoSheet": "{name} : sa fiche n'a pas pu s'ouvrir.",
       "Configure": "Réglages du conteneur",
       "Region": "Réglages de la région",
       "HiddenDone": "{name} : désactivé (hors jeu), invisible aux joueurs.",

@@ -14,7 +14,8 @@ cachette sous une dalle, un tas d'objets tombés au sol.
 - Son **contenu** vit dans un **acteur Groupe** de dnd5e, créé tout seul à la création du conteneur et rangé dans le dossier
   d'acteurs **« Butin — conteneurs »**. Les joueurs n'ont aucun droit sur cet acteur et ne le voient pas dans leur barre d'acteurs :
   ils voient seulement la fenêtre de fouille.
-- Pour remplir un coffre à la main, ouvrez la fiche de cet acteur (bouton **« Fiche du contenu »** dans la fenêtre de fouille, côté MJ)
+- Pour remplir un coffre à la main, ouvrez la fiche de cet acteur (clic droit sur le conteneur → **« Ouvrir la fiche du conteneur »**,
+  ou bouton **« Fiche du contenu »** dans la fenêtre de fouille, côté MJ)
   et glissez-y des objets et des pièces, comme dans n'importe quelle fiche.
 
 ## Quatre façons d'en poser un

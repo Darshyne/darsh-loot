@@ -1164,6 +1164,8 @@
       "Show": "Put back in play",
       "Lock": "Lock the container",
       "Unlock": "Unlock the container (GM)",
+      "Sheet": "Open the container's sheet",
+      "NoSheet": "{name}: its sheet could not be opened.",
       "Configure": "Container settings",
       "Region": "Region settings",
       "HiddenDone": "{name}: disabled (out of play), invisible to players.",
