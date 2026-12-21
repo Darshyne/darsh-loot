@@ -18,9 +18,14 @@ export function leftOutText(left) {
   return names.length ? loc("TrapExport.LeftOut", { list: names.join(", ") }) : "";
 }
 
-/** The trap actor a file names but this world does not have, in words (plain text: escape it for HTML). */
-export function missingText(m) {
-  return m.made ? loc("TrapExport.MadeElsewhere", { name: m.name || "—" }) : loc("TrapExport.Missing", { name: m.name || "—", module: m.module || "—" });
+/**
+ * The trap actor a file names but this world does not have, in words. The name and module come from the file: `html` escapes them for
+ * a notification (Foundry escapes only its own `format` values, not a message already built); the dialog escapes the whole text itself.
+ */
+export function missingText(m, { html=false }={}) {
+  const v = s => (html ? esc(s) : String(s));
+  return m.made ? loc("TrapExport.MadeElsewhere", { name: v(m.name || "—") })
+    : loc("TrapExport.Missing", { name: v(m.name || "—"), module: v(m.module || "—") });
 }
 
 /** The summary of a plan, as HTML. */

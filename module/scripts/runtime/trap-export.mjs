@@ -42,7 +42,9 @@ export async function exportTrapFile(carrier, draft, name) {
   const how = file.actor?.link ? "link" : file.actor ? "name" : "none";
   log.info(`trap export: ${carrier.kind} ${carrier.doc.uuid} → ${exportFileName(name)} (actor: ${how}; left out: ${file.left.join(", ") || "nothing"})`);
   const key = file.actor?.link ? "TrapExport.DoneLink" : file.actor ? "TrapExport.DoneName" : "TrapExport.Done";
-  const parts = [loc(key, { name: name || "—", actor: file.actor?.name || "—" }), leftOutText(file.left)];
+  // Names are text (a label may come from an imported file): escaped, since Foundry's notification keeps a built message's HTML.
+  const esc = s => foundry.utils.escapeHTML(String(s));
+  const parts = [loc(key, { name: esc(name || "—"), actor: esc(file.actor?.name || "—") }), leftOutText(file.left)];
   const warn = (file.actor && !file.actor.link) || typedText(file);
   if ( warn ) parts.push(loc("TrapExport.Warn"));
   ui.notifications.info(parts.filter(Boolean).join(" "), { permanent: warn });

@@ -276,7 +276,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     this.draft = plan.draft;
     this.imported = plan.checks;
     this.which = (this.draft.actor && !isDmgActor(this.draft.actor)) ? "own" : "dmg";
-    for ( const m of plan.missing ) ui.notifications.warn(missingText(m));
+    for ( const m of plan.missing ) ui.notifications.warn(missingText(m, { html: true }));
     this.render();
   }
 
