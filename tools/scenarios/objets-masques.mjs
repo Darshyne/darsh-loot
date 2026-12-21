@@ -267,9 +267,31 @@ async function maskedPileDrop(ctx, gm, setup) {
     const realigned = { piles: all.length, masked: masked.hidden, maskedItems: names(masked) };
     await masked.update({ hidden: false });
     await new Promise(r => setTimeout(r, 1500));
-    const back = scene.regions.filter(r => r.getFlag("darsh-loot", "pile")).map(r => ({ hidden: r.hidden, items: names(r) }));
+    const tileOf = r => scene.tiles.get(r.getFlag("darsh-loot", "pile").tile);
+    const back = scene.regions.filter(r => r.getFlag("darsh-loot", "pile")).map(r => {
+      const store = storeOf(r);
+      return { id: r.id, hidden: r.hidden, tileHidden: tileOf(r)?.hidden ?? null, items: names(r),
+        chest: r.behaviors.contents[0]?.uuid, item: store?.items.contents[0]?.id ?? null };
+    });
     return { realigned, back };`, args);
   ctx.expect(later?.realigned?.piles === 2 && later.realigned.masked && later.realigned.maskedItems.includes("DAS test GM coin"),
     `realignPiles neither merges nor shows the two piles (${JSON.stringify(later?.realigned)})`);
-  ctx.log(`« Put back in play » with a visible pile on the square: ${JSON.stringify(later?.back)} (two piles stay; no merge rule)`);
+  // « Put back in play » (owner, 2026-12-21: « deux tas séparés, pas de fusion »): two piles, both shown, each one usable.
+  const back = later?.back ?? [];
+  ctx.expect(back.length === 2 && back.every(p => !p.hidden && !p.tileHidden && p.items.length === 1),
+    `put back in play: two separate piles, both shown (${JSON.stringify(back)})`);
+  const takes = await ctx.asPlayer(`
+    const seen = (await import("/modules/darsh-loot/scripts/adapter/container-behavior.mjs")).sceneContainers(game.scenes.get(args.scene))
+      .map(b => b.uuid);
+    const out = [];
+    for ( const p of args.back ) {
+      try {
+        await game.users.activeGM.query("darsh-loot.take", { source: { kind: "container", uuid: p.chest }, looter: args.tokenUuid,
+          itemIds: [p.item], coins: false }, { timeout: 15000 });
+        out.push({ seen: seen.includes(p.chest), take: "accepted" });
+      } catch(err) { out.push({ seen: seen.includes(p.chest), take: "refused: " + err.message }); }
+    }
+    return out;`, { ...args, back });
+  ctx.expect(Array.isArray(takes) && (takes.length === 2) && takes.every(t => t.seen && (t.take === "accepted")),
+    `the player sees and takes from each pile (${JSON.stringify(takes)})`);
 }
