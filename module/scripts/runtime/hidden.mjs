@@ -21,7 +21,7 @@ import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engi
 import { concealedTraps } from "../adapter/trapped.mjs";
 import { isDasZone, syncRegion, syncTrapParts } from "./concealed-regions.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
-import { waitForDice, newRollMessage, diceShown } from "../adapter/dice.mjs";
+import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 
 /** 0.17.2 : le bruit d'une fouille en cours (le froissement d'un objet posé), entendu de tous. */
 const RUMMAGE_SOUND = SOUNDS.rummage;
@@ -159,8 +159,7 @@ export async function requestSearch(token, { perception=null }={}) {
   const refusal = (perception === null) ? searchRefusal(token) : null;
   if ( refusal ) { ui.notifications.warn(refusal); return null; }
   await announceSearch(token);
-  // 2026-10-28 (retour de l'utilisateur) : le MJ reçoit la fouille dès le début de sa durée ; il lance les dés avant la fin, pour qu'ils
-  // s'arrêtent avec la barre (`handleSearch`), et conclut à la fin. Bouger pendant la fouille l'interrompt, des deux côtés.
+  // The GM gets the search as it starts, waits for its whole duration, then rolls (OBJ-51, `search`). Moving interrupts it, on both sides.
   const delayMs = searchDuration() * 1000;
   const [result, done] = await Promise.all([
     askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, delayMs, perception }, { timeout: delayMs + 20000 }),
@@ -237,12 +236,6 @@ async function searchDelay(token) {
   }
 }
 
-/**
- * Combien de temps les dés 3D mettent à s'arrêter chez ce MJ (mesuré à chaque fouille, 2,5 s au départ) : la fouille lance ses dés
- * d'autant avant la fin de sa durée. Sans dés 3D (Dice So Nice, Dicer…), ou fenêtre masquée : aucun délai.
- */
-let diceLeadMs = 2500;
-
 /** Les personnages dont le MJ mène une fouille en ce moment (UUID de l'acteur). */
 const searching = new Set();
 
@@ -274,23 +267,28 @@ async function search(token, { delayMs=0, perception=null }) {
   const wait = (inCombat || merged) ? 0 : searchWait(actor.getFlag(MODULE_ID, "lastSearch"), searchClock(), setting("searchCooldown"));
   if ( wait > 0 ) throw new Error(loc("Hidden.Cooldown", { name: actor.name, minutes: Math.ceil(wait / 60) }));
   if ( !merged ) await engineSpend(actor, "action");
-  const deadline = Date.now() + Math.min(Math.max(0, Number(delayMs) || 0), 60000);
+  // A quarter of a second more than the bar, which starts on the searcher's client: it is full before the dice.
+  const duration = Math.min(Math.max(0, Number(delayMs) || 0), 60000);
+  const deadline = Date.now() + (duration ? duration + 250 : 0);
   const start = { x: token._source.x, y: token._source.y, elevation: token._source.elevation };
   const moved = () => !token.parent || (token._source.x !== start.x) || (token._source.y !== start.y) || (token._source.elevation !== start.elevation);
+  // OBJ-51 (owner, 2026-12-22): the roll comes at the end of the duration, never before (it used to leave early so that the 3D dice
+  // stopped with the bar). A move at any moment of it, even back to the start, means no roll at all.
+  for ( let left; (left = deadline - Date.now()) > 0; ) {
+    await new Promise(resolve => setTimeout(resolve, Math.min(100, left)));
+    if ( moved() ) return { interrupted: true, found: 0 };
+  }
+  // Read now, not at the start: what was found, disarmed or put out of play meanwhile is no longer searched for.
   const worldRadius = sceneSetting("searchRadius", token.parent);
   const things = hiddenThings(token.parent).filter(thing => !alreadyTried(thing.tried, actor.id)
     && reaches(token, thing, searchReach(inSceneUnits(thing.hidden, token.parent), worldRadius)));
   // 2026-10-28 (retour de l'utilisateur) : **toujours** un jet — Perception, plus Investigation si un objet à portée se trouve ainsi —,
   // même quand rien n'est caché : ni l'absence de dés ni un verdict plus rapide ne trahissent qu'il n'y a rien. Un jet par compétence,
-  // comparé au DD de chaque objet. Lancé pour que les dés 3D s'arrêtent à la fin de la durée de la fouille.
+  // comparé au DD de chaque objet.
   const skills = [...new Set(["prc", ...things.map(t => t.hidden.skill)])].filter(skill => !merged || (skill !== "prc"));
-  const lead = diceShown() ? diceLeadMs : 0;
-  await new Promise(resolve => setTimeout(resolve, Math.max(0, deadline - lead - Date.now())));
-  if ( moved() ) return { interrupted: true, found: 0 };
   // Jet chez le MJ, caché au joueur : mode de message « gm » (V14, CONFIG.ChatMessage.modes). Pas l'ancien
   // CONST.DICE_ROLL_MODES.BLIND (« blindroll », déprécié en V14) : dnd5e 6 le passe tel quel en `messageMode`
   // (dice/basic-roll.mjs:271), le cœur ne le reconnaît pas et le jet devenait public (vu le 2026-10-06).
-  const rolled = Date.now();
   const totals = merged ? { prc: perception } : {}, messages = [];
   for ( const skill of skills ) {
     const known = new Set(game.messages.keys());
@@ -299,9 +297,6 @@ async function search(token, { delayMs=0, perception=null }) {
     messages.push(newRollMessage(known));
   }
   await Promise.all(messages.map(m => waitForDice(m)));   // 0.17.2 (règles DAS) : rien n'apparaît avant la fin des dés 3D
-  if ( diceShown() ) diceLeadMs = Math.min(6000, Math.max(500, Date.now() - rolled));
-  await new Promise(resolve => setTimeout(resolve, Math.max(0, deadline - Date.now())));
-  if ( moved() ) return { interrupted: true, found: 0 };
   if ( !inCombat ) await actor.setFlag(MODULE_ID, "lastSearch", searchClock());
   let found = 0;
   for ( const thing of things ) {

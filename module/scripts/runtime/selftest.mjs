@@ -517,7 +517,7 @@ async function sounds(b) {
   }
 }
 
-/** Fouille (2026-10-28) : toujours un jet, même sans rien à trouver ; le verdict tombe à la fin de la durée, dés 3D compris. */
+/** Search (OBJ-51): always a roll, even with nothing to find, made once the duration is over; the verdict follows the 3D dice (8 s at most). */
 async function search(b) {
   const searcher = await b.token(await testCharacter(b), 1, 1);
   const seconds = Number(setting("searchDuration")) || 0;
@@ -528,7 +528,7 @@ async function search(b) {
   let took = (Date.now() - since) / 1000;
   b.expect(rollsOf(since).length >= 1, `rien à trouver : un jet quand même (${rollsOf(since).length})`);
   b.expect(r && !r.found, "rien à trouver : « rien de spécial »");
-  b.expect(Math.abs(took - seconds) < 1.5, `verdict à la fin de la durée : ${took.toFixed(1)} s pour ${seconds} s`);
+  b.expect((took >= seconds) && (took < seconds + 9.5), `verdict une fois la durée écoulée : ${took.toFixed(1)} s pour ${seconds} s`);
   // Une cachette DD 1 à portée : trouvée, dans le même temps.
   await searcher.actor.unsetFlag(MODULE_ID, "lastSearch");
   const region = await b.region({ name: "Essai cachette", shapes: [b.rect(3, 1, 1, 1)],
@@ -538,7 +538,7 @@ async function search(b) {
   took = (Date.now() - since) / 1000;
   b.expect(r?.found === 1, `une cachette DD 1 à portée : trouvée (${r?.found ?? "?"})`);
   b.expect(region.behaviors.contents[0].system.hidden.found === true, "et marquée trouvée");
-  b.expect(Math.abs(took - seconds) < 1.5, `même temps avec quelque chose à trouver : ${took.toFixed(1)} s pour ${seconds} s`);
+  b.expect((took >= seconds) && (took < seconds + 9.5), `même temps avec quelque chose à trouver : ${took.toFixed(1)} s pour ${seconds} s`);
   await searcher.actor.unsetFlag(MODULE_ID, "lastSearch");
 }
 

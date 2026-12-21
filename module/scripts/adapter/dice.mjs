@@ -14,9 +14,6 @@ export const DICE_WAIT_MAX_MS = 8000;
  */
 const dice3d = () => globalThis.game?.dice3d;
 
-/** Do 3D dice roll on this client right now: an API that can wait for them, and a visible window. */
-export const diceShown = () => !!dice3d()?.waitFor3DAnimationByMessageID && !document.hidden;
-
 /** Les messages de jet de ce client créés depuis `known` (ensemble d'ids relevé avant le jet) : le dernier, ou null. */
 export function newRollMessage(known) {
   return game.messages.contents.findLast(m => !known.has(m.id) && m.isAuthor && m.rolls?.length) ?? null;

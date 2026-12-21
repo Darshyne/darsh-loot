@@ -3,7 +3,7 @@
  * which provides the same API and cannot run beside Dice So Nice, is waited for too.
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { waitForDice, showDiceLocally, diceShown } from "../module/scripts/adapter/dice.mjs";
+import { waitForDice, showDiceLocally } from "../module/scripts/adapter/dice.mjs";
 
 const saved = {};
 const message = { id: "msg0000000000001" };
@@ -45,16 +45,8 @@ describe("3D dice from any module that provides game.dice3d", () => {
     expect(shown).toEqual([[12, "user000000000001", false]]);
   });
 
-  it("knows dice are shown when the API is there and the window visible", () => {
-    world({ waitFor3DAnimationByMessageID: () => Promise.resolve() });
-    expect(diceShown()).toBe(true);
-    globalThis.document.hidden = true;
-    expect(diceShown()).toBe(false);
-  });
-
   it("returns at once with no 3D dice at all", async () => {
     world(undefined);
-    expect(diceShown()).toBe(false);
     await expect(waitForDice(message)).resolves.toBeUndefined();
     await expect(showDiceLocally({ total: 3 })).resolves.toBeUndefined();
   });
