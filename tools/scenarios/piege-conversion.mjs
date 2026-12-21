@@ -50,7 +50,11 @@ export default {
   players: true,
 
   async run(ctx) {
-    const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, args: args ?? { scene: null }, waitMs: 40000 }))?.result;
+    const gm = async (code, args) => {
+      const r = await ctx.call("run-script", { code: TOOLS + code, args: args ?? { scene: null }, waitMs: 30000 });   // the connector takes no more
+      if ( !r?.settled ) ctx.log(`a step did not end in 30 s (${JSON.stringify(r).slice(0, 200)})`);
+      return r?.result;
+    };
 
     const setup = await gm(`
       const previous = { active: game.scenes.active?.id ?? null, viewed: canvas.scene?.id ?? null, level: canvas.level?.id ?? null,
