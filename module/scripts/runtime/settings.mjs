@@ -4,6 +4,7 @@
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { createGenericTables } from "../adapter/treasure.mjs";
 import { endLootSwitch } from "../core/end-loot.mjs";
+import { DEFAULT_TRAP_AREA } from "../core/trap-shapes.mjs";
 import { ObjectColorsWindow } from "../apps/object-colors.mjs";
 import { outlinesFromStored } from "../core/object-look.mjs";
 
@@ -114,6 +115,12 @@ export function registerSettings() {
   game.settings.register(MODULE_ID, "trapImmunities", {
     name: "DLO.Settings.TrapImmunities.Name", hint: "DLO.Settings.TrapImmunities.Hint",
     scope: "world", config: true, type: Boolean, default: true
+  });
+  // Lot 3c (TRP-11): the effect area of a new trap — its square alone, one square around (3 × 3, default), two squares around.
+  game.settings.register(MODULE_ID, "trapArea", {
+    name: "DLO.Settings.TrapArea.Name", hint: "DLO.Settings.TrapArea.Hint",
+    scope: "world", config: true, type: String, default: DEFAULT_TRAP_AREA,
+    choices: { cell: "DLO.Settings.TrapArea.cell", one: "DLO.Settings.TrapArea.one", two: "DLO.Settings.TrapArea.two" }
   });
   // 2026-10-28 : coffres, tas et pièges posés dessinés au plus à cette fraction de leurs cases (affichage seulement).
   game.settings.register(MODULE_ID, "objectSize", {

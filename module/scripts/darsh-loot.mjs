@@ -32,6 +32,7 @@ import { registerHighlight } from "./runtime/highlight.mjs";
 import { registerTrapsInit, registerTraps, fireTrap, resolveTrap } from "./runtime/traps.mjs";
 import { registerHazards, setHazard } from "./runtime/hazards.mjs";
 import { registerTrapEntryInit, registerTrapEntry } from "./runtime/trap-entry.mjs";
+import { createTrap } from "./runtime/trap-create.mjs";
 import { registerTrapGroups } from "./runtime/trap-groups.mjs";
 import { registerTrapDelete } from "./runtime/trap-delete.mjs";
 import { registerTrapSound } from "./runtime/trap-sound.mjs";
@@ -217,6 +218,12 @@ Hooks.once("ready", () => {
      * that enters or starts its turn inside, once per turn — `{ disarmable }` off by default; `{ hazard: false }`: a trap again.
      */
     setHazard: (target, options) => setHazard(doc(target), options),
+    /**
+     * GM (lot 3c, TRP-07): create a trap with its three elements on a grid space — `{ point | cell, scene, level, actor, area, name, img }`
+     * (`area`: `cell` / `one` / `two`, the world setting `trapArea` by default), or trap a container / door (`{ carrier, actor }`).
+     * Resolves to `{ kind, behavior, trigger, effect, origin }`; null from a player's client.
+     */
+    createTrap: options => (game.user.isGM ? createTrap(options) : null),
     /**
      * GM (lot 2): show the ambience image of an object — the behavior of a container or a trap zone, a door's wall, a token:
      * `{ mode: "screen"|"chat", users: [ids]|null, self }`. Resolves to how many players saw it; 0 from a player's client.

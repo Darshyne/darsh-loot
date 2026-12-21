@@ -178,6 +178,13 @@
         "Hint": "When something to discover is found (passive Perception or a search), a ping on the scene shows where it is. The GM always sees it.",
         "Finder": "Only the players of the character who found it",
         "Table": "The whole table"
+      },
+      "TrapArea": {
+        "Name": "Traps: effect area of a new trap",
+        "Hint": "The effect area a new trap gets around its trigger square: the square alone, one square around (3 × 3), or two squares around (5 × 5). On a hex map: the hexes one or two steps away. Traps already placed keep theirs.",
+        "cell": "The square alone",
+        "one": "One square around (3 × 3)",
+        "two": "Two squares around (5 × 5)"
       }
     },
     "SettingsWindow": {
@@ -773,7 +780,7 @@
       "NotDisarmable": "{hazard} cannot be disarmed."
     },
     "TrapZone": {
-      "Hint": "Put it on the trap's effect area (the corridor the fire sweeps, or the plate itself): it holds the whole trap. A token entering its trigger (this region, or another one picked on the map) sets it off: the trap actor uses its activity on the tokens in the effect area (resolved by the combat engine). Trigger and source are each found on their own; a spotted trigger shows in red and the combat engine's pathfinding avoids it, a spotted source shows in red with the effect area in orange; either can be disarmed with a click (thieves' tools, or Arcana for a magical trap).",
+      "Hint": "Put it on the trap's effect area (the corridor the fire sweeps, or the plate itself): it holds the whole trap. A token entering its trigger (this region, or another one picked on the map) sets it off: the trap actor uses its activity on the tokens in the effect area (resolved by the combat engine). Trigger and source are each found on their own; a spotted trigger shows in red and the combat engine's pathfinding avoids it, a spotted trigger or source shows in red, and so does the effect area while the trap is armed; either can be disarmed with a click (thieves' tools, or Arcana for a magical trap).",
       "FIELDS": {
         "variant": {
           "label": "Kind",
@@ -1228,6 +1235,19 @@
         "TurnedOff": "trap turned off: {name}",
         "Deleted": "deleted: {type}"
       }
+    },
+    "TrapCreate": {
+      "Label": "Create the trap « {name} »",
+      "DefaultName": "Trap",
+      "TriggerName": "{name} — trigger",
+      "EffectName": "{name} — effect area",
+      "DidOrigin": "origin image created",
+      "DidRegions": "trigger and effect area created",
+      "GmOnly": "Only the GM creates a trap.",
+      "NoPlace": "No square given to create the trap on.",
+      "NoLevel": "This level is not in the scene.",
+      "NoActor": "This is not an actor.",
+      "NoCarrier": "Only a container or a door can carry a trap."
     },
     "TrapSections": {
       "SheetTrap": "DAS · Trap (sections)",

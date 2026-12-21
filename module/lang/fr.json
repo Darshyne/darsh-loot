@@ -178,6 +178,13 @@
         "Hint": "Quand un objet à découvrir est trouvé (Perception passive ou fouille), un signal sur la scène montre où il se trouve. Le MJ le voit toujours.",
         "Finder": "Seulement les joueurs du personnage qui l'a trouvé",
         "Table": "Toute la table"
+      },
+      "TrapArea": {
+        "Name": "Pièges : zone d’effet d’un nouveau piège",
+        "Hint": "La zone d’effet que reçoit un nouveau piège autour de sa case de déclenchement : la case seule, une case autour (3 × 3) ou deux cases autour (5 × 5). Sur une carte en hexagones : les hexagones à un ou deux pas. Les pièges déjà posés gardent la leur.",
+        "cell": "La case seule",
+        "one": "Une case autour (3 × 3)",
+        "two": "Deux cases autour (5 × 5)"
       }
     },
     "SettingsWindow": {
@@ -773,7 +780,7 @@
       "NotDisarmable": "{hazard} ne peut pas être désamorcé."
     },
     "TrapZone": {
-      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le fait partir : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun ; un déclencheur repéré se montre en rouge et le chemin du moteur l'évite, une source repérée se montre en rouge avec la zone d'effet en orange ; l'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
+      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le fait partir : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun ; un déclencheur repéré se montre en rouge et le chemin du moteur l'évite, un déclencheur ou une source repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; l'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
       "FIELDS": {
         "variant": {
           "label": "Genre",
@@ -1228,6 +1235,19 @@
         "TurnedOff": "piège retiré : {name}",
         "Deleted": "supprimé : {type}"
       }
+    },
+    "TrapCreate": {
+      "Label": "Créer le piège « {name} »",
+      "DefaultName": "Piège",
+      "TriggerName": "{name} — déclencheur",
+      "EffectName": "{name} — zone d’effet",
+      "DidOrigin": "image d’origine créée",
+      "DidRegions": "déclencheur et zone d’effet créés",
+      "GmOnly": "Seul le MJ crée un piège.",
+      "NoPlace": "Aucune case donnée pour créer le piège.",
+      "NoLevel": "Ce niveau n’est pas dans la scène.",
+      "NoActor": "Ce n’est pas un acteur.",
+      "NoCarrier": "Seuls un conteneur ou une porte portent un piège."
     },
     "TrapSections": {
       "SheetTrap": "DAS · Piège (en sections)",
