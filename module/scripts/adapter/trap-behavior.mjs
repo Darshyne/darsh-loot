@@ -79,6 +79,8 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
       disarmed: new fields.BooleanField({ initial: false }),
       // Lot 3b (TRP-08): locked, its elements move together. A behavior written before has no value and reads `true`.
       linked: new fields.BooleanField({ initial: true }),
+      // Lot 5d: out of play by its own mark, as a door's or a token's; its regions, which other traps may use, are not hidden for it.
+      masked: new fields.BooleanField({ initial: false }),
       // Lot 3d (TRP-53 to TRP-56): a hazard — visible, strikes on entry and at turn start, once per turn, disarmable only if ticked.
       variant: new fields.StringField({ required: true, blank: false, initial: "trap",
         choices: { trap: "DLO.TrapZone.Variant.trap", hazard: "DLO.TrapZone.Variant.hazard" } }),

@@ -96,6 +96,7 @@ function originTile(token, { found, wasHidden }) {
  * @param {string} o.actor          the **world** actor's UUID (never the token's own copy)
  * @param {object} o.links          see `convertedLinks`
  * @param {boolean} [o.masked]      the trap is out of play (adapter/trapped.mjs `trapMasked`)
+ * @param {boolean} [o.mark]        out of play, and no region the zone trap keeps is hidden: it carries the mark itself
  * @param {boolean} [o.areaHidden]  see `convertedLinks`
  * @param {boolean} [o.areaShared]
  * @param {object|null} [o.delta]   an unlinked token's actor delta, as stored
@@ -105,7 +106,7 @@ function originTile(token, { found, wasHidden }) {
  *   notCarried: string[] }}  `behavior.system.source.uuid` is null when `tile` is to be made: the caller names it. `notCarried`:
  *   what the confirmation must say (`NOT_CARRIED`)
  */
-export function convertTrapToken({ raw, flags={}, token, actor, links, masked=false, areaHidden=false, areaShared=false, delta=null,
+export function convertTrapToken({ raw, flags={}, token, actor, links, masked=false, mark=false, areaHidden=false, areaShared=false, delta=null,
   activityMissing=false, attached=false }) {
   if ( !actor ) throw new Error("convertTrapToken: a world actor is needed");
   raw ??= {};
@@ -115,7 +116,7 @@ export function convertTrapToken({ raw, flags={}, token, actor, links, masked=fa
   const writes = fromDraft("zone", { ...draft, kind: "zone", label: token.name ?? "", actor, activation: "enter",
     activity: activityMissing ? "" : draft.activity, triggerRegion: where.trigger, source: { uuid: links.origin ?? null, hidden: originHidden },
     effectRegion: null });   // null: a zone with this field reads as a 0.16.0 trap
-  const system = { ...nest(writes, PREFIX.zone), triggeredAt: normalizeTrap(raw).triggeredAt, linked: trapLinked(raw) };
+  const system = { ...nest(writes, PREFIX.zone), triggeredAt: normalizeTrap(raw).triggeredAt, linked: trapLinked(raw), ...(mark ? { masked: true } : {}) };
 
   const tried = [...(flags.trapTried ?? [])];
   const originTried = where.oneDetection ? [...tried] : [...(flags.sourceTried ?? [])];

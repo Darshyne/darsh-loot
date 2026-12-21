@@ -187,8 +187,8 @@ export const anyKnown = h => handleKnown(h) || sourceKnown(h);
 export const maskingRegions = h => [h?.region, h?.triggerRegion].filter(Boolean);
 
 /**
- * Lot 1a (OBJ-30), lot 3a-4: the trap is masked from players — one of its masking regions is hidden, or (a door, a token: no core
- * switch of their own) its `trap.masked` flag is set. Such a trap cannot be found or disarmed by a player and goes off neither on
+ * Lot 1a (OBJ-30), lot 3a-4: the trap is masked from players — one of its masking regions is hidden, or its own mark is set
+ * (`masked`: a door, a token, which have no core switch of their own; a zone trap made from such a token, lot 5d). Such a trap cannot be found or disarmed by a player and goes off neither on
  * entry, nor on a click, nor from a lever.
  */
 export const trapMasked = h => !!h && (maskingRegions(h).some(r => r.hidden) || (h.trap?.masked === true));

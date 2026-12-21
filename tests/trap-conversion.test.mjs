@@ -15,6 +15,7 @@ const { copiesOf, orphanEntries } = await import("../module/scripts/runtime/trap
 const { trapBackups, removeTrapBackup, writeTrapBackup, trapReplacing } = await import("../module/scripts/adapter/trap-backup.mjs");
 const { allTraps, trapMasked } = await import("../module/scripts/adapter/trapped.mjs");
 const { syncTrapParts } = await import("../module/scripts/runtime/concealed-regions.mjs");
+const { maskTrapGroup } = await import("../module/scripts/runtime/trap-mask.mjs");
 const { clearTrapGroups } = await import("../module/scripts/adapter/trap-group.mjs");
 const { MECHANISM_ZONE } = await import("../module/scripts/adapter/zone-behaviors.mjs");
 const DAS = "darsh-loot";
@@ -540,6 +541,23 @@ describe("an area hidden by the GM and always visible otherwise", () => {
     const behavior = await convertToken(scene.tokens.get("tok"));
     expect(behavior.region.id).not.toBe("hall");
     expect([behavior.region.hidden, behavior.region._source.visibility]).toEqual([false, CONST.REGION_VISIBILITY.LAYER]);
+  });
+});
+
+describe("a token out of play by its own mark, whose trigger another trap uses", () => {
+  it("the other trap stays in play, converting and going back; « put back in play » takes the mark off", async () => {
+    const scene = await world({ named: true, masked: "mark" });
+    await scene.tokens.get("other").update({ [`flags.${DAS}.trap.triggerRegion`]: `${scene.uuid}.Region.slab` });
+    await syncTrapParts(scene);
+    const before = state(scene);
+    const other = () => { clearTrapGroups(); return trapMasked(allTraps(scene).find(h => h.uuid === `${scene.uuid}.Token.other`)); };
+    const behavior = await convertToken(scene.tokens.get("tok"));
+    expect([trapMasked(working(scene)[0]), other(), scene.regions.get("slab").hidden]).toEqual([true, false, false]);
+    await putTokenBack(scene, behavior.id);
+    expect([state(scene), other()]).toEqual([before, false]);
+    const again = await convertToken(scene.tokens.get("tok"));
+    await maskTrapGroup(working(scene)[0], false);
+    expect([again._source.system.masked, trapMasked(working(scene)[0])]).toEqual([false, false]);
   });
 });
 

@@ -44,13 +44,17 @@ export function readTrapToken(token) {
   const flags = s.flags?.[MODULE_ID] ?? {};
   const area = (h.effectRegion && (h.effectRegion !== auto)) ? h.effectRegion : null;
   const trigger = (h.triggerRegion && (h.triggerRegion !== auto)) ? h.triggerRegion : null;
+  const shared = !!area && trapsOfElement(area).some(t => t.uuid !== h.uuid);
   const origin = (h.source.doc && (h.source.doc !== token)) ? h.source.doc : null;
+  const masked = trapMasked(h);
+  // Out of play through a region the zone trap keeps: showing that region puts it back in play, as for the token. Else its own mark.
+  const mark = masked && !(trigger ?? auto).hidden && !(area?.hidden && !shared);
   const plan = convertTrapToken({
-    raw: flags.trap, flags, actor: actor.uuid, delta: s.delta ?? null, masked: trapMasked(h),
+    raw: flags.trap, flags, actor: actor.uuid, delta: s.delta ?? null, masked, mark,
     token: { name: token.name, hidden: s.hidden, center: { x: s.x + (width / 2), y: s.y + (height / 2) }, width, height, elevation: s.elevation,
       level: s.level, rotation: s.rotation, lockRotation: s.lockRotation, alpha: s.alpha, texture: s.texture, ring: s.ring },
     links: { auto: auto.uuid, trigger: trigger?.uuid ?? null, area: area?.uuid ?? null, origin: origin?.uuid ?? null },
-    areaHidden: area?.hidden === true, areaShared: !!area && trapsOfElement(area).some(t => t.uuid !== h.uuid),
+    areaHidden: area?.hidden === true, areaShared: shared,
     activityMissing: lacksActivity(actor, h.trap.activity), attached: attached.length > 0
   });
   // Its own named elements: put back with the token, made again if they went with the converted trap.
@@ -63,15 +67,15 @@ export function readTrapToken(token) {
  * A new region of the named area's shape, when that area cannot carry the trap itself (TRP-106). Shown on the regions layer only, as
  * `createTrap`'s: the area may have been hidden with « always visible », and this one is not hidden.
  */
-function areaCopy(area, id, masked) {
+function areaCopy(area, id) {
   const { name, color, shapes, levels, elevation } = area.toObject();
-  return { _id: id, name, color, shapes, levels, elevation, visibility: CONST.REGION_VISIBILITY.LAYER, hidden: masked, flags: { [MODULE_ID]: { createdTrap: true } } };
+  return { _id: id, name, color, shapes, levels, elevation, visibility: CONST.REGION_VISIBILITY.LAYER, hidden: false, flags: { [MODULE_ID]: { createdTrap: true } } };
 }
 
 /** The image, the area's copy if any, and the zone trap, switched off. Returns `{ region, behavior, tile }`. */
 async function makeZone(scene, { area, plan }, ids) {
   if ( plan.tile ) await make(scene, "Tile", { _id: ids.tile, ...plan.tile });
-  if ( ids.area ) await make(scene, "Region", areaCopy(area, ids.area, plan.masked));
+  if ( ids.area ) await make(scene, "Region", areaCopy(area, ids.area));
   const region = scene.regions.get(ids.region);
   const tile = scene.tiles.get(ids.tile) ?? null;
   const system = foundry.utils.deepClone(plan.behavior.system);
@@ -80,15 +84,6 @@ async function makeZone(scene, { area, plan }, ids) {
     [{ _id: ids.trap, type: TRAP_ZONE, name: plan.behavior.name, disabled: true, system, flags: plan.behavior.flags }], WRITE({ keepId: true })),
   () => region.behaviors.has(ids.trap));
   return { region, behavior: region.behaviors.get(ids.trap), tile };
-}
-
-/**
- * A token out of play by its own mark alone: the regions of its zone trap, which has no such mark, are hidden before it is switched on.
- * Once the token is gone only: until then nothing would unhide them if the replacement failed.
- */
-async function hideRegions({ region }, { trigger, auto, plan }) {
-  if ( !plan.masked ) return;
-  for ( const r of new Set([region, trigger ?? auto]) ) await sure(() => r.update({ hidden: true }, WRITE({ dloTrapMask: true })), () => r.hidden === true);
 }
 
 /** The zone trap takes over, the token being gone. */
@@ -137,7 +132,6 @@ export async function convertToken(token) {
     if ( !readTrapBackup(scene, ids.trap) ) throw new Error(loc("TrapConvert.NoCopy"));
     await sure(() => token.delete(WRITE()), () => !scene.tokens.has(token.id));
     op.did(loc("TrapConvert.DidToken"), () => {});
-    await hideRegions(zone, read);
     await switchOn(zone, read);
     if ( plan.links.keepsAuto ) {
       await sure(() => auto.update({ [`${FLAGS}.-=trapToken`]: null }, WRITE()), () => auto.getFlag(MODULE_ID, "trapToken") === undefined);

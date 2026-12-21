@@ -44,6 +44,8 @@ export async function maskTrapGroup(h, masked) {
     // An origin tile masked before lot 3c kept its state here: given back once, then the sync below decides.
     else if ( (doc.documentName === "Tile") && e.roles.includes("origin") && !masked && !owned.has(doc) ) await hideKept(doc, masked);
     else if ( (doc.documentName === "Token") && e.roles.includes("carrier") ) await hideKept(doc, masked, { [`flags.${MODULE_ID}.trap.masked`]: masked });
+    // Its own mark (lot 5d) is only ever taken off here: a zone goes out of play through its regions.
+    else if ( (h.kind === "zone") && (doc === h.doc) && !masked && doc.system.masked ) await doc.update({ "system.masked": false }, OPTIONS());
     else if ( (doc.documentName === "Wall") && e.roles.includes("carrier") ) {
       await doc.update({ [`flags.${MODULE_ID}.trap.masked`]: masked }, OPTIONS());
     }
