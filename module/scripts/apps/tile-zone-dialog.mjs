@@ -3,6 +3,8 @@
  * rend le choix, runtime/tile-zone.mjs crée la région. Le reste des réglages se fait ensuite dans la fenêtre de
  * configuration du comportement, ouverte d'elle-même.
  */
+import { HIDDEN_SKILLS } from "../core/hidden.mjs";
+
 const esc = text => foundry.utils.escapeHTML(String(text ?? ""));
 const L = key => game.i18n.localize(`DLO.TileZone.${key}`);
 
@@ -33,8 +35,7 @@ export async function promptTileZone({ types, name }) {
     <div class="form-group" data-for="trap"><label>${L("Activity")}</label><select name="trapActivity"><option value="">${esc(L("FirstActivity"))}</option></select></div>
     <div class="form-group"><label>${L("Hidden")}</label><input type="checkbox" name="hidden"></div>
     <div class="form-group" data-hidden><label>${L("Skill")}</label><select name="skill">
-      <option value="prc">${esc(game.i18n.localize("DND5E.SkillPrc"))}</option>
-      <option value="inv">${esc(game.i18n.localize("DND5E.SkillInv"))}</option></select></div>
+      ${Object.entries(HIDDEN_SKILLS).map(([id, label]) => `<option value="${id}">${esc(game.i18n.localize(label))}</option>`).join("")}</select></div>
     <div class="form-group" data-hidden><label>${L("Dc")}</label><input type="number" name="dc" value="15" min="1" max="40" step="1"></div>
     <p class="hint">${L("Hint")}</p>`;
 

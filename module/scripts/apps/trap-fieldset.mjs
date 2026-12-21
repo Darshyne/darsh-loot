@@ -5,7 +5,7 @@
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { normalizeTrap, SIZES } from "../core/traps.mjs";
-import { normalizeHidden } from "../core/hidden.mjs";
+import { normalizeHidden, HIDDEN_SKILLS } from "../core/hidden.mjs";
 import { decorateSection, sectionText, FIELDSET_SECTIONS } from "./trap-config.mjs";
 
 /**
@@ -33,7 +33,7 @@ export function trapFieldset(raw, kind) {
   // 0.17.2 (demande de l'utilisateur) : une section par partie du piège — le piège, la zone d'effet, la source, le déclencheur,
   // l'armement — avec pictogramme et aide (apps/trap-config.mjs, comme la fenêtre d'un « DAS · Piège »).
   const detection = prefix => [
-    row(loc("Hidden.Wall.Skill"), select(`${prefix}.skill`, (prefix === "hidden" ? h : sh).skill, { prc: "DND5E.SkillPrc", inv: "DND5E.SkillInv" })),
+    row(loc("Hidden.Wall.Skill"), select(`${prefix}.skill`, (prefix === "hidden" ? h : sh).skill, HIDDEN_SKILLS)),
     row(loc("Hidden.Wall.Dc"), number(`${prefix}.dc`, (prefix === "hidden" ? h : sh).dc, 1)),
     row(loc("Hidden.Wall.Passive"), number(`${prefix}.passive`, (prefix === "hidden" ? h : sh).passive, 0, 5)),
     row(loc("Hidden.Wall.Radius"), number(`${prefix}.radius`, (prefix === "hidden" ? h : sh).radius, 0, 5)),

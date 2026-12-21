@@ -15,7 +15,7 @@ import { MODULE_ID, loc, log, setting, sceneSetting } from "../shared.mjs";
 import { feetToSceneUnits } from "../core/units.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
-import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden, tileOrigin, tileHidden } from "../core/hidden.mjs";
+import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden, tileOrigin, tileHidden, HIDDEN_SKILLS } from "../core/hidden.mjs";
 import { concealedThings, regionConcealed, reaches, passiveScore, tilesIn, playerToken, wallHidden } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch } from "../adapter/engine.mjs";
 import { concealedTraps, regionHiddenByTraps, hiddenByTraps, tilesHiddenByTraps } from "../adapter/trapped.mjs";
@@ -463,8 +463,7 @@ function onRenderWallConfig(app, html) {
     <p class="hint">${esc(L("Hint"))}</p>
     <div class="form-group"><label>${esc(L("Enabled"))}</label><div class="form-fields"><input type="checkbox" name="${name("enabled")}" ${h.enabled ? "checked" : ""}></div></div>
     <div class="form-group"><label>${esc(L("Skill"))}</label><div class="form-fields"><select name="${name("skill")}">
-      <option value="prc" ${h.skill === "prc" ? "selected" : ""}>${esc(game.i18n.localize("DND5E.SkillPrc"))}</option>
-      <option value="inv" ${h.skill === "inv" ? "selected" : ""}>${esc(game.i18n.localize("DND5E.SkillInv"))}</option></select></div></div>
+      ${Object.entries(HIDDEN_SKILLS).map(([id, label]) => `<option value="${id}" ${h.skill === id ? "selected" : ""}>${esc(game.i18n.localize(label))}</option>`).join("")}</select></div></div>
     <div class="form-group"><label>${esc(L("Dc"))}</label><div class="form-fields"><input type="number" min="1" max="40" step="1" name="${name("dc")}" value="${h.dc}" data-dtype="Number"></div></div>
     <div class="form-group"><label>${esc(L("Passive"))}</label><div class="form-fields"><input type="number" min="0" step="5" name="${name("passive")}" value="${h.passive}" data-dtype="Number"></div></div>
     <div class="form-group"><label>${esc(L("Radius"))}</label><div class="form-fields"><input type="number" min="0" step="5" name="${name("radius")}" value="${h.radius}" data-dtype="Number"></div></div>

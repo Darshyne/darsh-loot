@@ -689,7 +689,7 @@
           },
           "skill": {
             "label": "Compétence",
-            "hint": "Celle qui la trouve : Perception (Observation) ou Investigation (Étude)."
+            "hint": "Celle qui la trouve : Perception (Observation), Investigation ou Arcanes (Étude)."
           },
           "dc": {
             "label": "DD de détection",
@@ -789,7 +789,7 @@
             },
             "skill": {
               "label": "Compétence",
-              "hint": "Celle qui la trouve : Perception ou Investigation."
+              "hint": "Celle qui la trouve : Perception, Investigation ou Arcanes (un piège magique)."
             },
             "dc": {
               "label": "DD de détection",
@@ -998,7 +998,7 @@
             },
             "skill": {
               "label": "Compétence",
-              "hint": "Celle qui le trouve : Perception ou Investigation."
+              "hint": "Celle qui le trouve : Perception, Investigation ou Arcanes (un piège magique)."
             },
             "dc": {
               "label": "DD de détection",
@@ -1044,7 +1044,7 @@
               },
               "skill": {
                 "label": "Compétence",
-                "hint": "Celle qui la trouve : Perception ou Investigation."
+                "hint": "Celle qui la trouve : Perception, Investigation ou Arcanes (un piège magique)."
               },
               "dc": {
                 "label": "DD de détection",

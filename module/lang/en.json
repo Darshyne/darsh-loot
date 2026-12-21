@@ -689,7 +689,7 @@
           },
           "skill": {
             "label": "Skill",
-            "hint": "The skill that finds it: Perception (Search action) or Investigation (Study action)."
+            "hint": "The skill that finds it: Perception (Search action), Investigation or Arcana (Study action)."
           },
           "dc": {
             "label": "Detection DC",
@@ -789,7 +789,7 @@
             },
             "skill": {
               "label": "Skill",
-              "hint": "The one that finds it: Perception or Investigation."
+              "hint": "The one that finds it: Perception, Investigation or Arcana (a magical trap)."
             },
             "dc": {
               "label": "Detection DC",
@@ -998,7 +998,7 @@
             },
             "skill": {
               "label": "Skill",
-              "hint": "The one that finds it: Perception or Investigation."
+              "hint": "The one that finds it: Perception, Investigation or Arcana (a magical trap)."
             },
             "dc": {
               "label": "Detection DC",
@@ -1044,7 +1044,7 @@
               },
               "skill": {
                 "label": "Skill",
-                "hint": "The one that finds it: Perception or Investigation."
+                "hint": "The one that finds it: Perception, Investigation or Arcana (a magical trap)."
               },
               "dc": {
                 "label": "Detection DC",
