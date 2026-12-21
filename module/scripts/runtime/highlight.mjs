@@ -268,7 +268,9 @@ export function registerHighlight() {
   // Tant que la touche est tenue : ce qui change sous les yeux (coffre vidé, cachette trouvée, mort, combat).
   for ( const hook of ["updateRegionBehavior", "createRegionBehavior", "deleteRegionBehavior", "createRegion", "deleteRegion", "updateRegion", "updateTile", "updateToken",
     "updateWall", "deleteWall",
-    "updateActor", "createActiveEffect", "deleteActiveEffect", "updateCombat", "deleteCombat", "createCombat"] ) {
+    "updateActor", "createActiveEffect", "deleteActiveEffect", "updateCombat", "deleteCombat", "createCombat",
+    // Lot 3c review: a trap re-armed by its delay shows its red area again as world time passes (`armedAt`).
+    "updateWorldTime"] ) {
     // Les pièges repérés sont dessinés en permanence : on redessine toujours (ce n'est qu'un trait par zone).
     // Lot 0 (audit of 2026-11-26, defect 23): but not once per event — `updateToken` and `updateActor` fire for the whole world,
     // in bursts (a combat round, a movement), and each one redrew every outline. A burst now gives one redraw (core/pace.mjs).
