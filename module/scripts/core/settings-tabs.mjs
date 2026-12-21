@@ -20,3 +20,9 @@ export const TABS = Object.freeze([
   { id: "traps", icon: "fa-solid fa-burst", keys: ["advancedTraps", "trapPause", "disarmDuration", "trapImmunities"] },
   { id: "rewards", icon: "fa-solid fa-trophy", keys: ["xpManage", "xpWhen", "xpSplit", "xpRemainder", "xpRecipients", "xpToolbar"] }
 ]);
+
+/**
+ * The settings the GM may impose on players (DAS · Core 0.308+, `registerWindow({ imposable })`): the left-click looting gesture.
+ * Client scope, shown in the window, ours. A Core without the list ignores it and the setting stays free.
+ */
+export const IMPOSABLE = Object.freeze(["clickToLoot"]);
