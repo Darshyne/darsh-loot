@@ -7,6 +7,7 @@ import { registerSettingsWindow } from "./runtime/settings-window.mjs";
 import { registerObjectSize } from "./runtime/object-size.mjs";
 import { registerObjectLook } from "./runtime/object-look.mjs";
 import { registerObjectSwitches } from "./runtime/object-switches.mjs";
+import { registerDiscoveryPing } from "./runtime/discovery-ping.mjs";
 import { registerLootMarkInit, registerLootMark } from "./runtime/loot-mark.mjs";
 import { registerTake, requestTake } from "./runtime/take.mjs";
 import { registerOperations, reportInterrupted } from "./runtime/operations.mjs";
@@ -62,6 +63,7 @@ const actorOf = thing => { const d = doc(thing); return (d instanceof Actor) ? d
 registerObjectSize();
 registerObjectLook();
 registerObjectSwitches();
+registerDiscoveryPing();
 
 Hooks.once("init", () => {
   registerSettings();

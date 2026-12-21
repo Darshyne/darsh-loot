@@ -121,6 +121,12 @@ export function registerSettings() {
     choices: { gold: "DLO.Settings.PileFrame.Gold", rounded: "DLO.Settings.PileFrame.Rounded", off: "DLO.Settings.PileFrame.Off" },
     onChange: () => Hooks.callAll(`${MODULE_ID}.objectLook`)
   });
+  // Lot 1b (OBJ-47, from darsh-loot#23 by JRII972): who sees the ping showing where something to discover was found; the GM always.
+  game.settings.register(MODULE_ID, "discoveryVisibility", {
+    name: "DLO.Settings.DiscoveryVisibility.Name", hint: "DLO.Settings.DiscoveryVisibility.Hint",
+    scope: "world", config: true, type: String, default: "finder",
+    choices: { finder: "DLO.Settings.DiscoveryVisibility.Finder", table: "DLO.Settings.DiscoveryVisibility.Table" }
+  });
   // Lot 1b (OBJ-19, OBJ-25): coloured outlines around objects on the ground (display only, runtime/object-look.mjs).
   game.settings.register(MODULE_ID, "outlines", {
     name: "DLO.Settings.Outlines.Name", hint: "DLO.Settings.Outlines.Hint",

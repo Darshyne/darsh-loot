@@ -172,6 +172,12 @@
       "Outlines": {
         "Name": "Contours de couleur des objets au sol",
         "Hint": "Un liseré de couleur autour de chaque objet posé au sol : vert pour un objet ou un tas, doré pour un conteneur, rouge pour un piège repéré, orange pour un piège désamorcé. Désactivé : les icônes gardent leurs coins arrondis, sans liseré. Les couleurs se règlent dans « Couleurs des objets au sol »."
+      },
+      "DiscoveryVisibility": {
+        "Name": "Qui voit où se trouve une découverte",
+        "Hint": "Quand un objet à découvrir est trouvé (Perception passive ou fouille), un signal sur la scène montre où il se trouve. Le MJ le voit toujours.",
+        "Finder": "Seulement les joueurs du personnage qui l'a trouvé",
+        "Table": "Toute la table"
       }
     },
     "SettingsWindow": {

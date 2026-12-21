@@ -172,6 +172,12 @@
       "Outlines": {
         "Name": "Coloured outlines on objects on the ground",
         "Hint": "A coloured line around every object on the ground: green for an item or a pile, gold for a container, red for a spotted trap, orange for a disarmed trap. Off: icons keep their rounded corners, without a line. The colours are set in « Colours of objects on the ground »."
+      },
+      "DiscoveryVisibility": {
+        "Name": "Who sees where a discovery is",
+        "Hint": "When something to discover is found (passive Perception or a search), a ping on the scene shows where it is. The GM always sees it.",
+        "Finder": "Only the players of the character who found it",
+        "Table": "The whole table"
       }
     },
     "SettingsWindow": {

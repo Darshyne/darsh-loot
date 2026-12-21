@@ -175,6 +175,7 @@ async function reveal(thing, finder) {
   });
   log.info(`${finder.name} finds ${thing.key}`);
   haltScene(finder.parent);
+  Hooks.callAll(`${MODULE_ID}.found`, thing, finder);   // lot 1b: runtime/discovery-ping.mjs (OBJ-47)
 }
 
 /** Les distances d'un objet caché (détection passive, rayon de fouille), écrites en pieds, dans l'unité de cette scène. */
