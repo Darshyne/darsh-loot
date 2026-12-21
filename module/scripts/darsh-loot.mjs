@@ -38,6 +38,7 @@ import { registerTrapGroups } from "./runtime/trap-groups.mjs";
 import { registerTrapDelete } from "./runtime/trap-delete.mjs";
 import { registerTrapCopies } from "./runtime/trap-copies.mjs";
 import { repairConversions } from "./runtime/trap-convert-back.mjs";
+import { registerTrapNoticeInit, tellTrapTokens } from "./runtime/trap-notice.mjs";
 import { registerTrapSound } from "./runtime/trap-sound.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
@@ -90,6 +91,7 @@ Hooks.once("init", () => {
   registerMechanismsInit();
   registerHiddenInit();
   registerTrapsInit();
+  registerTrapNoticeInit();   // lot 5d: the one message about trap tokens, once per world
   registerHazards(resolveTrap);   // lot 3d
   registerTrapEntryInit();   // lot 4: the single trap window, from the behavior sheet and the container window
   registerHandoutInit();
@@ -143,7 +145,8 @@ Hooks.once("ready", () => {
   registerShop({ open: openSource, visit: visitSource });
   registerRewards();
   // Lot 5d, once every hook listens: a trap token half replaced when the page was reloaded is put back.
-  repairConversions().catch(err => log.warn("trap token conversions:", err.message));
+  repairConversions().catch(err => log.warn("trap token conversions:", err.message))
+    .then(() => tellTrapTokens()).catch(err => log.warn("trap tokens message:", err.message));   // counted once each is back in place
   game.modules.get(MODULE_ID).api = {
     /* ---- marchands (SPEC §3.7) ---- */
     /**

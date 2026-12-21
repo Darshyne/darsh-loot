@@ -20,17 +20,24 @@ async function ask({ title, icon, paragraphs, list=[], listTitle="", yes }) {
   return answer === true;
 }
 
-/** @param {{ name: string, notCarried: string[] }} o  `notCarried`: core/trap-convert.mjs `convertTrapToken` */
-export const confirmConvert = ({ name, notCarried }) => ask({
+/**
+ * @param {{ name: string, notCarried: string[], unsaved: boolean }} o  `notCarried`: core/trap-convert.mjs `convertTrapToken`;
+ *   `unsaved`: its settings window is open with changes not saved, lost on a yes
+ */
+export const confirmConvert = ({ name, notCarried, unsaved }) => ask({
   title: loc("TrapConvert.Title"), icon: "fa-solid fa-right-left", yes: loc("TrapConvert.Yes"),
-  paragraphs: [loc("TrapConvert.Text", { name })],
+  paragraphs: [loc("TrapConvert.Text", { name }), ...(unsaved ? [loc("TrapConvert.Unsaved")] : [])],
   list: notCarried.map(key => loc(`TrapConvert.NotCarried.${key}`)), listTitle: loc("TrapConvert.NotCarriedTitle")
 });
 
-/** @param {{ name: string, deleted: boolean }} o  `deleted`: the zone trap is gone, only the copy is left */
-export const confirmBack = ({ name, deleted }) => ask({
+/**
+ * @param {{ name: string, deleted: boolean, added: string[] }} o  `deleted`: the zone trap is gone, only the copy is left; `added`: what
+ *   the GM gave it since, which stays on the scene
+ */
+export const confirmBack = ({ name, deleted, added }) => ask({
   title: loc("TrapConvert.BackTitle"), icon: "fa-solid fa-rotate-left", yes: loc("TrapConvert.BackYes"),
-  paragraphs: [loc(deleted ? "TrapConvert.BackDeletedText" : "TrapConvert.BackText", { name })]
+  paragraphs: [loc(deleted ? "TrapConvert.BackDeletedText" : "TrapConvert.BackText", { name })],
+  list: added, listTitle: loc("TrapConvert.BackAdded")
 });
 
 export const confirmForget = ({ name }) => ask({

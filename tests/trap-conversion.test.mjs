@@ -7,8 +7,9 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { installFakeFoundry, FakeCollection, documents, chat } from "./fake-foundry.mjs";
 
 installFakeFoundry();
-const { convertToken, readTrapToken } = await import("../module/scripts/runtime/trap-convert.mjs");
-const { putTokenBack, repairConversions, combatGate } = await import("../module/scripts/runtime/trap-convert-back.mjs");
+const { convertToken, readTrapToken, askConvert } = await import("../module/scripts/runtime/trap-convert.mjs");
+const { TrapEditor } = await import("../module/scripts/apps/trap-editor.mjs");
+const { putTokenBack, repairConversions, combatGate, addedElements } = await import("../module/scripts/runtime/trap-convert-back.mjs");
 const { copiesOf } = await import("../module/scripts/runtime/trap-copies.mjs");
 const { trapBackups, removeTrapBackup } = await import("../module/scripts/adapter/trap-backup.mjs");
 const { allTraps, trapMasked } = await import("../module/scripts/adapter/trapped.mjs");
@@ -302,6 +303,59 @@ describe("a write silently vetoed by another module", () => {
     await expect(putTokenBack(scene, behavior.id)).rejects.toThrow();
     expect(working(scene).map(h => h.uuid)).toEqual([behavior.uuid]);
     expect(trapBackups(scene)[0].pending).toBeNull();
+  });
+});
+
+describe("the zone trap given another trigger and another image since", () => {
+  it("they are named, stay on the scene, and nothing of the trap is left on them", async () => {
+    const scene = await world();
+    const before = state(scene);
+    const behavior = await convertToken(scene.tokens.get("tok"));
+    expect(addedElements(scene, behavior.id)).toEqual([]);
+    const plate = put(scene, "Region", { _id: "plate", name: "plate", shapes: square(1200, 1200), behaviors: [] });
+    const vase = put(scene, "Tile", { _id: "vase", x: 1300, y: 1300, texture: { src: "vase.webp" } });
+    await behavior.update({ "system.triggerRegion": plate.uuid, "system.source.uuid": vase.uuid });
+    expect(addedElements(scene, behavior.id).map(n => n.toLowerCase())).toEqual(["plate", "vase"]);
+    expect(await putTokenBack(scene, behavior.id)).toBe(true);
+    expect(working(scene).map(h => h.uuid)).toEqual([`${scene.uuid}.Token.tok`]);
+    expect([scene.regions.has("plate"), scene.tiles.has("vase"), plate.behaviors.size]).toEqual([true, true, 0]);
+    await plate.delete();
+    await vase.delete();
+    expect(state(scene)).toEqual(before);
+  });
+});
+
+describe("replacing a token whose settings window is open", () => {
+  const open = (token, app) => TrapEditor.open.set(token.uuid, app);
+  const asked = answer => {
+    const texts = [];
+    foundry.applications = { api: { DialogV2: { confirm: async ({ content }) => { texts.push(content); return answer; } } } };
+    game.combats = [];
+    return texts;
+  };
+  it.each([[true, true], [false, true], [true, false]])("unsaved changes %s, answer %s", async (unsaved, answer) => {
+    const scene = await world();
+    const token = scene.tokens.get("tok");
+    const seen = [];
+    open(token, { unsaved, cancel: async () => { seen.push(scene.tokens.has("tok")); TrapEditor.open.delete(token.uuid); } });
+    const texts = asked(answer);
+    const behavior = await askConvert(token);
+    expect(texts).toHaveLength(1);
+    expect(texts[0].includes("TrapConvert.Unsaved")).toBe(unsaved);
+    expect(seen, "closed on a yes only, while the token is still there").toEqual(answer ? [true] : []);
+    expect(working(scene).map(h => h.uuid)).toEqual([answer ? behavior.uuid : `${scene.uuid}.Token.tok`]);
+    if ( !answer ) expect(server.n).toBe(0);
+    TrapEditor.open.clear();
+  });
+  it("a trap just created, not saved: refused, its window brought forward, nothing asked nor written", async () => {
+    const scene = await world();
+    const token = scene.tokens.get("tok");
+    let front = 0;
+    open(token, { created: true, bringToFront: () => front++, cancel: () => { throw new Error("closed"); } });
+    const texts = asked(true);
+    expect(await askConvert(token)).toBeNull();
+    expect([front, texts.length, server.n]).toEqual([1, 0, 0]);
+    TrapEditor.open.clear();
   });
 });
 

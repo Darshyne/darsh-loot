@@ -204,6 +204,20 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( this.created ) Promise.resolve(reverted).then(() => this.actions.undoCreate?.());
   }
 
+  /** Does the window hold something « Save » has not written yet (a field, the area, an element edited on the scene)? */
+  get unsaved() {
+    return (JSON.stringify(this.draft) !== JSON.stringify(this.initial)) || !!areaChanged(this) || (this.sceneSnapshots.size > 0)
+      || !!this.element?.querySelector(".dlo-invalid");
+  }
+
+  /** Lot 5d: closes as « Cancel » does, and resolves once what was edited on the scene is back in place. */
+  async cancel() {
+    const snapshots = new Map(this.sceneSnapshots);
+    this.sceneSnapshots.clear();
+    await this.close();
+    if ( snapshots.size ) await this.actions.revert?.(snapshots);
+  }
+
   /** « Which trap? »: a DMG trap or the GM's own (nothing is written until « Save »). */
   static #onWhich(event, target) {
     this.which = target.value;

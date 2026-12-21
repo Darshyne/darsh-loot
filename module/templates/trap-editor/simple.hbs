@@ -106,4 +106,13 @@
     </div>
   </fieldset>
   {{/if}}
+
+  {{!-- Lot 5d (TRP-109): a trap token only --}}
+  {{#if group.convertible}}
+  <fieldset class="dlo-trap-convert-box">
+    <legend><i class="fa-solid fa-right-left" inert></i> {{localize "DLO.TrapConvert.BoxLegend"}}</legend>
+    <button type="button" data-action="convertToken"><i class="fa-solid fa-right-left" inert></i> <span>{{localize "DLO.TrapConvert.Menu"}}</span></button>
+    <p class="hint">{{localize "DLO.TrapConvert.BoxHint"}}</p>
+  </fieldset>
+  {{/if}}
 </section>

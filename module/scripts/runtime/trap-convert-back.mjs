@@ -9,11 +9,12 @@
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { readTrapBackup, convertedTrap, trapBackups, markTrapBackup, removeTrapBackup } from "../adapter/trap-backup.mjs";
-import { trapsOfElement } from "../adapter/trap-group.mjs";
+import { trapHandle } from "../adapter/trapped.mjs";
+import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
 import { MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
 import { retargetTrapActions } from "../core/trap-convert.mjs";
 import { confirmBack, confirmForget } from "../apps/trap-convert-dialog.mjs";
-import { focusOpenTrapEditor } from "./trap-editor.mjs";
+import { openWindowOf } from "./trap-editor.mjs";
 import { syncTrapParts } from "./hidden.mjs";
 import { confirmForce, tellForced } from "./force.mjs";
 
@@ -38,6 +39,30 @@ export async function combatGate(scene) {
   if ( !game.combats?.some(c => c.started && (!c.scene || (c.scene.id === scene.id))) ) return { go: true, reason: null };
   const reason = loc("TrapConvert.InCombat");
   return { go: await confirmForce(reason), reason };
+}
+
+/**
+ * The settings window open on this trap here, or null: the gesture closes it once the GM has said yes. One of a trap just created is
+ * brought forward instead, and the gesture refused: closing it would remove that trap (TRP-42).
+ */
+export function settingsWindow(doc) {
+  const app = openWindowOf(doc);
+  if ( !app?.created ) return app;
+  app.bringToFront();
+  throw new Error(loc("TrapConvert.WindowOpen"));
+}
+
+/**
+ * The regions and images the GM gave the zone trap since the replacement (another trigger, another origin), by name. They are the
+ * scene's own: a way back leaves them there, with nothing of the trap on them — its behavior is deleted, and the active GM removes the
+ * relay a trigger carried (runtime/traps.mjs `syncRelays`), which names a trap that is gone and sets nothing off meanwhile.
+ */
+export function addedElements(scene, trapId) {
+  const trap = convertedTrap(scene, trapId);
+  const backup = trap ? readTrapBackup(scene, trapId) : null;
+  if ( !backup ) return [];
+  const known = new Set([backup.made.region, backup.made.tile, backup.made.area, backup.region?._id, trapId, ...backup.named.map(n => n.data._id)]);
+  return describeTrap(trapHandle(trap)).elements.filter(e => !known.has(e.uuid.split(".").at(-1))).map(e => e.name);
 }
 
 /** The levers of every scene that set off `from` set off `to`. */
@@ -137,9 +162,10 @@ export async function askBack(scene, trapId) {
     const backup = readTrapBackup(scene, trapId);
     if ( !backup ) throw new Error(loc("TrapConvert.NoCopy"));
     const trap = convertedTrap(scene, trapId);
-    if ( trap && focusOpenTrapEditor(trap) ) throw new Error(loc("TrapConvert.WindowOpen"));
+    if ( trap ) settingsWindow(trap);
     const gate = await combatGate(scene);
-    if ( !gate.go || !(await confirmBack({ name: backup.name, deleted: !trap })) ) return false;
+    if ( !gate.go || !(await confirmBack({ name: backup.name, deleted: !trap, added: addedElements(scene, trapId) })) ) return false;
+    if ( trap ) await settingsWindow(trap)?.cancel();
     const clean = await putTokenBack(scene, trapId);
     tellForced(game.user, loc("TrapConvert.BackLabel", { name: backup.name }), gate.reason, { gm: true });
     log.info(`trap token ${backup.name}: put back`);

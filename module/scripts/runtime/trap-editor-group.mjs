@@ -6,6 +6,7 @@
  *   « Disabled » field (TRP-72); a container keeps its own entry (its whole object goes out of play, OBJ-30);
  * - the trash of the title bar (lot 3a, runtime/trap-delete.mjs `askAndDelete`, its confirmation lists what shares an element);
  * - trap ↔ hazard and « Disarmable » (lot 3d, runtime/hazards.mjs `setHazard`, which keeps the trap's settings and gives them back);
+ * - on a trap token, « Replace this token with a zone trap… » (lot 5d, runtime/trap-convert.mjs `askConvert`, TRP-109);
  * - the banner's image, when the origin is a tile: a click changes that tile's image (TRP-93), written at once so the GM sees it
  *   on the scene; the former image goes back to the window, whose « Cancel » puts it back (runtime/trap-scene-edit.mjs).
  * GM gestures: a notification to the GM, no sound (lot 4 study §H).
@@ -17,6 +18,7 @@ import { setTrapLinked } from "./trap-menu.mjs";
 import { maskTrapGroup } from "./trap-mask.mjs";
 import { askAndDelete } from "./trap-delete.mjs";
 import { setHazard } from "./hazards.mjs";
+import { askConvert } from "./trap-convert.mjs";
 
 /** The trap's handle now (adapter/trapped.mjs), or null (a prototype, a container or door whose trap is off, a deleted document). */
 const handleOf = carrier => (carrier.kind === "prototype") ? null : trapHandle(carrier.doc);
@@ -128,6 +130,7 @@ export function groupActions(carrier) {
     trash: () => trash(carrier),
     setVariant: choice => setVariant(carrier, choice),
     setDisarmable: value => setDisarmable(carrier, value),
-    setOriginImage
+    setOriginImage,
+    convert: () => askConvert(carrier.doc)
   };
 }

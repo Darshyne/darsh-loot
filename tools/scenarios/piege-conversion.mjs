@@ -165,6 +165,64 @@ export default {
     ctx.expect(back?.live.join() === "token" && back.lever && back.copies === 0, `« Back to the trap token »: the token is the trap again, its lever too, no copy left`);
     ctx.expect(same?.same && same.dc === 23, `converted, changed, then back: the scene exactly as before (${JSON.stringify(same?.differ)})`);
 
+    // 5d-3. From the settings window, with a change not saved; then a trigger given since, named by the « Back » window and left inert.
+    const win = await gm(`
+      const { openTrapEditor } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
+      const { TrapEditor } = await import("/modules/darsh-loot/scripts/apps/trap-editor.mjs");
+      const open = async doc => { const app = openTrapEditor(doc); await until(() => app?.rendered && app.element?.querySelector('[data-application-part="simple"] input')); await wait(300); return app; };
+      const button = app => app.element.querySelector('[data-action="convertToken"]');
+      const before = state();
+      let app = await open(token("alone"));
+      const field = app.element.querySelector('[data-draft="disarmDc"]');
+      field.value = 7; field.dispatchEvent(new Event("change", { bubbles: true })); await wait(300);
+      const out = { label: button(app)?.textContent.trim(), unsaved: app.unsaved };
+      button(app)?.click();
+      out.refusedText = await answer("no"); await wait(300);
+      out.kept = app.rendered && app.element.querySelector('[data-draft="disarmDc"]').value === "7" && state() === before;
+      button(app)?.click();
+      await answer("yes");
+      await until(() => live("alone").join() === "zone", 6000); await wait(1200);
+      const b = trapBackups(scene)[0]?.trap;
+      Object.assign(out, { live: live("alone"), closed: !app.rendered && TrapEditor.open.size === 0, dc: trapHandle(b)?.trap.disarmDc });
+      app = await open(b);
+      out.onZone = !!button(app);
+      const [added] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test added", levels: [args.level], shapes: [{ type: "rectangle", x: 800, y: 1200, width: 100, height: 100 }] }]);
+      await b.update({ "system.triggerRegion": added.uuid });
+      out.relay = !!(await until(() => added.behaviors.some(r => r.type === "darsh-loot.trapTrigger"), 4000));
+      const run = entry(gmTrapEntries(b), "TrapConvert.BackMenu").run();   // its window still open
+      out.backText = await answer("yes");
+      await run; await wait(1500);
+      Object.assign(out, { back: live("alone"), inert: scene.regions.has(added.id) && (added.behaviors.size === 0), windows: TrapEditor.open.size });
+      await added.delete(); await wait(500);
+      return { ...out, same: state() === before, differ: differ(before, state()) };`, setup);
+    ctx.log(`window: ${JSON.stringify(win)}`);
+    ctx.expect(win?.label && win.unsaved && win.kept, `the settings window has the button; « Cancel » keeps the window and its unsaved change (${win?.label})`);
+    ctx.expect(win?.live.join() === "zone" && win.closed && win.dc === 23, `replaced from its window, now closed; the change not saved is lost, as said (${win?.refusedText?.slice(0, 700)})`);
+    ctx.expect(win?.onZone === false, `no such button on a zone trap`);
+    ctx.expect(win?.relay && win.backText?.includes("DAS test added") && win.back.join() === "token" && win.inert && !win.windows,
+      `« Back » names the trigger given since and leaves it with nothing that fires; the zone trap's open window closed`);
+    ctx.expect(win?.same, `and the scene is as before (${JSON.stringify(win?.differ)})`);
+
+    // 5d-3. The message, once per world.
+    const notice = await gm(`
+      const { tellTrapTokens } = await import("/modules/darsh-loot/scripts/runtime/trap-notice.mjs");
+      const KEY = ["darsh-loot", "trapTokensTold"];
+      const mine = () => game.messages.contents.filter(m => m.getFlag("darsh-loot", "trapNotice"));
+      const out = { atLoad: game.settings.get(...KEY), messagesAtLoad: mine().length };
+      await game.settings.set(...KEY, false);
+      const known = new Set(mine().map(m => m.id));
+      out.sent = [await tellTrapTokens(), await tellTrapTokens()];
+      const fresh = mine().filter(m => !known.has(m.id));
+      return { ...out, fresh: fresh.map(m => m.id), text: fresh[0]?.content.replace(/<[^>]+>/g, " "), named: fresh[0]?.content.includes(scene.name) };`, setup);
+    ctx.log(`notice: ${JSON.stringify(notice)}`);
+    ctx.expect(notice?.atLoad === true, `the message was dealt with at this world's first load (${notice?.messagesAtLoad} message(s))`);
+    ctx.expect(notice?.sent.join() === "true,false" && notice.fresh.length === 1 && notice.named, `sent once, it names the scene and its trap tokens`);
+    if ( typeof ctx.asPlayer === "function" ) {
+      const seen = await ctx.asPlayer(`return game.messages.filter(m => args.ids.includes(m.id) && m.visible).length;`, { ids: notice?.fresh ?? [] });
+      ctx.expect(seen === 0, `a player does not see it (${seen})`);
+    }
+    await gm(`for ( const m of game.messages.contents.filter(m => args.fresh.includes(m.id)) ) await m.delete(); return true;`, { scene: setup.scene, fresh: notice?.fresh ?? [] });
+
     // 3. The two dangerous moments: a write refused, then a reload between them.
     const broken = await gm(`
       const out = {};

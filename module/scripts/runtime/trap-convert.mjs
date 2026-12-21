@@ -17,10 +17,9 @@ import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
 import { writeTrapBackup, markTrapBackup } from "../adapter/trap-backup.mjs";
 import { convertTrapToken } from "../core/trap-convert.mjs";
 import { confirmConvert } from "../apps/trap-convert-dialog.mjs";
-import { focusOpenTrapEditor } from "./trap-editor.mjs";
 import { syncTrapParts } from "./hidden.mjs";
 import { tellForced } from "./force.mjs";
-import { WRITE, check, combatGate, putTokenBack, retargetLevers } from "./trap-convert-back.mjs";
+import { WRITE, check, combatGate, settingsWindow, putTokenBack, retargetLevers } from "./trap-convert-back.mjs";
 
 const FLAGS = `flags.${MODULE_ID}`;
 
@@ -125,10 +124,11 @@ export async function convertToken(token) {
 export async function askConvert(token) {
   if ( !game.user.isGM ) return null;
   try {
-    if ( focusOpenTrapEditor(token) ) throw new Error(loc("TrapConvert.WindowOpen"));
+    const unsaved = settingsWindow(token)?.unsaved === true;
     const { plan } = readTrapToken(token);
     const gate = await combatGate(token.parent);
-    if ( !gate.go || !(await confirmConvert({ name: token.name, notCarried: plan.notCarried })) ) return null;
+    if ( !gate.go || !(await confirmConvert({ name: token.name, notCarried: plan.notCarried, unsaved })) ) return null;
+    await settingsWindow(token)?.cancel();   // its draft would be about a token that is gone; what it moved on the scene is back first
     const { name } = token;
     const behavior = await convertToken(token);
     tellForced(game.user, loc("TrapConvert.Label", { name }), gate.reason, { gm: true });

@@ -1243,6 +1243,15 @@
         "Deleted": "supprimé : {type}"
       }
     },
+    "TrapNotice": {
+      "Title": "Pièges posés sous forme de tokens",
+      "Count": "Tokens pièges dans ce monde : {count}.",
+      "Scene": "{name} : {count}",
+      "Works": "Ils fonctionnent comme avant. Vous n’avez rien à faire et rien n’est changé sans vous.",
+      "Where": "Si vous préférez un piège en zone, vous pouvez remplacer un token : ouvrez la configuration du token, onglet Identité, bouton « Piège… », puis « Remplacer ce token par un piège en zone… ». La même entrée est dans le menu du clic droit sur le token.",
+      "Copies": "Tokens déjà remplacés, dont une copie est gardée. « Revenir au token piège » et « Oublier l’ancien token » sont dans le menu du piège en zone :",
+      "Copy": "{name} (scène « {scene} »)"
+    },
     "TrapConvert": {
       "Menu": "Remplacer ce token par un piège en zone…",
       "Title": "Remplacer ce token par un piège en zone ?",
@@ -1258,7 +1267,10 @@
         "ring": "L’anneau dynamique du token."
       },
       "InCombat": "Un combat est en cours sur cette scène.",
-      "WindowOpen": "La fenêtre de réglages de ce piège est ouverte. Fermez-la d’abord (Enregistrer ou Annuler).",
+      "WindowOpen": "Ce piège vient d’être créé et sa fenêtre est encore ouverte. Enregistrez-le ou annulez d’abord.",
+      "Unsaved": "Sa fenêtre de réglages contient des changements non enregistrés : ils seront perdus. Pour les garder, annulez, enregistrez, puis recommencez.",
+      "BoxLegend": "Piège en zone",
+      "BoxHint": "Le token est retiré et un piège en zone prend sa place, avec les mêmes réglages. Une question vous est posée avant ; vous pourrez revenir au token.",
       "NotATrap": "Ce token n’est pas un piège.",
       "NoRegion": "La région de ce token piège est absente : déplacez le token d’une case, puis recommencez.",
       "NoActor": "Ce token n’a plus d’acteur dans le monde : le piège en zone n’aurait rien à utiliser.",
@@ -1274,6 +1286,7 @@
       "BackTitle": "Revenir au token piège ?",
       "BackYes": "Le remettre",
       "BackText": "Le piège en zone « {name} » sera retiré et le token remis comme il était le jour du remplacement. Tout ce qui a été changé sur le piège depuis est perdu.",
+      "BackAdded": "Donnés au piège depuis le remplacement, ces éléments restent sur la scène mais ne font plus partie du piège :",
       "BackDeletedText": "Le piège en zone fait à partir du token « {name} » a été supprimé. Le token sera remis comme il était le jour du remplacement.",
       "BackLabel": "Revenir au token piège « {name} »",
       "DidMark": "retour noté",
