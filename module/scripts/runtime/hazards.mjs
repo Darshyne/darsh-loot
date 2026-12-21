@@ -14,6 +14,7 @@
  * The strike itself is runtime/traps.mjs `resolveTrap`, handed over at registration (`registerHazards`) to avoid an import cycle.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
+import { route } from "./router.mjs";
 import { feedbackCard } from "./feedback.mjs";
 import { TrapZoneType } from "../adapter/trap-behavior.mjs";
 import { trapHandle, trapMasked, isTrapToken } from "../adapter/trapped.mjs";
@@ -122,8 +123,20 @@ export async function setHazard(target, { hazard=true, disarmable=false }={}) {
   return behavior;
 }
 
+/**
+ * At the GM who made the change: a trap zone that just became a hazard (its settings form, a macro) is visible at once (TRP-53) and
+ * set off by any creature — unless that is already so (`setHazard` writes it all in one go).
+ */
+function onHazardSwitch(behavior, changes, options, userId) {
+  if ( (userId !== game.user.id) || (behavior.type !== `${MODULE_ID}.trap`) || (changes.system?.variant !== "hazard") ) return;
+  if ( !behavior.system.hidden?.enabled && (behavior.system.minSize === "tiny") ) return;
+  const { variant, disarmable, hazardHits, ...visible } = hazardChanges();
+  return behavior.update(Object.fromEntries(Object.entries(visible).map(([k, v]) => [`system.${k}`, v])));
+}
+
 /** At init: the strike of runtime/traps.mjs, and the turn-start handler of the « DAS · Trap » behavior. */
 export function registerHazards(resolveTrap) {
   resolve = resolveTrap;
   TrapZoneType.onTurnStart = onTurnStart;
+  route("updateRegionBehavior", "hazard: visible from the start", onHazardSwitch);
 }

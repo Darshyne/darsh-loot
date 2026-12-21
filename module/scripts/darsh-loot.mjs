@@ -27,7 +27,8 @@ import { registerPileConvert } from "./runtime/pile-convert.mjs";
 import { registerHiddenInit, registerHidden, requestSearch } from "./runtime/hidden.mjs";
 import { registerSearchMerged } from "./runtime/search-merged.mjs";
 import { registerHighlight } from "./runtime/highlight.mjs";
-import { registerTrapsInit, registerTraps, fireTrap } from "./runtime/traps.mjs";
+import { registerTrapsInit, registerTraps, fireTrap, resolveTrap } from "./runtime/traps.mjs";
+import { registerHazards, setHazard } from "./runtime/hazards.mjs";
 import { registerTrapGroups } from "./runtime/trap-groups.mjs";
 import { registerTrapDelete } from "./runtime/trap-delete.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
@@ -75,6 +76,7 @@ Hooks.once("init", () => {
   registerMechanismsInit();
   registerHiddenInit();
   registerTrapsInit();
+  registerHazards(resolveTrap);   // lot 3d
   registerHandoutInit();
   registerTheft();
   registerNecromancyInit();
@@ -201,6 +203,11 @@ Hooks.once("ready", () => {
     /** MJ : faire partir un piège (comportement « DAS · Piège ») maintenant, comme si quelqu'un y entrait. */
     // Like the GM's "Set off" entry, it also works on a trap masked from players (TRAPS.md, lot 1a review).
     fireTrap: behavior => (game.user.isGM ? fireTrap(behavior, null, { gm: true }) : null),
+    /**
+     * GM (lot 3d): make a « DAS · Trap » zone (its behavior or its region) a hazard — visible to everyone at once, striking the creature
+     * that enters or starts its turn inside, once per turn — `{ disarmable }` off by default; `{ hazard: false }`: a trap again.
+     */
+    setHazard: (target, options) => setHazard(doc(target), options),
     /**
      * GM (lot 2): show the ambience image of an object — the behavior of a container or a trap zone, a door's wall, a token:
      * `{ mode: "screen"|"chat", users: [ids]|null, self }`. Resolves to how many players saw it; 0 from a player's client.

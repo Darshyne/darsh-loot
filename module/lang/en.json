@@ -760,6 +760,14 @@
     "TrapZone": {
       "Hint": "Put it on the trap's effect area (the corridor the fire sweeps, or the plate itself): it holds the whole trap. A token entering its trigger (this region, or another one picked on the map) sets it off: the trap actor uses its activity on the tokens in the effect area (resolved by the combat engine). Trigger and source are each found on their own; a spotted trigger shows in red and the combat engine's pathfinding avoids it, a spotted source shows in red with the effect area in orange; either can be disarmed with a click (thieves' tools, or Arcana for a magical trap).",
       "FIELDS": {
+        "variant": {
+          "label": "Kind",
+          "hint": "A trap is hidden and stops whoever sets it off. A hazard (mould, gas, brambles, fire) is visible to everyone, strikes the creature that enters it or starts its turn inside, at most once per turn, and stops nobody."
+        },
+        "disarmable": {
+          "label": "Hazard can be disarmed",
+          "hint": "Off: the hazard cannot be disarmed (players get no « Disarm »). Only read for a hazard."
+        },
         "actor": {
           "label": "Trap actor",
           "hint": "The actor that \"casts\" the trap (a trap from the DMG 2024, or a homemade NPC), with no token on the map."
@@ -892,6 +900,10 @@
       "ConfirmTextArcana": "Try to disarm {trap}? {name} will make an Arcana check.",
       "ConfirmYes": "Try",
       "ConfirmNo": "Give up",
+      "Variant": {
+        "trap": "Trap",
+        "hazard": "Hazard"
+      },
       "ThisTrap": "this trap",
       "DisarmCheck": {
         "Thief": "Thieves' tools"

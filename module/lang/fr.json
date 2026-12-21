@@ -760,6 +760,14 @@
     "TrapZone": {
       "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le fait partir : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun ; un déclencheur repéré se montre en rouge et le chemin du moteur l'évite, une source repérée se montre en rouge avec la zone d'effet en orange ; l'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
       "FIELDS": {
+        "variant": {
+          "label": "Genre",
+          "hint": "Un piège est caché et arrête celui qui le déclenche. Un danger (moisissure, gaz, ronces, brasier) est visible de tous, touche la créature qui y entre ou qui y commence son tour, une fois par tour au plus, et n’arrête personne."
+        },
+        "disarmable": {
+          "label": "Le danger peut être désamorcé",
+          "hint": "Décoché : le danger ne se désamorce pas (les joueurs n’ont pas « Désamorcer »). Lu seulement pour un danger."
+        },
         "actor": {
           "label": "Acteur piège",
           "hint": "L'acteur qui « lance » le piège (un piège du DMG 2024, ou un PNJ fait main), sans token sur la carte."
@@ -892,6 +900,10 @@
       "ConfirmTextArcana": "Tenter de désamorcer {trap} ? {name} fera un test d'Arcanes.",
       "ConfirmYes": "Tenter",
       "ConfirmNo": "Renoncer",
+      "Variant": {
+        "trap": "Piège",
+        "hazard": "Danger"
+      },
       "ThisTrap": "ce piège",
       "DisarmCheck": {
         "Thief": "Outils de voleur"

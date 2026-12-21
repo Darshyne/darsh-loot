@@ -34,6 +34,7 @@ import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
 import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
 import { trapGroupEntries } from "./trap-mask.mjs";
+import { isHazard, disarmRefused, hazardStrike, refuseHazardDisarm, disarmableHandle } from "./hazards.mjs";
 import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass, bindActivityPicker } from "../apps/trap-config.mjs";
 import { trapFieldset } from "../apps/trap-fieldset.mjs";
@@ -158,6 +159,7 @@ const firing = new Set();
 export async function fireTrap(target, triggerer=null, { gm=false }={}) {
   const h = asHandle(target);
   if ( !h || firing.has(h.uuid) || (trapMasked(h) && !gm) ) return false;   // Lot 1a: masked, only the GM's own « Fire » sets it off.
+  if ( isHazard(h.trap) ) return hazardStrike(h, triggerer, { gm });   // Lot 3d: no pause, no combat, only the creature (TRP-55)
   firing.add(h.uuid);
   try {
     haltScene(h.scene);
@@ -179,7 +181,7 @@ export async function fireTrap(target, triggerer=null, { gm=false }={}) {
  * Le piège frappe : l'acteur piège utilise son activité sur les cibles. Sans choix du MJ (mode simple) : les cibles de la zone d'effet
  * et la tranche selon leur niveau. `choice` (mode avancé) : `{ targets, modes, activity }` de la fenêtre du MJ.
  */
-async function resolveTrap(h, triggerer, choice=null) {
+export async function resolveTrap(h, triggerer, choice=null) {
   const scene = h.scene;
   const targets = choice ? choice.targets : targetsOf(h, triggerer);
   const activity = choice?.activity ?? await activityOf(h, targets);
@@ -357,7 +359,7 @@ function entered(h, event) {
   // Étape 13 : un levier piégé ne part qu'au clic (runtime/mechanisms.mjs), pas quand on marche dessus.
   if ( !enterActivated(h) ) return;
   if ( !armedNow(h) || !lowEnough(h, token) || !heavyEnough(h, token) ) return;
-  if ( event.user?.isSelf ) { try { token.stopMovement(); } catch(err) { /* déjà arrêté */ } }
+  if ( event.user?.isSelf && !isHazard(h.trap) ) { try { token.stopMovement(); } catch(err) { /* déjà arrêté */ } }
   if ( isActiveGM() ) fireTrap(h, token);
 }
 
@@ -526,7 +528,7 @@ async function migrateOnce() {
  */
 export async function requestDisarm(target, looter, { confirm=true }={}) {
   const h = asHandle(target);
-  if ( !h ) return null;
+  if ( !h || refuseHazardDisarm(h) ) return null;
   if ( !looter ) { ui.notifications.warn(loc("Window.NoLooter")); return null; }
   // 0.14.3 (retour de séance) : confirmer avant le jet — un clic sur le piège ne doit pas lancer les dés par mégarde. Ni le DD ni
   // l'issue d'un échec ne sont dits. (Déjà demandé par `trapGate` devant un coffre ou une porte.)
@@ -563,7 +565,7 @@ export async function requestDisarm(target, looter, { confirm=true }={}) {
 }
 
 async function handleDisarm({ behavior: uuid, looter: looterUuid, total }, { user }) {
-  const h = trapHandle(fromUuidSync(uuid, { strict: false }));
+  const h = disarmableHandle(trapHandle(fromUuidSync(uuid, { strict: false })));
   const looter = fromUuidSync(looterUuid, { strict: false });
   if ( !h || !looter?.actor ) throw new Error(loc("Refus.Introuvable"));
   if ( !looter.actor.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
@@ -624,7 +626,7 @@ export async function applyTrapChecks(target) {
 export function knownTrapPlaces(scene) {
   const out = [];
   for ( const h of allTraps(scene) ) {
-    if ( h.trap.disarmed || (trapMasked(h) && !game.user.isGM) ) continue;
+    if ( h.trap.disarmed || disarmRefused(h.trap) || (trapMasked(h) && !game.user.isGM) ) continue;
     if ( (h.kind === "zone") && h.triggerRegion && handleKnown(h) ) out.push({ h, place: h.triggerRegion });
     // 0.17.0 : un token piège repéré se désamorce aussi d'un clic sur lui (ou sur son déclencheur désigné ailleurs).
     if ( (h.kind === "token") && handleKnown(h) ) out.push({ h, place: (h.triggerRegion === h.region) ? h.token : h.triggerRegion });

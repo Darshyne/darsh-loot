@@ -78,6 +78,12 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
       disarmed: new fields.BooleanField({ initial: false }),
       // Lot 3b (TRP-08): locked, its elements move together. A behavior written before has no value and reads `true`.
       linked: new fields.BooleanField({ initial: true }),
+      // Lot 3d (TRP-53 to TRP-56): a hazard — visible, strikes on entry and at turn start, once per turn, disarmable only if ticked.
+      variant: new fields.StringField({ required: true, blank: false, initial: "trap",
+        choices: { trap: "DLO.TrapZone.Variant.trap", hazard: "DLO.TrapZone.Variant.hazard" } }),
+      disarmable: new fields.BooleanField({ initial: false }),
+      // The « once per turn » memory (core/hazards.mjs) `{ turn, ids }`: an object field, so no form shows it.
+      hazardHits: new fields.ObjectField({ initial: () => ({ turn: "", ids: [] }) }),
       hidden
     };
   }
@@ -89,8 +95,16 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
     return TrapZoneType.onEnter?.(this.parent, event);
   }
 
+  /** Lot 3d: given by runtime/hazards.mjs, `(behavior, event) => void` — a creature starts its turn inside (a hazard strikes). */
+  static onTurnStart = null;
+
+  static async #onTokenTurnStart(event) {
+    return TrapZoneType.onTurnStart?.(this.parent, event);
+  }
+
   static events = {
-    [CONST.REGION_EVENTS.TOKEN_MOVE_IN]: this.#onTokenMoveIn
+    [CONST.REGION_EVENTS.TOKEN_MOVE_IN]: this.#onTokenMoveIn,
+    [CONST.REGION_EVENTS.TOKEN_TURN_START]: this.#onTokenTurnStart
   };
 
   get displayName() {
