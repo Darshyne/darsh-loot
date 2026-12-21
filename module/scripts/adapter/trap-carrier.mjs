@@ -4,7 +4,7 @@
  * index, never their text), the activities of a trap actor, the party level that picks a DMG trap's band (TRP-62).
  */
 import { MODULE_ID } from "../shared.mjs";
-import { toDraft } from "../core/trap-draft.mjs";
+import { toDraft, prototypeSystem } from "../core/trap-draft.mjs";
 import { isTrapCreatureType, targetsLevel, pickTier, tierRange } from "../core/traps.mjs";
 import { TRAP_ZONE } from "./trap-behavior.mjs";
 import { CONTAINER_TYPE } from "./container-behavior.mjs";
@@ -61,6 +61,34 @@ export async function dmgTraps() {
     for ( const entry of index ) if ( isTrapCreatureType(entry.system?.details?.type) ) out.push({ uuid: entry.uuid, name: entry.name });
   }
   return out.sort((a, b) => a.name.localeCompare(b.name, game.i18n.lang));
+}
+
+/**
+ * Lot 5 (TRP-45): what a drop must know of an actor without waiting (Foundry's `dropCanvasData` is synchronous). The actor packs
+ * of the DMG and of the world are indexed once with these fields at `ready`, at the GM's; another compendium's actor stays unknown
+ * (dropped, it gives a token as before — accepted limit).
+ */
+const DROP_INDEX_FIELDS = ["system.details.type", `prototypeToken.flags.${MODULE_ID}.trap`];
+
+export async function warmTrapActorIndex() {
+  for ( const pack of game.packs ) {
+    if ( pack.documentName !== "Actor" ) continue;
+    if ( (pack.metadata.packageName !== DMG) && (pack.metadata.packageType !== "world") ) continue;
+    await pack.getIndex({ fields: DROP_INDEX_FIELDS });
+  }
+}
+
+/**
+ * An actor's drop facts, read synchronously: is it a trap actor, and its prototype token's trap settings as a new trap's `system`.
+ * @param {string} uuid
+ * @returns {{ trap: boolean, system: object|null }|null}  null when unknown (not loaded, not indexed)
+ */
+export function actorDropFacts(uuid) {
+  const doc = fromUuidSync(uuid, { strict: false });
+  if ( !doc ) return null;
+  const pack = uuid.startsWith("Compendium.") ? game.packs.get(uuid.split(".").slice(1, 3).join(".")) : null;
+  if ( pack && (pack.metadata.packageName !== DMG) && (pack.metadata.packageType !== "world") ) return null;
+  return { trap: isTrapActor(doc), system: prototypeSystem(doc.prototypeToken?.flags?.[MODULE_ID]?.trap) };
 }
 
 /** Is this actor (UUID) one of the DMG's? */

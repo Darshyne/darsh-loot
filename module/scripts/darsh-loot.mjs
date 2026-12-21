@@ -45,6 +45,7 @@ import { registerTheft, registerTheftMenu, requestSteal, npcSteal, visitVictim }
 import { registerStolenMark } from "./runtime/stolen-mark.mjs";
 import { registerNecromancyInit, registerNecromancy, requestAnimate, raisable } from "./runtime/necromancy.mjs";
 import { registerDropInit, registerDrop, requestDrop, requestDropCoins, dropEnabled } from "./runtime/drop.mjs";
+import { registerTrapDrop } from "./runtime/trap-drop.mjs";
 import { registerDropFx } from "./runtime/drop-fx.mjs";
 import { registerThrow } from "./runtime/throw.mjs";
 import { registerTradeInit, registerTrade, startTrade } from "./runtime/trade.mjs";
@@ -125,6 +126,7 @@ Hooks.once("ready", () => {
   registerStolenMark();
   registerNecromancy();
   registerDrop();
+  registerTrapDrop();   // lot 5a: a trap actor or item dropped makes an image trap
   registerDropFx();
   registerThrow();
   registerTrade();

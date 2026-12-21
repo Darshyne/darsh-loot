@@ -21,6 +21,7 @@ import { depositTargetAt, depositItem, depositCoins } from "./deposit.mjs";
 import { DROP_ITEMS_HOOK } from "../adapter/engine.mjs";
 import { levelBase } from "../adapter/sight.mjs";
 import { askQuantity as askStack } from "../apps/quantity-dialog.mjs";
+import { isTrapDrop } from "./trap-drop.mjs";
 
 export { clearIfEmpty } from "../adapter/drop.mjs";
 
@@ -48,6 +49,8 @@ function askQuantity(item) {
 }
 
 async function onDropCanvasData(board, data) {
+  // Lot 5a: a trap dropped by the GM becomes a trap (runtime/trap-drop.mjs), never also a pile — whichever listener runs first.
+  if ( isTrapDrop(data) ) return;
   // Lot 1: coins dragged from a character sheet (the drag is added by `onRenderSheet`) — how many, then the request.
   if ( data.type === COINS_DRAG ) {
     const actor = fromUuidSync(data.actor, { strict: false });

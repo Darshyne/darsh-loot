@@ -110,6 +110,47 @@ async function gestureBase(ctx, gm, setup) {
     `a live trap on the door: « Open its trap » opens it and writes nothing (${JSON.stringify(d?.buttons)})`);
 }
 
+/** 5a-2: dropping a trap actor makes an image trap and opens its window; an ordinary NPC and a DMG hazard are left to Foundry. */
+async function actorDrop(ctx, gm, setup) {
+  const r = await gm(`
+    const DMG = "Compendium.dnd-dungeon-masters-guide.actors.Actor.";
+    const TEST = { "darsh-loot": { test: true } };
+    const trapActor = await Actor.create({ name: "DAS test own trap", type: "npc", flags: TEST,
+      prototypeToken: { flags: { "darsh-loot": { trap: { enabled: true, disarmDc: 19, rearm: "time", delay: 3 } } } } });
+    const plain = await Actor.create({ name: "DAS test plain NPC", type: "npc", flags: TEST });
+    const drop = async (uuid, x, y) => {
+      const start = count();
+      const vetoed = Hooks.call("dropCanvasData", canvas, { type: "Actor", uuid, x, y }) === false;
+      const behavior = vetoed ? await until(() => scene.regions.contents.flatMap(r => r.behaviors.contents)
+        .find(b => (b.type === "darsh-loot.trap") && (b.system.actor === uuid) && editorOf(b.uuid)?.rendered)) : null;
+      const app = behavior ? editorOf(behavior.uuid) : null;
+      const out = { vetoed, made: !!behavior, actor: behavior?.system.actor ?? null, disarmDc: behavior?.system.disarmDc ?? null,
+        rearm: behavior?.system.rearm ?? null, armed: behavior?.system.armed ?? null, found: behavior?.system.hidden?.found ?? null,
+        tokens: count().tokens - start.tokens, regions: count().regions - start.regions };
+      await app?.close(); await closed(app);
+      await until(() => count().regions === start.regions, 4000);
+      out.after = count().regions - start.regions;
+      return out;
+    };
+    const own = await drop(trapActor.uuid, 450, 850);
+    const npc = await drop(plain.uuid, 650, 850);
+    const pack = game.packs.get("dnd-dungeon-masters-guide.actors");
+    const dmg = pack ? await drop(DMG + "dmgFallingNetTra", 850, 850) : null;
+    const hazard = pack ? await drop(DMG + "dmgWebs000000000", 1050, 850) : null;
+    return { own, npc, dmg, hazard, pack: !!pack };`, setup);
+  ctx.log(`actor drop: ${JSON.stringify(r)}`);
+  ctx.expect(r?.own?.vetoed && r.own.made && r.own.tokens === 0 && r.own.regions === 2,
+    `a trap actor of the world: an image trap, no token (${JSON.stringify(r?.own)})`);
+  ctx.expect(r?.own?.disarmDc === 19 && r.own.rearm === "time" && r.own.armed === true && r.own.found === false,
+    `its prototype token settings carried over; born armed and undiscovered`);
+  ctx.expect(r?.own?.after === 0, `its window closed without « Save »: nothing left`);
+  ctx.expect(r?.npc && !r.npc.vetoed && !r.npc.made, `an ordinary NPC: left to Foundry (its token, as before)`);
+  if ( !r?.pack ) { ctx.log("DMG not installed: its actors not checked"); return; }
+  ctx.expect(r.dmg?.vetoed && r.dmg.made && r.dmg.tokens === 0 && r.dmg.actor?.startsWith("Compendium.dnd-dungeon-masters-guide.actors."),
+    `a DMG trap actor: an image trap on the compendium actor, no import, no token (${JSON.stringify(r.dmg)})`);
+  ctx.expect(r.hazard && !r.hazard.vetoed && !r.hazard.made, `a DMG hazard (Webs): still an ordinary NPC token (TRP-101)`);
+}
+
 export default {
   name: "loot — lot 5: the GM's gestures that make a trap (create and open, drop, regions tool, cell menu)",
 
@@ -149,5 +190,6 @@ export default {
     if ( !ctx.expect(setup?.scene && setup.viewed, `scene ready, the GM views the upper level (${JSON.stringify(setup)})`) ) return;
 
     await gestureBase(ctx, gm, setup);
+    await actorDrop(ctx, gm, setup);
   }
 };
