@@ -86,8 +86,8 @@ export default {
         await wait(1000);
         return { error, live: live("plain"), same: state() === before, differ: differ(before, state()), copies: trapBackups(scene).length };
       };
-      const entry = c => Object.values(c ?? {})[0];
-      return { copy: await refuse(c => !!entry(c)?.token), mark: await refuse(c => entry(c) && ("pending" in entry(c)) && !entry(c).token && (entry(c).pending === null)) };`, setup);
+      const part = c => Object.values(c ?? {})[0];
+      return { copy: await refuse(c => !!part(c)?.token), mark: await refuse(c => part(c) && ("pending" in part(c)) && !part(c).token && (part(c).pending === null)) };`, setup);
     ctx.log(`veto: ${JSON.stringify(veto)}`);
     for ( const [key, text] of [["copy", "the copy vetoed"], ["mark", "the last mark vetoed, all else done"]] ) {
       const r = veto?.[key];
