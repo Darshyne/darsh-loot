@@ -14,7 +14,8 @@
  *  7. lot 3e: an Arcana trap (disarm check and both finding skills Arcana) opens with Arcana shown everywhere, a save of another field
  *     keeps it untouched, and it can be switched back to thieves' tools;
  *  8. lot 3d: a hazard zone opens with nothing to discover and nothing to rearm; « Save » untouched writes nothing; saving the disarm DC
- *     keeps `variant`, `disarmable`, `hazardHits`, the `beforeHazard` memo, and its hidden state off.
+ *     keeps `variant`, `disarmable`, `hazardHits`, the `beforeHazard` memo, and its hidden state off; one area only: no distant
+ *     trigger to pick or clear, no creature size.
  * Restored: scene, actor, open windows.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/trap-editor.mjs"`
@@ -277,7 +278,8 @@ export default {
       const el = app.element;
       const out = { start, spot: !!el.querySelector('[data-draft="spotDc"]'), rearm: !!el.querySelector('[data-draft="rearm"]'),
         detect: !!el.querySelector('[data-draft="hidden.enabled"], [data-draft="source.hidden.enabled"]'), initiative: !!el.querySelector('[data-draft="initiative"]'),
-        raw: raw(app) };
+        triggerPick: !!el.querySelector('[data-action="pick"][data-path="triggerRegion"], [data-action="clearElement"][data-path="triggerRegion"]'),
+        minSize: !!el.querySelector('[data-draft="minSize"]'), raw: raw(app) };
       await app.submit();
       await closed(app);
       await new Promise(r => setTimeout(r, 300));
@@ -293,6 +295,7 @@ export default {
     ctx.log(`hazard: ${JSON.stringify(hz)}`);
     ctx.expect(hz && !hz.spot && !hz.rearm && !hz.detect && !hz.initiative && !hz.raw.length,
       `a hazard: no DC to spot, nothing to discover, no rearm, no initiative (${JSON.stringify(hz)})`);
+    ctx.expect(hz && !hz.triggerPick && !hz.minSize, `one area only: no distant trigger to pick or clear, no creature size (${hz?.triggerPick}, ${hz?.minSize})`);
     ctx.expect(hz?.untouchedWrites === 0, `« Save » untouched writes nothing (${hz?.untouchedWrites} writes)`);
     ctx.expect(hz?.after?.disarmDc === 18 && hz.after.variant === "hazard" && hz.after.disarmable === true && hz.after.hidden === false
       && JSON.stringify(hz.after.hits) === JSON.stringify(hz.start.hits) && JSON.stringify(hz.after.memo) === JSON.stringify(hz.start.memo),

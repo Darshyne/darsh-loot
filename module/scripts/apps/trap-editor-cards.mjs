@@ -52,7 +52,8 @@ export function cardsContext(app) {
 
   let trigger;
   const own = (kind === "zone") ? doc.region?.uuid : null;
-  if ( kind === "zone" ) trigger = card("triggerRegion", d.triggerRegion, ownRegion(), { pick: true, clear: true, types: ELEMENT_TYPES.trigger, edit: own });
+  if ( (kind === "zone") && (d.variant === "hazard") ) trigger = card(null, null, ownRegion(), { edit: own });   // lot 3d: one area only
+  else if ( kind === "zone" ) trigger = card("triggerRegion", d.triggerRegion, ownRegion(), { pick: true, clear: true, types: ELEMENT_TYPES.trigger, edit: own });
   else if ( kind === "container" ) trigger = card(null, null, itself("fa-solid fa-box-open", "TrapEditor.Element.TheContainer", { name: containerName }));
   else if ( kind === "door" ) trigger = card(null, null, itself("fa-solid fa-door-closed", "TrapEditor.Element.TheDoor"));
   else trigger = card(onScene ? "triggerRegion" : null, d.triggerRegion, itself("fa-solid fa-user", "TrapEditor.Element.TokenCells"),

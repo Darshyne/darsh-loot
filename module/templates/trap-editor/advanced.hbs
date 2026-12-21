@@ -25,11 +25,13 @@
       {{#if is.door}}<p class="hint">{{localize "DLO.TrapEditor.DoorHint"}}</p>{{/if}}
     </div>
     {{/if}}
+    {{#if has.minSize}}
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.MinSize.Label"}}</label>
       <div class="form-fields"><select data-draft="minSize">{{selectOptions lists.minSize selected=draft.minSize}}</select></div>
       <p class="hint">{{localize "DLO.TrapEditor.MinSize.Hint"}}</p>
     </div>
+    {{/if}}
     {{#if has.height}}
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Height.Label"}}</label>

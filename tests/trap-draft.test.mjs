@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toDraft, fromDraft, fieldsFor, draftChanges, setDraftValue, spotDc, setSpotDc, numberProblem, PREFIX, CARRIERS }
+import { toDraft, fromDraft, fieldsFor, draftChanges, setDraftValue, spotDc, setSpotDc, numberProblem, hasOwnOrigin, PREFIX, CARRIERS }
   from "../module/scripts/core/trap-draft.mjs";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 import { normalizeHidden } from "../module/scripts/core/hidden.mjs";
@@ -150,6 +150,11 @@ describe("trap draft: editing", () => {
     expect(writes.some(k => k.includes("beforeHazard"))).toBe(false);
     expect(draftChanges("zone", d, setDraftValue(d, "disarmDc", "18"))).toEqual({ "system.disarmDc": 18 });
     expect(draftChanges("zone", d, setDraftValue(d, "hidden.enabled", true))).toEqual({});
+    // One area, any size (lot 4a second review): neither a distant trigger nor a size is written on a hazard.
+    expect(draftChanges("zone", d, setDraftValue(setDraftValue(d, "triggerRegion", "Scene.s.Region.t"), "minSize", "md"))).toEqual({});
+    expect(fieldsFor("zone", "hazard").has("triggerRegion")).toBe(false);
+    expect(fieldsFor("zone", "hazard").has("minSize")).toBe(false);
+    expect(fieldsFor("zone").has("triggerRegion")).toBe(true);
     expect(setDraftValue(d, "variant", "trap")).toBe(d);
     expect(toDraft("zone", ZONE).variant).toBe("trap");
     expect(toDraft("door", { variant: "hazard" }).variant).toBe("trap");
@@ -181,6 +186,12 @@ describe("trap draft: one DC to spot (TRP-64)", () => {
     const d = setSpotDc(toDraft("zone", ZONE), 18);
     expect([d.hidden.dc, d.source.hidden.dc]).toEqual([18, 18]);
     expect(spotDc(d).differs).toBe(false);
+  });
+  it("« The origin gets it too » is said exactly when the origin's DC is written (lot 4a second review)", () => {
+    expect(hasOwnOrigin(toDraft("token", {}))).toBe(false);
+    expect(hasOwnOrigin(toDraft("token", { triggerRegion: "Scene.s.Region.t" }))).toBe(true);
+    expect(hasOwnOrigin(toDraft("zone", { ...ZONE }))).toBe(true);
+    expect(hasOwnOrigin(toDraft("door", {}))).toBe(false);
   });
   it("no origin: the origin's DC left from a removed origin is not touched (lot 4a review)", () => {
     const d = setSpotDc(toDraft("zone", { ...ZONE, source: { uuid: null, hidden: { dc: 12 } } }), 18);

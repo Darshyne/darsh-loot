@@ -48,8 +48,11 @@ const BY_KIND = {
   token: ["enabled", "triggerRegion", "height", "source.uuid", "effectRegion", "handout", ...STATE],
   prototype: ["enabled", "height"]
 };
-/** What a hazard (lot 3d) does not have: nothing to discover, no initiative, nothing to rearm. */
-const NOT_HAZARD = new Set(["hidden", "source.hidden", "initiative", "rearm", "delay"]);
+/**
+ * What a hazard (lot 3d) does not have: nothing to discover, no initiative, nothing to rearm — and one area only, struck by any size
+ * (runtime/hazards.mjs forces `triggerRegion: null`, `minSize: "tiny"`).
+ */
+const NOT_HAZARD = new Set(["hidden", "source.hidden", "initiative", "rearm", "delay", "triggerRegion", "minSize"]);
 
 /**
  * The settings the window shows for this carrier (NOTES.md §2 is the checklist).
@@ -220,7 +223,7 @@ export function spotDc(draft) {
 }
 
 /** An origin of its own: one chosen, or a token whose trigger is elsewhere (the token is then the origin). */
-const hasOwnOrigin = draft => !!draft.source?.uuid || ((draft.kind === "token") && !!draft.triggerRegion);
+export const hasOwnOrigin = draft => !!draft.source?.uuid || ((draft.kind === "token") && !!draft.triggerRegion);
 
 /** The simple view's DC to spot, written to the trigger, and to the origin when the trap has one (TRP-64). */
 export function setSpotDc(draft, value) {
