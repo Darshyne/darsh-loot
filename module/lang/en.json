@@ -1175,6 +1175,7 @@
       "Message": "Deleted: {names}.",
       "RestoreButton": "Restore the trap",
       "Expired": "This trap can no longer be restored here (10 minutes have passed, or the page was reloaded).",
+      "RestoreFailed": "The trap was not fully restored ({what}). Try the button again.",
       "Restored": "The trap is back.",
       "Type": {
         "Region": "Region",

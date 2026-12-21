@@ -1175,6 +1175,7 @@
       "Message": "Supprimé : {names}.",
       "RestoreButton": "Restaurer le piège",
       "Expired": "Ce piège ne peut plus être restauré ici (10 minutes sont passées, ou la page a été rechargée).",
+      "RestoreFailed": "Le piège n'a pas été entièrement restauré ({what}). Réessayez le bouton.",
       "Restored": "Le piège est revenu.",
       "Type": {
         "Region": "Région",

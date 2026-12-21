@@ -19,8 +19,9 @@ const isActiveGM = () => game.users.activeGM?.isSelf === true;
  * À la pose d'un token piège, sur le client qui le pose : un **objet** pour le moteur (ni créature, ni obstacle, ni cible), disposition
  * secrète (ni ami ni ennemi), et caché aux joueurs tant que le piège l'est (`trapShown` retient ce que le module a montré).
  */
-function onPreCreateToken(token) {
-  if ( !isTrapToken(token) ) return;
+function onPreCreateToken(token, data, options) {
+  // « Restore the trap » (runtime/trap-delete.mjs) recreates the token as it was, spotted or not.
+  if ( !isTrapToken(token) || options?.dloTrapDelete ) return;
   const raw = token.getFlag(MODULE_ID, "trap") ?? {};
   const shown = raw.hidden?.enabled === false;
   token.updateSource({ ...engineObjectFlags(), disposition: CONST.TOKEN_DISPOSITIONS.SECRET, hidden: !shown,
@@ -147,8 +148,9 @@ export function registerTrapTokens({ syncScene, applyTrapChecks }) {
     applyTrapChecks(token).catch(err => log.warn("trap DCs:", err.message));
     addObjectImmunities(token).catch(err => log.warn("trap immunities:", err.message));
   });
-  route("updateToken", "trap token", (token, changes) => {
-    if ( !isActiveGM() ) return;
+  route("updateToken", "trap token", (token, changes, options) => {
+    // Lot 3a: a whole-trap deletion or its restore turns a kept token's trap off or on; the plan already holds its region.
+    if ( !isActiveGM() || options?.dloTrapDelete ) return;
     const moved = ["x", "y", "width", "height", "level"].some(k => k in changes);
     const trapChanged = foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.trap`);
     if ( !moved && !trapChanged ) return;

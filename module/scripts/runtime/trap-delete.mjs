@@ -10,6 +10,9 @@
  * Before writing, each deleted document is copied (`toObject()`); the GM gets a private message with a « Restore the trap » button,
  * valid 10 minutes, that recreates everything with the same ids (so every link between the elements still holds). The copies live in
  * this client's memory only: after a reload the button says it has expired. Foundry's Ctrl+Z is left as it is.
+ *
+ * Only explicit deletions ask (the core calls `preDelete…` for the ids named, not for the children of a deleted scene). Code that
+ * deletes an element on purpose and must not wait for a window passes `dloTrapAsk: false` (adapter/drop.mjs, an emptied pile).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route, routeClaim } from "./router.mjs";
@@ -18,8 +21,8 @@ import { trapsOfElement, sceneTrapGroups, outsideUsers, sceneOf } from "../adapt
 import { operation } from "../adapter/ledger.mjs";
 import { confirmTrapDelete } from "../apps/trap-delete-dialog.mjs";
 
-/** What our own writes carry. */
-const OPTIONS = { dloTrapDelete: true, dloNoFollow: true };
+/** What our own writes carry: a fresh object per write, since the core writes into the options it is given. */
+const options = () => ({ dloTrapDelete: true, dloNoFollow: true });
 const DOCS = ["Region", "RegionBehavior", "Tile", "Token", "Wall"];
 
 /** Copies kept for « Restore the trap »: id → { until, scene, docs: [{ documentName, parent, data }], disabled: [{ uuid, kind, data }] }. */
@@ -34,7 +37,7 @@ let lastSnapshot = 0;
 let pending = null;
 
 function onPreDelete(doc, options, userId) {
-  if ( options?.dloTrapDelete || options?.isUndo || !game.user.isGM || (userId !== game.user.id) ) return undefined;
+  if ( options?.dloTrapDelete || (options?.dloTrapAsk === false) || options?.isUndo || !game.user.isGM || (userId !== game.user.id) ) return undefined;
   if ( !trapsOfElement(doc).length ) return undefined;
   const scene = sceneOf(doc);
   if ( !pending || (pending.scene !== scene) ) {
@@ -89,8 +92,8 @@ export async function deleteTrapPlan(scene, plan) {
   try {
     await operation({ label: loc("TrapDelete.Title"), journal: false }, async op => {
       for ( const d of disabled ) {
-        await d.doc.update(turnOff(d.kind), OPTIONS);
-        op.did(loc("TrapDelete.Op.TurnedOff", { name: d.name || d.uuid }), () => d.doc.update(restoreTrapData(d.kind, d.data), OPTIONS));
+        await d.doc.update(turnOff(d.kind), options());
+        op.did(loc("TrapDelete.Op.TurnedOff", { name: d.name || d.uuid }), () => d.doc.update(restoreTrapData(d.kind, d.data), options()));
       }
       for ( const documentName of DOCS ) {
         if ( !(await deleteKind(scene, documentName, docs)) ) continue;
@@ -115,40 +118,44 @@ async function deleteKind(scene, documentName, docs) {
   if ( documentName === "RegionBehavior" ) {
     for ( const region of new Set(mine.map(b => b.parent)) ) {
       const ids = mine.filter(b => (b.parent === region) && region.behaviors.has(b.id)).map(b => b.id);
-      if ( ids.length ) { await region.deleteEmbeddedDocuments("RegionBehavior", ids, OPTIONS); done = true; }
+      if ( ids.length ) { await region.deleteEmbeddedDocuments("RegionBehavior", ids, options()); done = true; }
     }
     return done;
   }
   const ids = mine.map(d => d.id).filter(i => scene.getEmbeddedCollection(documentName).has(i));
-  if ( ids.length ) { await scene.deleteEmbeddedDocuments(documentName, ids, OPTIONS); done = true; }
+  if ( ids.length ) { await scene.deleteEmbeddedDocuments(documentName, ids, options()); done = true; }
   return done;
 }
 
 /** Recreates copied documents of one kind with their ids, skipping those that exist (behaviors: under their region, if it exists). */
 async function recreate(scene, documentName, entries) {
-  const create = { keepId: true, ...OPTIONS };
   if ( documentName !== "RegionBehavior" ) {
     const missing = entries.filter(d => !scene.getEmbeddedCollection(documentName).has(d.data._id));
-    if ( missing.length ) await scene.createEmbeddedDocuments(documentName, missing.map(d => d.data), create);
+    if ( missing.length ) await scene.createEmbeddedDocuments(documentName, missing.map(d => foundry.utils.deepClone(d.data)), { keepId: true, ...options() });
     return;
   }
   for ( const regionId of new Set(entries.map(d => d.parent)) ) {
     const region = scene.regions.get(regionId);
     if ( !region ) { log.warn(`trap restore: region ${regionId} is gone, its behaviors were not restored`); continue; }
     const missing = entries.filter(d => (d.parent === regionId) && !region.behaviors.has(d.data._id));
-    if ( missing.length ) await region.createEmbeddedDocuments("RegionBehavior", missing.map(d => d.data), create);
+    if ( missing.length ) await region.createEmbeddedDocuments("RegionBehavior", missing.map(d => foundry.utils.deepClone(d.data)), { keepId: true, ...options() });
   }
 }
 
-/** The settings of a container's or a door's trap, as stored. */
+/** The settings of a container's, a door's or a kept trap token's trap, as stored. */
 function trapData(doc) {
-  return foundry.utils.deepClone((doc.documentName === "Wall") ? (doc._source.flags?.[MODULE_ID]?.trap ?? {}) : (doc._source.system?.trap ?? {}));
+  const inFlags = ["Wall", "Token"].includes(doc.documentName);
+  return foundry.utils.deepClone(inFlags ? (doc._source.flags?.[MODULE_ID]?.trap ?? {}) : (doc._source.system?.trap ?? {}));
 }
 
-const prefixOf = kind => ((kind === "door") ? `flags.${MODULE_ID}.trap` : "system.trap");
+const prefixOf = kind => (["door", "token"].includes(kind) ? `flags.${MODULE_ID}.trap` : "system.trap");
 
-/** Turn a container's or a door's trap off and drop its links (TRP-10): the container or door itself stays. */
-const turnOff = kind => ({ [`${prefixOf(kind)}.enabled`]: false, [`${prefixOf(kind)}.effectRegion`]: null, [`${prefixOf(kind)}.source.uuid`]: null });
+/**
+ * Turn a container's or a door's trap off and drop its links (TRP-10): the container or door itself stays. A kept trap token only stops
+ * being a trap; it stays an object on the map (its own region goes with the plan, runtime/trap-tokens.mjs leaves it to the plan).
+ */
+const turnOff = kind => ((kind === "token") ? { [`${prefixOf(kind)}.enabled`]: false }
+  : { [`${prefixOf(kind)}.enabled`]: false, [`${prefixOf(kind)}.effectRegion`]: null, [`${prefixOf(kind)}.source.uuid`]: null });
 const restoreTrapData = (kind, data) => ({ [prefixOf(kind)]: data });
 
 /* -------------------------------------------- */
@@ -174,14 +181,22 @@ export async function restoreTrap(id) {
     ui.notifications.warn(loc("TrapDelete.Expired"));
     return false;
   }
-  snapshots.delete(id);
+  // The copy is dropped only once everything is back: a failed restore can be tried again (each step skips what exists).
+  const failed = [];
   for ( const documentName of RESTORE_ORDER ) {
-    await recreate(scene, documentName, snapshot.docs.filter(d => d.documentName === documentName));
+    try { await recreate(scene, documentName, snapshot.docs.filter(d => d.documentName === documentName)); }
+    catch(err) { log.warn(`trap restore (${documentName}):`, err.message); failed.push(loc(`TrapDelete.Type.${documentName}`)); }
   }
   for ( const d of snapshot.disabled ) {
     const doc = fromUuidSync(d.uuid, { strict: false });
-    if ( doc ) await doc.update(restoreTrapData(d.kind, d.data), OPTIONS);
+    try { if ( doc ) await doc.update(restoreTrapData(d.kind, d.data), options()); }
+    catch(err) { log.warn("trap restore (turned off):", err.message); failed.push(d.name || d.uuid); }
   }
+  if ( failed.length ) {
+    ui.notifications.warn(loc("TrapDelete.RestoreFailed", { what: failed.join(", ") }));
+    return false;
+  }
+  snapshots.delete(id);
   log.info(`trap restored: ${snapshot.names.join(", ")}`);
   ui.notifications.info(loc("TrapDelete.Restored"));
   return true;
@@ -196,11 +211,13 @@ function onRenderMessage(message, html) {
   if ( !live() ) { button.disabled = true; button.dataset.tooltip = loc("TrapDelete.Expired"); return; }
   button.addEventListener("click", async () => {
     button.disabled = true;
-    try { await restoreTrap(info.id); }
+    let done = false;
+    try { done = await restoreTrap(info.id); }
     catch(err) {
       log.warn("trap restore:", err.message);
       ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
     }
+    if ( !done && live() ) button.disabled = false;
   });
 }
 
