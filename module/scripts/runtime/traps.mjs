@@ -32,6 +32,7 @@ import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, b
 import { addPickButtons, DOOR_PICKS } from "./pick.mjs";
 import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
+import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
 import { trapGroupEntries } from "./trap-mask.mjs";
 import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass, bindActivityPicker } from "../apps/trap-config.mjs";
@@ -533,7 +534,7 @@ export async function requestDisarm(target, looter, { confirm=true }={}) {
     const ok = await foundry.applications.api.DialogV2.confirm({
       classes: ["dlo-loot", "das-themed"],
       window: { title: loc("TrapZone.ConfirmTitle"), icon: "fa-solid fa-screwdriver-wrench" },
-      content: `<p>${loc("TrapZone.ConfirmText", { name: foundry.utils.escapeHTML(looter.name ?? ""), trap: foundry.utils.escapeHTML(h.name || loc("TrapZone.ThisTrap")) })}</p>`,
+      content: `<p>${loc(disarmConfirmKey(h.trap), { name: foundry.utils.escapeHTML(looter.name ?? ""), trap: foundry.utils.escapeHTML(h.name || loc("TrapZone.ThisTrap")) })}</p>`,
       yes: { label: loc("TrapZone.ConfirmYes"), icon: "fa-solid fa-dice-d20" },
       no: { label: loc("TrapZone.ConfirmNo") },
       rejectClose: false
@@ -552,8 +553,7 @@ export async function requestDisarm(target, looter, { confirm=true }={}) {
     return null;
   }
   const known = new Set(game.messages.keys());
-  const rolls = await looter.actor.rollToolCheck({ tool: "thief", target: h.trap.disarmDc }, { configure: false });
-  const total = rolls?.[0]?.total;
+  const total = (await rollDisarm(looter.actor, h.trap))?.[0]?.total;   // lot 3e: thieves' tools or Arcana
   if ( total === undefined ) return null;
   await waitForDice(newRollMessage(known));
   const result = await askGM(DISARM_QUERY, handleDisarm, { behavior: h.uuid, looter: looter.uuid, total });

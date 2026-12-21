@@ -689,7 +689,7 @@
           },
           "skill": {
             "label": "Skill",
-            "hint": "The skill that finds it: Perception (Search action) or Investigation (Study action)."
+            "hint": "The skill that finds it: Perception (Search action), Investigation or Arcana (Study action)."
           },
           "dc": {
             "label": "Detection DC",
@@ -752,7 +752,7 @@
       "FloatNothing": "Nothing"
     },
     "TrapZone": {
-      "Hint": "Put it on the trap's effect area (the corridor the fire sweeps, or the plate itself): it holds the whole trap. A token entering its trigger (this region, or another one picked on the map) sets it off: the trap actor uses its activity on the tokens in the effect area (resolved by the combat engine). Trigger and source are each found on their own; a spotted trigger shows in red and the combat engine's pathfinding avoids it, a spotted source shows in red with the effect area in orange; either can be disarmed with a click (thieves' tools).",
+      "Hint": "Put it on the trap's effect area (the corridor the fire sweeps, or the plate itself): it holds the whole trap. A token entering its trigger (this region, or another one picked on the map) sets it off: the trap actor uses its activity on the tokens in the effect area (resolved by the combat engine). Trigger and source are each found on their own; a spotted trigger shows in red and the combat engine's pathfinding avoids it, a spotted source shows in red with the effect area in orange; either can be disarmed with a click (thieves' tools, or Arcana for a magical trap).",
       "FIELDS": {
         "actor": {
           "label": "Trap actor",
@@ -789,7 +789,7 @@
             },
             "skill": {
               "label": "Skill",
-              "hint": "The one that finds it: Perception or Investigation."
+              "hint": "The one that finds it: Perception, Investigation or Arcana (a magical trap)."
             },
             "dc": {
               "label": "Detection DC",
@@ -834,7 +834,11 @@
         },
         "disarmDc": {
           "label": "Disarm DC",
-          "hint": "Thieves' tools check."
+          "hint": "Thieves' tools or Arcana check, as set in \"Disarm check\"."
+        },
+        "disarmCheck": {
+          "label": "Disarm check",
+          "hint": "Thieves' tools (the default), or Arcana for a magical trap. Same DC, same failure."
         },
         "failure": {
           "label": "Failed disarm"
@@ -879,9 +883,13 @@
       "FloatFired": "Set off!",
       "ConfirmTitle": "Disarm the trap",
       "ConfirmText": "Try to disarm {trap}? {name} will make a thieves' tools check.",
+      "ConfirmTextArcana": "Try to disarm {trap}? {name} will make an Arcana check.",
       "ConfirmYes": "Try",
       "ConfirmNo": "Give up",
       "ThisTrap": "this trap",
+      "DisarmCheck": {
+        "Thief": "Thieves' tools"
+      },
       "Activation": {
         "enter": "When a token steps in",
         "click": "On click (lever, button)",
@@ -981,7 +989,11 @@
           },
           "disarmDc": {
             "label": "Disarm DC",
-            "hint": "Thieves' tools check."
+            "hint": "Thieves' tools or Arcana check, as set in \"Disarm check\"."
+          },
+          "disarmCheck": {
+            "label": "Disarm check",
+            "hint": "Thieves' tools (the default), or Arcana for a magical trap. Same DC, same failure."
           },
           "failure": {
             "label": "Failed disarm"
@@ -998,7 +1010,7 @@
             },
             "skill": {
               "label": "Skill",
-              "hint": "The one that finds it: Perception or Investigation."
+              "hint": "The one that finds it: Perception, Investigation or Arcana (a magical trap)."
             },
             "dc": {
               "label": "Detection DC",
@@ -1044,7 +1056,7 @@
               },
               "skill": {
                 "label": "Skill",
-                "hint": "The one that finds it: Perception or Investigation."
+                "hint": "The one that finds it: Perception, Investigation or Arcana (a magical trap)."
               },
               "dc": {
                 "label": "Detection DC",
@@ -1093,7 +1105,8 @@
         "Armed": "Armed",
         "Rearm": "Rearm",
         "Delay": "Rearm delay (minutes)",
-        "DisarmDc": "Disarm DC (thieves' tools)",
+        "DisarmDc": "Disarm DC",
+        "DisarmCheck": "Disarm check (thieves' tools or Arcana)",
         "Failure": "Failed disarm",
         "Disarmed": "Disarmed",
         "HiddenEnabled": "Hidden trap",
@@ -1255,7 +1268,7 @@
       },
       "Arming": {
         "Legend": "Arming and disarming",
-        "Hint": "Armed or not, rearming, disarm DC (thieves' tools) and what a failure does."
+        "Hint": "Armed or not, rearming, disarm check (thieves' tools or Arcana) and DC, and what a failure does."
       },
       "Contents": {
         "Legend": "Contents",

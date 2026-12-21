@@ -8,12 +8,18 @@ export const HIDDEN_DEFAULTS = Object.freeze({
   enabled: false, skill: "prc", dc: 15, passive: 10, radius: 15, found: false, text: ""
 });
 
+/**
+ * Lot 3e (TRP-88, darsh-loot#18): the skills that can find a hidden thing — Perception, Investigation, or Arcana for a magical trap.
+ * dnd5e skill ids, with their dnd5e labels.
+ */
+export const HIDDEN_SKILLS = Object.freeze({ prc: "DND5E.SkillPrc", inv: "DND5E.SkillInv", arc: "DND5E.SkillArc" });
+
 /** Les réglages complets d'un objet caché, valeurs absentes ou invalides remplacées par les défauts. */
 export function normalizeHidden(raw={}) {
   const num = (v, d, min) => (Number.isFinite(Number(v)) && (Number(v) >= min)) ? Number(v) : d;
   return {
     enabled: raw.enabled === true,
-    skill: (raw.skill === "inv") ? "inv" : "prc",
+    skill: Object.hasOwn(HIDDEN_SKILLS, raw.skill) ? raw.skill : "prc",
     dc: num(raw.dc, HIDDEN_DEFAULTS.dc, 1),
     passive: num(raw.passive, HIDDEN_DEFAULTS.passive, 0),
     radius: num(raw.radius, HIDDEN_DEFAULTS.radius, 0),

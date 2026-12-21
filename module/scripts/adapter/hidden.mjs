@@ -4,7 +4,7 @@
  * runtime/hidden.mjs, chez le MJ.
  */
 import { MODULE_ID } from "../shared.mjs";
-import { normalizeHidden, concealed, wallKind, pointSegmentDistance, closestOnSegment, stepToward, HIDDEN_DEFAULTS }
+import { normalizeHidden, concealed, wallKind, pointSegmentDistance, closestOnSegment, stepToward, HIDDEN_DEFAULTS, HIDDEN_SKILLS }
   from "../core/hidden.mjs";
 import { regionDistance } from "./dnd5e.mjs";
 
@@ -16,7 +16,7 @@ export function hiddenField() {
   return new fields.SchemaField({
     enabled: new fields.BooleanField({ initial: d.enabled }),
     skill: new fields.StringField({ required: true, blank: false, initial: d.skill,
-      choices: { prc: "DND5E.SkillPrc", inv: "DND5E.SkillInv" } }),
+      choices: { ...HIDDEN_SKILLS } }),
     dc: new fields.NumberField({ required: true, integer: true, min: 1, max: 40, initial: d.dc }),
     passive: new fields.NumberField({ required: true, min: 0, max: 120, initial: d.passive }),
     radius: new fields.NumberField({ required: true, min: 0, max: 120, initial: d.radius }),

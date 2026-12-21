@@ -651,7 +651,7 @@
           },
           "skill": {
             "label": "Perícia",
-            "hint": "Perícia usada para encontrá-lo: Percepção (ação Procurar) ou Investigação (ação Estudar)."
+            "hint": "Perícia usada para encontrá-lo: Percepção (ação Procurar), Investigação ou Arcanismo (ação Estudar)."
           },
           "dc": {
             "label": "CD de detecção",
@@ -781,7 +781,7 @@
             },
             "skill": {
               "label": "Perícia",
-              "hint": "A perícia que permite encontrá-la: Percepção ou Investigação."
+              "hint": "A perícia que permite encontrá-la: Percepção, Investigação ou Arcanismo (uma armadilha mágica)."
             },
             "dc": {
               "label": "CD de detecção",
@@ -946,7 +946,7 @@
             },
             "skill": {
               "label": "Perícia",
-              "hint": "A que a encontra: Percepção ou Investigação."
+              "hint": "A que a encontra: Percepção, Investigação ou Arcanismo (uma armadilha mágica)."
             },
             "dc": {
               "label": "CD de detecção",
@@ -992,7 +992,7 @@
               },
               "skill": {
                 "label": "Perícia",
-                "hint": "A perícia que permite encontrá-la: Percepção ou Investigação."
+                "hint": "A perícia que permite encontrá-la: Percepção, Investigação ou Arcanismo (uma armadilha mágica)."
               },
               "dc": {
                 "label": "CD de detecção",
@@ -1041,7 +1041,7 @@
         "Armed": "Armada",
         "Rearm": "Rearmar",
         "Delay": "Atraso para rearmar (minutos)",
-        "DisarmDc": "CD para desarmar (ferramentas de ladrão)",
+        "DisarmDc": "CD para desarmar",
         "Failure": "Falha ao desarmar",
         "Disarmed": "Desarmada",
         "HiddenEnabled": "Armadilha oculta",

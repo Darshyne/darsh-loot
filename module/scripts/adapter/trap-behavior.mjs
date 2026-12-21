@@ -17,6 +17,7 @@
 import { MODULE_ID } from "../shared.mjs";
 import { hiddenField } from "./hidden.mjs";
 import { TRAP_DEFAULTS, SIZES } from "../core/traps.mjs";
+import { disarmCheckChoices } from "../core/trap-disarm.mjs";
 
 export const TRAP_ZONE = `${MODULE_ID}.trap`;
 export const TRAP_RELAY = `${MODULE_ID}.trapTrigger`;
@@ -70,6 +71,8 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
       delay: new fields.NumberField({ required: true, min: 0, initial: 60 }),
       triggeredAt: new fields.NumberField({ required: false, nullable: true, initial: null }),
       disarmDc: new fields.NumberField({ required: true, integer: true, min: 1, max: 40, initial: 15 }),
+      // Lot 3e (TRP-89): thieves' tools, or Arcana for a magical trap.
+      disarmCheck: new fields.StringField({ required: true, blank: false, initial: TRAP_DEFAULTS.disarmCheck, choices: disarmCheckChoices }),
       failure: new fields.StringField({ required: true, blank: false, initial: "trigger",
         choices: { nothing: "DLO.TrapZone.Failure.Nothing", trigger: "DLO.TrapZone.Failure.Trigger" } }),
       disarmed: new fields.BooleanField({ initial: false }),
@@ -117,6 +120,7 @@ export function trapField() {
     delay: new fields.NumberField({ required: true, min: 0, initial: d.delay }),
     triggeredAt: new fields.NumberField({ required: false, nullable: true, initial: null }),
     disarmDc: new fields.NumberField({ required: true, integer: true, min: 1, max: 40, initial: d.disarmDc }),
+    disarmCheck: new fields.StringField({ required: true, blank: false, initial: d.disarmCheck, choices: disarmCheckChoices }),   // lot 3e
     failure: new fields.StringField({ required: true, blank: false, initial: d.failure,
       choices: { nothing: "DLO.TrapZone.Failure.Nothing", trigger: "DLO.TrapZone.Failure.Trigger" } }),
     disarmed: new fields.BooleanField({ initial: d.disarmed }),

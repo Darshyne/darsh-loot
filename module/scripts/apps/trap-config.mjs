@@ -19,7 +19,7 @@ const ZONE_SECTIONS = [
   { key: "Area", icon: "fa-solid fa-bullseye", paths: ["effectRegion"] },
   { key: "Source", icon: "fa-solid fa-crosshairs", paths: ["source"] },
   { key: "Trigger", icon: "fa-solid fa-shoe-prints", paths: ["triggerRegion", "activation", "minSize", "height", "hidden"] },
-  { key: "Arming", icon: "fa-solid fa-screwdriver-wrench", paths: ["armed", "rearm", "delay", "triggeredAt", "disarmDc", "failure", "disarmed"] }
+  { key: "Arming", icon: "fa-solid fa-screwdriver-wrench", paths: ["armed", "rearm", "delay", "triggeredAt", "disarmDc", "disarmCheck", "failure", "disarmed"] }
 ];
 
 const CONTAINER_SECTIONS = [
@@ -30,7 +30,7 @@ const CONTAINER_SECTIONS = [
   { key: "Area", icon: "fa-solid fa-bullseye", paths: ["trap.effectRegion"], hint: "AreaChest" },
   { key: "Source", icon: "fa-solid fa-crosshairs", paths: ["trap.source"] },
   { key: "Trigger", icon: "fa-solid fa-shoe-prints", paths: ["trap.trigger", "trap.minSize", "trap.hidden"], hint: "TriggerChest" },
-  { key: "Arming", icon: "fa-solid fa-screwdriver-wrench", paths: ["trap.armed", "trap.rearm", "trap.delay", "trap.triggeredAt", "trap.disarmDc", "trap.failure", "trap.disarmed"] }
+  { key: "Arming", icon: "fa-solid fa-screwdriver-wrench", paths: ["trap.armed", "trap.rearm", "trap.delay", "trap.triggeredAt", "trap.disarmDc", "trap.disarmCheck", "trap.failure", "trap.disarmed"] }
 ];
 
 /** Les sections d'un type de comportement (null : la fenêtre du cœur telle quelle). */
