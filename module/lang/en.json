@@ -2192,6 +2192,10 @@
       "Unmark": "Remove the trap mark (DAS)",
       "Marked": "« {name} » is marked as a trap: dropped on the scene by the GM, it makes a trap.",
       "Unmarked": "« {name} » is no longer marked as a trap: dropped on the scene, it falls on the ground as loot."
+    },
+    "TrapTool": {
+      "Title": "Create a trap (DAS)",
+      "Prompt": "Click a square to create a trap there (right click or Escape: give up)."
     }
   },
   "TYPES": {

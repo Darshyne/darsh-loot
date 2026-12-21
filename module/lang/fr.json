@@ -2192,6 +2192,10 @@
       "Unmark": "Retirer la marque de piège (DAS)",
       "Marked": "« {name} » est marqué comme piège : glissé sur la scène par le MJ, il crée un piège.",
       "Unmarked": "« {name} » n’est plus marqué comme piège : glissé sur la scène, il tombe au sol comme butin."
+    },
+    "TrapTool": {
+      "Title": "Créer un piège (DAS)",
+      "Prompt": "Cliquez une case pour y créer un piège (clic droit ou Échap : renoncer)."
     }
   },
   "TYPES": {

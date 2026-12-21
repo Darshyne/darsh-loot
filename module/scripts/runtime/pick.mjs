@@ -65,25 +65,24 @@ function placeAt(point, types) {
 }
 
 /**
- * Attendre un clic sur la carte : rend l'UUID de ce qui est désigné, ou null si le MJ renonce.
- * @param {string[]} types       "Region", "Tile"
- * @param {Application} [app]    La fenêtre à réduire pendant le choix.
+ * Waits for one click on the map (listeners in capture on `window`): the left click's canvas point goes to `choose`, whose answer
+ * resolves the promise; a right click or Escape gives up (null). The window `app` steps aside meanwhile.
+ * @param {string} prompt          lang key (after `DLO.`) of the notification that says what to click
+ * @param {Application|null} app
+ * @param {Function} choose        point → answer
  */
-export function pickOnMap(types, app=null) {
-  if ( !canvas.ready ) return Promise.resolve(null);
+function awaitMapClick(prompt, app, choose) {
   return new Promise(resolve => {
     const view = canvas.app.view;
     app?.minimize?.();
-    const prompt = types.includes("Wall") ? "Pick.PromptDoor" : types.includes("AmbientLight") ? "Pick.PromptLight"
-      : types.includes("Token") ? "Pick.PromptTrap" : types.includes("Tile") ? "Pick.PromptTile" : "Pick.PromptRegion";
     ui.notifications.info(loc(prompt));
     // Sur `window`, en capture : avant les écouteurs du document (la souris du moteur, la nôtre), qui prendraient le clic pour eux.
-    const done = uuid => {
+    const done = answer => {
       window.removeEventListener("pointerdown", onDown, true);
       window.removeEventListener("contextmenu", block, true);
       window.removeEventListener("keydown", onKey, true);
       app?.maximize?.();
-      resolve(uuid);
+      resolve(answer);
     };
     const block = event => {
       if ( event.target !== view ) return;
@@ -94,9 +93,7 @@ export function pickOnMap(types, app=null) {
       if ( event.target !== view ) return;
       block(event);
       if ( event.button !== 0 ) return done(null);
-      const place = placeAt(canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY }), types);
-      if ( !place ) { ui.notifications.warn(loc("Pick.Nothing")); return done(null); }
-      done(place.uuid);
+      done(choose(canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY })) ?? null);
     };
     const onKey = event => {
       if ( event.key !== "Escape" ) return;
@@ -108,6 +105,32 @@ export function pickOnMap(types, app=null) {
     window.addEventListener("contextmenu", block, true);
     window.addEventListener("keydown", onKey, true);
   });
+}
+
+/**
+ * Attendre un clic sur la carte : rend l'UUID de ce qui est désigné, ou null si le MJ renonce.
+ * @param {string[]} types       "Region", "Tile"
+ * @param {Application} [app]    La fenêtre à réduire pendant le choix.
+ */
+export function pickOnMap(types, app=null) {
+  if ( !canvas.ready ) return Promise.resolve(null);
+  const prompt = types.includes("Wall") ? "Pick.PromptDoor" : types.includes("AmbientLight") ? "Pick.PromptLight"
+    : types.includes("Token") ? "Pick.PromptTrap" : types.includes("Tile") ? "Pick.PromptTile" : "Pick.PromptRegion";
+  return awaitMapClick(prompt, app, point => {
+    const place = placeAt(point, types);
+    if ( !place ) ui.notifications.warn(loc("Pick.Nothing"));
+    return place?.uuid ?? null;
+  });
+}
+
+/**
+ * Lot 5b (TRP-46): waits for a click on a square of the viewed scene and gives its canvas point, or null (right click, Escape).
+ * @param {string} prompt   lang key (after `DLO.`) of the notification
+ * @returns {Promise<{x: number, y: number}|null>}
+ */
+export function pickPoint(prompt) {
+  if ( !canvas.ready ) return Promise.resolve(null);
+  return awaitMapClick(prompt, null, point => ({ x: Math.round(point.x), y: Math.round(point.y) }));
 }
 
 /**

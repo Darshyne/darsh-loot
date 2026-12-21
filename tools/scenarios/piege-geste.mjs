@@ -200,6 +200,45 @@ async function itemDrop(ctx, gm, setup) {
   ctx.expect(r?.sheet === false, `the same item from a sheet: not a trap (left to the ground drop)`);
 }
 
+/** 5b-1: the regions tool « Create a trap »: one click on a square makes a trap; Escape makes nothing. */
+async function regionsTool(ctx, gm, setup) {
+  const r = await gm(`
+    const { createTrapFromTool, TRAP_TOOL } = await import("/modules/darsh-loot/scripts/runtime/trap-tool.mjs");
+    ui.controls.render({ reset: true });
+    await new Promise(r => setTimeout(r, 500));
+    const tool = ui.controls.controls?.regions?.tools?.[TRAP_TOOL] ?? null;
+    const view = canvas.app.view;
+    const clickAt = (x, y) => {
+      const c = canvas.clientCoordinatesFromCanvas({ x, y });
+      view.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, clientX: c.x, clientY: c.y }));
+    };
+    const start = count();
+    let pending = createTrapFromTool();
+    await new Promise(r => setTimeout(r, 300));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    const escaped = await pending;
+    const afterEscape = count();
+    pending = createTrapFromTool();
+    await new Promise(r => setTimeout(r, 300));
+    clickAt(1450, 1050);
+    const made = await pending;
+    const app = await until(() => editorOf(made?.behavior?.uuid)?.rendered && editorOf(made.behavior.uuid));
+    const cell = made?.trigger?.shapes?.[0] ?? null;
+    const out = { tool: tool ? { button: tool.button, icon: tool.icon, title: tool.title } : null, escaped: escaped === null,
+      afterEscape: afterEscape.regions - start.regions, made: !!made, opened: !!app, cell: cell ? { x: cell.x, y: cell.y } : null,
+      level: [...(made?.trigger?.levels ?? [])] };
+    await app?.close(); await closed(app);
+    await until(() => count().regions === start.regions, 4000);
+    out.after = count().regions - start.regions;
+    return out;`, setup);
+  ctx.log(`regions tool: ${JSON.stringify(r)}`);
+  ctx.expect(r?.tool?.button === true && r.tool.title === "DLO.TrapTool.Title", `the regions tools hold « Create a trap », a button (${JSON.stringify(r?.tool)})`);
+  ctx.expect(r?.escaped && r.afterEscape === 0, `Escape: nothing made`);
+  ctx.expect(r?.made && r.opened && r.cell?.x === 1400 && r.cell.y === 1000 && r.level[0] === setup.upper,
+    `a click on a square: a trap there, on the viewed level, its window open (${JSON.stringify(r?.cell)})`);
+  ctx.expect(r?.after === 0, `its window closed without « Save »: nothing left`);
+}
+
 export default {
   name: "loot — lot 5: the GM's gestures that make a trap (create and open, drop, regions tool, cell menu)",
 
@@ -241,5 +280,6 @@ export default {
     await gestureBase(ctx, gm, setup);
     await actorDrop(ctx, gm, setup);
     await itemDrop(ctx, gm, setup);
+    await regionsTool(ctx, gm, setup);
   }
 };
