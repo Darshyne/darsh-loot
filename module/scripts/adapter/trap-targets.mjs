@@ -19,9 +19,11 @@ function box(token, size) {
  * one of them, by the grid's own adjacency (review of lot 4b, point 7).
  */
 function hexNeighbours(opener, others, grid) {
-  const mine = opener.getOccupiedGridSpaceOffsets();
+  // Flat offsets: the core gives 3D ones (`k`, the height); squares ignore height today, so hexes do too (second review, D).
+  const flat = t => t.getOccupiedGridSpaceOffsets().map(({ i, j }) => ({ i, j }));
+  const mine = flat(opener);
   const touches = o => mine.some(m => ((m.i === o.i) && (m.j === o.j)) || grid.testAdjacency(m, o));
-  return [opener, ...others.filter(t => t.getOccupiedGridSpaceOffsets().some(touches))];
+  return [opener, ...others.filter(t => flat(t).some(touches))];
 }
 
 /**

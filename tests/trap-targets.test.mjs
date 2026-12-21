@@ -76,4 +76,15 @@ describe("targets of a trap without an effect area", () => {
     for ( const t of list ) t.parent = s;
     expect(openerTargets({ trap: { effectMode: "openerAround" } }, opener).map(t => t.id)).toEqual(["a", "b"]);
   });
+
+  it("on a hex grid a flying neighbour counts, as on squares (the core's offsets carry a height)", () => {
+    const near = (a, b) => (a.k === undefined) && (b.k === undefined) && (Math.abs(a.i - b.i) + Math.abs(a.j - b.j) === 1);
+    const hexToken = (id, i, j, k) => ({ id, _source: { x: 0, y: 0, width: 1, height: 1, level: null }, flags: {},
+      getOccupiedGridSpaceOffsets: () => [{ i, j, k }] });
+    const opener = hexToken("a", 5, 5, 0), flyer = hexToken("b", 5, 6, 3);
+    const list = [opener, flyer];
+    const s = { grid: { size: S, isHexagonal: true, testAdjacency: near }, tokens: Object.assign(list, { get: id => list.find(t => t.id === id) }) };
+    for ( const t of list ) t.parent = s;
+    expect(openerTargets({ trap: { effectMode: "openerAround" } }, opener).map(t => t.id)).toEqual(["a", "b"]);
+  });
 });
