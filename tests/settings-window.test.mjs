@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { TABS } from "../module/scripts/core/settings-tabs.mjs";
+import { TABS, IMPOSABLE } from "../module/scripts/core/settings-tabs.mjs";
 
 /** Les réglages visibles déclarés (config: true), relevés dans le code. */
 function visibleKeys() {
@@ -25,6 +25,15 @@ describe("fenêtre de réglages", () => {
       for ( const tool of TABS.flatMap(t => t.tools ?? []) ) {
         for ( const k of ["Name", "Hint", "Button"] ) expect(w.Tool[tool.id][k], `${lang} ${tool.id}.${k}`).toBeTruthy();
       }
+    }
+  });
+  it("imposable keys are ours, shown in a tab and of client scope", () => {
+    const src = readFileSync(new URL("../module/scripts/runtime/settings.mjs", import.meta.url), "utf8");
+    const placed = TABS.flatMap(t => t.keys);
+    for ( const key of IMPOSABLE ) {
+      expect(placed, key).toContain(key);
+      const block = src.slice(src.indexOf(`register(MODULE_ID, "${key}"`)).split("});")[0];
+      expect(block, key).toMatch(/scope: "client"/);
     }
   });
 });

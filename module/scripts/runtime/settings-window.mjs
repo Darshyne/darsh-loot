@@ -7,7 +7,7 @@
 import { MODULE_ID } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { engineSettingsWindow } from "../adapter/engine.mjs";
-import { TABS } from "../core/settings-tabs.mjs";
+import { TABS, IMPOSABLE } from "../core/settings-tabs.mjs";
 import { createTablesNow } from "./settings.mjs";
 import { LootRulesWindow } from "../apps/loot-rules-window.mjs";
 
@@ -18,7 +18,7 @@ export function registerSettingsWindow() {
     const register = engineSettingsWindow();
     if ( !register ) return;
     register({
-      namespace: MODULE_ID, title: "DLO.SettingsWindow.Title",
+      namespace: MODULE_ID, title: "DLO.SettingsWindow.Title", imposable: [...IMPOSABLE],
       menu: { name: "DLO.SettingsWindow.Menu.Name", label: "DLO.SettingsWindow.Menu.Label", hint: "DLO.SettingsWindow.Menu.Hint" },
       tabs: TABS.map(t => ({ ...t, label: `DLO.SettingsWindow.Tab.${t.id}`,
         tools: (t.tools ?? []).map(tool => ({ ...tool, name: `DLO.SettingsWindow.Tool.${tool.id}.Name`,
