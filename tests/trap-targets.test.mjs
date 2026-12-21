@@ -60,4 +60,20 @@ describe("targets of a trap without an effect area", () => {
     const hit = openerTargets({ trap: { effectMode: "openerAround" } }, opener);
     expect(hit.map(t => t.id)).toEqual(["a", "b", "c"]);
   });
+
+  it("on a hex grid, the grid's own adjacency: the hex below-right is a neighbour, the one two rows down is not", () => {
+    // Odd-row offset hexes: each hex's six neighbours, from the core's own rule.
+    const near = (a, b) => {
+      const odd = a.i % 2 !== 0;
+      const steps = odd ? [[0, -1], [0, 1], [-1, 0], [-1, 1], [1, 0], [1, 1]] : [[0, -1], [0, 1], [-1, -1], [-1, 0], [1, -1], [1, 0]];
+      return steps.some(([di, dj]) => (a.i + di === b.i) && (a.j + dj === b.j));
+    };
+    const hexToken = (id, i, j) => ({ id, _source: { x: 0, y: 0, width: 1, height: 1, level: null }, flags: {},
+      getOccupiedGridSpaceOffsets: () => [{ i, j }] });
+    const opener = hexToken("a", 5, 5), next = hexToken("b", 6, 6), below = hexToken("c", 7, 5), far = hexToken("d", 6, 4);
+    const list = [opener, next, below, far];
+    const s = { grid: { size: S, isHexagonal: true, testAdjacency: near }, tokens: Object.assign(list, { get: id => list.find(t => t.id === id) }) };
+    for ( const t of list ) t.parent = s;
+    expect(openerTargets({ trap: { effectMode: "openerAround" } }, opener).map(t => t.id)).toEqual(["a", "b"]);
+  });
 });

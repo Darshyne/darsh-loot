@@ -39,7 +39,7 @@ import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass } from "../apps/trap-config.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
-import { openerTargets } from "../adapter/trap-targets.mjs";
+import { trapTargets } from "../adapter/trap-targets.mjs";
 import { engineUsageConfig, engineGivenTargetsMessage, setEngineAvoid, engineCombatEvents, engineObjectToken,
   LOCK_ATTEMPT_HOOK,
   DOOR_MENU_HOOK, EVENT_TURN_HOOK } from "../adapter/engine.mjs";
@@ -72,25 +72,6 @@ export const trapArmed = target => armedNow(asHandle(target));
  * (le piège ne touche que celui qui ouvre).
  */
 const effectRegionOf = h => h.effectRegion ?? null;
-
-/** Les créatures dans la zone d'effet (centre dans un de ses polygones, même niveau). */
-function tokensIn(region) {
-  return region.parent.tokens.filter(t => {
-    // Pas un objet : le token piège lui-même (0.17.0, il est dans sa propre région), une arme spirituelle.
-    if ( isTrapToken(t) || engineObjectToken(t) ) return false;
-    const size = region.parent.grid.size;
-    const c = { x: t._source.x + (t._source.width * size / 2), y: t._source.y + (t._source.height * size / 2) };
-    if ( t._source.level && (typeof region.includedInLevel === "function") && !region.includedInLevel(t._source.level) ) return false;
-    return region.polygonTree.testPoint(c);
-  });
-}
-
-/** Les cibles : les tokens de la zone d'effet, ou, sans zone, celui qui a déclenché. */
-function targetsOf(h, triggerer) {
-  const region = effectRegionOf(h);
-  if ( region ) return tokensIn(region);
-  return triggerer ? openerTargets(h, triggerer) : [];
-}
 
 /**
  * L'activité du piège : celle qui est nommée ; sinon, parmi les activités du premier objet qui en a, celle de la tranche de
@@ -170,7 +151,7 @@ export async function fireTrap(target, triggerer=null, { gm=false }={}) {
  */
 export async function resolveTrap(h, triggerer, choice=null) {
   const scene = h.scene;
-  const targets = choice ? choice.targets : targetsOf(h, triggerer);
+  const targets = choice ? choice.targets : trapTargets(h, triggerer);
   const activity = choice?.activity ?? await activityOf(h, targets);
   if ( !activity ) { log.warn(`trap ${h.uuid}: no actor or activity`); return false; }
   const modes = choice?.modes ?? {};
@@ -298,7 +279,7 @@ async function judgeTrap(h, triggerer, turn) {
   if ( judging.has(h.uuid) ) return;
   judging.add(h.uuid);
   try {
-    const targets = targetsOf(h, triggerer);
+    const targets = trapTargets(h, triggerer);
     const proposed = await activityOf(h, targets);
     const answer = await askTrapResolution({
       name: h.name || proposed?.item?.name || loc("TrapZone.ThisTrap"),
