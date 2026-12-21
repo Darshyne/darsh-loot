@@ -7,10 +7,10 @@
  *  3. the chest: a cone in front, turned once (the opener west of it): a new effect area with one core cone (tip on the chest's west
  *     edge, 3 squares as radius, dnd5e's angle), linked as the chest's effect area;
  *  4. back to « only the opener »: the area made for it is removed and unlinked; then « the opener and their neighbours » is written;
- *  5. the door: a line of 2 squares in front, from the opener's square, across the wall;
+ *  5. the door: a line of 2 squares in front, from the opener's square, across the wall; nothing of it in the Ctrl+Z history;
  *  6. a layout chosen, « Edit on the scene » on the zone, the region moved, « Done », then « Cancel »: the region gets its shape back,
  *     nothing else was written, the preview is gone;
- *  7. a hazard laid out « 1 square around » twice: its region does not grow nor slide, the layout stays chosen; « the square alone »
+ *  7. a hazard (with a core « Modify Movement Cost » behavior too: not shared) laid out « 1 square around » twice: its region does not grow nor slide, the layout stays chosen; « the square alone »
  *     brings it back to its first square (review of lot 4b, point 1);
  *  8. a region that is not the trap's alone is never reshaped (point 3): a zone whose region also holds a container shows why and writes
  *     nothing; a chest whose effect area is another trap's region gets a region of its own, the other one untouched; the chest's trap
@@ -60,7 +60,7 @@ export default {
       await scene.view();
       const [hazard, shared] = await scene.createEmbeddedDocuments("Region", [
         { name: "DAS test hazard", shapes: square(200, 1000), behaviors: [{ type: "darsh-loot.trap", system: { label: "Brambles",
-          variant: "hazard" } }] },
+          variant: "hazard" } }, { type: "modifyMovementCost", name: "Thorny ground" }] },
         { name: "DAS test shared", shapes: square(1600, 200, 200, 200), behaviors: [
           { type: "darsh-loot.trap", system: { label: "Needles", triggerRegion: slab.uuid } },
           { type: "darsh-loot.container", system: { label: "Crate" } }] }]);
@@ -168,13 +168,16 @@ export default {
       const out = { layouts: [...app.element.querySelectorAll('[data-action="areaLayout"]')].map(b => b.dataset.layout) };
       await layout(app, "front");
       await length(app, 2);
+      const history = { walls: canvas.walls.history.length, regions: canvas.regions.history.length };
       await save(app);
+      out.history = canvas.walls.history.length === history.walls && canvas.regions.history.length === history.regions;
       out.effect = wall.getFlag("darsh-loot", "trap")?.effectRegion ?? null;
       out.shapes = shapesOf(out.effect);
       return out;`, setup);
     ctx.log(`door: ${JSON.stringify(door)}`);
     const d = door?.shapes?.[0];
     ctx.expect(door?.layouts?.includes("sides"), "a door also has « both sides of the door »");
+    ctx.expect(door?.history === true, "nothing of that « Save » went into the Walls or Regions Ctrl+Z history (no stray region on Ctrl+Z)");
     ctx.expect(door?.effect && door.shapes.length === 1 && d.x === 1400 && d.y === 800 && d.width === 100 && d.height === 200,
       `a line of 2 below the door, from the opener's square (${JSON.stringify(door?.shapes)})`);
 
