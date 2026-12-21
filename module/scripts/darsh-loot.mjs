@@ -193,7 +193,8 @@ Hooks.once("ready", () => {
     /** Ouvre la fenêtre de fouille d'un token mort (TokenDocument ou Token). */
     open: (token, looter) => openLoot(doc(token), doc(looter)),
     /** MJ : faire partir un piège (comportement « DAS · Piège ») maintenant, comme si quelqu'un y entrait. */
-    fireTrap: behavior => (game.user.isGM ? fireTrap(behavior) : null),
+    // Like the GM's "Set off" entry, it also works on a trap masked from players (TRAPS.md, lot 1a review).
+    fireTrap: behavior => (game.user.isGM ? fireTrap(behavior, null, { gm: true }) : null),
     /**
      * GM (lot 2): show the ambience image of an object — the behavior of a container or a trap zone, a door's wall, a token:
      * `{ mode: "screen"|"chat", users: [ids]|null, self }`. Resolves to how many players saw it; 0 from a player's client.
