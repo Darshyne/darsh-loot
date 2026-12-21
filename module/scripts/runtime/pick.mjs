@@ -1,31 +1,21 @@
 /**
- * « Choisir sur la carte » (0.17.0, SPEC §3.12) : le MJ désigne le déclencheur, la source ou la zone d'effet d'un piège d'un clic sur
- * la carte, comme Monk's Active Tiles, plutôt qu'en recopiant un UUID (le champ reste modifiable à la main).
+ * « Pick on the map » (0.17.0, SPEC §3.12): the GM points at a region, a tile, a door, a light or a token with a click instead of
+ * copying a UUID.
  *
- * - Un bouton à côté de chaque champ qui désigne une région ou une tuile, dans la fenêtre d'un comportement « DAS · Piège » ou
- *   « DAS · Conteneur » (son piège), et dans les réglages d'une porte piégée.
+ * - `pickOnMap`: used by the trap window (lot 4, runtime/trap-editor.mjs) and by a mechanism's window; `addPickButtons` puts a
+ *   button beside a field of a behavior's window (a mechanism's tile).
  * - Pendant le choix, la fenêtre se réduit ; un clic gauche prend la plus petite région (du niveau affiché) ou tuile sous la souris,
  *   un clic droit ou Échap renonce. Les écouteurs sont en capture sur `window` : le clic n'atteint ni la souris du moteur, ni PIXI, ni les outils.
  */
-import { MODULE_ID, loc, log } from "../shared.mjs";
+import { loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
-import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
 import { pointSegmentDistance } from "../core/hidden.mjs";
 
 /** Les champs qui désignent un endroit, par type de comportement : nom du champ → types de documents acceptés. */
 const PICKS = {
-  [TRAP_ZONE]: { "system.triggerRegion": ["Region"], "system.source.uuid": ["Region", "Tile"] },
-  [CONTAINER_TYPE]: { "system.trap.effectRegion": ["Region"], "system.trap.source.uuid": ["Region", "Tile"] },
   // Étape 13 : la tuile qui montre le levier (les cibles de ses actions ont leurs propres boutons, apps/mechanism-config.mjs).
   [MECHANISM_ZONE]: { "system.tile": ["Tile"] }
-};
-
-/** Les champs d'une porte piégée (runtime/traps.mjs, fenêtre du mur). */
-export const DOOR_PICKS = {
-  [`flags.${MODULE_ID}.trap.effectRegion`]: ["Region"],
-  [`flags.${MODULE_ID}.trap.source.uuid`]: ["Region", "Tile"]
 };
 
 /** L'aire d'une région ou d'une tuile, pour préférer la plus petite (la dalle plutôt que la salle qui la contient). */
@@ -148,8 +138,7 @@ export function addPickButtons(root, picks, app) {
 }
 
 /**
- * La fenêtre d'un comportement de région, chez le MJ : les boutons de choix, et l'ancien champ « zone d'effet » d'un piège de zone
- * masqué quand il est vide (il ne sert plus qu'à la reprise des pièges de la 0.16.0).
+ * A region behavior's window, at the GM's: the pick buttons of its fields (a mechanism's tile).
  */
 function onRenderBehaviorConfig(app, html) {
   if ( !game.user.isGM ) return;
@@ -158,9 +147,6 @@ function onRenderBehaviorConfig(app, html) {
   const root = (html instanceof HTMLElement) ? html : app.element;
   if ( !root ) return;
   addPickButtons(root, picks, app);
-  if ( (app.document.type === TRAP_ZONE) && !app.document.system.effectRegion ) {
-    root.querySelector(`[name="system.effectRegion"]`)?.closest(".form-group")?.remove();
-  }
 }
 
 export function registerPick() {

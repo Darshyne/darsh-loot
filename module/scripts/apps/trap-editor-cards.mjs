@@ -25,6 +25,12 @@ function described(uuid) {
     name: d.name ? loc("TrapEditor.Element.Named", { name: d.name }) : "", details: [size, d.level].filter(Boolean).join(" · ") };
 }
 
+/** « Edit on the scene » (TRP-41): a region or a tile of this scene only. */
+function editable(uuid) {
+  const doc = uuid ? fromUuidSync(uuid, { strict: false }) : null;
+  return (["Region", "Tile"].includes(doc?.documentName) && doc.object) ? uuid : "";
+}
+
 /** A line saying the element is the carrier itself, or nothing set. */
 const itself = (icon, key, data) => ({ icon, lead: "", name: loc(key, data), details: "" });
 
@@ -36,15 +42,17 @@ export function cardsContext(app) {
   const { kind, doc } = app.carrier;
   const d = app.draft;
   const onScene = kind !== "prototype";
-  const card = (path, uuid, fallback, { pick=false, clear=false, types=[] }={}) => ({
+  const card = (path, uuid, fallback, { pick=false, clear=false, types=[], edit=null }={}) => ({
     path, uuid: uuid ?? "", where: uuid ? described(uuid) : fallback,
-    pick: onScene && pick, clear: onScene && clear && !!uuid, types: types.join(","), showId: onScene && !!path
+    pick: onScene && pick, clear: onScene && clear && !!uuid, types: types.join(","), showId: onScene && !!path,
+    edit: onScene ? editable(uuid ?? edit) : ""
   });
   const ownRegion = () => (doc.region ? described(doc.region.uuid) : itself("fa-solid fa-draw-polygon", "TrapEditor.Element.ThisZone"));
   const containerName = doc.system?.label || doc.region?.name || "";
 
   let trigger;
-  if ( kind === "zone" ) trigger = card("triggerRegion", d.triggerRegion, ownRegion(), { pick: true, clear: true, types: ELEMENT_TYPES.trigger });
+  const own = (kind === "zone") ? doc.region?.uuid : null;
+  if ( kind === "zone" ) trigger = card("triggerRegion", d.triggerRegion, ownRegion(), { pick: true, clear: true, types: ELEMENT_TYPES.trigger, edit: own });
   else if ( kind === "container" ) trigger = card(null, null, itself("fa-solid fa-box-open", "TrapEditor.Element.TheContainer", { name: containerName }));
   else if ( kind === "door" ) trigger = card(null, null, itself("fa-solid fa-door-closed", "TrapEditor.Element.TheDoor"));
   else trigger = card(onScene ? "triggerRegion" : null, d.triggerRegion, itself("fa-solid fa-user", "TrapEditor.Element.TokenCells"),
@@ -55,7 +63,7 @@ export function cardsContext(app) {
   const origin = card(onScene ? "source.uuid" : null, d.source.uuid, noOrigin, { pick: true, clear: true, types: ELEMENT_TYPES.origin });
 
   let area;
-  if ( kind === "zone" ) area = card(null, null, ownRegion());
+  if ( kind === "zone" ) area = card(null, null, ownRegion(), { edit: own });
   else if ( ["container", "door"].includes(kind) ) area = card("effectRegion", d.effectRegion, itself("fa-solid fa-user", "TrapEditor.Element.Opener"),
     { pick: true, clear: true, types: ELEMENT_TYPES.area });
   else area = card(onScene ? "effectRegion" : null, d.effectRegion, itself("fa-solid fa-user", "TrapEditor.Element.TokenCells"),

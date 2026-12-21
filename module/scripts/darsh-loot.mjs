@@ -29,6 +29,7 @@ import { registerSearchMerged } from "./runtime/search-merged.mjs";
 import { registerHighlight } from "./runtime/highlight.mjs";
 import { registerTrapsInit, registerTraps, fireTrap, resolveTrap } from "./runtime/traps.mjs";
 import { registerHazards, setHazard } from "./runtime/hazards.mjs";
+import { registerTrapEntryInit, registerTrapEntry } from "./runtime/trap-entry.mjs";
 import { registerTrapGroups } from "./runtime/trap-groups.mjs";
 import { registerTrapDelete } from "./runtime/trap-delete.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
@@ -77,6 +78,7 @@ Hooks.once("init", () => {
   registerHiddenInit();
   registerTrapsInit();
   registerHazards(resolveTrap);   // lot 3d
+  registerTrapEntryInit();   // lot 4: the single trap window, from the behavior sheet and the container window
   registerHandoutInit();
   registerTheft();
   registerNecromancyInit();
@@ -104,6 +106,7 @@ Hooks.once("ready", () => {
   registerTrapDelete();
   registerTrapMask();
   registerTraps();
+  registerTrapEntry();   // lot 4: « Trapped » + « Trap… » in the door and token windows (before the ambience image section)
   registerHandout();
   registerFeedback();
   registerPick();

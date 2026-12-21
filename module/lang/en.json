@@ -1112,36 +1112,7 @@
       "GateDisarm": "Disarm",
       "GateOpen": "Open anyway",
       "Disarm": "Disarm the trap",
-      "Door": {
-        "Legend": "DAS · Trapped door",
-        "Hint": "For a door: a trap that goes off when it opens (click on the door or the engine's menu), and / or when picking its lock fails. Without an effect area, it only hits whoever opens it.",
-        "Enabled": "Trapped",
-        "Actor": "Trap actor (UUID, or drop an actor)",
-        "Activity": "Activity",
-        "EffectRegion": "Effect area (region UUID, empty: whoever opens it)",
-        "Trigger": "Goes off",
-        "Armed": "Armed",
-        "Rearm": "Rearm",
-        "Delay": "Rearm delay (minutes)",
-        "DisarmDc": "Disarm DC",
-        "DisarmCheck": "Disarm check (thieves' tools or Arcana)",
-        "Failure": "Failed disarm",
-        "Disarmed": "Disarmed",
-        "HiddenEnabled": "Hidden trap",
-        "MinSize": "Minimum size (smallest creature that sets it off)",
-        "Initiative": "Initiative (advanced mode)",
-        "Source": "Source (region or tile UUID, empty: the door)",
-        "SourceHidden": "Hidden source"
-      },
       "Token": {
-        "Legend": "DAS · Trap",
-        "Hint": "This creature is a trap (a DMG 2024 trap, or any NPC you tick here). Its placed token is the trap: hidden from players, it goes off when a creature walks onto its squares (or onto the trigger picked below), on the creatures of its squares (or of the effect area picked below). Set on the prototype token, these settings are copied to every token placed; each placed token keeps its own state.",
-        "TriggerRegion": "Trigger (region UUID; empty: the token's squares)",
-        "EffectRegion": "Effect area (region UUID; empty: the token's squares)",
-        "Height": "Height (a creature flying higher passes)",
-        "Source": "Source (region or tile UUID; empty: the token when the trigger is elsewhere)",
-        "HiddenEnabled": "Hidden trigger",
-        "SourceHidden": "Hidden source (the token, when the trigger is elsewhere)",
         "Region": "{name} (DAS · Trap)"
       },
       "ThisLever": "this lever",
@@ -1254,40 +1225,6 @@
         "Legend": "Trap",
         "Hint": "What strikes: the trap actor (a DMG 2024 trap, or a homemade NPC), its activity, its place in the initiative."
       },
-      "Area": {
-        "Legend": "Area",
-        "Hint": "Who is hit: the creatures inside this region when the trap goes off."
-      },
-      "AreaChest": {
-        "Hint": "Who is hit: whoever opens it; or, if a region is chosen, the creatures inside it (the dart wall opposite)."
-      },
-      "AreaToken": {
-        "Hint": "Who is hit: the creatures in the token's squares; or, if a region is chosen, those inside it."
-      },
-      "AreaDoor": {
-        "Hint": "Who is hit: whoever opens it; or, if a region is chosen, the creatures inside it."
-      },
-      "Source": {
-        "Legend": "Source",
-        "Hint": "Where the effect comes from (holes in the wall, the statue) — a region or a tile — and how it is found. Empty: the trigger."
-      },
-      "Trigger": {
-        "Legend": "Trigger",
-        "Hint": "What sets it off: a token entering the chosen region (the pressure plate; empty: this region), its size, its height — and how the trigger is found."
-      },
-      "TriggerChest": {
-        "Hint": "What sets it off: opening the chest, failing to pick the lock, or both — and how the trap is found."
-      },
-      "TriggerToken": {
-        "Hint": "What sets it off: a token entering the token's squares (or the chosen region), its size, its height — and how it is found."
-      },
-      "TriggerDoor": {
-        "Hint": "What sets it off: opening the door, failing to pick the lock, or both — and how the trap is found."
-      },
-      "Arming": {
-        "Legend": "Arming and disarming",
-        "Hint": "Armed or not, rearming, disarm check (thieves' tools or Arcana) and DC, and what a failure does."
-      },
       "Contents": {
         "Legend": "Contents",
         "Hint": "What it holds: its store, its table or treasure rolled once, its owner (what is taken from it is stolen)."
@@ -1300,8 +1237,10 @@
         "Legend": "Hiding place",
         "Hint": "The container itself to discover, and how it is found."
       },
-      "ActivityAuto": "By the targets’ level",
-      "ActivityMissing": "Not found ({id})"
+      "ActivityMissing": "Not found ({id})",
+      "TrapChest": {
+        "Hint": "Ticked: the container is trapped. « Trap… » opens the trap's settings."
+      }
     },
     "Handout": {
       "Menu": "Show the ambience image…",
@@ -1942,6 +1881,19 @@
         "door": "The door itself (wall, lock) stays in the wall's window.",
         "token": "This trap is carried by this token only; the actor's model is set in its prototype token.",
         "prototype": "A model: every new token of this actor starts with this trap."
+      },
+      "Open": "Trap…",
+      "Box": {
+        "DoorLegend": "DAS · Trapped door",
+        "TokenLegend": "DAS · Trap",
+        "Door": "Trapped",
+        "Token": "Trap",
+        "Hint": "Its settings are in the trap window (« Trap… »), saved apart from this one."
+      },
+      "SceneEdit": {
+        "Button": "Edit on the scene",
+        "Prompt": "Move or reshape it with the scene's own tools, then:",
+        "Done": "Done"
       }
     }
   },

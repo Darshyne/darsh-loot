@@ -62,9 +62,8 @@ const DYNAMIC = {
   "DLO.MechanismZone.Actions.Mode": [...new Set(Object.values(ACTION_MODES).flat())],
   // The Core's action budget refusals (its `api.budget.issues`, Core SPEC §102).
   "DLO.Hidden.Budget": ["notYourTurn", "noAction", "noBonus", "noReaction"],
-  // 0.17.2: a trap's settings sections (apps/trap-config.mjs `sectionText`): a legend per part, a hint per part and per variant.
-  "DLO.TrapSections": [...["Trap", "Area", "Source", "Trigger", "Arming", "Contents", "Lock", "Cache"].flatMap(k => [`${k}.Legend`, `${k}.Hint`]),
-    ...["AreaChest", "AreaToken", "AreaDoor", "TriggerChest", "TriggerToken", "TriggerDoor"].map(k => `${k}.Hint`)],
+  // 0.17.2: a container's settings sections (apps/trap-config.mjs `sectionText`); lot 4: its trap is a box and « Trap… » (TrapChest).
+  "DLO.TrapSections": [...["Trap", "Contents", "Lock", "Cache"].flatMap(k => [`${k}.Legend`, `${k}.Hint`]), "TrapChest.Hint"],
   // 2026-10-30: the settings window (runtime/settings-window.mjs): one label per tab, three texts per tool.
   "DLO.SettingsWindow.Tab": TABS.map(t => t.id),
   "DLO.SettingsWindow.Tool": TABS.flatMap(t => t.tools ?? []).flatMap(t => ["Name", "Hint", "Button"].map(k => `${t.id}.${k}`)),
@@ -87,7 +86,7 @@ const DYNAMIC = {
   "TYPES.RegionBehavior": Object.keys(manifest.documentTypes?.RegionBehavior ?? {}).map(t => `${manifest.id}.${t}`)
 };
 // Local helper prefixes (`const L = key => … \`DLO.TileZone.${key}\``): their L("X") calls are literal keys, checked by das-i18n.
-const HELPERS = new Set(["DLO.TileZone", "DLO.Hidden.Wall", "DLO.TrappedTrap.Door"]);
+const HELPERS = new Set(["DLO.TileZone", "DLO.Hidden.Wall"]);
 
 /** The built key prefixes the code uses: `DLO.X.${…}` and loc(`X.${…}`), minus a file's local helper (`const L = key => …`). */
 function templates() {

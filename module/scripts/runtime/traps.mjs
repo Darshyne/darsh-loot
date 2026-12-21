@@ -30,15 +30,14 @@ import { setsOff, heavyEnough } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, handleDistance, trapDistance, allTraps, isDoorWall,
   isTrapToken, sceneTrapTokens, enterActivated, trapMasked } from "../adapter/trapped.mjs";
 import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
-import { addPickButtons, DOOR_PICKS } from "./pick.mjs";
 import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
 import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
 import { trapGroupEntries } from "./trap-mask.mjs";
 import { isHazard, disarmRefused, hazardStrike, refuseHazardDisarm, disarmableHandle } from "./hazards.mjs";
 import { askTrapResolution } from "../apps/trap-window.mjs";
-import { trapConfigClass, bindActivityPicker } from "../apps/trap-config.mjs";
-import { trapFieldset } from "../apps/trap-fieldset.mjs";
+import { trapConfigClass } from "../apps/trap-config.mjs";
+import { openTrapEditor } from "./trap-editor.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { engineUsageConfig, engineGivenTargetsMessage, setEngineAvoid, engineCombatEvents, engineObjectToken,
   LOCK_ATTEMPT_HOOK,
@@ -700,7 +699,7 @@ export function gmTrapEntries(target) {
   entries.push(anyKnown(h)
     ? { icon: "fa-solid fa-eye-slash", label: loc("TrapMenu.Conceal"), run: () => h.update({ "hidden.found": false, "source.hidden.found": false }) }
     : { icon: "fa-solid fa-eye", label: loc("TrapMenu.Reveal"), run: () => h.update({ "hidden.found": true, "source.hidden.found": true }) });
-  entries.push({ icon: "fa-solid fa-gear", label: loc("TrapMenu.Configure"), run: () => h.doc.sheet?.render(true) });
+  entries.push({ icon: "fa-solid fa-gear", label: loc("TrapMenu.Configure"), run: () => openTrapEditor(h.doc) });   // lot 4: the single trap window
   entries.push(...trapGroupEntries(h));   // lot 3a: mask the group, delete the whole trap (runtime/trap-mask.mjs)
   return entries;
 }
@@ -723,34 +722,14 @@ function onDoorMenu(entries, { token, wall }={}) {
   entries.push(...gmTrapEntries(h));   // 0.17.0
 }
 
-/**
- * « DAS · Porte piégée », ajouté à la fenêtre de configuration d'un mur, chez le MJ (même geste que les réglages d'un mur caché,
- * runtime/hidden.mjs). Les champs s'écrivent dans `flags.darsh-loot.trap` ; un acteur se glisse sur son champ.
- */
-function onRenderWallConfig(app, html) {
-  if ( !game.user.isGM ) return;
-  const root = (html instanceof HTMLElement) ? html : app.element;
-  if ( !root || root.querySelector(".dlo-wall-trap") ) return;
-  const fieldset = trapFieldset(app.document?.getFlag(MODULE_ID, "trap") ?? {}, "door");
-  fieldset.classList.add("dlo-wall-trap");
-  const footer = root.querySelector(".form-footer");
-  if ( footer ) footer.before(fieldset);
-  else root.append(fieldset);
-  addPickButtons(fieldset, DOOR_PICKS, app);
-  bindActivityPicker(fieldset, { activity: `flags.${MODULE_ID}.trap.activity`, actor: `flags.${MODULE_ID}.trap.actor` });   // 0.17.2
-  app.setPosition?.({ height: "auto" });
-}
-
 /* -------------------------------------------- */
 /*  Inscription                                 */
 /* -------------------------------------------- */
 
 export function registerTrapsInit() {
   registerTrapBehavior();
-  // 0.17.2 : la fenêtre d'un piège de zone et d'un conteneur, en sections (apps/trap-config.mjs).
+  // 0.17.2: a container's window, in sections (apps/trap-config.mjs); lot 4: a trap zone's is the trap window (runtime/trap-entry.mjs).
   const sheets = foundry.applications.apps.DocumentSheetConfig;
-  sheets.registerSheet(foundry.documents.RegionBehavior, MODULE_ID, trapConfigClass("trap"), { types: [TRAP_ZONE], makeDefault: true,
-    label: "DLO.TrapSections.SheetTrap" });
   sheets.registerSheet(foundry.documents.RegionBehavior, MODULE_ID, trapConfigClass("container"), { types: [CONTAINER_TYPE], makeDefault: true,
     label: "DLO.TrapSections.SheetContainer" });
   TrapZoneType.onEnter = onEnter;
@@ -799,7 +778,6 @@ export function registerTraps() {
   route(DOOR_MENU_HOOK, "menu: disarm a trapped door", onDoorMenu);
   registerTrapTokens({ syncScene, applyTrapChecks });   // runtime/trap-tokens.mjs
   route(EVENT_TURN_HOOK, "advanced trap: its turn", onEventTurn);
-  route("renderWallConfig", "trapped door settings", onRenderWallConfig);
 }
 
 /**

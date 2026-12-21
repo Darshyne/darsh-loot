@@ -6,6 +6,11 @@
     <i class="fa-solid fa-hand-pointer" inert></i> {{localize pickLabel}}
   </button>
   {{/if}}
+  {{#if el.edit}}
+  <button type="button" data-action="editOnScene" data-uuid="{{el.edit}}">
+    <i class="fa-solid fa-up-down-left-right" inert></i> {{localize "DLO.TrapEditor.SceneEdit.Button"}}
+  </button>
+  {{/if}}
   {{#if el.clear}}
   <button type="button" data-action="clearElement" data-path="{{el.path}}" data-tooltip="{{localize clearHint}}">
     <i class="fa-solid fa-rotate-left" inert></i> {{localize "DLO.TrapEditor.Element.None"}}

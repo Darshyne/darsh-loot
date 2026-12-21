@@ -1074,35 +1074,7 @@
       "GateDisarm": "Disinnesca",
       "GateOpen": "Apri comunque",
       "Disarm": "Disinnesca la trappola",
-      "Door": {
-        "Legend": "DAS · Porta con trappola",
-        "Hint": "Per una porta: una trappola che scatta quando si apre (clic sulla porta o menu del motore), e / o quando si fallisce nello scassinarne la serratura. Senza area d'effetto, colpisce solo chi la apre.",
-        "Enabled": "Con trappola",
-        "Actor": "Attore trappola (UUID, o trascina un attore)",
-        "Activity": "Attività",
-        "EffectRegion": "Area d'effetto (UUID di una regione, vuoto: chi apre)",
-        "Trigger": "Scatta",
-        "Armed": "Armata",
-        "Rearm": "Riarmo",
-        "Delay": "Ritardo di riarmo (minuti)",
-        "DisarmDc": "CD per disinnescare (arnesi da scasso)",
-        "Failure": "Disinnesco fallito",
-        "Disarmed": "Disinnescata",
-        "HiddenEnabled": "Trappola nascosta",
-        "MinSize": "Taglia minima (creatura più piccola che la fa scattare)",
-        "Initiative": "Iniziativa (modalità avanzata)",
-        "Source": "Origine (UUID di una regione o di una tile, vuoto: la porta)",
-        "SourceHidden": "Origine nascosta"
-      },
       "Token": {
-        "Legend": "DAS · Trappola",
-        "Hint": "Questa creatura è una trappola (una trappola del DMG 2024, o qualsiasi PNG spuntato qui). Il suo token collocato è la trappola: nascosto ai giocatori, scatta quando una creatura cammina sulle sue caselle (o sull'innesco scelto più in basso), colpendo le creature nelle sue caselle (o nell'area d'effetto scelta più in basso). Definite sul token prototipo, queste impostazioni vengono copiate su ogni token collocato; ogni token collocato conserva il proprio stato.",
-        "TriggerRegion": "Innesco (UUID di una regione; vuoto: le caselle del token)",
-        "EffectRegion": "Area d'effetto (UUID di una regione; vuoto: le caselle del token)",
-        "Height": "Altezza (una creatura che vola più in alto passa)",
-        "Source": "Origine (UUID di una regione o di una tile; vuoto: il token quando l'innesco è altrove)",
-        "HiddenEnabled": "Innesco nascosto",
-        "SourceHidden": "Origine nascosta (il token, quando l'innesco è altrove)",
         "Region": "{name} (DAS · Trappola)"
       },
       "ThisLever": "questa leva",
@@ -1147,40 +1119,6 @@
         "Legend": "Trappola",
         "Hint": "Ciò che colpisce: l'attore trappola (una trappola del DMG 2024, o un PNG fatto in casa), la sua attività, il suo posto nell'ordine di Iniziativa."
       },
-      "Area": {
-        "Legend": "Area d'effetto",
-        "Hint": "Chi viene colpito: le creature all'interno di questa regione quando la trappola scatta."
-      },
-      "AreaChest": {
-        "Hint": "Chi viene colpito: chi apre; oppure, se è stata scelta una regione, le creature al suo interno (il muro dei dardi di fronte)."
-      },
-      "AreaToken": {
-        "Hint": "Chi viene colpito: le creature nelle caselle del token; oppure, se è stata scelta una regione, quelle al suo interno."
-      },
-      "AreaDoor": {
-        "Hint": "Chi viene colpito: chi apre; oppure, se è stata scelta una regione, le creature al suo interno."
-      },
-      "Source": {
-        "Legend": "Origine",
-        "Hint": "Da dove parte l'effetto (i fori nel muro, la statua) — una regione o una tile — e come la si trova. Vuoto: l'innesco."
-      },
-      "Trigger": {
-        "Legend": "Innesco",
-        "Hint": "Ciò che la fa scattare: un token che entra nella regione scelta (la piastra a pressione; vuoto: questa regione), la sua taglia, la sua altezza — e come si trova l'innesco."
-      },
-      "TriggerChest": {
-        "Hint": "Ciò che la fa scattare: aprire il forziere, fallire nello scassinare la serratura, o entrambi — e come si trova la trappola."
-      },
-      "TriggerToken": {
-        "Hint": "Ciò che la fa scattare: un token che entra nelle caselle del token (o nella regione scelta), la sua taglia, la sua altezza — e come la si trova."
-      },
-      "TriggerDoor": {
-        "Hint": "Ciò che la fa scattare: aprire la porta, fallire nello scassinare la serratura, o entrambi — e come si trova la trappola."
-      },
-      "Arming": {
-        "Legend": "Armamento e disinnesco",
-        "Hint": "Armata o no, riarmo, CD per disinnescare (arnesi da scasso) e cosa comporta un fallimento."
-      },
       "Contents": {
         "Legend": "Contenuto",
         "Hint": "Ciò che contiene: la sua scorta, la sua tabella o il suo tesoro tirato una sola volta, il suo proprietario (ciò che vi si prende è rubato)."
@@ -1193,7 +1131,6 @@
         "Legend": "Nascondiglio",
         "Hint": "Il contenitore stesso nascosto, e come lo si trova."
       },
-      "ActivityAuto": "In base al livello dei bersagli",
       "ActivityMissing": "Non trovata ({id})"
     },
     "Timer": {

@@ -33,6 +33,8 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     this.initial = carrier.draft;
     this.draft = structuredClone(carrier.draft);
     this.which = (!this.draft.actor || isDmgActor(this.draft.actor)) ? "dmg" : "own";
+    /** What each element edited on the scene was before (UUID → `toObject()`): « Cancel » writes it back (TRP-42). */
+    this.sceneSnapshots = new Map();
   }
 
   static DEFAULT_OPTIONS = {
@@ -47,6 +49,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       pick: TrapEditor.#onPick,
       clearElement: TrapEditor.#onClearElement,
       goCard: TrapEditor.#onGoCard,
+      editOnScene: TrapEditor.#onEditOnScene,
       reset: TrapEditor.#onReset,
       cancel: TrapEditor.#onCancel
     }
@@ -150,9 +153,11 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     this.render();
   }
 
+  /** Closing without « Save » (« Cancel », the cross) puts back what was edited on the scene. */
   _onClose(options) {
     super._onClose(options);
     TrapEditor.open.delete(this.carrier.doc.uuid);
+    if ( this.sceneSnapshots.size ) this.actions.revert?.(new Map(this.sceneSnapshots));
   }
 
   /** « Which trap? »: a DMG trap or the GM's own (nothing is written until « Save »). */
@@ -172,6 +177,14 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const uuid = await this.actions.pick(types.split(","), this);
     if ( !uuid ) return;
     this.draft = setDraftValue(this.draft, path, uuid);
+    this.render();
+  }
+
+  /** « Edit on the scene » (TRP-41): the core's gestures, then « Done »; what the trap's elements were is kept for « Cancel ». */
+  static async #onEditOnScene(event, target) {
+    const uuid = target.dataset.uuid;
+    const before = await this.actions.editOnScene?.(uuid, this);
+    for ( const [key, data] of before ?? [] ) if ( !this.sceneSnapshots.has(key) ) this.sceneSnapshots.set(key, data);
     this.render();
   }
 
@@ -210,11 +223,11 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   /** « Save »: only what changed since the window opened (core/trap-draft.mjs `draftChanges`). */
   static async #onSubmit() {
     const changes = draftChanges(this.carrier.kind, this.initial, this.draft);
-    if ( !Object.keys(changes).length ) return this.close();
+    if ( !Object.keys(changes).length ) { this.sceneSnapshots.clear(); return this.close(); }
     let saved = false;
     try { saved = await this.actions.save(changes); }
     catch(err) { log.warn("trap editor: save failed:", err.message); }
-    if ( saved ) return this.close();
+    if ( saved ) { this.sceneSnapshots.clear(); return this.close(); }
     ui.notifications.warn(loc("TrapEditor.SaveFailed"));
   }
 }

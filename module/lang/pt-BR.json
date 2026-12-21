@@ -1030,35 +1030,7 @@
       "GateDisarm": "Desarmar",
       "GateOpen": "Abrir mesmo assim",
       "Disarm": "Desarmar a armadilha",
-      "Door": {
-        "Legend": "DAS · Porta com armadilha",
-        "Hint": "Para uma porta: uma armadilha que dispara quando ela se abre (clique na porta ou menu do motor), e / ou quando a tentativa de abrir a fechadura falha. Sem área de efeito, atinge só quem abre.",
-        "Enabled": "Com armadilha",
-        "Actor": "Ator da armadilha (UUID, ou solte um ator)",
-        "Activity": "Atividade",
-        "EffectRegion": "Área de efeito (UUID de região, vazio: quem abre)",
-        "Trigger": "Dispara",
-        "Armed": "Armada",
-        "Rearm": "Rearmar",
-        "Delay": "Atraso para rearmar (minutos)",
-        "DisarmDc": "CD para desarmar",
-        "Failure": "Falha ao desarmar",
-        "Disarmed": "Desarmada",
-        "HiddenEnabled": "Armadilha oculta",
-        "MinSize": "Tamanho mínimo (menor criatura que a aciona)",
-        "Initiative": "Iniciativa (modo avançado)",
-        "Source": "Origem (UUID de região ou tile; em branco: a porta)",
-        "SourceHidden": "Origem oculta"
-      },
       "Token": {
-        "Legend": "DAS · Armadilha",
-        "Hint": "Esta criatura é uma armadilha (uma armadilha do Livro do Mestre 2024 ou qualquer NPC que você marcar aqui). Seu token colocado na cena é a armadilha: oculto para os jogadores, ele é acionado quando uma criatura entra nas casas que ocupa (ou no gatilho selecionado abaixo) e atinge as criaturas nessas casas (ou na área de efeito selecionada abaixo). Quando definidas no token de protótipo, estas configurações são copiadas para cada token colocado na cena; cada token colocado mantém seu próprio estado.",
-        "TriggerRegion": "Gatilho (UUID de região; em branco: as casas ocupadas pelo token)",
-        "EffectRegion": "Área de efeito (UUID de região; em branco: as casas ocupadas pelo token)",
-        "Height": "Altura (uma criatura que voe mais alto pode passar)",
-        "Source": "Origem (UUID de região ou tile; em branco: o token, quando o gatilho está em outro local)",
-        "HiddenEnabled": "Gatilho oculto",
-        "SourceHidden": "Origem oculta (o token, quando o gatilho está em outro local)",
         "Region": "{name} (DAS · Armadilha)"
       },
       "ThisLever": "esta alavanca",
@@ -1117,40 +1089,6 @@
         "Legend": "Armadilha",
         "Hint": "O que atinge os alvos: o ator da armadilha (uma armadilha do Livro do Mestre 2024 ou um NPC personalizado), sua atividade e sua posição na Iniciativa."
       },
-      "Area": {
-        "Legend": "Área",
-        "Hint": "Quem é atingido: as criaturas dentro desta região quando a armadilha é acionada."
-      },
-      "AreaChest": {
-        "Hint": "Quem é atingido: quem abrir o baú; ou, se uma região for escolhida, as criaturas dentro dela (a parede de dardos em frente)."
-      },
-      "AreaToken": {
-        "Hint": "Quem é atingido: as criaturas nas casas ocupadas pelo token; ou, se uma região for escolhida, as criaturas dentro dela."
-      },
-      "AreaDoor": {
-        "Hint": "Quem é atingido: quem abrir a porta; ou, se uma região for escolhida, as criaturas dentro dela."
-      },
-      "Source": {
-        "Legend": "Origem",
-        "Hint": "De onde vem o efeito (orifícios na parede, a estátua) — uma região ou um tile — e como é encontrado. Em branco: o gatilho."
-      },
-      "Trigger": {
-        "Legend": "Gatilho",
-        "Hint": "O que a aciona: um token que entra na região escolhida (a placa de pressão; em branco: esta região), seu tamanho, sua altura — e como o gatilho é encontrado."
-      },
-      "TriggerChest": {
-        "Hint": "O que a aciona: abrir o baú, falhar ao abrir a fechadura ou ambos — e como a armadilha é encontrada."
-      },
-      "TriggerToken": {
-        "Hint": "O que a aciona: um token que entra nas casas ocupadas pelo token da armadilha (ou na região escolhida), seu tamanho, sua altura — e como é encontrado."
-      },
-      "TriggerDoor": {
-        "Hint": "O que a aciona: abrir a porta, falhar ao abrir a fechadura ou ambos — e como a armadilha é encontrada."
-      },
-      "Arming": {
-        "Legend": "Armar e desarmar",
-        "Hint": "Armada ou não, rearmamento, CD para desarmar (ferramentas de ladrão) e o efeito de uma falha."
-      },
       "Contents": {
         "Legend": "Conteúdo",
         "Hint": "O que contém: o ator que armazena o conteúdo, a tabela ou o tesouro sorteado uma única vez e o dono (o que for retirado é roubado)."
@@ -1163,7 +1101,6 @@
         "Legend": "Esconderijo",
         "Hint": "O próprio contêiner oculto e como ele é encontrado."
       },
-      "ActivityAuto": "Pelo nível dos alvos",
       "ActivityMissing": "Não encontrada ({id})"
     },
     "Timer": {

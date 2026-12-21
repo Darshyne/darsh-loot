@@ -64,7 +64,7 @@ export default {
     ctx.restore(() => gm(`
       await closeAll();
       for ( const a of [...foundry.applications.instances.values()] ) {
-        if ( a.options?.classes?.includes("dlo-handout-dialog") || ["WallConfig", "TokenConfig"].includes(a.constructor.name) || a.options?.classes?.includes("dlo-trap-config") ) await a.close();
+        if ( a.options?.classes?.includes("dlo-handout-dialog") || ["WallConfig", "TokenConfig"].includes(a.constructor.name) || a.options?.classes?.includes("dlo-trap-config") || a.options?.classes?.includes("dlo-trap-editor") ) await a.close();
       }
       const p = args.previous;
       if ( p.active ) await game.scenes.get(p.active)?.activate();
@@ -97,6 +97,7 @@ export default {
     ctx.expect(Object.values(bare ?? { x: 1 }).every(n => n === 0), `no image yet: no entry on any object (${JSON.stringify(bare)})`);
     const FORM = `
       const fill = async (doc, src, caption, { tick=false }={}) => {
+        if ( doc.type === "darsh-loot.trap" ) return fillTrapWindow(doc, src, caption);
         const app = doc.sheet;
         await app.render({ force: true });
         const field = n => app.element?.querySelector('[name="flags.darsh-loot.handout.' + n + '"]');
@@ -114,7 +115,24 @@ export default {
         out.flag = fromUuidSync(doc.uuid).getFlag("darsh-loot", "handout") ?? null;
         return out;
       };`;
-    const forms = await gm(`${FORM}
+    // Lot 4: a trap zone's settings are the single trap window (apps/trap-editor.mjs), its image fields named by the draft.
+    const TRAP_WINDOW = `
+      const fillTrapWindow = async (doc, src, caption) => {
+        const { openTrapEditor } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
+        const app = openTrapEditor(doc);
+        const field = n => app?.element?.querySelector('[data-draft="handout.' + n + '"]');
+        await until(() => app?.rendered && field("caption"));
+        if ( !field("src") || !field("caption") ) { await app?.close(); return { found: false }; }
+        const box = field("src").closest("fieldset");
+        const out = { found: true, legend: box.querySelector("legend").innerText.trim(), icon: !!box.querySelector("legend i"), hint: !!box.querySelector(".hint"),
+          labels: [...box.querySelectorAll("label")].map(l => l.innerText.trim()), folded: box.hidden };
+        for ( const [n, v] of [["src", src], ["caption", caption]] ) { field(n).value = v; field(n).dispatchEvent(new Event("change", { bubbles: true })); await new Promise(r => setTimeout(r, 200)); }
+        await app.submit();
+        await until(() => !app.rendered, 4000);
+        out.flag = fromUuidSync(doc.uuid).getFlag("darsh-loot", "handout") ?? null;
+        return out;
+      };`;
+    const forms = await gm(`${FORM}${TRAP_WINDOW}
       const out = {};
       for ( const k of ["chest", "zone", "door", "trap"] ) out[k] = await fill(fromUuidSync(args[k]), args.image, args.caption, { tick: k === "trap" });
       return out;`, { ...setup, image: IMAGE, caption: CAPTION });

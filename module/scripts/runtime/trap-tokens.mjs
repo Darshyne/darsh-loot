@@ -1,16 +1,13 @@
 /**
  * Trap tokens (0.17.0, step 11 bis), moved out of runtime/traps.mjs in lot 3a (pure move, no behaviour change): a trap token is an
- * object for the engine, gets a region of its squares (its trigger and effect area by default), shows itself when spotted, and has a
- * "DAS · Trap" section in its token window.
+ * object for the engine, gets a region of its squares (its trigger and effect area by default) and shows itself when spotted. Its
+ * settings are in the trap window (lot 4, runtime/trap-entry.mjs).
  */
 import { MODULE_ID, loc, log, setting } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { trapHandle, isTrapActor, isTrapToken, autoRegionOf, trapMasked } from "../adapter/trapped.mjs";
+import { trapHandle, isTrapToken, autoRegionOf, trapMasked } from "../adapter/trapped.mjs";
 import { objectImmunities } from "../core/traps.mjs";
 import { concealed } from "../core/hidden.mjs";
-import { addPickButtons } from "./pick.mjs";
-import { bindActivityPicker } from "../apps/trap-config.mjs";
-import { trapFieldset } from "../apps/trap-fieldset.mjs";
 import { engineObjectToken, engineObjectFlags } from "../adapter/engine.mjs";
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
@@ -99,44 +96,6 @@ async function syncTokenShown(token) {
 }
 
 /**
- * 0.17.0 (étape 11 bis) : « DAS · Piège » dans l'onglet Identité de la fenêtre d'un token piège, ou du token prototype d'un acteur piège
- * (PNJ « Trap » du DMG, ou n'importe quel PNJ pour en faire un piège). Le prototype porte le modèle, recopié à chaque pose ; le token
- * posé garde ses propres réglages et son état. Les régions et la source ne se choisissent que sur un token posé (elles sont dans sa scène).
- */
-function onRenderTokenConfig(app, html) {
-  if ( !game.user.isGM ) return;
-  const root = (html instanceof HTMLElement) ? html : app.element;
-  const tab = root?.querySelector('.tab[data-tab="identity"]');
-  if ( !tab || tab.querySelector(".dlo-token-trap") ) return;
-  const prototype = !(app.document?.documentName === "Token");
-  const actor = prototype ? (app.actor ?? app.document?.actor ?? app.token?.actor) : app.document.actor;
-  if ( actor?.type !== "npc" ) return;
-  const raw = (prototype ? actor.prototypeToken?.flags?.[MODULE_ID]?.trap : app.document.getFlag(MODULE_ID, "trap")) ?? {};
-  const enabled = (typeof raw.enabled === "boolean") ? raw.enabled : (prototype ? isTrapActor(actor) : isTrapToken(app.document));
-  const fieldset = trapFieldset({ ...raw, enabled }, prototype ? "prototype" : "token");
-  fieldset.classList.add("dlo-token-trap");
-  // Un PNJ qui n'est pas un piège : seule la case « Piège » se voit, le reste se déplie quand on la coche.
-  const toggle = fieldset.querySelector(`[name="flags.${MODULE_ID}.trap.enabled"]`);
-  const fold = () => {
-    for ( const group of fieldset.querySelectorAll(".form-group, .dlo-trap-section") ) {
-      if ( !group.contains(toggle) ) group.hidden = !toggle.checked;
-    }
-  };
-  toggle?.addEventListener("change", fold);
-  fold();
-  tab.append(fieldset);
-  if ( !prototype ) addPickButtons(fieldset, TOKEN_PICKS, app);
-  bindActivityPicker(fieldset, { activity: `flags.${MODULE_ID}.trap.activity`, fixed: actor });   // 0.17.2 : ses activités, par leur nom
-}
-
-/** Les champs d'un token piège qui désignent un endroit (runtime/pick.mjs). */
-const TOKEN_PICKS = {
-  [`flags.${MODULE_ID}.trap.triggerRegion`]: ["Region"],
-  [`flags.${MODULE_ID}.trap.effectRegion`]: ["Region"],
-  [`flags.${MODULE_ID}.trap.source.uuid`]: ["Region", "Tile"]
-};
-
-/**
  * The trap token hooks. `syncScene` (relays and avoided regions of a scene) and `applyTrapChecks` (DCs read from the trap actor) stay
  * in runtime/traps.mjs and are passed in, so this file does not import it back.
  */
@@ -166,6 +125,4 @@ export function registerTrapTokens({ syncScene, applyTrapChecks }) {
     const region = options?.dloTrapDelete ? null : autoRegionOf(token);
     if ( region ) region.delete({ dloTrapDelete: true }).then(() => syncScene(token.parent)).catch(err => log.warn("trap token:", err.message));
   });
-  route("renderTokenConfig", "trap token settings", onRenderTokenConfig);
-  route("renderPrototypeTokenConfig", "trap token settings", onRenderTokenConfig);
 }
