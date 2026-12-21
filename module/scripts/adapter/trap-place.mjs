@@ -7,8 +7,12 @@
 import { allTraps } from "./trapped.mjs";
 import { sceneContainers } from "./container-behavior.mjs";
 
-/** Is this tile or token on the viewed level (no level: on every one)? */
-const onViewedLevel = doc => !canvas.level || !doc.levels?.size || doc.levels.has(canvas.level.id);
+/** Is this tile or token on the viewed level? A V14 token stands on one level (`level`, an id); a tile on a set (`levels`, none: every one). */
+function onViewedLevel(doc) {
+  if ( !canvas.level ) return true;
+  if ( doc.documentName === "Token" ) return !doc.level || (doc.level === canvas.level.id);
+  return !doc.levels?.size || doc.levels.has(canvas.level.id);
+}
 
 /** Is the point inside this element of the viewed scene (a region of the viewed level, a tile or a token drawn there)? */
 export function elementUnder(place, point) {
