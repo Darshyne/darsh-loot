@@ -20,6 +20,7 @@ import { concealedThings, regionConcealed, reaches, passiveScore, playerToken, w
   readersOf } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch } from "../adapter/engine.mjs";
 import { concealedTraps, regionHiddenByTraps, hiddenByTraps } from "../adapter/trapped.mjs";
+import { trapSwapUnderWay } from "../adapter/trap-backup.mjs";
 import { regionOwnTiles, restoredTiles, originTileUpdates } from "../adapter/trap-origin.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage, diceShown } from "../adapter/dice.mjs";
@@ -43,7 +44,7 @@ const syncing = new Set();
 
 /** GM: the region follows its DAS zones — concealed, its tiles hidden and core behaviors off (what they were kept); else given back. */
 async function syncRegion(region) {
-  if ( held.has(region.parent?.id) ) return;
+  if ( trapSwapUnderWay(region.parent) ) return;
   if ( !region?.parent || syncing.has(region.uuid) ) return;
   syncing.add(region.uuid);
   try {
@@ -82,28 +83,8 @@ export function syncTrapParts(scene) {
   return next;
 }
 
-/** The scenes where one trap is taking another's place (lot 5d), and how many times over. */
-const held = new Map();
-
-/**
- * Runs `fn` with the scene's concealed parts left as they are, then brings them in step: while one trap takes another's place, there is
- * a moment with none, and a sync then would show players what they have not found.
- */
-export async function holdTrapParts(scene, fn) {
-  held.set(scene.id, (held.get(scene.id) ?? 0) + 1);
-  try { return await fn(); }
-  finally {
-    const left = held.get(scene.id) - 1;
-    if ( left ) held.set(scene.id, left);
-    else {
-      held.delete(scene.id);
-      if ( isActiveGM() ) await syncTrapParts(scene);
-    }
-  }
-}
-
 async function syncTrapPartsNow(scene) {
-  if ( held.has(scene.id) ) return;
+  if ( trapSwapUnderWay(scene) ) return;   // lot 5d: no trap to read from for a moment, players would see what they have not found
   const hidden = hiddenByTraps(scene);   // the traps read once for the whole scene, not once per region
   for ( const region of scene.regions ) {
     if ( region.getFlag(MODULE_ID, "concealed") || hidden.has(region) ) await syncRegion(region);
@@ -113,8 +94,8 @@ async function syncTrapPartsNow(scene) {
 }
 
 /** Une zone DAS change : recachée par le MJ (« trouvée » décoché), ses essais s'effacent ; puis la région suit. */
-function onUpdateBehavior(behavior, changes, options) {
-  if ( !isActiveGM() || !isDasZone(behavior) || options?.dloTrapSwap ) return;   // lot 5d: its trap token is coming back
+function onUpdateBehavior(behavior, changes) {
+  if ( !isActiveGM() || !isDasZone(behavior) ) return;
   // Un piège (ou un coffre piégé) : sa source recachée efface ses essais ; ses régions et tuiles suivent.
   const sourceHidden = foundry.utils.getProperty(changes, "system.source.hidden") ?? foundry.utils.getProperty(changes, "system.trap.source.hidden");
   if ( sourceHidden && ((sourceHidden.found === false) || (sourceHidden.enabled === false)) && behavior.getFlag(MODULE_ID, "sourceTried") ) {

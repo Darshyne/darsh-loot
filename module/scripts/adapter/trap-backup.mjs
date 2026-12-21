@@ -73,6 +73,17 @@ export function convertedTrap(scene, trapId) {
   return null;
 }
 
+/**
+ * Is one trap taking another's place on this scene, at a moment when neither is live? Read from the scene, so true at every client:
+ * whichever GM converts, the active GM's client must not bring the concealed parts in step then (runtime/hidden.mjs).
+ */
+export function trapSwapUnderWay(scene) {
+  return Object.keys(scene?.getFlag(MODULE_ID, KEY) ?? {}).some(id => {
+    const backup = scene.getFlag(MODULE_ID, KEY)[id]?.pending ? readTrapBackup(scene, id) : null;
+    return !!backup && !scene.tokens.has(backup.token._id) && (convertedTrap(scene, id)?.disabled !== false);
+  });
+}
+
 /** Every readable copy of a scene, each with its zone trap (`trap`: null once deleted, the copy can still be put back or forgotten). */
 export function trapBackups(scene) {
   return Object.keys(scene?.getFlag(MODULE_ID, KEY) ?? {}).map(id => readTrapBackup(scene, id)).filter(Boolean)

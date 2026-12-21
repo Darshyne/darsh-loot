@@ -18,7 +18,7 @@ const { MECHANISM_ZONE } = await import("../module/scripts/adapter/zone-behavior
 const DAS = "darsh-loot";
 
 /** The n-th write breaks: « fail » (an error, nothing written), « cut » (no answer, nothing written), « lost » (written, no answer), « veto » (nothing written, no error: a hook said no). */
-const server = { n: 0, at: 0, mode: null, log: [] };
+const server = { n: 0, at: 0, mode: null, log: [], watch: null };
 const arm = (at=0, mode=null) => Object.assign(server, { n: 0, at, mode, log: [] });
 async function write(what, apply) {
   await Promise.resolve();
@@ -31,6 +31,8 @@ async function write(what, apply) {
   }
   const out = apply();
   clearTrapGroups();
+  const watch = server.watch;
+  if ( watch ) { server.watch = null; await watch(what); server.watch = watch; }   // another client answering this write
   return out;
 }
 
@@ -239,6 +241,34 @@ describe.each(WORLDS)("a trap token %s", (_, options) => {
       expect(working(scene).length, `one after a load — ${at}`).toBe(1);
       if ( scene.tokens.has("tok") ) expect(state(scene), at).toEqual(before);
     }
+  });
+});
+
+describe("the active GM is another one, whose client brings the scene in step after every write", () => {
+  it("a named image still to discover is never shown, converting nor going back; found, it shows", async () => {
+    const scene = await world({ named: true });
+    await scene.tokens.get("tok").update({ [`flags.${DAS}.trap.source.hidden`]: { enabled: true, found: false } });
+    await syncTrapParts(scene);
+    const statue = scene.tiles.get("statue");
+    expect(statue.hidden).toBe(true);
+    game.users.activeGM = { isSelf: false };
+    const shown = [];
+    let gap = 0;
+    server.watch = async what => {
+      if ( !working(scene).length ) gap++;
+      await syncTrapParts(scene);
+      clearTrapGroups();
+      if ( !statue.hidden ) shown.push(what);
+    };
+    const behavior = await convertToken(scene.tokens.get("tok"));
+    expect(gap, "a moment with no trap was seen").toBeGreaterThan(0);
+    await putTokenBack(scene, behavior.id);
+    expect(shown).toEqual([]);
+    const again = await convertToken(scene.tokens.get("tok"));
+    expect(shown).toEqual([]);
+    await again.update({ "system.source.hidden.found": true });
+    expect(statue.hidden).toBe(false);
+    server.watch = null;
   });
 });
 

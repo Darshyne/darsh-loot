@@ -27,7 +27,7 @@ const foundTrap = { enabled: true, found: true };
 function trappedScene() {
   documents.clear();
   const reads = { count: 0 };
-  const scene = { regions: [], walls: [], tokens: [], tiles: [], updates: [],
+  const scene = { regions: [], walls: [], tokens: [], tiles: [], updates: [], getFlag: () => undefined,
     async updateEmbeddedDocuments(type, updates) { this.updates.push([type, updates]); } };
   const region = id => {
     const doc = { id, uuid: `Scene.s.Region.${id}`, documentName: "Region", name: id, parent: scene, behaviors: [], flags: {},

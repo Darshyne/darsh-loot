@@ -18,7 +18,7 @@ import { writeTrapBackup, markTrapBackup } from "../adapter/trap-backup.mjs";
 import { convertTrapToken } from "../core/trap-convert.mjs";
 import { confirmConvert } from "../apps/trap-convert-dialog.mjs";
 import { focusOpenTrapEditor } from "./trap-editor.mjs";
-import { holdTrapParts } from "./hidden.mjs";
+import { syncTrapParts } from "./hidden.mjs";
 import { tellForced } from "./force.mjs";
 import { WRITE, check, combatGate, putTokenBack, retargetLevers } from "./trap-convert-back.mjs";
 
@@ -100,8 +100,7 @@ export async function convertToken(token) {
   const ids = { trap: foundry.utils.randomID(), tile: plan.tile ? foundry.utils.randomID() : null,
     area: (plan.links.area === "copy") ? foundry.utils.randomID() : null };
   ids.region = { auto: auto.id, named: area?.id, copy: ids.area }[plan.links.area];
-  // Held through the way back of a failure too: players are never shown what they have not found (runtime/hidden.mjs).
-  return holdTrapParts(scene, () => operation({ label: loc("TrapConvert.Label", { name: token.name }), journal: false }, async op => {
+  const behavior = await operation({ label: loc("TrapConvert.Label", { name: token.name }), journal: false }, async op => {
     // The one undo of the whole gesture: whatever was written after the copy, the way back finds and removes it.
     await writeTrapBackup(token, ids.trap, { region: auto, made: ids, named, pending: game.user.id });
     op.did(loc("TrapConvert.DidCopy"), () => putTokenBack(scene, ids.trap));
@@ -117,7 +116,9 @@ export async function convertToken(token) {
     else await auto.delete(WRITE());
     await markTrapBackup(scene, ids.trap, null);
     return zone.behavior;
-  }));
+  });
+  if ( game.users.activeGM?.isSelf ) await syncTrapParts(scene);
+  return behavior;
 }
 
 /** The GM's gesture: checks, combat (refused, forceable), window, conversion. Resolves to the zone trap, or null. */

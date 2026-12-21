@@ -179,7 +179,7 @@ export default {
       // The state a reload leaves between the token's deletion and the switch on.
       const before = state();
       const b = await convertToken(token("alone"));
-      await b.update({ disabled: true }, { dloTrapSwap: true });
+      await b.update({ disabled: true });
       await markTrapBackup(scene, b.id, game.user.id);
       out.cut = { live: live("alone"), repaired: await repairConversions() };
       await wait(1200);

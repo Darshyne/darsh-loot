@@ -14,7 +14,7 @@ import { MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
 import { retargetTrapActions } from "../core/trap-convert.mjs";
 import { confirmBack, confirmForget } from "../apps/trap-convert-dialog.mjs";
 import { focusOpenTrapEditor } from "./trap-editor.mjs";
-import { holdTrapParts } from "./hidden.mjs";
+import { syncTrapParts } from "./hidden.mjs";
 import { confirmForce, tellForced } from "./force.mjs";
 
 /**
@@ -82,8 +82,8 @@ async function restoreToken(scene, backup, trap) {
     if ( trap ) {
       // Cut short before it was switched on, the zone trap is the only one left should the token not come back.
       const was = backup.pending ? false : trap.disabled;
-      // `dloTrapSwap`: no trap until the token is back, so what this one conceals must not be shown meanwhile (runtime/hidden.mjs).
-      if ( !trap.disabled ) await trap.update({ disabled: true }, WRITE({ dloTrapSwap: true }));
+      // No trap until the token is back: what this one conceals stays so meanwhile (`trapSwapUnderWay`, runtime/hidden.mjs).
+      if ( !trap.disabled ) await trap.update({ disabled: true }, WRITE());
       check(trap.disabled);
       op.did(loc("TrapConvert.DidOff"), () => trap.update({ disabled: was }, WRITE()));
     }
@@ -125,10 +125,10 @@ async function removeZone(scene, backup, trapUuid) {
 export async function putTokenBack(scene, trapId) {
   const backup = readTrapBackup(scene, trapId);
   if ( !backup ) throw new Error(loc("TrapConvert.NoCopy"));
-  return holdTrapParts(scene, async () => {
-    if ( !scene.tokens.has(backup.token._id) ) await restoreToken(scene, backup, convertedTrap(scene, trapId));
-    return removeZone(scene, backup, `${scene.uuid}.Region.${backup.made.region}.RegionBehavior.${trapId}`);
-  });
+  if ( !scene.tokens.has(backup.token._id) ) await restoreToken(scene, backup, convertedTrap(scene, trapId));
+  const clean = await removeZone(scene, backup, `${scene.uuid}.Region.${backup.made.region}.RegionBehavior.${trapId}`);
+  if ( game.users.activeGM?.isSelf ) await syncTrapParts(scene);
+  return clean;
 }
 
 /** The GM's « Back to the trap token »: combat (refused, forceable), window, way back. */
