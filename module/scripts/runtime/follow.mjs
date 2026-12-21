@@ -7,11 +7,13 @@
  * The shift is noted in `preUpdate*` on the client that moves (it alone knows where the document was), carried by the update's
  * options to every client, and applied by the active GM only (several GMs: one write). Every write made to follow carries
  * `dloNoFollow`, so the other side does not answer it: no loop. No active GM: nothing follows.
- * Lot 3b (trap lock) is meant to extend this same planner rather than add a second one.
+ * Lot 3b: the same planner moves a locked trap as one block (last section).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { fitsTile, shiftElevation, sameLevels } from "../core/tile-link.mjs";
 import { tileBounds, tileTransform, transformShapes, shapesShift, elevationShift, noteFollow, notedFollow } from "../core/shape-follow.mjs";
+import { addEdge, trapEdges, groupFollow } from "../core/trap-group.mjs";
+import { sceneTrapGroups } from "../adapter/trap-group.mjs";
 
 /** Options of a write made to follow: the hooks on the other side leave it alone. */
 export const NO_FOLLOW = Object.freeze({ dloNoFollow: true });
@@ -67,9 +69,12 @@ const TILE_KEYS = ["x", "y", "elevation", "width", "height", "rotation"];
 export function noteTileChange(tile, changes, options) {
   if ( options?.dloNoFollow ) return;
   const src = tile._source;
-  if ( !TILE_KEYS.some(k => (k in changes) && (changes[k] !== src[k])) ) return;
-  if ( !linkedRegions(tile).length ) return;
-  noteFollow(options, FOLLOW_TILE, tile.id, tileState(src));
+  const levels = changedLevels(src, changes);
+  if ( !TILE_KEYS.some(k => (k in changes) && (changes[k] !== src[k])) && !levels ) return;
+  const before = tileState(src);
+  if ( linkedRegions(tile).length ) noteFollow(options, FOLLOW_TILE, tile.id, before);
+  const tr = tileTransform(before, tileState({ ...src, ...changes, texture: src.texture }));
+  noteGroup(tile, { dx: tr.dx, dy: tr.dy, dz: (changes.elevation ?? src.elevation ?? 0) - (src.elevation ?? 0), levels }, options);
 }
 
 /** One linked region's update after its tile changed; `kept`: the zone was reshaped by hand and did not turn or scale. */
@@ -97,6 +102,7 @@ function regionUpdate(region, before, tile, tr) {
 /** `updateTile`, active GM: the linked zones follow their image. */
 export async function followTile(tile, changes, options) {
   if ( !isActiveGM() || options?.dloNoFollow ) return;
+  await followGroup(tile, options);
   const before = notedFollow(options, FOLLOW_TILE, tile.id);
   const levelsChanged = "levels" in changes;
   if ( !before && !levelsChanged ) return;
@@ -122,16 +128,19 @@ export async function followTile(tile, changes, options) {
 
 /** `preUpdateRegion`, on the client that moves the zone: a move as a whole (shapes or elevation range) is noted. */
 export function noteRegionChange(region, changes, options) {
-  if ( options?.dloNoFollow || !linkedTileId(region) ) return;
+  if ( options?.dloNoFollow ) return;
   const src = region._source;
   const shift = ("shapes" in changes) ? shapesShift(src.shapes, changes.shapes) : null;
   const dz = ("elevation" in changes) ? elevationShift(src.elevation, { ...src.elevation, ...changes.elevation }) : null;
-  if ( shift || dz ) noteFollow(options, FOLLOW_REGION, region.id, { dx: shift?.dx ?? 0, dy: shift?.dy ?? 0, dz: dz ?? 0 });
+  const move = { dx: shift?.dx ?? 0, dy: shift?.dy ?? 0, dz: dz ?? 0 };
+  if ( (shift || dz) && linkedTileId(region) ) noteFollow(options, FOLLOW_REGION, region.id, move);
+  noteGroup(region, { ...move, levels: changedLevels(src, changes) }, options);
 }
 
 /** `updateRegion`, active GM: the image follows its zone (move, elevation, levels). */
 export async function followRegion(region, changes, options) {
   if ( !isActiveGM() || options?.dloNoFollow ) return;
+  await followGroup(region, options);
   const tile = linkedTile(region);
   if ( !tile ) return;
   const shift = notedFollow(options, FOLLOW_REGION, region.id);
@@ -142,4 +151,101 @@ export async function followRegion(region, changes, options) {
   const levels = [...(region._source.levels ?? [])];
   if ( ("levels" in changes) && !sameLevels(src.levels, levels) ) update.levels = levels;
   if ( Object.keys(update).length > 1 ) await region.parent.updateEmbeddedDocuments("Tile", [update], { ...NO_FOLLOW });
+}
+
+/* -------------------------------------------- */
+/*  Lot 3b: a locked trap moves as one block    */
+/* -------------------------------------------- */
+
+/*
+ * TRP-08, TRP-12, TRP-85. Moving one element of a locked trap (trigger, effect area, origin — a region, a tile or a trap token) moves
+ * the others by the same amount, and their images with them; sending one to another level takes the whole trap there, locked or not.
+ * A trapped door never moves: walls are not in the graph (core/trap-group.mjs `trapEdges`). The image ↔ zone pair itself stays the
+ * job of the two sections above (they turn and scale a zone with its image); this section moves what lies beyond it, in one write per
+ * kind of document. A trap token's own region is moved by the token (runtime/trap-tokens.mjs), never here.
+ *
+ * The batch: documents dragged together are noted under one id; the first `update…` of the batch on the active GM plans for all of
+ * them, the others find the id done. Every document of the batch is left out of the writes, so each moves once.
+ */
+const FOLLOW_GROUP = `${MODULE_ID}FollowGroup`;
+const FOLLOW_BATCH = `${MODULE_ID}FollowBatch`;
+const doneBatches = [];
+
+/** The image ↔ zone partners of a document: the writes the two sections above make. */
+function directPartners(doc) {
+  if ( doc?.documentName === "Region" ) return [linkedTile(doc)].filter(Boolean);
+  if ( doc?.documentName === "Tile" ) return linkedRegions(doc);
+  return [];
+}
+
+/** The follow graphs of a scene: trap groups (all of them, or the locked ones) and every image ↔ zone link. */
+function followEdges(scene, onlyLinked) {
+  const edges = trapEdges(sceneTrapGroups(scene).traps, { onlyLinked });
+  for ( const region of scene.regions ) addEdge(edges, region.uuid, linkedTile(region)?.uuid);
+  return edges;
+}
+
+/** Is this document, or its image ↔ zone partner, an element of a trap? */
+function inTrapGroup(doc) {
+  const { index } = sceneTrapGroups(doc.parent);
+  return index.has(doc.uuid) || directPartners(doc).some(d => index.has(d.uuid));
+}
+
+/** `preUpdate…`: note a document of a trap that moves or changes level, beside the batch's other documents. */
+function noteGroup(doc, move, options) {
+  if ( !(move.dx || move.dy || move.dz || move.levels) || !doc.parent || !inTrapGroup(doc) ) return;
+  options[FOLLOW_BATCH] ??= foundry.utils.randomID();
+  noteFollow(options, FOLLOW_GROUP, doc.id, { uuid: doc.uuid, dx: move.dx ?? 0, dy: move.dy ?? 0, dz: move.dz ?? 0,
+    levels: move.levels ?? null });
+}
+
+/** The new list of levels in `changes`, or null. */
+const changedLevels = (src, changes) => (("levels" in changes) && !sameLevels(src.levels, changes.levels) ? [...(changes.levels ?? [])] : null);
+
+/** `preUpdateToken`, on the client that moves the token: a trap token moved, raised or sent to another level. */
+export function noteTokenChange(token, changes, options) {
+  if ( options?.dloNoFollow ) return;
+  const src = token._source;
+  const d = k => ((k in changes) ? (Number(changes[k]) || 0) - (Number(src[k]) || 0) : 0);
+  const level = (("level" in changes) && (changes.level !== src.level)) ? (changes.level ? [changes.level] : []) : null;
+  noteGroup(token, { dx: d("x"), dy: d("y"), dz: d("elevation"), levels: level }, options);
+}
+
+/** One document's update when it follows by `dx`, `dy`, `dz` and, if given, onto `levels`. */
+function followUpdate(doc, { dx, dy, dz, levels }) {
+  const src = doc._source;
+  const update = { _id: doc.id };
+  if ( doc.documentName === "Region" ) {
+    if ( dx || dy ) update.shapes = movedShapes(doc, dx, dy);
+    if ( dz && (Number.isFinite(src.elevation?.bottom) || Number.isFinite(src.elevation?.top)) ) update.elevation = shiftElevation(src.elevation, dz);
+    if ( levels && !sameLevels(src.levels, levels) ) update.levels = levels;
+  } else {
+    if ( dx || dy ) Object.assign(update, { x: Math.round(src.x + dx), y: Math.round(src.y + dy) });
+    if ( dz ) update.elevation = (src.elevation ?? 0) + dz;
+    if ( (doc.documentName === "Tile") && levels && !sameLevels(src.levels, levels) ) update.levels = levels;
+    // A token stands on one level: it follows a group sent onto a single one.
+    if ( (doc.documentName === "Token") && (levels?.length === 1) && (src.level !== levels[0]) ) update.level = levels[0];
+  }
+  return update;
+}
+
+/** `update…`, active GM: the rest of the trap follows the batch. */
+export async function followGroup(doc, options) {
+  const batch = options?.[FOLLOW_BATCH];
+  if ( !isActiveGM() || options?.dloNoFollow || !batch || doneBatches.includes(batch) ) return;
+  doneBatches.push(batch);
+  if ( doneBatches.length > 50 ) doneBatches.shift();
+  const scene = doc.parent;
+  const moves = Object.values(options[FOLLOW_GROUP] ?? {});
+  const skip = new Set(moves.flatMap(m => directPartners(fromUuidSync(m.uuid, { strict: false })).map(d => d.uuid)));
+  for ( const region of scene.regions ) if ( region.getFlag(MODULE_ID, "trapToken") ) skip.add(region.uuid);
+  const plan = groupFollow(moves, { moveEdges: followEdges(scene, true), levelEdges: followEdges(scene, false), skip });
+  const byKind = {};
+  for ( const [uuid, move] of plan ) {
+    const target = fromUuidSync(uuid, { strict: false });
+    if ( !["Region", "Tile", "Token"].includes(target?.documentName) || (target.parent !== scene) ) continue;
+    const update = followUpdate(target, move);
+    if ( Object.keys(update).length > 1 ) (byKind[target.documentName] ??= []).push(update);
+  }
+  for ( const [kind, updates] of Object.entries(byKind) ) await scene.updateEmbeddedDocuments(kind, updates, { ...NO_FOLLOW });
 }

@@ -81,7 +81,8 @@ async function syncAutoRegion(token) {
   const now = region.shapes?.[0];
   const same = now && ["x", "y", "width", "height"].every(k => now[k] === shape[k]) && (region.shapes.length === 1)
     && (JSON.stringify([...(region.levels ?? [])]) === JSON.stringify(levels));
-  if ( !same ) await region.update({ shapes: [shape], levels });
+  // Lot 3b: the token already moved its trap; its own region following it must not move the trap a second time (runtime/follow.mjs).
+  if ( !same ) await region.update({ shapes: [shape], levels }, { dloNoFollow: true });
 }
 
 /**

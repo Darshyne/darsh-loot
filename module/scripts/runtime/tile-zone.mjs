@@ -13,7 +13,7 @@ import { tileShape } from "../adapter/tile-outline.mjs";
 import { prettyName } from "../core/outline.mjs";
 import { fitsTile } from "../core/tile-link.mjs";
 import { tileBounds } from "../core/shape-follow.mjs";
-import { linkedTileId, noteTileChange, followTile, noteRegionChange, followRegion } from "./follow.mjs";
+import { linkedTileId, noteTileChange, followTile, noteRegionChange, followRegion, noteTokenChange, followGroup } from "./follow.mjs";
 import { promptTileZone } from "../apps/tile-zone-dialog.mjs";
 
 /** Les zones que l'outil sait créer, dans l'ordre de la liste. */
@@ -151,5 +151,7 @@ export function registerTileZone() {
   route("updateTile", "zone follows its tile", followTile);
   route("preUpdateRegion", "tile follows its zone", noteRegionChange);
   route("updateRegion", "tile follows its zone", followRegion);
+  route("preUpdateToken", "trap follows its token", noteTokenChange);   // lot 3b: a locked trap moves as one block
+  route("updateToken", "trap follows its token", (token, changes, options) => followGroup(token, options));
   if ( isActiveGM() ) linkOldZones().catch(err => log.warn("linking zones to their tiles:", err.message));
 }

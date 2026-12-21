@@ -142,3 +142,83 @@ export const RESTORE_MS = 10 * 60 * 1000;
 /** The four carriers, and why an element is kept: what the GM's confirmation names (apps/trap-delete-dialog.mjs). */
 export const TRAP_KINDS = Object.freeze(["zone", "container", "door", "token"]);
 export const KEEP_REASONS = Object.freeze(["container", "door", "shared", "used"]);
+
+/* -------------------------------------------- */
+/*  Lot 3b: the follow graph (TRP-08, TRP-12)   */
+/* -------------------------------------------- */
+
+/** Ties `a` and `b` in an undirected graph `Map(uuid → Set(uuid))`. */
+export function addEdge(edges, a, b) {
+  if ( !a || !b || (a === b) ) return;
+  if ( !edges.has(a) ) edges.set(a, new Set());
+  if ( !edges.has(b) ) edges.set(b, new Set());
+  edges.get(a).add(b);
+  edges.get(b).add(a);
+}
+
+/**
+ * The follow graph of the traps: each trap ties its placed elements together. A behavior stands for its region (`parent`); a wall is
+ * never in it — a trapped door never moves, its effect area and origin stay tied to each other, not to the door (TRP-85).
+ * `onlyLinked`: a move follows locked traps only (TRP-08); a change of level follows every trap, locked or not (TRP-12).
+ * @param {{ linked?: boolean, elements: object[] }[]} traps
+ * @returns {Map<string, Set<string>>}
+ */
+export function trapEdges(traps=[], { onlyLinked=true, edges=new Map() }={}) {
+  for ( const t of traps ) {
+    if ( onlyLinked && (t.linked === false) ) continue;
+    const nodes = [...new Set((t.elements ?? []).filter(e => e.documentName !== "Wall").map(e => e.parent ?? e.uuid))];
+    for ( const node of nodes.slice(1) ) addEdge(edges, nodes[0], node);
+  }
+  return edges;
+}
+
+/**
+ * What follows the documents moved together (`starts`, in order): every document reached through the graph, once, with the start it
+ * follows (the first start that reaches it). The starts themselves are never in it — a multi-selection drag moves each element once —
+ * and the walk keeps what it has seen: no loop.
+ * @returns {Map<string, string>}  target uuid → start uuid
+ */
+export function followSet(starts=[], edges=new Map()) {
+  const seen = new Set(starts);
+  const reached = new Map();
+  for ( const start of starts ) {
+    const queue = [start];
+    while ( queue.length ) {
+      for ( const next of edges.get(queue.shift()) ?? [] ) {
+        if ( seen.has(next) ) continue;
+        seen.add(next);
+        reached.set(next, start);
+        queue.push(next);
+      }
+    }
+  }
+  return reached;
+}
+
+/**
+ * What each document does when a batch of documents moved (lot 3b): `moves` are the batch's own changes, in order —
+ * `{ uuid, dx, dy, dz, levels }` (`levels`: the new list of level ids, or null when the levels did not change). A move travels along
+ * `moveEdges` (locked traps, image ↔ zone), a change of level along `levelEdges` (every trap, image ↔ zone). The batch's documents and
+ * `skip` (what another write already handles) are left out, but the walk still goes through them.
+ * @returns {Map<string, { dx: number, dy: number, dz: number, levels: string[]|null }>}
+ */
+export function groupFollow(moves=[], { moveEdges=new Map(), levelEdges=new Map(), skip=new Set() }={}) {
+  const batch = new Map(moves.map(m => [m.uuid, m]));
+  const out = new Map();
+  const entry = uuid => {
+    if ( !out.has(uuid) ) out.set(uuid, { dx: 0, dy: 0, dz: 0, levels: null });
+    return out.get(uuid);
+  };
+  const keep = uuid => !batch.has(uuid) && !skip.has(uuid);
+  const moving = moves.filter(m => m.dx || m.dy || m.dz).map(m => m.uuid);
+  for ( const [uuid, start] of followSet(moving, moveEdges) ) {
+    if ( !keep(uuid) ) continue;
+    const { dx = 0, dy = 0, dz = 0 } = batch.get(start);
+    Object.assign(entry(uuid), { dx, dy, dz });
+  }
+  const leveled = moves.filter(m => Array.isArray(m.levels)).map(m => m.uuid);
+  for ( const [uuid, start] of followSet(leveled, levelEdges) ) {
+    if ( keep(uuid) ) entry(uuid).levels = [...batch.get(start).levels];
+  }
+  return out;
+}

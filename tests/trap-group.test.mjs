@@ -4,7 +4,8 @@
  */
 import { describe, it, expect } from "vitest";
 import { installFakeFoundry, documents } from "./fake-foundry.mjs";
-import { trapElements, elementIndex, trapsTouching, deletionPlan } from "../module/scripts/core/trap-group.mjs";
+import { trapElements, elementIndex, trapsTouching, deletionPlan, trapEdges, followSet, groupFollow, addEdge }
+  from "../module/scripts/core/trap-group.mjs";
 
 installFakeFoundry();
 foundry.utils.deepClone = value => structuredClone(value);
@@ -323,5 +324,51 @@ describe("masking a trap = its whole group (lot 3a-4)", () => {
     expect(effect.hidden).toBe(true);
     expect(image.hidden).toBe(false);
     expect(image.getFlag("darsh-loot", "trapMaskWas")).toBeUndefined();
+  });
+});
+
+describe("lot 3b: the follow graph (TRP-08, TRP-12, TRP-85)", () => {
+  const el = (uuid, documentName, parent=null) => ({ uuid, documentName, roles: ["x"], parent });
+  const zone = { uuid: "Z.b", linked: true, elements: [el("Z.b", "RegionBehavior", "Z"), el("slab", "Region"), el("Z", "Region"), el("statue", "Tile")] };
+  const door = { uuid: "door", linked: true, elements: [el("door", "Wall"), el("blast", "Region"), el("darts", "Tile")] };
+  const loose = { uuid: "L.b", linked: false, elements: [el("L.b", "RegionBehavior", "L"), el("L", "Region"), el("plate", "Region")] };
+
+  it("a behavior stands for its region; a door is never in the graph", () => {
+    const edges = trapEdges([zone, door]);
+    expect([...edges.get("Z")].sort()).toEqual(["slab", "statue"]);
+    expect(edges.has("door")).toBe(false);
+    expect([...edges.get("blast")]).toEqual(["darts"]);
+  });
+  it("an unlocked trap gives no move edges, but its levels still follow", () => {
+    expect(trapEdges([loose]).size).toBe(0);
+    expect([...trapEdges([loose], { onlyLinked: false }).get("L")]).toEqual(["plate"]);
+  });
+  it("followSet reaches each document once, never a start, and stops on loops", () => {
+    const edges = new Map();
+    addEdge(edges, "a", "b"); addEdge(edges, "b", "c"); addEdge(edges, "c", "a"); addEdge(edges, "c", "d");
+    const reached = followSet(["a"], edges);
+    expect([...reached.keys()].sort()).toEqual(["b", "c", "d"]);
+    expect([...reached.values()].every(s => s === "a")).toBe(true);
+  });
+  it("moving the trigger moves the effect area and the origin; the image partner is skipped", () => {
+    const moveEdges = trapEdges([zone]);
+    addEdge(moveEdges, "slab", "slab-img");
+    const plan = groupFollow([{ uuid: "slab", dx: 100, dy: 0, dz: 0, levels: null }], { moveEdges, skip: new Set(["slab-img"]) });
+    expect([...plan.keys()].sort()).toEqual(["Z", "statue"]);
+    expect(plan.get("Z")).toEqual({ dx: 100, dy: 0, dz: 0, levels: null });
+  });
+  it("two elements dragged together: each moves once, the rest once", () => {
+    const plan = groupFollow([{ uuid: "slab", dx: 50, dy: 50, dz: 0 }, { uuid: "Z", dx: 50, dy: 50, dz: 0 }], { moveEdges: trapEdges([zone]) });
+    expect([...plan.keys()]).toEqual(["statue"]);
+  });
+  it("moving the door's effect area takes its origin, never the door", () => {
+    const plan = groupFollow([{ uuid: "blast", dx: 10, dy: 0, dz: 0 }], { moveEdges: trapEdges([door]) });
+    expect([...plan.keys()]).toEqual(["darts"]);
+  });
+  it("unlocked: a move stays alone, a change of level takes the trap (TRP-12)", () => {
+    const opts = { moveEdges: trapEdges([loose]), levelEdges: trapEdges([loose], { onlyLinked: false }) };
+    expect(groupFollow([{ uuid: "plate", dx: 10, dy: 0, dz: 0 }], opts).size).toBe(0);
+    const plan = groupFollow([{ uuid: "plate", dx: 0, dy: 0, dz: 0, levels: ["up"] }], opts);
+    expect(plan.get("L")).toEqual({ dx: 0, dy: 0, dz: 0, levels: ["up"] });
   });
 });
