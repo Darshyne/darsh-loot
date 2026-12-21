@@ -23,7 +23,17 @@ export function sceneFreeChoice(scene) {
 export function freeModeFor(scene, user) {
   if ( !scene || !user || user.isGM ) return false;
   return isFreeMode({ choice: sceneFreeChoice(scene), gridless: !!scene.grid?.isGridless,
-    viewing: !!scene.id && (user.viewedScene === scene.id) });
+    viewing: !!scene.id && (user.viewedScene === scene.id) && userMayView(scene, user) });
+}
+
+/**
+ * Review 2, point 2: `viewedScene` comes from the player's own activity broadcast, which the server copies without checking
+ * (dist/components/activity.mjs). A second condition read from documents only: the scene is the active one, or the user has at least
+ * LIMITED on it — what the core asks for a player to see a scene (`ClientDocument#visible`). A GM's « pull » to a scene the player
+ * may not see otherwise gives no free mode there.
+ */
+export function userMayView(scene, user) {
+  return !!scene?.active || !!scene?.testUserPermission?.(user, "LIMITED");
 }
 
 /** Free mode for this source and this user: a pile, a container or a merchant on a scene in free mode (OBJ-40). */

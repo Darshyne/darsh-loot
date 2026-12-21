@@ -20,8 +20,8 @@ const rope = { _id: "corde", name: "Corde", type: "loot", system: { quantity: 2,
 let alice, pc, other;
 
 /** A scene: gridless or gridded, its own choice (`flags.darsh-loot.freeMode`) or none. */
-function scene({ gridless=false, choice=undefined }={}) {
-  return { id: "s", name: "Scène", tokens: new FakeCollection(), regions: new FakeCollection(), tiles: new FakeCollection(),
+function scene({ gridless=false, choice=undefined, active=true, limited=false }={}) {
+  return { id: "s", name: "Scène", active, testUserPermission: (user, level) => limited && (level === "LIMITED"), tokens: new FakeCollection(), regions: new FakeCollection(), tiles: new FakeCollection(),
     grid: { size: 100, distance: 5, isGridless: gridless },
     getFlag: (scope, key) => ((key === "freeMode") ? choice : undefined) };
 }
@@ -286,5 +286,18 @@ describe("preparing a container for a player with no token (review 2, point 1)",
     expect(await roll(hidden)).toBe(null);
     const { behavior } = chest(scene({ gridless: true }));
     expect(await roll(behavior, { ...alice, viewedScene: "x" })).toBe(null);
+  });
+});
+
+describe("the scene the player says they view must be one they may see (review 2, point 2)", () => {
+  it("not active and no LIMITED right: never free mode, even when the player's activity names it", async () => {
+    const where = scene({ gridless: true, active: false });
+    expect(freeModeFor(where, alice)).toBe(false);
+    const { behavior } = chest(where);
+    await expect(take(behavior, pc.uuid)).rejects.toThrow("DLO.Refus.Introuvable");
+    expect(pc.count(sword.name)).toBe(0);
+  });
+  it("not active but LIMITED for the player (a scene in the navigation): free mode", () => {
+    expect(freeModeFor(scene({ gridless: true, active: false, limited: true }), alice)).toBe(true);
   });
 });
