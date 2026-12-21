@@ -136,10 +136,11 @@ async function movedOnce(ctx, gm, setup) {
  */
 async function secrecy(ctx, gm, setup) {
   const made = await gm(`
-    const one = await api.createTrap({ scene, point: { x: 1150, y: 350 }, area: "one", level: args.ground, name: "DAS test secret" });
-    const two = await api.createTrap({ scene, point: { x: 1150, y: 750 }, area: "one", level: args.ground, name: "DAS test out of play" });
+    // The decoration is there first: the trap made on its square must not hide it (the trigger's sync runs when the trap is made).
     const [deco] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/item-bag.svg" }, x: 1100, y: 300, width: 100,
       height: 100, levels: [args.ground], hidden: false }]);
+    const one = await api.createTrap({ scene, point: { x: 1150, y: 350 }, area: "one", level: args.ground, name: "DAS test secret" });
+    const two = await api.createTrap({ scene, point: { x: 1150, y: 750 }, area: "one", level: args.ground, name: "DAS test out of play" });
     await new Promise(r => setTimeout(r, 1500));
     return { one: { behavior: one.behavior.uuid, trigger: one.trigger.id, effect: one.effect.id, origin: one.origin.id },
       two: { behavior: two.behavior.uuid, trigger: two.trigger.id, effect: two.effect.id, origin: two.origin.id }, deco: deco.id };`, setup);
