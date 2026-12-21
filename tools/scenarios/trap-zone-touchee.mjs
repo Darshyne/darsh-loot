@@ -9,7 +9,12 @@
  *  4. back to « only the opener »: the area made for it is removed and unlinked; then « the opener and their neighbours » is written;
  *  5. the door: a line of 2 squares in front, from the opener's square, across the wall;
  *  6. a layout chosen, « Edit on the scene » on the zone, the region moved, « Done », then « Cancel »: the region gets its shape back,
- *     nothing else was written, the preview is gone.
+ *     nothing else was written, the preview is gone;
+ *  7. a hazard laid out « 1 square around » twice: its region does not grow nor slide, the layout stays chosen; « the square alone »
+ *     brings it back to its first square (review of lot 4b, point 1);
+ *  8. a region that is not the trap's alone is never reshaped (point 3): a zone whose region also holds a container shows why and writes
+ *     nothing; a chest whose effect area is another trap's region gets a region of its own, the other one untouched; the chest's trap
+ *     being masked (its region hidden), that new area is hidden too (point 5).
  * Restored: scene, open windows.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/trap-zone-touchee.mjs"`
@@ -34,7 +39,7 @@ const TOOLS = `
     width: s.width, height: s.height, radius: s.radius, angle: s.angle, rotation: s.rotation, curvature: s.curvature }));`;
 
 export default {
-  name: "loot — lot 4b: the trap window's area layouts (3 × 3, line of 12, rotated cone, opener rules, cancel)",
+  name: "loot — lot 4b: the trap window's area layouts (3 × 3, line of 12, rotated cone, opener rules, cancel, hazard twice, shared regions)",
 
   async run(ctx) {
     const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;
@@ -53,8 +58,15 @@ export default {
           trap: { enabled: true } } }] }]);
       const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [1400, 800, 1500, 800], door: 1, flags: { "darsh-loot": { trap: { enabled: true } } } }]);
       await scene.view();
+      const [hazard, shared] = await scene.createEmbeddedDocuments("Region", [
+        { name: "DAS test hazard", shapes: square(200, 1000), behaviors: [{ type: "darsh-loot.trap", system: { label: "Brambles",
+          variant: "hazard" } }] },
+        { name: "DAS test shared", shapes: square(1600, 200, 200, 200), behaviors: [
+          { type: "darsh-loot.trap", system: { label: "Needles", triggerRegion: slab.uuid } },
+          { type: "darsh-loot.container", system: { label: "Crate" } }] }]);
       return { previous, scene: scene.id, zone: zone.behaviors.contents[0].uuid, region: zone.uuid, chest: chest.behaviors.contents[0].uuid,
-        door: door.uuid, slab: slab.uuid };`);
+        door: door.uuid, slab: slab.uuid, hazard: hazard.behaviors.contents[0].uuid, hazardRegion: hazard.uuid,
+        sharedZone: shared.behaviors.find(b => b.type === "darsh-loot.trap").uuid, shared: shared.uuid, chestRegion: chest.uuid };`);
     if ( !ctx.expect(setup?.zone, `scene with a zone, a chest and a door (${JSON.stringify(setup)})`) ) return;
     ctx.restore(() => gm(`
       for ( const app of foundry.applications.instances.values() ) if ( app.constructor.name === "TrapEditor" ) await app.close();
@@ -196,5 +208,58 @@ export default {
     if ( !ctx.expect(cancel?.button && cancel.bar, "« Edit on the scene » on the zone's area") ) return;
     ctx.expect(cancel.moved && cancel.back, "« Cancel » after « Edit on the scene »: the area gets its shape back");
     ctx.expect(cancel.noNewRegion && cancel.previewGone, "the layout chosen was not written, the preview is gone");
+
+    // 7. A hazard laid out twice: it stays where it is.
+    const hazard = await gm(`
+      const twice = [];
+      for ( let k = 0; k < 2; k++ ) {
+        const app = await open(fromUuidSync(args.hazard));
+        await layout(app, "area3");
+        await save(app);
+        twice.push(shapesOf(args.hazardRegion));
+      }
+      let app = await open(fromUuidSync(args.hazard));
+      const chosen = pressed(app);
+      await layout(app, "single");
+      await save(app);
+      return { twice, chosen, single: shapesOf(args.hazardRegion) };`, setup);
+    ctx.log(`hazard: ${JSON.stringify(hazard)}`);
+    const [h1, h2] = hazard?.twice ?? [];
+    ctx.expect(h1?.length === 1 && h1[0].x === 100 && h1[0].y === 900 && h1[0].width === 300 && h1[0].height === 300,
+      `a hazard's « 1 square around »: 3 × 3 around its square (${JSON.stringify(h1)})`);
+    ctx.expect(JSON.stringify(h1) === JSON.stringify(h2) && hazard.chosen === "area3",
+      `laid out again, it neither grows nor slides, and stays chosen (${JSON.stringify(h2)}, ${hazard?.chosen})`);
+    const hs = hazard?.single?.[0];
+    ctx.expect(hazard?.single?.length === 1 && hs.x === 200 && hs.y === 1000 && hs.width === 100 && hs.height === 100,
+      `« the square alone » brings it back to its first square (${JSON.stringify(hazard?.single)})`);
+
+    // 8. Never reshape a region that is not the trap's alone; a masked trap's new area is hidden.
+    const shared = await gm(`
+      const before = JSON.stringify(fromUuidSync(args.shared).toObject().shapes);
+      let app = await open(fromUuidSync(args.sharedZone));
+      const out = { blocked: app.element.querySelector(".dlo-trap-area-blocked")?.textContent.trim() ?? "",
+        disabled: app.element.querySelector('[data-action="areaLayout"][data-layout="area3"]')?.disabled ?? null };
+      await layout(app, "area3");
+      await save(app);
+      out.sharedKept = JSON.stringify(fromUuidSync(args.shared).toObject().shapes) === before;
+      const otherBefore = JSON.stringify(fromUuidSync(args.region).toObject().shapes);
+      const chest = fromUuidSync(args.chest);
+      await chest.update({ "system.trap.effectRegion": args.region });
+      await fromUuidSync(args.chestRegion).update({ hidden: true });
+      app = await open(chest);
+      await layout(app, "around3");
+      await save(app);
+      out.effect = chest.system.trap.effectRegion;
+      out.own = !!out.effect && (out.effect !== args.region);
+      out.otherKept = JSON.stringify(fromUuidSync(args.region).toObject().shapes) === otherBefore;
+      out.hidden = fromUuidSync(out.effect, { strict: false })?.hidden ?? null;
+      out.cells = shapesOf(out.effect).length;
+      await fromUuidSync(args.chestRegion).update({ hidden: false });
+      return out;`, setup);
+    ctx.log(`shared: ${JSON.stringify(shared)}`);
+    ctx.expect(shared?.blocked && shared.disabled === true && shared.sharedKept,
+      `a zone whose region also holds a container: the reason shown, nothing reshaped (${shared?.blocked})`);
+    ctx.expect(shared?.own && shared.otherKept, `a chest whose area is another trap's region: a region of its own, the other one untouched`);
+    ctx.expect(shared?.hidden === true, `the masked chest's new area is hidden (${shared?.hidden})`);
   }
 };
