@@ -6,15 +6,19 @@
  *  1. the cursor over F shows « loot », over the merchant « shop », over M nothing;
  *  2. a real click on F opens the search window for the assigned character, the take goes to it; a forged request naming another
  *     character still gives to the assigned character (the GM decides);
- *  3. L is refused as locked, M as not found; the merchant sells to the assigned character with no token;
- *  4. a click on T: the window opens, nothing goes off, the GM gets the « Trap in free mode » window and leaves the trap armed;
+ *  3. L is refused as locked, M as not found; the merchant sells to the assigned character with no token; the character deposits an
+ *     item into F and the coin sharing of F passes the free-mode access (lot 6 review, point 6);
+ *  4. a click on T: nothing goes off and the window waits for the GM (« the GM decides » for the player, a forged take is refused
+ *     meanwhile); the GM leaves the trap armed, then the window opens; a second click: the GM sets it off (no target), then it opens;
  *  5. no assigned character: the click on F says so, no window (OBJ-43);
- *  6. the character gets a token on the scene: a click on T2 sets the trap off on it (armed no more), no GM window (TRP-58);
- *  7. the scene set to « never »: the cursor over F says too far and the GM refuses a request (as before free mode);
- *  8. scene B, gridded, the character's token far away: « too far », as before.
+ *  6. an UNLINKED token of the character on the scene: a click on T2 sets the trap off on it, no GM window (TRP-58, review 3e);
+ *  7. the scene set to « never » through its configuration window (Grid tab field): the cursor over F says too far and the GM refuses
+ *     a request (as before free mode);
+ *  8. scene B, gridded, the character's token far away: « too far », as before; and, viewing B, a forged request on scene A's chest
+ *     and merchant (A back to « always ») is refused (review, point 1).
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/mode-libre.mjs"` (on the
  * bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<that path>"`). Without the bench's player client: not
- * applicable. Restored: active scene, the player's assigned character, the settings `advancedTraps` and `freeModeDefault`, both
+ * applicable. Restored: active scene, the player's assigned character, the settings `advancedTraps`, `freeModeDefault`, `playerDeposit`, both
  * scenes with their stores, the merchant, the test items.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -35,10 +39,12 @@ export default {
       const TEST = { "darsh-loot": { test: true } };
       const previous = { active: game.scenes.active?.id ?? null, viewed: canvas.scene?.id ?? null, paused: game.paused,
         character: player.character?.id ?? null, advancedTraps: game.settings.get("darsh-loot", "advancedTraps"),
-        freeModeDefault: game.settings.get("darsh-loot", "freeModeDefault"), gold: actor.system.currency.gp ?? 0 };
+        freeModeDefault: game.settings.get("darsh-loot", "freeModeDefault"), playerDeposit: game.settings.get("darsh-loot", "playerDeposit"),
+        gold: actor.system.currency.gp ?? 0 };
       await player.update({ character: actor.id });
       await game.settings.set("darsh-loot", "advancedTraps", false);
       await game.settings.set("darsh-loot", "freeModeDefault", "auto");
+      await game.settings.set("darsh-loot", "playerDeposit", "all");
       const base = { width: 2000, height: 2000, padding: 0, tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, flags: TEST };
       const scene = await Scene.create({ ...base, name: "DAS Loot — free mode (test)", grid: { type: CONST.GRID_TYPES.GRIDLESS, size: 100, distance: 5 } });
       const gridded = await Scene.create({ ...base, name: "DAS Loot — free mode, gridded (test)", grid: { size: 100, distance: 5 } });
@@ -68,7 +74,8 @@ export default {
       await scene.activate();
       if ( game.paused ) game.togglePause(false, { broadcast: true });
       const centre = r => ({ x: r.shapes[0].x + 50, y: r.shapes[0].y + 50 });
-      const texts = Object.fromEntries(["Lock.Locked", "Refus.Introuvable", "Refus.Loin", "FreeMode.NoCharacter", "FreeMode.TrapTitle"]
+      const texts = Object.fromEntries(["Lock.Locked", "Refus.Introuvable", "Refus.Loin", "FreeMode.NoCharacter", "FreeMode.TrapTitle", "FreeMode.TrapWait",
+        "FreeMode.TrapPending", "FreeMode.TrapFireNote", "Share.Alone"]
         .map(k => [k, game.i18n.localize("DLO." + k)]));
       return { previous, player: player.id, actor: actor.id, scene: scene.id, gridded: gridded.id, merchant: merchant.id, stall: stall.id,
         tokenB: token.uuid, chests: Object.fromEntries(regions.map(r => [r.name.split(" ")[1], r.behaviors.contents[0].uuid])),
@@ -92,6 +99,7 @@ export default {
       await game.users.get(args.player)?.update({ character: args.previous.character });
       await game.settings.set("darsh-loot", "advancedTraps", args.previous.advancedTraps);
       await game.settings.set("darsh-loot", "freeModeDefault", args.previous.freeModeDefault);
+      await game.settings.set("darsh-loot", "playerDeposit", args.previous.playerDeposit);
       if ( args.previous.paused && !game.paused ) game.togglePause(true, { broadcast: true });
       return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
     await pause(2500);
@@ -159,24 +167,66 @@ export default {
     ctx.expect(third?.M?.error === setup.texts["Refus.Introuvable"], `OBJ-41: the chest out of play is not found (${JSON.stringify(third?.M)})`);
     ctx.expect(third?.deal?.ok && (await actorHas("DAS test rope") === 1), `OBJ-40: the merchant sells to the assigned character with no token (${JSON.stringify(third?.deal)})`);
 
-    // 4. Trapped chest T, no token: the GM is told, nothing goes off.
+    // 3b. Deposit and coin sharing in free mode: the GM's deposit and share paths, for the assigned character with no token.
+    const storeF = () => gm(`const s = fromUuidSync(fromUuidSync(args.chests.F).system.actor);
+      return { lantern: s.items.filter(i => i.name === "DAS free lantern").length, gp: s.system.currency.gp ?? 0 };`, setup);
+    await gm(`await fromUuidSync(fromUuidSync(args.chests.F).system.actor).update({ "system.currency.gp": 4 }); return true;`, setup);
+    const moves = await asPlayer(`
+      const lantern = game.actors.get(args.actor).items.getName("DAS free lantern");
+      const deposit = await ask("darsh-loot.deposit", { source: { kind: "container", uuid: args.chests.F }, looter: null,
+        item: lantern?.id ?? null, quantity: 1, coins: null });
+      await sleep(800);
+      const share = await ask("darsh-loot.shareCoins", { source: { kind: "container", uuid: args.chests.F }, looter: null });
+      await sleep(800);
+      return { deposit, share };`);
+    const afterMoves = await storeF();
+    ctx.log(`deposit and share in free mode: ${JSON.stringify(moves)}, chest F ${JSON.stringify(afterMoves)}`);
+    ctx.expect(moves?.deposit?.ok && (afterMoves.lantern === 1) && (await actorHas("DAS free lantern") === 0),
+      `OBJ-40: the assigned character deposits into chest F with no token (${JSON.stringify(moves?.deposit)})`);
+    ctx.expect((moves?.share?.ok && (afterMoves.gp === 0)) || (moves?.share?.error === setup.texts["Share.Alone"]),
+      `OBJ-40: coin sharing passes the free-mode access — shared, or « alone » when the party has one member (${JSON.stringify(moves?.share)})`);
+
+    // 4. Trapped chest T, no token: the click waits for the GM's answer (review 3a); a forged take is refused meanwhile.
+    const gmDialog = `[...foundry.applications.instances.values()].find(a => a.rendered && (a.title === args.texts["FreeMode.TrapTitle"]))`;
+    const openedT = `let opened = false;
+      for ( let i = 0; (i < 40) && !opened; i++ ) { opened = windows().some(a => a.source?.uuid === args.chests.T); if ( !opened ) await sleep(250); }
+      for ( const w of windows() ) await w.close();
+      return { opened, warnings };`;
     const trapT = await asPlayer(`
       await click(args.centres.T);
-      const opened = windows().some(a => a.source?.uuid === args.chests.T);
-      for ( const w of windows() ) await w.close();
-      return { opened, warnings };`);
-    await pause(1500);
+      const early = windows().some(a => a.source?.uuid === args.chests.T);
+      const waiting = !!document.querySelector("#notifications")?.textContent?.includes(args.texts["FreeMode.TrapWait"]);
+      const forged = await ask("darsh-loot.take", { source: { kind: "container", uuid: args.chests.T }, looter: null, itemIds: [], coins: true });
+      return { early, waiting, forged, warnings };`);
     const gmT = await gm(`
-      const dialog = [...foundry.applications.instances.values()].find(a => a.rendered && (a.title === args.texts["FreeMode.TrapTitle"]));
+      let dialog = null;
+      for ( let i = 0; (i < 20) && !dialog; i++ ) { dialog = ${gmDialog}; if ( !dialog ) await new Promise(r => setTimeout(r, 250)); }
       const text = dialog?.element.querySelector(".window-content")?.textContent?.trim() ?? null;
       dialog?.element.querySelector('[data-action="hold"]')?.click();
       await new Promise(r => setTimeout(r, 800));
       const trap = fromUuidSync(args.chests.T).system.trap;
-      return { dialog: !!dialog, text, armed: trap.armed, disarmed: trap.disarmed };`, setup);
-    ctx.log(`trapped chest T, no token: player ${JSON.stringify(trapT)}, GM ${JSON.stringify(gmT)}`);
-    ctx.expect(trapT?.opened, "TRP-58: the trapped chest opens for the player in free mode");
-    ctx.expect(gmT?.dialog, `TRP-58: with no token, the GM gets the « Trap in free mode » window (${gmT?.text})`);
+      return { dialog: !!dialog, note: !!text?.includes(args.texts["FreeMode.TrapFireNote"]), text, armed: trap.armed, disarmed: trap.disarmed };`, setup);
+    const afterHold = await asPlayer(openedT);
+    ctx.log(`trapped chest T, no token: player ${JSON.stringify(trapT)}, GM ${JSON.stringify(gmT)}, then ${JSON.stringify(afterHold)}`);
+    ctx.expect(!trapT?.early && trapT?.waiting, `TRP-58: the window waits for the GM, the player is told « the GM decides » (${JSON.stringify(trapT)})`);
+    ctx.expect(trapT?.forged?.error === setup.texts["FreeMode.TrapPending"], `TRP-58: nothing can be taken from T before the GM answers (${JSON.stringify(trapT?.forged)})`);
+    ctx.expect(gmT?.dialog && gmT?.note, `TRP-58: with no token, the GM gets the « Trap in free mode » window, which says what « Set it off » does (${gmT?.text})`);
     ctx.expect(gmT?.armed === true && !gmT?.disarmed, "TRP-58: nothing went off by itself, and « Do not set it off » leaves the trap armed");
+    ctx.expect(afterHold?.opened, "TRP-58: once the GM answered, the trapped chest opens for the player");
+
+    // 4b. Again: the GM sets the trap off (no target, the character has no token), then the chest opens.
+    await asPlayer(`await click(args.centres.T); return true;`);
+    const fired = await gm(`
+      let dialog = null;
+      for ( let i = 0; (i < 20) && !dialog; i++ ) { dialog = ${gmDialog}; if ( !dialog ) await new Promise(r => setTimeout(r, 250)); }
+      dialog?.element.querySelector('[data-action="fire"]')?.click();
+      for ( let i = 0; (i < 40) && fromUuidSync(args.chests.T).system.trap.armed; i++ ) await new Promise(r => setTimeout(r, 250));
+      const trap = fromUuidSync(args.chests.T).system.trap;
+      return { dialog: !!dialog, armed: trap.armed, disarmed: trap.disarmed };`, setup);
+    const afterFire = await asPlayer(openedT);
+    ctx.log(`« Set off the trap »: GM ${JSON.stringify(fired)}, then ${JSON.stringify(afterFire)}`);
+    ctx.expect(fired?.dialog && (fired?.armed === false), `TRP-58: « Set off the trap » sets it off (armed no more) (${JSON.stringify(fired)})`);
+    ctx.expect(afterFire?.opened, "TRP-58: after the trap went off, the chest opens for the player");
 
     // 5. No assigned character (OBJ-43).
     await gm(`await game.users.get(args.player).update({ character: null }); return true;`, setup);
@@ -191,10 +241,10 @@ export default {
     ctx.expect(none?.warnings?.some(w => w === setup.texts["FreeMode.NoCharacter"]) && !none.opened,
       `OBJ-43: with no assigned character the player is told so, and no window opens (${JSON.stringify(none)})`);
 
-    // 6. The character gets a token on the scene: chest T2 goes off on it, the GM is not asked.
+    // 6. The character gets an UNLINKED token on the scene: chest T2 goes off on that token, the GM is not asked (review 3e).
     await gm(`
       const actor = game.actors.get(args.actor);
-      await game.scenes.get(args.scene).createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, actorLink: true, x: 300, y: 300 }]);
+      await game.scenes.get(args.scene).createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, actorLink: false, x: 300, y: 300 }]);
       return true;`, setup);
     await pause(1500);
     const trapT2 = await asPlayer(`
@@ -214,15 +264,33 @@ export default {
       return { dialog: !!dialog, armed: trap.armed, disarmed: trap.disarmed };`, setup);
     ctx.log(`trapped chest T2 with the character's token: player ${JSON.stringify(trapT2)}, GM ${JSON.stringify(gmT2)}`);
     ctx.expect(trapT2?.cursor === "loot", `free mode stays on a gridless scene with the character's token (${trapT2?.cursor})`);
-    ctx.expect(gmT2?.armed === false && !gmT2?.dialog, `TRP-58: with a token on the scene, the trap goes off on it, the GM is not asked (${JSON.stringify(gmT2)})`);
+    ctx.expect(gmT2?.armed === false && !gmT2?.dialog, `TRP-58: with an unlinked token of the character on the scene, the trap goes off on it, the GM is not asked (${JSON.stringify(gmT2)})`);
 
-    // 7. The scene set to « never » (the token removed again): as before free mode.
-    await gm(`
+    // 7. The scene set to « never » through its configuration window (the token removed again): as before free mode.
+    const sceneField = await gm(`
       const scene = game.scenes.get(args.scene);
       const mine = scene.tokens.filter(t => t.actorId === args.actor).map(t => t.id);
       await scene.deleteEmbeddedDocuments("Token", mine);
-      await scene.setFlag("darsh-loot", "freeMode", "never");
-      return true;`, setup);
+      const sheet = scene.sheet;
+      await sheet.render({ force: true });
+      const name = 'select[name="flags.darsh-loot.freeMode"]';
+      for ( let i = 0; (i < 20) && !sheet.element?.querySelector(name); i++ ) await new Promise(r => setTimeout(r, 200));
+      const select = sheet.element?.querySelector(name);
+      const field = { found: !!select, options: select ? [...select.options].map(o => o.value) : [], tab: select?.closest(".tab")?.dataset.tab ?? null };
+      let saved = null;
+      if ( select ) {
+        select.value = "never";
+        try { await sheet.submit(); saved = true; } catch(err) { saved = String(err?.message ?? err); }
+      }
+      if ( sheet.rendered ) await sheet.close();
+      const flag = scene.getFlag("darsh-loot", "freeMode") ?? null;
+      if ( flag !== "never" ) await scene.setFlag("darsh-loot", "freeMode", "never");
+      return { field, saved, flag };`, setup);
+    ctx.log(`scene configuration field: ${JSON.stringify(sceneField)}`);
+    ctx.expect(sceneField?.field?.found && (sceneField.field.tab === "grid")
+      && (JSON.stringify(sceneField.field.options) === JSON.stringify(["default", "auto", "always", "never"])),
+      `OBJ-42: the scene's configuration window has the free-mode field in its Grid tab, with its four choices (${JSON.stringify(sceneField?.field)})`);
+    ctx.expect(sceneField?.flag === "never", `OBJ-42: choosing « Never » there and saving writes it on the scene (${JSON.stringify(sceneField)})`);
     await pause(1500);
     const never = await asPlayer(`
       const cursor = await hover(args.centres.F);
@@ -234,15 +302,28 @@ export default {
     ctx.expect(never?.take?.error === setup.texts["Refus.Introuvable"], `OBJ-42: « never » — the GM refuses a character with no token, as before (${JSON.stringify(never?.take)})`);
 
     // 8. Gridded scene B, the character's token far from the chest: as before.
-    await gm(`await game.scenes.get(args.gridded).activate(); return true;`, setup);
+    const ids = await gm(`
+      const scene = game.scenes.get(args.scene);
+      await scene.setFlag("darsh-loot", "freeMode", "always");
+      const store = fromUuidSync(fromUuidSync(args.chests.F).system.actor);
+      const stall = scene.tokens.get(args.stall);
+      await game.scenes.get(args.gridded).activate();
+      return { lantern: store.items.getName("DAS free lantern")?.id ?? null, stall: stall.uuid, rope: stall.actor.items.getName("DAS test rope")?.id ?? null };`, setup);
     await pause(2000);
     const gridded = await asPlayer(`
       await view(args.gridded);
       const cursor = await hover(args.farCentre);
       const take = await ask("darsh-loot.take", { source: { kind: "container", uuid: args.far }, looter: args.tokenB, itemIds: [], coins: true });
-      return { cursor, take };`);
+      const otherTake = await ask("darsh-loot.take", { source: { kind: "container", uuid: args.chests.F }, looter: null,
+        itemIds: [args.ids.lantern], coins: true });
+      const otherDeal = await ask("darsh-loot.shopDeal", { source: { kind: "merchant", uuid: args.ids.stall }, looter: null,
+        buy: [{ id: args.ids.rope, quantity: 1 }], sell: [] });
+      return { cursor, take, otherTake, otherDeal };`, { ids });
     ctx.log(`gridded scene with a token: ${JSON.stringify(gridded)}`);
     ctx.expect(["far", "go"].includes(gridded?.cursor), `compatibility: a gridded scene with the character's token, the chest far away shows « too far » (${gridded?.cursor})`);
     ctx.expect(gridded?.take?.error === setup.texts["Refus.Loin"], `compatibility: and the GM refuses it as too far (${JSON.stringify(gridded?.take)})`);
+    const kept = await storeF();
+    ctx.expect(gridded?.otherTake?.error && gridded?.otherDeal?.error && (kept.lantern === 1) && (await actorHas("DAS test rope") === 1),
+      `security: viewing scene B, a forged request on scene A's chest and merchant (A set to « always ») is refused, nothing moves (${JSON.stringify({ take: gridded?.otherTake, deal: gridded?.otherDeal })})`);
   }
 };
