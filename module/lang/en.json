@@ -1265,7 +1265,8 @@
         "picture": "The token's picture: the trap's origin is another element of the scene.",
         "shownByHand": "The token shown by hand: the trap has not been spotted, so its image will be hidden from players.",
         "ring": "The token's dynamic ring.",
-        "attached": "The link of the regions that follow this token: they stay on the scene, where they are, and no longer move with it."
+        "attached": "The link of the regions that follow this token: they stay on the scene, where they are, and no longer move with it.",
+        "attachedHidden": "Among these regions, those players do not see while the token is hidden: they stay hidden, and « Back to the trap token » restores them."
       },
       "InCombat": "A combat is under way on this scene.",
       "LeavesInitiative": "This token is in the initiative: it will leave it, and the zone trap will not take its place there.",
@@ -1277,6 +1278,7 @@
       "NotATrap": "This token is not a trap.",
       "NoRegion": "The region of this trap token is missing: move the token by one square, then try again.",
       "NoActor": "This token has no actor in the world any more: the zone trap would have nothing to use.",
+      "FollowerInUse": "The region « {region} » is attached to this hidden token, and a trap or an object uses it: it would be out of play once the token is removed. Detach it in its settings first, then try again.",
       "Vetoed": "Another module refused one of the changes.",
       "NoCopy": "No usable copy of the trap token is left.",
       "UnderWay": "This token is already being replaced (by another GM, or after a failure). Wait a moment; if this lasts, reload the world.",

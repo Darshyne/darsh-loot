@@ -62,22 +62,34 @@ const attachedTo = region => region._source.attachment?.token ?? null;
 /** The regions that follow this token: the core deletes them with it, without waiting (documents/token.mjs `_onDeleteOperation`). */
 export const attachedRegions = token => token.parent.regions.filter(r => attachedTo(r) === token.id);
 
-const attach = (region, token) => sure(() => region.update({ attachment: { token } }, WRITE({ dloTrapMask: true })), () => attachedTo(region) === token);
+/**
+ * A region that sleeps because the token it follows is hidden (Foundry 14.371, `RegionDocument#active`; before, there was no such
+ * link): not drawn for players, its behaviors not live. Detached as it is, it would wake at once: so it is hidden in the same write.
+ */
+export const asleep = region => (region.active === false) && !region.hidden;
 
-/** Before the token goes: its regions stay on the scene, where they are. */
+/** One write: what the region follows, and its « Hidden » box when `hidden` is given. */
+const attach = (region, token, hidden) => sure(
+  () => region.update({ attachment: { token }, ...((hidden === undefined) ? {} : { hidden }) }, WRITE({ dloTrapMask: true })),
+  () => (attachedTo(region) === token) && ((hidden === undefined) || (region.hidden === hidden)));
+
+/** Before the token goes: its regions stay on the scene, where they are, and as players see them. */
 export async function detachRegions(token) {
-  for ( const region of attachedRegions(token) ) await attach(region, null);
+  for ( const region of attachedRegions(token) ) await attach(region, null, asleep(region) ? true : undefined);
 }
 
-/** The token is there: the regions that followed it do so again. Those deleted since the replacement come back first, as copied. */
+/** The levels of an element that still exist on the scene. */
+export const levelsLeft = (scene, data) => (data.levels ?? []).filter(id => scene.levels.has(id));
+
+/** The token is there: the regions that followed it do so again, awake or asleep as they were. One deleted since is made attached. */
 export async function attachRegionsBack(scene, backup) {
   for ( const id of backup.attached ) {
-    if ( !scene.regions.has(id) ) {
-      const data = backup.named.find(n => n.data._id === id)?.data;
-      if ( !data ) continue;
-      await make(scene, "Region", { ...data, attachment: { token: null } });
-    }
-    await attach(scene.regions.get(id), backup.token._id);
+    const region = scene.regions.get(id);
+    if ( region ) { await attach(region, backup.token._id, backup.slept.includes(id) ? false : undefined); continue; }
+    const data = (backup.region?._id === id) ? backup.region : backup.named.find(n => n.data._id === id)?.data;
+    if ( !data ) continue;
+    const levels = levelsLeft(scene, data);
+    if ( levels.length || !data.levels?.length ) await make(scene, "Region", { ...data, levels });
   }
 }
 

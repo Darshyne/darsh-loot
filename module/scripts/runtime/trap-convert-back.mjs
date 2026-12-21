@@ -15,7 +15,7 @@ import { confirmBack, confirmForget } from "../apps/trap-convert-dialog.mjs";
 import { openWindowOf } from "./trap-editor.mjs";
 import { syncTrapParts } from "./concealed-regions.mjs";
 import { confirmForce, tellForced } from "./force.mjs";
-import { WRITE, sure, make, remove, mark, dropCopy, retargetLevers, attachRegionsBack, rivalCopy } from "./trap-convert-writes.mjs";
+import { WRITE, sure, make, remove, mark, dropCopy, retargetLevers, levelsLeft, attachRegionsBack, rivalCopy } from "./trap-convert-writes.mjs";
 
 const TRAP_TOKEN = `flags.${MODULE_ID}.trapToken`;
 
@@ -59,14 +59,16 @@ const PLACE = { Region: ["name", "color", "shapes", "elevation", "levels", "hidd
   Tile: ["x", "y", "width", "height", "rotation", "elevation", "levels"] };
 const placeOf = (type, data) => Object.fromEntries(PLACE[type].filter(k => k in data).map(k => [k, foundry.utils.deepClone(data[k])]));
 
-/** The levels of an element that still exist on the scene; one deleted since is left out (`cannotRestore` refuses when none is left). */
-const levelsLeft = (scene, data) => (data.levels ?? []).filter(id => scene.levels.has(id));
-
-/** Put one region or tile back as copied (made again when it is gone); its undo is given to `op`. */
-async function putElementBack(scene, op, type, data, flags={}) {
+/**
+ * Put one region or tile back as copied (made again when it is gone); its undo is given to `op`. `asleep`: a region that slept with the
+ * hidden token it followed: hidden until it follows it again (`attachRegionsBack`).
+ */
+async function putElementBack(scene, op, type, data, { flags={}, asleep=false }={}) {
   const doc = scene.getEmbeddedCollection(type).get(data._id);
   const text = loc("TrapConvert.DidElement");
-  const wanted = data.levels ? { ...data, levels: levelsLeft(scene, data) } : data;
+  // A level deleted since is left out (`cannotRestore` refuses when none is left).
+  const wanted = data.levels ? { ...data, levels: levelsLeft(scene, data) } : { ...data };
+  if ( asleep ) wanted.hidden = true;
   if ( !doc ) {
     op.did(text, () => remove(scene, type, data._id));
     // Attached again once the token is there (`attachRegionsBack`).
@@ -121,9 +123,9 @@ async function restoreToken(scene, backup, trap) {
       const doc = scene.getEmbeddedCollection(type).get(data._id);
       // Another trap uses it too: it stays where that trap has it.
       if ( doc && trapsOfElement(doc).some(t => t.uuid !== trap?.uuid) ) continue;
-      await putElementBack(scene, op, type, data);
+      await putElementBack(scene, op, type, data, { asleep: backup.slept.includes(data._id) });
     }
-    if ( backup.region ) await putElementBack(scene, op, "Region", backup.region, { [TRAP_TOKEN]: backup.token._id });
+    if ( backup.region ) await putElementBack(scene, op, "Region", backup.region, { flags: { [TRAP_TOKEN]: backup.token._id } });
     await make(scene, "Token", backup.token);
   });
 }

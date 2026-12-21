@@ -23,18 +23,19 @@ const VERSION = 1;
  * @param {Document[]} [o.named]  the trap's own named elements (regions, tiles): their place and « Hidden » box, and enough to make
  *   them again when they were deleted with the converted trap
  * @param {string[]} [o.attached]  the ids of the regions that followed the token (`attachment.token`), among `named`
+ * @param {string[]} [o.slept]  those of `attached` the conversion hides, since they slept with the hidden token
  * @param {string|null} [o.pending]  the user whose conversion is under way (`markTrapBackup`)
  * @returns {Promise<object|null>}  the copy as read back, null when it was not written
  *
  * The token's own actor changes (`delta`) are part of it (TRP-52): they stay in the scene that held them already. This copy goes
  * nowhere else: not in a chat message, a file or an export.
  */
-export async function writeTrapBackup(token, trapId, { region=null, made={}, named=[], attached=[], pending=null }={}) {
+export async function writeTrapBackup(token, trapId, { region=null, made={}, named=[], attached=[], slept=[], pending=null }={}) {
   const scene = token.parent;
   const entry = { version: VERSION, name: token.name ?? "", x: token._source.x, y: token._source.y, level: token._source.level ?? null,
     token: JSON.stringify(token.toObject()), region: region ? JSON.stringify(region.toObject()) : null,
     made: { region: made.region ?? null, tile: made.tile ?? null, area: made.area ?? null },
-    named: named.map(doc => ({ type: doc.documentName, data: JSON.stringify(doc.toObject()) })), attached: [...attached], pending };
+    named: named.map(doc => ({ type: doc.documentName, data: JSON.stringify(doc.toObject()) })), attached: [...attached], slept: [...slept], pending };
   await scene.update({ [`flags.${MODULE_ID}.${KEY}.${trapId}`]: entry });
   return readTrapBackup(scene, trapId);
 }
@@ -53,7 +54,7 @@ export function trapCopy(scene, trapId) {
  * The copy of this converted trap, its documents read back; null when there is none, or when it cannot be read (logged, left there).
  * @returns {{ id: string, name: string, x: number, y: number, level: string|null, token: object, region: object|null,
  *   made: { region: string|null, tile: string|null, area: string|null }, named: { type: string, data: object }[],
- *   attached: string[], pending: string|null }|null}
+ *   attached: string[], slept: string[], pending: string|null }|null}
  */
 export function readTrapBackup(scene, trapId) {
   const entry = scene?.getFlag(MODULE_ID, KEY)?.[trapId];
@@ -64,7 +65,7 @@ export function readTrapBackup(scene, trapId) {
     if ( !token?._id ) throw new Error("no token in it");
     return { id: trapId, name: entry.name ?? "", x: entry.x, y: entry.y, level: entry.level ?? null, token,
       region: entry.region ? JSON.parse(entry.region) : null, made: { region: null, tile: null, area: null, ...entry.made },
-      named: (entry.named ?? []).map(n => ({ type: n.type, data: JSON.parse(n.data) })), attached: entry.attached ?? [],
+      named: (entry.named ?? []).map(n => ({ type: n.type, data: JSON.parse(n.data) })), attached: entry.attached ?? [], slept: entry.slept ?? [],
       pending: entry.pending ?? null };
   } catch(err) {
     log.warn(`trap token copy ${trapId} of scene ${scene.name}:`, err.message);

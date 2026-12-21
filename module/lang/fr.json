@@ -1265,7 +1265,8 @@
         "picture": "L’image du token : l’origine du piège est un autre élément de la scène.",
         "shownByHand": "Le token montré à la main : le piège n’est pas repéré, son image sera donc cachée aux joueurs.",
         "ring": "L’anneau dynamique du token.",
-        "attached": "L’attache des régions qui suivent ce token : elles restent sur la scène, à leur place, et ne bougent plus avec lui."
+        "attached": "L’attache des régions qui suivent ce token : elles restent sur la scène, à leur place, et ne bougent plus avec lui.",
+        "attachedHidden": "Parmi ces régions, celles que les joueurs ne voient pas tant que le token est caché : elles restent cachées, et « Revenir au token piège » les rétablit."
       },
       "InCombat": "Un combat est en cours sur cette scène.",
       "LeavesInitiative": "Ce token est dans l’initiative : il en sera retiré, et le piège en zone n’y prendra pas sa place.",
@@ -1277,6 +1278,7 @@
       "NotATrap": "Ce token n’est pas un piège.",
       "NoRegion": "La région de ce token piège est absente : déplacez le token d’une case, puis recommencez.",
       "NoActor": "Ce token n’a plus d’acteur dans le monde : le piège en zone n’aurait rien à utiliser.",
+      "FollowerInUse": "La région « {region} » est attachée à ce token caché, et un piège ou un objet s’en sert : elle serait hors jeu une fois le token retiré. Détachez-la d’abord dans ses réglages, puis recommencez.",
       "Vetoed": "Un autre module a refusé un des changements.",
       "NoCopy": "Il ne reste aucune copie utilisable du token piège.",
       "UnderWay": "Ce token est déjà en cours de remplacement (par un autre MJ, ou après un échec). Attendez un instant ; si le refus dure, rechargez le monde.",

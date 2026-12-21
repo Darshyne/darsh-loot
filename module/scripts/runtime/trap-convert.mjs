@@ -15,6 +15,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
 import { trapHandle, trapMasked, autoRegionOf } from "../adapter/trapped.mjs";
+import { carriesObject } from "../adapter/trap-origin.mjs";
 import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
 import { writeTrapBackup, readTrapBackup } from "../adapter/trap-backup.mjs";
 import { convertTrapToken } from "../core/trap-convert.mjs";
@@ -22,7 +23,7 @@ import { confirmConvert } from "../apps/trap-convert-dialog.mjs";
 import { syncTrapParts } from "./concealed-regions.mjs";
 import { tellForced } from "./force.mjs";
 import { combatGate, settingsWindow, putTokenBack } from "./trap-convert-back.mjs";
-import { WRITE, sure, make, remove, mark, dropCopy, retargetLevers, attachedRegions, detachRegions, rivalCopy } from "./trap-convert-writes.mjs";
+import { WRITE, sure, make, remove, mark, dropCopy, retargetLevers, attachedRegions, detachRegions, asleep, rivalCopy } from "./trap-convert-writes.mjs";
 
 const FLAGS = `flags.${MODULE_ID}`;
 
@@ -38,7 +39,7 @@ export function readTrapToken(token) {
   const actor = game.actors.get(token.actorId);
   if ( !actor ) throw new Error(loc("TrapConvert.NoActor"));
   if ( rivalCopy(token.parent, null, token.id, copy => copy.pending) ) throw new Error(loc("TrapConvert.UnderWay"));
-  const attached = attachedRegions(token).filter(r => r !== auto);
+  const attached = attachedRegions(token), slept = attached.filter(asleep);
   const s = token._source;
   const { width, height } = token.getSize();
   const flags = s.flags?.[MODULE_ID] ?? {};
@@ -46,6 +47,10 @@ export function readTrapToken(token) {
   const trigger = (h.triggerRegion && (h.triggerRegion !== auto)) ? h.triggerRegion : null;
   const shared = !!area && trapsOfElement(area).some(t => t.uuid !== h.uuid);
   const origin = (h.source.doc && (h.source.doc !== token)) ? h.source.doc : null;
+  // A sleeping region will be hidden: one that a trap works through, or that carries an object, would go out of play with it. This
+  // trap's own area can be copied instead.
+  const used = slept.find(r => carriesObject(r) || trapsOfElement(r).some(t => (t.uuid !== h.uuid) || (r !== area) || (r === trigger)));
+  if ( used ) throw new Error(loc("TrapConvert.FollowerInUse", { region: used.name }));
   const masked = trapMasked(h);
   // Out of play through a region the zone trap keeps: showing that region puts it back in play, as for the token. Else its own mark.
   const mark = masked && !(trigger ?? auto).hidden && !(area?.hidden && !shared);
@@ -54,13 +59,13 @@ export function readTrapToken(token) {
     token: { name: token.name, hidden: s.hidden, center: { x: s.x + (width / 2), y: s.y + (height / 2) }, width, height, elevation: s.elevation,
       level: s.level, rotation: s.rotation, lockRotation: s.lockRotation, alpha: s.alpha, texture: s.texture, ring: s.ring },
     links: { auto: auto.uuid, trigger: trigger?.uuid ?? null, area: area?.uuid ?? null, origin: origin?.uuid ?? null },
-    areaHidden: area?.hidden === true, areaShared: shared,
-    activityMissing: lacksActivity(actor, h.trap.activity), attached: attached.length > 0
+    areaHidden: area?.hidden === true, areaShared: shared || slept.includes(area),
+    activityMissing: lacksActivity(actor, h.trap.activity), attached: attached.length > 0, slept: slept.length > 0
   });
   // Its own named elements: put back with the token, made again if they went with the converted trap.
   const named = describeTrap(h).elements.map(e => fromUuidSync(e.uuid, { strict: false }))
-    .filter(d => ["Region", "Tile"].includes(d?.documentName) && (d !== auto));
-  return { h, auto, area, trigger, plan, named: [...new Set([...named, ...attached])], attached: attached.map(r => r.id) };
+    .filter(d => ["Region", "Tile"].includes(d?.documentName));
+  return { h, auto, area, trigger, plan, named: [...new Set([...named, ...attached])].filter(d => d !== auto), attached: attached.map(r => r.id), slept: slept.map(r => r.id) };
 }
 
 /**
@@ -116,13 +121,13 @@ async function writeCopy(token, id, what) {
 export async function convertToken(token) {
   const scene = token.parent;
   const read = readTrapToken(token);
-  const { auto, area, plan, named, attached } = read;
+  const { auto, area, plan, named, attached, slept } = read;
   const from = token.uuid;
   const ids = { trap: foundry.utils.randomID(), tile: plan.tile ? foundry.utils.randomID() : null,
     area: (plan.links.area === "copy") ? foundry.utils.randomID() : null };
   ids.region = { auto: auto.id, named: area?.id, copy: ids.area }[plan.links.area];
   const behavior = await operation({ label: loc("TrapConvert.Label", { name: token.name }), journal: false }, async op => {
-    const backup = await writeCopy(token, ids.trap, { region: auto, made: ids, named, attached, pending: game.user.id });
+    const backup = await writeCopy(token, ids.trap, { region: auto, made: ids, named, attached, slept, pending: game.user.id });
     // The one undo of the whole gesture: whatever was written after the copy, the way back finds and removes it.
     op.did(loc("TrapConvert.DidCopy"), () => putTokenBack(scene, ids.trap, backup));
     const zone = await makeZone(scene, read, ids);

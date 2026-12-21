@@ -17,7 +17,7 @@ import { normalizeAction } from "./mechanisms.mjs";
 const FLAG = "darsh-loot";
 
 /** What a conversion may leave behind, said by the confirmation (lang `TrapConvert.NotCarried`). */
-export const NOT_CARRIED = ["actor", "activity", "picture", "shownByHand", "ring", "attached"];
+export const NOT_CARRIED = ["actor", "activity", "picture", "shownByHand", "ring", "attached", "attachedHidden"];
 
 /** `{ "a.b": 1 }` → `{ a: { b: 1 } }`, for the paths that start with `prefix` (removed). */
 function nest(writes, prefix) {
@@ -102,12 +102,13 @@ function originTile(token, { found, wasHidden }) {
  * @param {object|null} [o.delta]   an unlinked token's actor delta, as stored
  * @param {boolean} [o.activityMissing]  the chosen activity is not on the world actor
  * @param {boolean} [o.attached]  regions follow this token: they stay on the scene, attached to nothing
+ * @param {boolean} [o.slept]  one of them sleeps with this hidden token: it stays hidden
  * @returns {{ links: object, behavior: { name: string, system: object, flags: object }, tile: object|null, masked: boolean,
  *   notCarried: string[] }}  `behavior.system.source.uuid` is null when `tile` is to be made: the caller names it. `notCarried`:
  *   what the confirmation must say (`NOT_CARRIED`)
  */
 export function convertTrapToken({ raw, flags={}, token, actor, links, masked=false, mark=false, areaHidden=false, areaShared=false, delta=null,
-  activityMissing=false, attached=false }) {
+  activityMissing=false, attached=false, slept=false }) {
   if ( !actor ) throw new Error("convertTrapToken: a world actor is needed");
   raw ??= {};
   const where = convertedLinks(links, { masked, areaHidden, areaShared });
@@ -138,6 +139,7 @@ export function convertTrapToken({ raw, flags={}, token, actor, links, masked=fa
     if ( token.ring?.enabled ) notCarried.push("ring");
   }
   if ( attached ) notCarried.push("attached");
+  if ( slept ) notCarried.push("attachedHidden");
   return { links: where, behavior: { name: token.name || "", system, flags: { [FLAG]: own } },
     tile: madeTile ? originTile(token, { found, wasHidden }) : null, masked, notCarried };
 }
