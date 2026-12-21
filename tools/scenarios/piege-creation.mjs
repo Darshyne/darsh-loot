@@ -298,6 +298,38 @@ async function backInPlay(ctx, gm, setup) {
     return true;`, { ...setup, made });
 }
 
+/** Final review, case B, PLAYER's client: a chest whose image is another, spotted trap's origin — chest out of play hides it, back shows it. */
+async function chestImage(ctx, gm, setup) {
+  const made = await gm(`
+    const [image] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/chest.svg" }, x: 300, y: 1500, width: 100,
+      height: 100, levels: [args.ground], hidden: false }]);
+    const [chest] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test chest image", levels: [args.ground],
+      shapes: [{ type: "rectangle", x: 300, y: 1500, width: 100, height: 100 }], behaviors: [{ type: "darsh-loot.container", name: "Chest" }],
+      flags: { "darsh-loot": { tile: image.id } } }]);
+    const other = await api.createTrap({ scene, point: { x: 750, y: 1550 }, area: "cell", level: args.ground, name: "DAS test other" });
+    await other.behavior.update({ "system.source": { uuid: image.uuid, hidden: { enabled: true, found: true } } });
+    await new Promise(r => setTimeout(r, 1500));
+    return { image: image.id, chest: chest.id, other: { trigger: other.trigger.id, origin: other.origin.id } };`, setup);
+  const look = () => ctx.asPlayer(`
+    const scene = game.scenes.get(args.scene);
+    if ( canvas.scene?.id !== scene.id || canvas.level?.id !== args.level ) await scene.view({ level: args.level });
+    for ( let i = 0; i < 40 && (!canvas.ready || canvas.loading); i++ ) await new Promise(r => setTimeout(r, 250));
+    await new Promise(r => setTimeout(r, 1000));
+    const t = scene.tiles.get(args.image);
+    return t ? (!t.hidden && !!t.object?.visible) : null;`, { scene: setup.scene, level: setup.ground, image: made?.image });
+  const mask = on => gm(`await scene.regions.get(args.made.chest).update({ hidden: ${on} }); await new Promise(r => setTimeout(r, 2000)); return true;`,
+    { ...setup, made });
+  const seen = { before: await look() };
+  await mask(true);
+  seen.out = await look();
+  await mask(false);
+  seen.back = await look();
+  await gm(`for ( const id of [args.made.chest, args.made.other.trigger] ) await scene.regions.get(id)?.delete({ dloTrapDelete: true });
+    for ( const id of [args.made.image, args.made.other.origin] ) await scene.tiles.get(id)?.delete({ dloTrapDelete: true }); return true;`, { ...setup, made });
+  ctx.expect(seen.before === true && seen.out === false && seen.back === true,
+    `a chest whose image is another, spotted trap's origin: out of play hides it, back shows it (${JSON.stringify(seen)})`);
+}
+
 export default {
   name: "loot — lot 3c: create a trap with its three elements; the effect area in red for the player once spotted",
   players: true,
@@ -451,6 +483,7 @@ export default {
     await secrecy(ctx, gm, setup);
     await hazardRoundTrip(ctx, gm, setup);
     await backInPlay(ctx, gm, setup);
+    await chestImage(ctx, gm, setup);
     await pause(200);
   }
 };
