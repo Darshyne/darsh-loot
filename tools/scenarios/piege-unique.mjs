@@ -1,6 +1,6 @@
 /**
  * TRP-110: a door or a container carries one trap at most, on a temporary viewed scene (GM side; the ground and door menus are the Core's).
- *  1. a door and a chest, their trap armed, gone off, disarmed, then out of play: the menu shows that trap's settings and not « Trap
+ *  1. a door and a chest, their trap in each state (armed, gone off, disarmed, out of play, found, locked or not): the menu shows that trap's settings and not « Trap
  *     this door / chest »; the gesture (even asked to force) is refused by a window with « Open its trap » and no way to replace;
  *     `createTrap` is refused; the trap is unchanged, byte for byte, and still alone;
  *  2. its trap deleted: « Trap this door / chest » is back and makes one; « Restore the trap » then refuses to overwrite the new one;
@@ -37,7 +37,10 @@ const STATES = {
   armed: { armed: true, disarmed: false, triggeredAt: null, masked: false },
   "gone off": { armed: false, disarmed: false, triggeredAt: 5, masked: false },
   disarmed: { armed: false, disarmed: true, triggeredAt: null, masked: false },
-  "out of play": { armed: true, disarmed: false, triggeredAt: null, masked: true }
+  "out of play": { armed: true, disarmed: false, triggeredAt: null, masked: true },
+  "found by the players": { armed: true, disarmed: false, triggeredAt: null, masked: false, "hidden.found": true, "source.hidden.found": true },
+  unlocked: { armed: true, disarmed: false, triggeredAt: null, masked: false, linked: false },
+  "locked, found and disarmed": { armed: false, disarmed: true, triggeredAt: null, masked: false, linked: true, "hidden.found": true }
 };
 
 export default {
