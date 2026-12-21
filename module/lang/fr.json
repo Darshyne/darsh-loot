@@ -1986,6 +1986,12 @@
         "trap": "Piège repéré, ou conteneur au piège repéré",
         "disarmed": "Piège désamorcé, ou déjà parti et qui ne se réarme pas"
       }
+    },
+    "ObjectLook": {
+      "OutlineOff": "Couper le contour de cet objet (il se fond dans le décor)",
+      "OutlineOn": "Rallumer le contour de cet objet",
+      "ShapeFollow": "Contour : suivre la forme de l'image",
+      "ShapeCard": "Contour : carte aux coins arrondis"
     }
   },
   "TYPES": {

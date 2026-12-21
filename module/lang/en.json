@@ -1986,6 +1986,12 @@
         "trap": "Spotted trap, or container with a spotted trap",
         "disarmed": "Trap disarmed, or gone off and not rearming"
       }
+    },
+    "ObjectLook": {
+      "OutlineOff": "Switch this object's outline off (it blends into the map)",
+      "OutlineOn": "Switch this object's outline back on",
+      "ShapeFollow": "Outline: follow the image's shape",
+      "ShapeCard": "Outline: rounded card"
     }
   },
   "TYPES": {

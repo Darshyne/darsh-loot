@@ -6,6 +6,7 @@ import { registerSettings } from "./runtime/settings.mjs";
 import { registerSettingsWindow } from "./runtime/settings-window.mjs";
 import { registerObjectSize } from "./runtime/object-size.mjs";
 import { registerObjectLook } from "./runtime/object-look.mjs";
+import { registerObjectSwitches } from "./runtime/object-switches.mjs";
 import { registerLootMarkInit, registerLootMark } from "./runtime/loot-mark.mjs";
 import { registerTake, requestTake } from "./runtime/take.mjs";
 import { registerOperations, reportInterrupted } from "./runtime/operations.mjs";
@@ -60,6 +61,7 @@ const actorOf = thing => { const d = doc(thing); return (d instanceof Actor) ? d
 // DAS · Shadows & Ambience) multiplie alors la taille réduite au lieu de l'écraser.
 registerObjectSize();
 registerObjectLook();
+registerObjectSwitches();
 
 Hooks.once("init", () => {
   registerSettings();
