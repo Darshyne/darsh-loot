@@ -1,0 +1,38 @@
+{{!-- A « To discover » block (TRP-61, TRP-73): the box, then the rest, folded while the box is unticked. --}}
+<div class="dlo-trap-sub">
+  <h4><i class="fa-solid fa-eye-slash" inert></i> {{localize title}}</h4>
+  <div class="form-group">
+    <label>{{localize "DLO.TrapEditor.Detect.Enabled"}}</label>
+    <div class="form-fields"><input type="checkbox" data-draft="{{prefix}}.enabled" {{checked block.enabled}}></div>
+    <p class="hint">{{localize hint}}</p>
+  </div>
+  <div class="dlo-trap-fold" data-fold="{{prefix}}.enabled">
+    <div class="form-group">
+      <label>{{localize "DLO.TrapEditor.Detect.Skill"}}</label>
+      <div class="form-fields"><select data-draft="{{prefix}}.skill">{{selectOptions skills selected=block.skill}}</select></div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "DLO.TrapEditor.Detect.Dc"}}</label>
+      <div class="form-fields"><input type="number" min="1" max="40" step="1" class="dlo-trap-short" data-draft="{{prefix}}.dc" value="{{block.dc}}"></div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "DLO.TrapEditor.Detect.Passive"}}</label>
+      <div class="form-fields"><input type="number" min="0" step="5" class="dlo-trap-short" data-draft="{{prefix}}.passive" value="{{block.passive}}">
+        <span>{{localize "DLO.TrapEditor.Detect.PassiveUnit"}}</span></div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "DLO.TrapEditor.Detect.Radius"}}</label>
+      <div class="form-fields"><input type="number" min="0" step="5" class="dlo-trap-short" data-draft="{{prefix}}.radius" value="{{block.radius}}">
+        <span>{{localize "DLO.TrapEditor.Detect.Feet"}}</span></div>
+    </div>
+    <div class="form-group">
+      <label>{{localize found}}</label>
+      <div class="form-fields"><input type="checkbox" data-draft="{{prefix}}.found" {{checked block.found}}></div>
+      <p class="hint">{{localize "DLO.TrapEditor.Detect.FoundHint"}}</p>
+    </div>
+    <div class="form-group">
+      <label>{{localize "DLO.TrapEditor.Detect.Text"}}</label>
+      <div class="form-fields"><input type="text" data-draft="{{prefix}}.text" value="{{block.text}}" placeholder="{{localize textHint}}"></div>
+    </div>
+  </div>
+</div>

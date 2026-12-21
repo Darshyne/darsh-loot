@@ -562,3 +562,19 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-trap-editor .dlo-trap-drop button.icon { width: 24px; height: 24px; flex: 0 0 auto; }
 .dlo-trap-editor input.dlo-trap-short { max-width: 5rem; }
 .dlo-trap-editor .dlo-trap-footer button { flex: 0 0 auto; width: auto; padding: 0 12px; }
+/* Lot 4a-3: the advanced view — the chain of cards, an element in words, its folded id, the « To discover » blocks, the state. */
+.dlo-trap-editor .dlo-trap-chain { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; margin-bottom: 6px; }
+.dlo-trap-editor .dlo-trap-chain a { padding: 2px 10px; border: 1px solid var(--dlo-edge); border-radius: 10px; cursor: pointer; }
+.dlo-trap-editor .dlo-trap-chain a:hover { border-color: var(--dlo-gold); }
+.dlo-trap-editor .dlo-trap-link-word { color: var(--dlo-muted); font-style: italic; }
+.dlo-trap-editor fieldset legend small { color: var(--dlo-muted); font-weight: normal; }
+.dlo-trap-editor .dlo-trap-where { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin: 2px 0 6px; }
+.dlo-trap-editor .dlo-trap-what { flex: 1 1 14rem; }
+.dlo-trap-editor .dlo-trap-where button { flex: 0 0 auto; width: auto; padding: 0 10px; }
+.dlo-trap-editor details.dlo-trap-id { margin-bottom: 6px; color: var(--dlo-muted); }
+.dlo-trap-editor details.dlo-trap-id summary { cursor: pointer; }
+.dlo-trap-editor details.dlo-trap-id code { display: block; margin: 4px 0; word-break: break-all; }
+.dlo-trap-editor .dlo-trap-sub { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--dlo-edge); }
+.dlo-trap-editor .dlo-trap-sub h4 { margin: 0 0 4px; font-family: var(--dnd5e-font-roboto-slab, inherit); }
+.dlo-trap-editor .dlo-trap-state { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
+.dlo-trap-editor .dlo-trap-state button { flex: 0 0 auto; width: auto; padding: 0 12px; }

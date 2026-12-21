@@ -12,6 +12,9 @@ import { editorContext, defaultName } from "./trap-editor-context.mjs";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const TEMPLATES = `modules/${MODULE_ID}/templates/trap-editor`;
 
+/** What « Reset » writes at once (runtime/traps.mjs `resetTrap`). */
+const STATE_PATHS = ["armed", "disarmed", "triggeredAt", "hidden.found", "source.hidden.found"];
+
 /** Changing these redraws the banner (its pills). */
 const HEADER_PATHS = new Set(["armed", "disarmed", "hidden.enabled", "hidden.found", "source.uuid"]);
 /** Changing these redraws both views (the actor's activities, the band, the one DC). */
@@ -41,6 +44,10 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: {
       which: TrapEditor.#onWhich,
       removeActor: TrapEditor.#onRemoveActor,
+      pick: TrapEditor.#onPick,
+      clearElement: TrapEditor.#onClearElement,
+      goCard: TrapEditor.#onGoCard,
+      reset: TrapEditor.#onReset,
       cancel: TrapEditor.#onCancel
     }
   };
@@ -48,12 +55,16 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   static PARTS = {
     header: { template: `${TEMPLATES}/header.hbs` },
     simple: { template: `${TEMPLATES}/simple.hbs`, scrollable: [""] },
+    advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`], scrollable: [""] },
     footer: { template: `${TEMPLATES}/footer.hbs` }
   };
 
   static TABS = {
     view: {
-      tabs: [{ id: "simple", icon: "fa-solid fa-feather", label: "DLO.TrapEditor.View.simple" }],
+      tabs: [
+        { id: "simple", icon: "fa-solid fa-feather", label: "DLO.TrapEditor.View.simple" },
+        { id: "advanced", icon: "fa-solid fa-sliders", label: "DLO.TrapEditor.View.advanced" }
+      ],
       initial: "simple"
     }
   };
@@ -152,6 +163,42 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static #onRemoveActor() {
     this.draft = setDraftValue(setDraftValue(this.draft, "actor", null), "activity", "");
+    this.render();
+  }
+
+  /** « Pick on the scene »: the window steps aside, the GM clicks a region or a tile; the draft takes it (TRP-63). */
+  static async #onPick(event, target) {
+    const { path, types } = target.dataset;
+    const uuid = await this.actions.pick(types.split(","), this);
+    if ( !uuid ) return;
+    this.draft = setDraftValue(this.draft, path, uuid);
+    this.render();
+  }
+
+  /** « None »: the element goes back to its default (the zone itself, the opener, no origin). */
+  static #onClearElement(event, target) {
+    this.draft = setDraftValue(this.draft, target.dataset.path, null);
+    this.render();
+  }
+
+  /** The chain Trigger → Origin → Effect area: each link brings its card into view. */
+  static #onGoCard(event, target) {
+    this.element.querySelector(`fieldset[data-card="${target.dataset.card}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+
+  /**
+   * « Reset » (TRP-67): written at once, like the menu's « Reset the trap ». The state fields of the draft follow what was written,
+   * so « Save » does not write the old state back; the rest of the draft is kept.
+   */
+  static async #onReset() {
+    const fresh = await this.actions.reset();
+    if ( !fresh ) return;
+    for ( const path of STATE_PATHS ) {
+      const value = foundry.utils.getProperty(fresh, path);
+      if ( value === undefined ) continue;
+      foundry.utils.setProperty(this.initial, path, value);
+      foundry.utils.setProperty(this.draft, path, value);
+    }
     this.render();
   }
 

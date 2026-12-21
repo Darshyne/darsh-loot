@@ -1,0 +1,21 @@
+{{!-- One element of the trap (trigger, origin, effect area): described in words, its buttons, its id folded (TRP-63). --}}
+<div class="dlo-trap-where">
+  <span class="dlo-trap-what"><i class="{{el.where.icon}}" inert></i> {{el.where.lead}} <b>{{el.where.name}}</b>{{#if el.where.details}} · {{el.where.details}}{{/if}}</span>
+  {{#if el.pick}}
+  <button type="button" data-action="pick" data-path="{{el.path}}" data-types="{{el.types}}">
+    <i class="fa-solid fa-hand-pointer" inert></i> {{localize pickLabel}}
+  </button>
+  {{/if}}
+  {{#if el.clear}}
+  <button type="button" data-action="clearElement" data-path="{{el.path}}" data-tooltip="{{localize clearHint}}">
+    <i class="fa-solid fa-rotate-left" inert></i> {{localize "DLO.TrapEditor.Element.None"}}
+  </button>
+  {{/if}}
+</div>
+{{#if el.showId}}
+<details class="dlo-trap-id">
+  <summary>{{localize "DLO.TrapEditor.Element.Id"}}</summary>
+  {{#if el.uuid}}<code>{{el.uuid}}</code>{{/if}}
+  <input type="text" data-draft="{{el.path}}" value="{{el.uuid}}" placeholder="{{localize "DLO.TrapEditor.Element.Paste"}}">
+</details>
+{{/if}}

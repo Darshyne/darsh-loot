@@ -1794,7 +1794,13 @@
       "Strike": {
         "Actor": "Trap actor",
         "TokenActor": "This token's actor ({name})",
-        "Remove": "Remove"
+        "Remove": "Remove",
+        "Legend": "What strikes",
+        "ActorHint": "Drop a trap actor here (sidebar or compendium).",
+        "Effect": "Effect",
+        "EffectHint": "Automatic: the activity that fits today's band.",
+        "Initiative": "Trap's initiative",
+        "InitiativeHint": "Its place in a fight it starts."
       },
       "Power": {
         "Label": "Power",
@@ -1825,7 +1831,8 @@
       },
       "Failure": {
         "nothing": "Nothing happens",
-        "trigger": "The trap goes off"
+        "trigger": "The trap goes off",
+        "Label": "If the disarm fails"
       },
       "Activation": {
         "enter": "A creature walks in",
@@ -1843,14 +1850,99 @@
         "med": "Medium",
         "lg": "Large",
         "huge": "Huge",
-        "grg": "Gargantuan"
+        "grg": "Gargantuan",
+        "Label": "Smallest creature that sets it off",
+        "Hint": "Small by default: a rat or a Tiny familiar walks over it."
       },
       "Cancel": "Cancel",
       "Save": "Save",
       "SaveLabel": "Save the trap's settings",
       "Saved": "Trap saved.",
       "SaveFailed": "The trap could not be saved: the window stays open with your changes.",
-      "NoRight": "You may not change this trap."
+      "NoRight": "You may not change this trap.",
+      "Card": {
+        "Trigger": "Trigger",
+        "TriggerHint": "what sets it off",
+        "Sets": "sets off",
+        "Origin": "Origin",
+        "OriginHint": "where the strike comes from",
+        "OriginKinds": "A region or a tile: a hole in the wall, a statue, a crossbow. Without one, the strike comes from where it was set off.",
+        "Strikes": "strikes",
+        "Area": "Effect area",
+        "AreaHint": "who is struck",
+        "AreaOpener": "Without an area, only the one who opens is struck."
+      },
+      "Element": {
+        "Region": "Region",
+        "Tile": "Tile",
+        "Token": "Token",
+        "Missing": "Not found on this scene (deleted?)",
+        "OneCell": "1 square",
+        "Cells": "{w} × {h} squares",
+        "ThisZone": "This zone itself",
+        "TheContainer": "Opening the container {name}",
+        "TheDoor": "Opening the door",
+        "TokenCells": "The token's squares",
+        "TheToken": "The token itself",
+        "NoOrigin": "Where it was set off",
+        "Opener": "The one who opens",
+        "None": "None",
+        "Id": "Identifier (to copy and paste)",
+        "Paste": "Paste an identifier",
+        "Pick": "Pick on the scene",
+        "PickOther": "Pick another region",
+        "ClearTrigger": "Back to the default trigger",
+        "ClearOrigin": "No origin of its own",
+        "ClearArea": "Back to the default area",
+        "OtherScene": "Show the trap's scene first to pick on it.",
+        "Named": "“{name}”"
+      },
+      "GoesOff": "Goes off when",
+      "DoorHint": "A door also goes off when forced open.",
+      "Height": {
+        "Label": "Does not go off above",
+        "Unit": "scene units above the floor",
+        "Hint": "A creature flying higher passes. 0: only what touches the floor."
+      },
+      "Detect": {
+        "Title": "To discover",
+        "Hint": "Hidden from the players until someone finds it.",
+        "Enabled": "To discover",
+        "Skill": "Skill",
+        "Dc": "DC to find it",
+        "Passive": "Spotted in passing within",
+        "PassiveUnit": "feet (0: never in passing)",
+        "Radius": "Reach of a search",
+        "Feet": "feet",
+        "Found": "Already discovered",
+        "FoundOrigin": "Already discovered (origin)",
+        "FoundHint": "Ticked by the game when someone finds it; untick to hide it again.",
+        "Text": "What is seen",
+        "TextHint": "A slab sits slightly lower than the others.",
+        "OriginTitle": "Origin to discover",
+        "OriginHint": "The origin hidden on its own: found apart from the trigger.",
+        "OriginTextHint": "Tiny holes in the wall."
+      },
+      "Arming": {
+        "Legend": "Disarm and rearm",
+        "Tools": "with thieves' tools"
+      },
+      "State": {
+        "Legend": "State right now",
+        "Armed": "Armed",
+        "Disarmed": "Disarmed",
+        "Last": "Last went off",
+        "Never": "Never",
+        "Ago": "{minutes} min ago (world time)",
+        "Reset": "Reset",
+        "ResetHint": "Armed again, not disarmed, hidden again: written at once."
+      },
+      "Note": {
+        "container": "The container's own settings (contents, lock, image) stay in its own window.",
+        "door": "The door itself (wall, lock) stays in the wall's window.",
+        "token": "This trap is carried by this token only; the actor's model is set in its prototype token.",
+        "prototype": "A model: every new token of this actor starts with this trap."
+      }
     }
   },
   "TYPES": {

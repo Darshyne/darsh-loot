@@ -6,6 +6,7 @@
 import { MODULE_ID, loc } from "../shared.mjs";
 import { fieldsFor, spotDc } from "../core/trap-draft.mjs";
 import { dmgTraps, isDmgActor, activitiesOf, autoBand } from "../adapter/trap-carrier.mjs";
+import { cardsContext } from "./trap-editor-cards.mjs";
 
 /** Pictogram and label key of each carrier (the banner's first pill, the banner's image without an actor). */
 const CARRIER = {
@@ -112,6 +113,7 @@ export async function editorContext(app) {
     header: headerContext(app, actor),
     strike: await strikeContext(app, actor),
     lists: listsContext(),
+    cards: cardsContext(app),
     spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: has.source_uuid || (kind === "token") },
     moduleId: MODULE_ID
   };

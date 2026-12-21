@@ -1794,7 +1794,13 @@
       "Strike": {
         "Actor": "Acteur du piège",
         "TokenActor": "L'acteur de ce token ({name})",
-        "Remove": "Retirer"
+        "Remove": "Retirer",
+        "Legend": "Ce qui frappe",
+        "ActorHint": "Glisser ici un acteur piège (barre latérale ou compendium).",
+        "Effect": "Effet",
+        "EffectHint": "Automatique : l'activité qui convient à la tranche du moment.",
+        "Initiative": "Initiative du piège",
+        "InitiativeHint": "Sa place dans un combat qu'il déclenche."
       },
       "Power": {
         "Label": "Puissance",
@@ -1825,7 +1831,8 @@
       },
       "Failure": {
         "nothing": "Rien ne se passe",
-        "trigger": "Le piège part"
+        "trigger": "Le piège part",
+        "Label": "Si le désamorçage rate"
       },
       "Activation": {
         "enter": "Une créature entre dedans",
@@ -1843,14 +1850,99 @@
         "med": "Moyenne",
         "lg": "Grande",
         "huge": "Très grande",
-        "grg": "Gigantesque"
+        "grg": "Gigantesque",
+        "Label": "Plus petite créature qui le fait partir",
+        "Hint": "Petite par défaut : un rat, un familier Très petit passent dessus."
       },
       "Cancel": "Annuler",
       "Save": "Enregistrer",
       "SaveLabel": "Enregistrer les réglages du piège",
       "Saved": "Piège enregistré.",
       "SaveFailed": "Le piège n'a pas pu être enregistré : la fenêtre reste ouverte avec vos changements.",
-      "NoRight": "Vous ne pouvez pas modifier ce piège."
+      "NoRight": "Vous ne pouvez pas modifier ce piège.",
+      "Card": {
+        "Trigger": "Déclencheur",
+        "TriggerHint": "ce qui le fait partir",
+        "Sets": "fait partir",
+        "Origin": "Origine",
+        "OriginHint": "d'où part le coup",
+        "OriginKinds": "Une région ou une tuile : un trou dans le mur, une statue, une arbalète. Sans elle, le coup part de l'endroit du déclenchement.",
+        "Strikes": "frappe",
+        "Area": "Zone touchée",
+        "AreaHint": "qui est frappé",
+        "AreaOpener": "Sans zone, seul celui qui ouvre est frappé."
+      },
+      "Element": {
+        "Region": "Région",
+        "Tile": "Tuile",
+        "Token": "Token",
+        "Missing": "Introuvable sur cette scène (supprimé ?)",
+        "OneCell": "1 case",
+        "Cells": "{w} × {h} cases",
+        "ThisZone": "Cette zone elle-même",
+        "TheContainer": "L'ouverture du contenant {name}",
+        "TheDoor": "L'ouverture de la porte",
+        "TokenCells": "Les cases du token",
+        "TheToken": "Le token lui-même",
+        "NoOrigin": "L'endroit du déclenchement",
+        "Opener": "Celui qui ouvre",
+        "None": "Aucune",
+        "Id": "Identifiant (pour copier-coller)",
+        "Paste": "Coller un identifiant",
+        "Pick": "Choisir sur la scène",
+        "PickOther": "Choisir une autre région",
+        "ClearTrigger": "Revenir au déclencheur par défaut",
+        "ClearOrigin": "Pas d'origine à part",
+        "ClearArea": "Revenir à la zone par défaut",
+        "OtherScene": "Afficher d'abord la scène du piège pour y choisir.",
+        "Named": "« {name} »"
+      },
+      "GoesOff": "Part quand",
+      "DoorHint": "Une porte part aussi quand elle est forcée.",
+      "Height": {
+        "Label": "Ne part pas au-dessus de",
+        "Unit": "unités de la scène au-dessus du sol",
+        "Hint": "Une créature qui vole plus haut passe. 0 : seulement ce qui touche le sol."
+      },
+      "Detect": {
+        "Title": "À découvrir",
+        "Hint": "Caché aux joueurs tant que personne ne l'a trouvé.",
+        "Enabled": "À découvrir",
+        "Skill": "Compétence",
+        "Dc": "DD pour le trouver",
+        "Passive": "Repéré en passant à",
+        "PassiveUnit": "pieds (0 : jamais en passant)",
+        "Radius": "Portée d'une fouille",
+        "Feet": "pieds",
+        "Found": "Déjà découvert",
+        "FoundOrigin": "Déjà découverte (origine)",
+        "FoundHint": "Coché par le jeu quand quelqu'un le trouve ; décocher pour le cacher à nouveau.",
+        "Text": "Ce qui se voit",
+        "TextHint": "Une dalle est un peu plus basse que les autres.",
+        "OriginTitle": "Origine à découvrir",
+        "OriginHint": "L'origine cachée à part : trouvée séparément du déclencheur.",
+        "OriginTextHint": "De petits trous dans le mur."
+      },
+      "Arming": {
+        "Legend": "Désamorçage et réarmement",
+        "Tools": "avec des outils de voleur"
+      },
+      "State": {
+        "Legend": "État en ce moment",
+        "Armed": "Armé",
+        "Disarmed": "Désamorcé",
+        "Last": "Dernier déclenchement",
+        "Never": "Jamais",
+        "Ago": "Il y a {minutes} min (temps du monde)",
+        "Reset": "Remettre en état",
+        "ResetHint": "Armé à nouveau, plus désamorcé, caché à nouveau : écrit tout de suite."
+      },
+      "Note": {
+        "container": "Les réglages propres du contenant (contenu, serrure, image) restent dans sa fenêtre.",
+        "door": "La porte elle-même (mur, serrure) reste dans la fenêtre du mur.",
+        "token": "Ce piège ne vaut que pour ce token ; le modèle de l'acteur se règle dans son token prototype.",
+        "prototype": "Un modèle : chaque nouveau token de cet acteur commence avec ce piège."
+      }
     }
   },
   "TYPES": {

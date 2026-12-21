@@ -8,6 +8,8 @@ import { loc, log } from "../shared.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { carrierOf } from "../adapter/trap-carrier.mjs";
 import { TrapEditor } from "../apps/trap-editor.mjs";
+import { pickOnMap } from "./pick.mjs";
+import { resetTrap } from "./traps.mjs";
 
 /**
  * Writes the window's changes on the carrier. Refused (false) without the right to; a failed write is undone and told to the GM.
@@ -32,6 +34,18 @@ export async function saveTrap(carrier, changes) {
 }
 
 /**
+ * « Pick on the scene » (TRP-63): a region or a tile of the carrier's own scene, which must be the one shown.
+ * @returns {Promise<string|null>} the UUID picked
+ */
+async function pickElement(carrier, types, app) {
+  if ( canvas.scene !== carrier.scene ) {
+    ui.notifications.warn(loc("TrapEditor.Element.OtherScene"));
+    return null;
+  }
+  return pickOnMap(types, app);
+}
+
+/**
  * Opens the trap window on this document, at a GM's (nothing at a player's).
  * @param {foundry.abstract.Document} doc  a « DAS · Trap » or « DAS · Container » behavior, a door, a token, an actor (prototype)
  * @param {{ enabled?: boolean }} [options] `enabled`: the « Trapped » box was just ticked, not yet saved (TRP-71)
@@ -42,7 +56,9 @@ export function openTrapEditor(doc, { enabled=false }={}) {
   const carrier = carrierOf(doc);
   if ( !carrier ) { log.warn("trap editor: not a trap carrier", doc?.uuid); return null; }
   const actions = {
-    save: changes => saveTrap(carrier, changes)
+    save: changes => saveTrap(carrier, changes),
+    pick: (types, app) => pickElement(carrier, types, app),
+    reset: async () => { await resetTrap(carrier.doc); return carrierOf(carrier.doc)?.draft ?? null; }
   };
   return TrapEditor.show(carrier, actions, { enabled });
 }

@@ -164,5 +164,63 @@ export default {
     ctx.expect(tokens?.tokenName === "Chapel statue" && tokens.tokenNameDisabled === true, "token: the token's name, not editable");
     ctx.expect(tokens?.token === 11, `token: change saved in its flag (${tokens?.token})`);
     ctx.expect(tokens?.protoOpened && !tokens.protoState && tokens.proto === 9, `prototype: no state, change saved in prototypeToken (${tokens?.proto})`);
+
+    // 6. The advanced view (4a-3): the cards in words, folding, « Pick on the scene » into the draft only, « Reset ».
+    const adv = await gm(`
+      const doc = fromUuidSync(args.zone);
+      await doc.update({ "system.armed": false, "system.triggeredAt": game.time.worldTime });
+      const app = await open(doc);
+      if ( !app?.rendered ) return { opened: false };
+      app.changeTab("advanced", "view");
+      await new Promise(r => setTimeout(r, 300));
+      const el = app.element;
+      const text = card => el.querySelector('fieldset[data-card="' + card + '"] .dlo-trap-what')?.textContent.replace(/\\s+/g, " ").trim() ?? "";
+      const out = { opened: true, raw: raw(app), order: [...el.querySelectorAll("fieldset[data-card]")].map(f => f.dataset.card),
+        active: el.querySelector('section.tab[data-tab="advanced"]')?.classList.contains("active") ?? false,
+        trigger: text("trigger"), origin: text("origin"), oneCell: game.i18n.localize("DLO.TrapEditor.Element.OneCell"),
+        idFolded: el.querySelector('fieldset[data-card="trigger"] details.dlo-trap-id')?.open === false,
+        idCode: el.querySelector('fieldset[data-card="trigger"] details.dlo-trap-id code')?.textContent ?? "",
+        armedBox: el.querySelector('[data-draft="armed"]')?.checked ?? null,
+        last: el.querySelector('[data-action="reset"]')?.closest("fieldset")?.querySelector('input[readonly]')?.value ?? "" };
+      await set(app, "hidden.enabled", false);
+      out.folded = el.querySelector('[data-fold="hidden.enabled"]')?.hidden === true;
+      await set(app, "hidden.enabled", true);
+      out.unfolded = el.querySelector('[data-fold="hidden.enabled"]')?.hidden === false;
+      el.querySelector('[data-action="clearElement"][data-path="source.uuid"]')?.click();
+      await new Promise(r => setTimeout(r, 400));
+      out.cleared = app.draft.source.uuid === null;
+      out.noOrigin = app.element.querySelector('fieldset[data-card="origin"] .dlo-trap-what')?.textContent.includes(game.i18n.localize("DLO.TrapEditor.Element.NoOrigin")) ?? false;
+      app.element.querySelector('[data-action="pick"][data-path="source.uuid"]')?.click();
+      await new Promise(r => setTimeout(r, 400));
+      const at = canvas.clientCoordinatesFromCanvas({ x: 350, y: 350 });
+      canvas.app.view.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: at.x, clientY: at.y, button: 0 }));
+      await until(() => app.draft.source.uuid, 3000);
+      await new Promise(r => setTimeout(r, 400));
+      out.picked = app.draft.source.uuid;
+      out.docOrigin = doc.system.source.uuid;
+      app.element.querySelector('[data-action="reset"]')?.click();
+      await until(() => doc.system.armed, 3000);
+      await new Promise(r => setTimeout(r, 400));
+      out.resetDoc = { armed: doc.system.armed, triggeredAt: doc.system.triggeredAt ?? null };
+      out.resetDraft = app.draft.armed;
+      await set(app, "initiative", "15");
+      await app.submit();
+      out.closed = !!(await closed(app));
+      out.after = { armed: doc.system.armed, initiative: doc.system.initiative, origin: doc.system.source.uuid };
+      return out;`, setup);
+    ctx.log(`advanced: ${JSON.stringify(adv)}`);
+    if ( !ctx.expect(adv?.opened && adv.active, "advanced view opens") ) return;
+    ctx.expect(adv.order.join(",") === "trigger,origin,area", `cards in the order of events (${adv.order})`);
+    ctx.expect(!adv.raw.length, `advanced view translated (raw keys: ${adv.raw})`);
+    ctx.expect(adv.trigger.includes("DAS test slab") && !adv.trigger.includes("«") && adv.trigger.includes(adv.oneCell), `trigger in words (« ${adv.trigger} »)`);
+    ctx.expect(adv.origin.includes(adv.oneCell), `origin in words (« ${adv.origin} »)`);
+    ctx.expect(adv.idFolded && adv.idCode === setup.slab, "the id is folded and holds the trigger's UUID");
+    ctx.expect(adv.armedBox === false && adv.last.length > 0, `state shown: not armed, last went off (« ${adv.last} »)`);
+    ctx.expect(adv.folded && adv.unfolded, "« To discover » folds while unticked");
+    ctx.expect(adv.cleared && adv.noOrigin, "« None » empties the origin in the draft");
+    ctx.expect(adv.picked === setup.slab && adv.docOrigin === setup.tile, `« Pick on the scene » sets the draft only (${adv.picked})`);
+    ctx.expect(adv.resetDoc?.armed === true && adv.resetDoc.triggeredAt === null && adv.resetDraft === true, `« Reset » written at once (${JSON.stringify(adv.resetDoc)})`);
+    ctx.expect(adv.closed && adv.after?.armed === true && adv.after.initiative === 15 && adv.after.origin === setup.slab,
+      `« Save » after a reset keeps it armed, writes the rest (${JSON.stringify(adv.after)})`);
   }
 };
