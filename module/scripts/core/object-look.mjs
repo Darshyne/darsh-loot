@@ -25,7 +25,7 @@ export const PICTOS = Object.freeze({
 /** Shapes: the rounded card, the image's own outline, or the image untouched. */
 export const SHAPES = Object.freeze({ card: "card", follow: "follow", plain: "plain" });
 
-/** Pending the pilot's answer (lot 1b, question 2): pictograms still show when the world's outlines are off. */
+/** Owner, 2026-12-21 (lot 1b, point 2): pictograms still show when the world's outlines are off. */
 export const PICTOS_WHEN_OFF = true;
 
 const HEX = /^#[0-9a-f]{6}$/i;
