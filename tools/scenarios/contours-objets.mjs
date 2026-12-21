@@ -1,15 +1,19 @@
 /**
  * Lot 1b (OBJ-19 to OBJ-25, OBJ-47): the look of objects on the ground, GM side and player side. On a temporary scene: « claude
- * player »'s character, a pile the GM drops, and five chests made from tiles — A placed by the module with a trap still to
- * discover, E the same image placed without a trap, B a map image without a trap, C with a spotted trap, D with a disarmed one.
- *  1. GM: pile green on a card, A gold + « to discover » pictogram, B gold following its image, C red + pictogram, D orange.
- *  2. Player (OBJ-21): A looks exactly like E — same look, and the very same texture on the player's client —, C red, D orange.
+ * player »'s character, a pile the GM drops, six chests made from tiles — A placed by the module with a trap still to discover,
+ * E the same image placed without a trap, B a map image without a trap, C with a spotted trap, D with a disarmed one, F with a
+ * trap disarmed that nobody ever found — and G, the image of a spotted trap zone put out of play (its region hidden).
+ *  1. GM: pile green on a card, A gold + « to discover » pictogram, B gold following its image, C red + pictogram, D and F
+ *     orange (the GM always sees the true state), G red.
+ *  2. Player (OBJ-21): A looks exactly like E — same look, and the very same texture on the player's client —, C red, D orange,
+ *     F gold like a chest without a trap, G left as it is (a trap out of play does not exist for players).
  *  3. A's trap found: the player's A turns red with its pictogram.
  *  4. Switches (OBJ-20, OBJ-23): B's outline off draws nothing; C's outline off stays red; the pile's shape follows its image.
  *  5. Colours (OBJ-24): the pile's colour changed, then the original colours back; pictograms unchanged.
  *  6. World outlines off (OBJ-25): the pile keeps its card without a line, B is left as it is, C keeps its pictogram.
  *  7. The three starting worlds (OBJ-25): pile card never touched → outlines on; « rounded » → off, card kept; « off » → off and
- *     the plain icon; the old setting never rewritten. « gold » → on.
+ *     the plain icon; « gold » → on. Nothing written: neither the new setting nor the old one.
+ *  7 bis. Refresh (review point 3): E's container region deleted: E loses its card at once.
  *  8. Ping (OBJ-47): B set « to discover », found by the character's passive Perception: the player's client draws a ping.
  * Without the bench's player client: steps 2, 3 and 8 not applicable. Restored: settings (stored or not), GM view; the scene,
  * stores and item deleted. Nobody looks at the colours here: what is checked is the look each client computes and draws.
@@ -71,11 +75,11 @@ export default {
       const chest = (x, placed) => ({ texture: { src: "icons/svg/chest.svg" }, x, y: 300, width: 100, height: 100,
         ...(placed ? { flags: { "${MODULE}": { objectTile: true } } } : {}) });
       const tiles = await scene.createEmbeddedDocuments("Tile", [chest(300, true), chest(500, true), chest(700, false), chest(900, false),
-        chest(1100, false)]);
+        chest(1100, false), chest(1300, false), { ...chest(1100, false), y: 600 }]);
       const item = await Item.create({ name: "DAS test goblet", type: "loot", img: "icons/containers/kitchenware/goblet-jeweled-gold-red.webp",
         flags: { "${MODULE}": { test: true } } });
       return { previous, scene: scene.id, token: token.id, item: item.uuid, itemId: item.id,
-        tileIds: { A: tiles[0].id, E: tiles[1].id, B: tiles[2].id, C: tiles[3].id, D: tiles[4].id } };`);
+        tileIds: { A: tiles[0].id, E: tiles[1].id, B: tiles[2].id, C: tiles[3].id, D: tiles[4].id, F: tiles[5].id, G: tiles[6].id } };`);
     if ( setup?.missing ) { ctx.log("no character owned by « claude player »: not applicable"); return; }
     if ( !ctx.expect(setup?.scene, `test scene created (${JSON.stringify(setup)?.slice(0, 300)})`) ) return;
     ctx.restore(() => gm(`
@@ -94,11 +98,13 @@ export default {
 
     // The chests: each tile becomes a container; then the traps.
     const behaviors = {};
-    for ( const name of ["A", "E", "B", "C", "D"] ) {
+    for ( const name of ["A", "E", "B", "C", "D", "F"] ) {
       const zone = await api("zoneFromTile", { tileId: setup.tileIds[name], kind: "container", name: `Chest ${name} (test)` });
       if ( !ctx.expect(zone?.id, `chest ${name} made from its tile`) ) return;
       behaviors[name] = zone.id;
     }
+    const trapZone = await api("zoneFromTile", { tileId: setup.tileIds.G, kind: "trap", name: "Trap G (test)" });
+    if ( !ctx.expect(trapZone?.id, "trap zone made from tile G") ) return;
     const drop = await api("groundDrop", { itemUuid: setup.item, x: 160, y: 760 });
     if ( !ctx.expect(drop?.region, `GM drop (${JSON.stringify(drop)})`) ) return;
     const ids = await gm(`
@@ -108,9 +114,13 @@ export default {
       await chest(args.regions.A).update(trap({}));
       await chest(args.regions.C).update(trap({ hidden: { enabled: true, found: true } }));
       await chest(args.regions.D).update(trap({ disarmed: true, armed: false, hidden: { enabled: true, found: true } }));
+      await chest(args.regions.F).update(trap({ disarmed: true, armed: false, hidden: { enabled: true, found: false } }));
+      const g = scene.regions.get(args.trapZone);
+      await g.behaviors.find(b => b.type === "${MODULE}.trap").update({ "system.hidden": { enabled: true, found: true } });
+      await g.update({ hidden: true });
       const pile = scene.tiles.find(t => t.getFlag("${MODULE}", "pileTile"));
       return { pile: pile?.id ?? null, chestA: chest(args.regions.A).uuid, chestB: chest(args.regions.B).uuid };`,
-    { scene: setup.scene, regions: behaviors });
+    { scene: setup.scene, regions: behaviors, trapZone: trapZone.id });
     if ( !ctx.expect(ids?.pile, "the pile has its tile") ) return;
     const tiles = { pile: ids.pile, ...setup.tileIds };
     const looks = async (wait) => (await gm(LOOKS, { scene: setup.scene, tiles, wait }))?.looks;
@@ -126,6 +136,8 @@ export default {
     ctx.expect(same(g?.B, "follow", C.container, null) && g.B.looked, "GM: B, a map image, is gold along its own outline (OBJ-20)");
     ctx.expect(same(g?.C, "follow", C.trap, "spotted"), "GM: C, its trap spotted, is red with a pictogram (OBJ-22)");
     ctx.expect(same(g?.D, "follow", C.disarmed, "disarmed"), "GM: D, its trap disarmed, is orange");
+    ctx.expect(same(g?.F, "follow", C.disarmed, "disarmed"), "GM: F, disarmed but never found, is orange: the GM sees the true state");
+    ctx.expect(same(g?.G, "follow", C.trap, "spotted"), `GM: G, the image of a spotted trap out of play, is red (${JSON.stringify(g?.G)})`);
 
     // 2. Player: A tells nothing.
     let p = await player(2500);
@@ -138,6 +150,10 @@ export default {
         `player: A shows the very texture of E, the chest without a trap (${P.A.tex} / ${P.E.tex})`);
       ctx.expect(same(P.C, "follow", C.trap, "spotted"), "player: C red with its pictogram");
       ctx.expect(same(P.D, "follow", C.disarmed, "disarmed"), "player: D orange");
+      ctx.expect(same(P.F, P.B.shape, P.B.stroke, P.B.picto) && same(P.F, "follow", C.container, null),
+        `player: F, disarmed but never found, is gold like B, a chest without a trap (${JSON.stringify(P.F)})`);
+      ctx.expect(!P.G.stroke && !P.G.picto && !P.G.looked,
+        `player: G, the image of a trap out of play, is left as it is — no red outline (${JSON.stringify(P.G)})`);
       ctx.expect(same(P.pile, "card", C.pile, null), "player: the pile green");
     } else ctx.log("no player client: steps 2, 3 and 8 not applicable");
 
@@ -188,11 +204,10 @@ export default {
       for ( const k of ["outlines", "pileFrame"] ) await storage.getSetting("${MODULE}." + k)?.delete();
       if ( args.pileFrame ) await game.settings.set("${MODULE}", "pileFrame", args.pileFrame);
       const L = await import("/modules/${MODULE}/scripts/runtime/object-look.mjs");
-      const before = L.worldOutlines();
-      await L.carryOverOutlines();
+      Hooks.callAll("${MODULE}.objectLook");
       await new Promise(r => setTimeout(r, 1500));
       const tile = game.scenes.get(args.scene).tiles.get(args.pile);
-      return { before, after: L.worldOutlines(), stored: storage.getSetting("${MODULE}.outlines") ? game.settings.get("${MODULE}", "outlines") : "not stored",
+      return { after: L.worldOutlines(), stored: storage.getSetting("${MODULE}.outlines") ? game.settings.get("${MODULE}", "outlines") : "not stored",
         pileFrame: storage.getSetting("${MODULE}.pileFrame") ? game.settings.get("${MODULE}", "pileFrame") : "not stored",
         look: L.lookOf(tile), looked: L.tileLooked(tile) };`, { pileFrame, scene: setup.scene, pile: ids.pile });
     let w = await world(null);
@@ -201,14 +216,22 @@ export default {
       "world that never touched the pile card: outlines on, nothing written");
     w = await world("rounded");
     ctx.log(`card « rounded »: ${JSON.stringify(w)}`);
-    ctx.expect(w?.stored === false && w.pileFrame === "rounded" && w.look?.shape === "card" && !w.look.stroke && w.looked,
+    ctx.expect(w?.stored === "not stored" && w.after?.outlines === false && w.pileFrame === "rounded" && w.look?.shape === "card" && !w.look.stroke && w.looked,
       "card « rounded »: outlines off, the rounded card kept without a line, the old setting untouched");
     w = await world("off");
     ctx.log(`card « off »: ${JSON.stringify(w)}`);
-    ctx.expect(w?.stored === false && w.pileFrame === "off" && w.look?.shape === "plain" && !w.looked,
+    ctx.expect(w?.stored === "not stored" && w.after?.outlines === false && w.pileFrame === "off" && w.look?.shape === "plain" && !w.looked,
       "card « off »: outlines off and the plain square icon kept");
     w = await world("gold");
-    ctx.expect(w?.stored === true && w.pileFrame === "gold" && w.look?.stroke === C.pile, `card « gold »: outlines on (${JSON.stringify(w?.look)})`);
+    ctx.expect(w?.stored === "not stored" && w.after?.outlines === true && w.pileFrame === "gold" && w.look?.stroke === C.pile,
+      `card « gold »: outlines on, nothing written (${JSON.stringify(w?.look)})`);
+
+    // 7 bis. Refresh: E's container region deleted, E loses its card without anything else touched.
+    g = await looks(500);
+    ctx.expect(g?.E?.looked, "E drawn with its card before");
+    await gm(`await game.scenes.get(args.scene).regions.get(args.region)?.delete(); return true;`, { scene: setup.scene, region: behaviors.E });
+    g = await looks(1500);
+    ctx.expect((g?.E?.shape === undefined) && !g.E.looked, `E's region deleted: E is no longer drawn as an object (${JSON.stringify(g?.E)})`);
 
     // 8. Ping.
     if ( !ctx.asPlayer ) return;

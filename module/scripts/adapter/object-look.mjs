@@ -10,48 +10,91 @@
 import { MODULE_ID } from "../shared.mjs";
 import { frameSpec } from "../core/loot-visuals.mjs";
 import { alphaMask, outlinePolygon } from "../core/outline.mjs";
-import { OBJECT_KINDS, PICTOS, SHAPES, trapState } from "../core/object-look.mjs";
+import { OBJECT_KINDS, PICTOS, SHAPES } from "../core/object-look.mjs";
 import { isHazard } from "../core/hazards.mjs";
 import { CONTAINER_TYPE } from "./container-behavior.mjs";
-import { allTraps, handleKnown, sourceKnown, trapMasked } from "./trapped.mjs";
+import { concealed } from "../core/hidden.mjs";
+import { allTraps, trapMasked } from "./trapped.mjs";
 import { linkedTileId } from "./trap-group.mjs";
 
 const BACKING = "#1c1813";
 const FOLLOW_MAX = 1024;     // longest side of a map image's copy (lot 1 study, decision 6)
 const MASK_MAX = 256;
 const FA_FONT = "\"Font Awesome 7 Pro\"";
-const cache = new Map();     // key (image, shape, stroke, picto) → PIXI.Texture
+const cache = new Map();     // key (image, shape, stroke, picto) → PIXI.Texture, least recently used first
+const CACHE_MAX = 64;        // textures kept beyond those on screen (review of 5c37c41, point 5)
 
 /* ---- what the tile is ---- */
 
 /**
- * The object a tile shows, and the traps that touch it, or null when it is none of ours.
+ * The scene's objects, built once per refresh pass (review of 5c37c41, point 5): for each tile id, the regions linked to it and the
+ * traps that touch it. Kept until `clearObjectIndex` — runtime/object-look.mjs calls it whenever a region, a behavior, a wall, a
+ * token or a tile that may change a look changes, and when the canvas is torn down.
+ */
+const indexes = new Map();   // scene id → Map(tile id → { regions, traps })
+
+/** Forget the index of one scene, or of every scene. */
+export function clearObjectIndex(scene=null) {
+  if ( scene ) indexes.delete(scene.id);
+  else indexes.clear();
+}
+
+/** A trap as it touches a tile, before any viewer is applied (core/object-look.mjs `viewTraps`). */
+function rawTrap(h, asSource) {
+  // Spotted whatever its disarmed state: found by the table, never hidden, or gone off (TRP-27 marks it found).
+  const spotted = asSource && h.source?.doc ? !concealed(h.source.hidden) : !concealed(h.hidden);
+  return { spotted, disarmed: h.trap.disarmed === true, hazard: isHazard(h.trap), masked: trapMasked(h),
+    image: asSource || (h.kind === "zone") };
+}
+
+function sceneIndex(scene) {
+  let index = indexes.get(scene.id);
+  if ( index ) return index;
+  index = new Map();
+  const entry = id => {
+    if ( !index.has(id) ) index.set(id, { regions: [], traps: [] });
+    return index.get(id);
+  };
+  const tileOfRegion = new Map();
+  for ( const r of scene.regions ) {
+    const id = linkedTileId(r);
+    if ( !id ) continue;
+    entry(id).regions.push(r);
+    tileOfRegion.set(r, id);
+  }
+  for ( const h of allTraps(scene) ) {
+    const sourceId = (h.source?.doc?.documentName === "Tile") ? h.source.doc.id : null;
+    if ( sourceId ) entry(sourceId).traps.push(rawTrap(h, true));
+    const placeIds = new Set([tileOfRegion.get(h.region), tileOfRegion.get(h.triggerRegion)].filter(Boolean));
+    for ( const id of placeIds ) if ( id !== sourceId ) entry(id).traps.push(rawTrap(h, false));
+  }
+  indexes.set(scene.id, index);
+  return index;
+}
+
+/**
+ * The object a tile shows, and the traps that touch it, or null when it is none of ours. `kind` is what the tile is whatever the
+ * viewer: pile, container, zone, or null — a trap's own image is told apart per viewer (core/object-look.mjs `objectKind`), since
+ * a trap out of play does not exist for players.
  * @param {TileDocument} tile
- * @returns {{ kind: string, placed: boolean, traps: { state: string, hazard: boolean, masked: boolean }[] }|null}
+ * @returns {{ kind: string|null, placed: boolean, traps: object[] }|null}
  */
 export function tileObject(tile) {
   const scene = tile?.parent;
   if ( !scene ) return null;
   const flags = tile.flags?.[MODULE_ID] ?? {};
-  const regions = scene.regions.filter(r => linkedTileId(r) === tile.id);
-  const traps = [];
-  let trapImage = false;
-  for ( const h of allTraps(scene) ) {
-    const asSource = h.source?.doc === tile;
-    const asPlace = regions.some(r => (r === h.region) || (r === h.triggerRegion));
-    if ( !asSource && !asPlace ) continue;
-    if ( asSource || (h.kind === "zone") ) trapImage = true;
-    const known = asSource ? sourceKnown(h) : handleKnown(h);
-    traps.push({ state: trapState({ known, disarmed: h.trap.disarmed === true }), hazard: isHazard(h.trap), masked: trapMasked(h) });
-  }
+  const placed = !!(flags.pileTile || flags.objectTile);
+  const found = sceneIndex(scene).get(tile.id);
+  if ( !found && !placed ) return null;   // most tiles of a map: none of ours, nothing more to read
+  const regions = found?.regions ?? [];
+  const traps = found?.traps ?? [];
   const behaviors = regions.flatMap(r => r.behaviors.contents);
   let kind = null;
   if ( flags.pileTile ) kind = OBJECT_KINDS.pile;
   else if ( behaviors.some(b => b.type === CONTAINER_TYPE) ) kind = OBJECT_KINDS.container;
-  else if ( trapImage ) kind = OBJECT_KINDS.trap;
   else if ( behaviors.some(b => b.type?.startsWith(`${MODULE_ID}.`)) ) kind = OBJECT_KINDS.zone;
-  if ( !kind ) return null;
-  return { kind, placed: !!(flags.pileTile || flags.objectTile), traps };
+  if ( !kind && !traps.some(t => t.image) ) return null;
+  return { kind, placed, traps };
 }
 
 /** The GM's switches on one tile (OBJ-20, OBJ-23): its outline off, its shape. */
@@ -144,7 +187,11 @@ export function lookTexture(texture, look, key) {
   if ( (look.shape === SHAPES.plain) && !look.picto ) return null;
   const id = `${key}|${look.shape}|${look.stroke}|${look.picto}`;
   const known = cache.get(id);
-  if ( known && !known.baseTexture?.destroyed ) return known;
+  if ( known && !known.baseTexture?.destroyed ) {
+    cache.delete(id);
+    cache.set(id, known);
+    return known;
+  }
   const source = texture?.baseTexture?.resource?.source;
   if ( !texture?.valid || !source || (source instanceof HTMLVideoElement) ) return null;
   const width = texture.orig?.width ?? texture.width, height = texture.orig?.height ?? texture.height;
@@ -185,8 +232,21 @@ export function lookTexture(texture, look, key) {
     return null;   // a tainted image (another domain, no CORS): the tile keeps its own texture
   }
   const made = PIXI.Texture.from(canvas);
-  cache.set(id, made);
+  remember(id, made);
   return made;
+}
+
+/** Keep a texture, and forget the oldest ones no tile shows any more once there are too many. */
+function remember(id, made) {
+  cache.set(id, made);
+  if ( cache.size <= CACHE_MAX ) return;
+  const inUse = new Set((globalThis.canvas?.tiles?.placeables ?? []).map(t => t.mesh?.texture).filter(Boolean));
+  for ( const [key, t] of cache ) {
+    if ( cache.size <= CACHE_MAX ) break;
+    if ( (t === made) || inUse.has(t) ) continue;
+    cache.delete(key);
+    t.destroy(true);
+  }
 }
 
 /** Forget every texture built (scene torn down). */

@@ -3,19 +3,20 @@
  * coloured line by kind and trap state, a pictogram. Replaces the pile card of 2026-11-27 (runtime/pile-frame.mjs before lot 1b).
  * On each client, display only: the tile document keeps its image.
  *
- * Secrecy (OBJ-21): the look is computed here, on each client, from what the table has spotted (adapter/trapped.mjs
- * `handleKnown`, `sourceKnown`) — the same data every client already receives. A player's client never computes the GM's
- * « to discover » pictogram, and builds for an unspotted trapped chest the very texture of a chest without a trap.
+ * Secrecy (OBJ-21): the look is computed here, on each client, from what the table has spotted (core/object-look.mjs
+ * `viewTraps`) — the same data every client already receives. A player's client never computes the GM's « to discover »
+ * pictogram, builds for an unspotted trapped chest the very texture of a chest without a trap, shows a disarmed trap only when the
+ * table knew of it, and ignores a trap out of play, even on the trap's own image.
  *
  * The core loads the tile's texture in `_draw` and resizes the mesh from the texture's aspect ratio (canvas/placeables/tile.mjs
  * `_draw`, `_refreshSize`): the new texture keeps that ratio, so `objectSize` (runtime/object-size.mjs) still applies.
  */
 import { MODULE_ID, log, setting } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { tileObject, tileSwitches, lookTexture, clearLookTextures, pictoFontReady } from "../adapter/object-look.mjs";
-import { objectLook, mergeTraps, outlinesFromStored } from "../core/object-look.mjs";
-
-const isActiveGM = () => game.users.activeGM?.isSelf === true;
+import { tileObject, tileSwitches, lookTexture, clearLookTextures, pictoFontReady, clearObjectIndex } from "../adapter/object-look.mjs";
+import { objectLook, mergeTraps, viewTraps, objectKind, outlinesFromStored } from "../core/object-look.mjs";
+import { linkedTileId } from "../adapter/trap-group.mjs";
+import { isTrapToken } from "../adapter/trapped.mjs";
 
 /** A world setting's value as stored, or undefined when the world never stored it. */
 function storedValue(key) {
@@ -38,7 +39,10 @@ export function lookOf(tile) {
   if ( !object ) return null;
   const { outlines, legacyPlain } = worldOutlines();
   const isGM = game.user.isGM;
-  return objectLook({ kind: object.kind, placed: object.placed, trap: mergeTraps(object.traps, isGM), isGM, outlines, legacyPlain,
+  const traps = viewTraps(object.traps, isGM);
+  const kind = objectKind(object.kind, traps);
+  if ( !kind ) return null;   // for a player, the image of a trap out of play only
+  return objectLook({ kind, placed: object.placed, trap: mergeTraps(traps, isGM), isGM, outlines, legacyPlain,
     ...tileSwitches(tile), colors: setting("objectColors") });
 }
 
@@ -80,18 +84,10 @@ export function tileLooked(tile) {
   return !!mesh && !!tile.object.texture && (mesh.texture !== tile.object.texture);
 }
 
-/** Chez le MJ actif, au chargement : the old pile card setting sets `outlines` once (OBJ-25); `pileFrame` is never rewritten. */
-export async function carryOverOutlines() {
-  if ( !isActiveGM() ) return;
-  const { write } = worldOutlines();
-  if ( write === null ) return;
-  await game.settings.set(MODULE_ID, "outlines", write);
-  log.info(`outlines set to ${write} from the pile card setting`);
-}
-
 /** A trap, a zone or a tile changed: what it shows may have changed with it. Coalesced to one redraw per frame. */
 let pending = false;
 function soon() {
+  clearObjectIndex();
   if ( pending ) return;
   pending = true;
   requestAnimationFrame(() => {
@@ -100,24 +96,43 @@ function soon() {
   });
 }
 
-/** Only a change of what the look reads: the GM's switches, the image, a trap's state, a link. */
+const ours = changes => !!changes?.flags?.[MODULE_ID] || !!changes?.flags?.[`-=${MODULE_ID}`];
+const ourBehavior = b => !!b?.type?.startsWith(`${MODULE_ID}.`);
+/** A region that shows on an object: linked to a tile, or carrying one of the module's behaviors (trap, trigger, container…). */
+const lookRegion = r => !!linkedTileId(r) || (r?.behaviors?.some(ourBehavior) ?? false);
+
+/** Only a change of what the look reads: the GM's switches redraw the tile; its flags, image or a link may change the index. */
 function tileChanged(tile, changes) {
   const f = changes?.flags?.[MODULE_ID] ?? {};
   if ( ("outline" in f) || ("outlineShape" in f) || ("-=outline" in f) || ("-=outlineShape" in f) ) tile.object?.renderFlags.set({ redraw: true });
+  if ( ("pileTile" in f) || ("objectTile" in f) || ("-=pileTile" in f) || ("-=objectTile" in f) ) soon();
 }
 
+/**
+ * The routes stay narrow (review of 5c37c41, point 3): a door opened or closed, a token moved, a region of the map drawn do not
+ * redraw anything; only the module's own data does — a trap on a wall or a token is kept in its flags, on a region in its behaviors.
+ */
 export function registerObjectLook() {
   route("drawTile", "object look", tile => onDrawTile(tile).catch(err => log.warn("object look:", err.message)));
   route("canvasTearDown", "object look", () => {
     clearLookTextures();
+    clearObjectIndex();
     drawn.clear();
   });
   route(`${MODULE_ID}.objectLook`, "object look", () => redrawObjects({ all: true }));
   route("updateTile", "object look", tileChanged);
-  route("updateRegionBehavior", "object look", soon);
-  route("createRegionBehavior", "object look", soon);
-  route("deleteRegionBehavior", "object look", soon);
-  route("updateRegion", "object look", soon);
-  route("updateWall", "object look", soon);
-  route("ready", "object look", () => carryOverOutlines().catch(err => log.warn("outlines carry-over:", err.message)));
+  for ( const hook of ["updateRegionBehavior", "createRegionBehavior", "deleteRegionBehavior"] ) {
+    route(hook, "object look", b => { if ( ourBehavior(b) ) soon(); });
+  }
+  route("updateRegion", "object look", (region, changes) => {
+    if ( lookRegion(region) && (ours(changes) || ("hidden" in (changes ?? {}))) ) soon();
+  });
+  route("createRegion", "object look", region => { if ( lookRegion(region) ) soon(); });
+  route("deleteRegion", "object look", region => { if ( lookRegion(region) ) soon(); });
+  route("updateWall", "object look", (wall, changes) => { if ( ours(changes) ) soon(); });
+  route("createWall", "object look", wall => { if ( wall.flags?.[MODULE_ID] ) soon(); });
+  route("deleteWall", "object look", wall => { if ( wall.flags?.[MODULE_ID] ) soon(); });
+  route("updateToken", "object look", (token, changes) => { if ( ours(changes) ) soon(); });
+  route("createToken", "object look", token => { if ( isTrapToken(token) ) soon(); });
+  route("deleteToken", "object look", token => { if ( isTrapToken(token) ) soon(); });
 }

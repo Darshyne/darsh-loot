@@ -5,6 +5,15 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { createGenericTables } from "../adapter/treasure.mjs";
 import { endLootSwitch } from "../core/end-loot.mjs";
 import { ObjectColorsWindow } from "../apps/object-colors.mjs";
+import { outlinesFromStored } from "../core/object-look.mjs";
+
+/** OBJ-25: the old pile card setting as the world stored it (undefined when never stored), read without writing anything. */
+function storedPileFrame() {
+  const doc = (game.data?.settings ?? []).find(d => d.key === `${MODULE_ID}.pileFrame`);
+  if ( !doc ) return undefined;
+  try { return JSON.parse(doc.value); }
+  catch { return doc.value; }   // stored as plain text
+}
 
 /**
  * Bouton des réglages « Créer les tables génériques » : le cœur instancie la classe et appelle `render` ; on crée les
@@ -114,7 +123,7 @@ export function registerSettings() {
     onChange: () => Hooks.callAll(`${MODULE_ID}.objectSize`)
   });
   // 2026-11-27: ground piles drawn as cards. Lot 1b (OBJ-25): replaced by `outlines`, kept hidden and never rewritten — its stored
-  // choice sets `outlines` once (core/object-look.mjs `outlinesFromStored`), and an older version of the module finds it as it was.
+  // choice gives `outlines` its default (core/object-look.mjs `outlinesFromStored`), and an older version of the module finds it.
   game.settings.register(MODULE_ID, "pileFrame", {
     name: "DLO.Settings.PileFrame.Name", hint: "DLO.Settings.PileFrame.Hint",
     scope: "world", config: false, type: String, default: "gold",
@@ -127,10 +136,11 @@ export function registerSettings() {
     scope: "world", config: true, type: String, default: "finder",
     choices: { finder: "DLO.Settings.DiscoveryVisibility.Finder", table: "DLO.Settings.DiscoveryVisibility.Table" }
   });
-  // Lot 1b (OBJ-19, OBJ-25): coloured outlines around objects on the ground (display only, runtime/object-look.mjs).
+  // Lot 1b (OBJ-19, OBJ-25): coloured outlines around objects on the ground (display only, runtime/object-look.mjs). Nothing is
+  // written at load: a world that never stored it gets as default what its old pile card setting says (gold: on; rounded, off: off).
   game.settings.register(MODULE_ID, "outlines", {
     name: "DLO.Settings.Outlines.Name", hint: "DLO.Settings.Outlines.Hint",
-    scope: "world", config: true, type: Boolean, default: true,
+    scope: "world", config: true, type: Boolean, default: outlinesFromStored({ pileFrame: storedPileFrame() }).outlines,
     onChange: () => Hooks.callAll(`${MODULE_ID}.objectLook`)
   });
   // Lot 1b (OBJ-24): the colour of each kind of object, set in apps/object-colors.mjs; empty = the original colours.

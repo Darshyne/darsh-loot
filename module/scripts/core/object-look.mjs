@@ -41,15 +41,41 @@ export function normalizeColors(raw) {
 }
 
 /**
- * The state of a trap as this client may know it.
+ * The state of a trap as this client may know it (OBJ-21). A player is shown « disarmed » (orange) only for a trap the table
+ * knows — spotted, or gone off in play, which marks it found (TRP-27); a trap disarmed by the GM that nobody ever found tells a
+ * player nothing. The GM always sees the true state.
  * @param {object} t
- * @param {boolean} t.known     spotted (found, or never hidden) — adapter/trapped.mjs `handleKnown` or `sourceKnown`
+ * @param {boolean} t.spotted   found, or never hidden — whatever its disarmed state (adapter/object-look.mjs)
  * @param {boolean} t.disarmed  disarmed, or spent and never rearming (core/traps.mjs writes `disarmed` then)
+ * @param {boolean} [isGM]
  * @returns {"known"|"disarmed"|"concealed"}
  */
-export function trapState({ known=false, disarmed=false }={}) {
-  if ( disarmed ) return "disarmed";
-  return known ? "known" : "concealed";
+export function trapState({ spotted=false, disarmed=false }={}, isGM=false) {
+  if ( disarmed ) return (spotted || isGM) ? "disarmed" : "concealed";
+  return spotted ? "known" : "concealed";
+}
+
+/**
+ * The traps of an object as this client sees them: a player's list loses the traps out of play (masked) first.
+ * @param {{ spotted: boolean, disarmed: boolean, hazard?: boolean, masked?: boolean, image?: boolean }[]} raw
+ *   `image`: the trap's own image is this tile (its origin, or the image of its zone)
+ * @param {boolean} isGM
+ */
+export function viewTraps(raw, isGM=false) {
+  return (raw ?? []).filter(t => t && (isGM || !t.masked))
+    .map(t => ({ state: trapState(t, isGM), hazard: !!t.hazard, masked: !!t.masked, image: !!t.image }));
+}
+
+/**
+ * What the object is for this client (OBJ-19): a pile or a container stays one; otherwise a trap's own image when one of the
+ * traps it sees has it for image, otherwise another zone's image, otherwise nothing of ours.
+ * @param {string|null} base  OBJECT_KINDS.pile, .container, .zone, or null
+ * @param {{ image: boolean }[]} traps  viewTraps' answer
+ */
+export function objectKind(base, traps) {
+  if ( (base === OBJECT_KINDS.pile) || (base === OBJECT_KINDS.container) ) return base;
+  if ( (traps ?? []).some(t => t.image) ) return OBJECT_KINDS.trap;
+  return base ?? null;
 }
 
 /**
@@ -125,15 +151,15 @@ export const LEGACY_PILE_FRAME = Object.freeze({ off: "off", rounded: "rounded",
 
 /**
  * OBJ-25: the world's outlines from what is stored. `outlines` wins once stored; before that, the old pile card setting says it
- * (gold → on; rounded or off → off); a world that never touched either gets the default, on.
+ * (gold → on; rounded or off → off); a world that never touched either gets the default, on. Nothing is ever written for it: the
+ * answer is the setting's default (runtime/settings.mjs).
  * @param {{ outlines?: boolean, pileFrame?: string }} stored  only the values really stored in the world (undefined otherwise)
- * @returns {{ outlines: boolean, legacyPlain: boolean, write: boolean|null }}  `write`: the value the GM stores once, or null
+ * @returns {{ outlines: boolean, legacyPlain: boolean }}
  */
 export function outlinesFromStored({ outlines, pileFrame }={}) {
   const known = Object.values(LEGACY_PILE_FRAME).includes(pileFrame) ? pileFrame : undefined;
   const legacyPlain = known === LEGACY_PILE_FRAME.off;
-  if ( typeof outlines === "boolean" ) return { outlines, legacyPlain, write: null };
-  if ( known === undefined ) return { outlines: true, legacyPlain: false, write: null };
-  const value = known === LEGACY_PILE_FRAME.gold;
-  return { outlines: value, legacyPlain, write: value };
+  if ( typeof outlines === "boolean" ) return { outlines, legacyPlain };
+  if ( known === undefined ) return { outlines: true, legacyPlain: false };
+  return { outlines: known === LEGACY_PILE_FRAME.gold, legacyPlain };
 }

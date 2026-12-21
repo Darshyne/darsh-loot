@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { objectLook, trapState, mergeTraps, normalizeColors, outlinesFromStored, DEFAULT_COLORS, SHAPES, OBJECT_KINDS as K }
+import { objectLook, trapState, viewTraps, objectKind, mergeTraps, normalizeColors, outlinesFromStored, DEFAULT_COLORS, SHAPES,
+  OBJECT_KINDS as K }
   from "../module/scripts/core/object-look.mjs";
 
 const C = DEFAULT_COLORS;
@@ -22,8 +23,8 @@ describe("object look: colour by kind (OBJ-19)", () => {
     expect(objectLook({ kind: K.trap, trap: { state: "known", hazard: true } }).picto).toBe("hazard");
   });
   it("trap state: disarmed wins, then spotted", () => {
-    expect(trapState({ known: true, disarmed: true })).toBe("disarmed");
-    expect(trapState({ known: true })).toBe("known");
+    expect(trapState({ spotted: true, disarmed: true })).toBe("disarmed");
+    expect(trapState({ spotted: true })).toBe("known");
     expect(trapState({})).toBe("concealed");
   });
   it("another zone's image has no colour of its own, only a trap's", () => {
@@ -90,30 +91,66 @@ describe("object look: world colours (OBJ-24)", () => {
 
 describe("world outlines setting replaces the pile card (OBJ-25)", () => {
   it("a world that never touched the pile card gets outlines on, nothing written", () => {
-    expect(outlinesFromStored({})).toEqual({ outlines: true, legacyPlain: false, write: null });
+    expect(outlinesFromStored({})).toEqual({ outlines: true, legacyPlain: false });
   });
-  it("card « gold »: outlines on, written once", () => {
-    expect(outlinesFromStored({ pileFrame: "gold" })).toEqual({ outlines: true, legacyPlain: false, write: true });
+  it("card « gold »: outlines on, nothing written", () => {
+    expect(outlinesFromStored({ pileFrame: "gold" })).toEqual({ outlines: true, legacyPlain: false });
   });
   it("card « rounded »: outlines off, the rounded card kept without a line", () => {
     const s = outlinesFromStored({ pileFrame: "rounded" });
-    expect(s).toEqual({ outlines: false, legacyPlain: false, write: false });
+    expect(s).toEqual({ outlines: false, legacyPlain: false });
     expect(objectLook({ kind: K.pile, placed: true, outlines: s.outlines, legacyPlain: s.legacyPlain }))
       .toEqual({ shape: SHAPES.card, stroke: null, picto: null });
   });
   it("card « off »: outlines off and the plain square icons kept", () => {
     const s = outlinesFromStored({ pileFrame: "off" });
-    expect(s).toEqual({ outlines: false, legacyPlain: true, write: false });
+    expect(s).toEqual({ outlines: false, legacyPlain: true });
     expect(objectLook({ kind: K.pile, placed: true, outlines: s.outlines, legacyPlain: s.legacyPlain }))
       .toEqual({ shape: SHAPES.plain, stroke: null, picto: null });
     expect(objectLook({ kind: K.container, placed: true, outlines: false, legacyPlain: true }).shape).toBe(SHAPES.plain);
   });
   it("once stored, the new setting wins over the old one, which is never rewritten", () => {
-    expect(outlinesFromStored({ outlines: true, pileFrame: "off" })).toEqual({ outlines: true, legacyPlain: true, write: null });
-    expect(outlinesFromStored({ outlines: false, pileFrame: "gold" })).toEqual({ outlines: false, legacyPlain: false, write: null });
+    expect(outlinesFromStored({ outlines: true, pileFrame: "off" })).toEqual({ outlines: true, legacyPlain: true });
+    expect(outlinesFromStored({ outlines: false, pileFrame: "gold" })).toEqual({ outlines: false, legacyPlain: false });
   });
   it("outlines off: a map image is left as it is", () => {
     expect(objectLook({ kind: K.container, outlines: false })).toEqual({ shape: SHAPES.plain, stroke: null, picto: null });
+  });
+});
+
+describe("object look: a disarmed trap the table never found (OBJ-21)", () => {
+  const chest = { kind: K.container, placed: true };
+  const lookFor = (raw, isGM) => objectLook({ ...chest, isGM, trap: mergeTraps(viewTraps([raw], isGM), isGM) });
+  it("player, disarmed and spotted: orange with the disarmed pictogram", () => {
+    expect(lookFor({ spotted: true, disarmed: true }, false)).toEqual({ shape: SHAPES.card, stroke: C.disarmed, picto: "disarmed" });
+  });
+  it("player, disarmed but never found: the gold of a chest without a trap", () => {
+    expect(lookFor({ spotted: false, disarmed: true }, false)).toEqual(objectLook(chest));
+  });
+  it("GM, disarmed and spotted: orange", () => {
+    expect(lookFor({ spotted: true, disarmed: true }, true)).toEqual({ shape: SHAPES.card, stroke: C.disarmed, picto: "disarmed" });
+  });
+  it("GM, disarmed but never found: still the true state, orange", () => {
+    expect(lookFor({ spotted: false, disarmed: true }, true)).toEqual({ shape: SHAPES.card, stroke: C.disarmed, picto: "disarmed" });
+  });
+});
+
+describe("object kind as each viewer sees it (OBJ-19, OBJ-30)", () => {
+  it("a trap's own image whose only trap is out of play is nothing of ours for a player", () => {
+    const raw = [{ spotted: true, image: true, masked: true }];
+    expect(objectKind(null, viewTraps(raw, false))).toBeNull();
+    expect(objectKind(null, viewTraps(raw, true))).toBe(K.trap);
+  });
+  it("a zone's image stays a zone when its trap is out of play; a pile or a container stays itself", () => {
+    const raw = [{ spotted: true, image: true, masked: true }];
+    expect(objectKind(K.zone, viewTraps(raw, false))).toBe(K.zone);
+    expect(objectKind(K.container, viewTraps(raw, false))).toBe(K.container);
+    expect(objectKind(K.pile, viewTraps([{ image: true }], false))).toBe(K.pile);
+  });
+  it("viewTraps drops masked traps for players only", () => {
+    const raw = [{ spotted: true, masked: true }, { spotted: false }];
+    expect(viewTraps(raw, false)).toEqual([{ state: "concealed", hazard: false, masked: false, image: false }]);
+    expect(viewTraps(raw, true).map(t => t.state)).toEqual(["known", "concealed"]);
   });
 });
 
