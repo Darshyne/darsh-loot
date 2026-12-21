@@ -28,13 +28,14 @@ import { areaReach, squareArea, hexCubes, gridArea } from "../core/trap-shapes.m
 export const TRAP_ICON = "icons/svg/trap.svg";
 
 /** What the undo of a failed creation deletes with: no trap-delete confirmation, no follow, nothing in the layer's undo history. */
-const UNDO = Object.freeze({ dloTrapDelete: true, dloNoFollow: true, isUndo: true });
+const UNDO = () => ({ dloTrapDelete: true, dloNoFollow: true, isUndo: true });
 
 /**
  * The creations stay out of the layer's undo history (`isUndo`, core client/documents/scene.mjs): a Ctrl+Z on the tiles layer would
  * delete the origin alone and leave the trap naming a missing tile. The whole trap is deleted through its own entry (lot 3a).
+ * A new object each call: the core writes into the options it is given (`parent`), a frozen one throws.
  */
-const CREATE = Object.freeze({ keepId: true, isUndo: true });
+const CREATE = () => ({ keepId: true, isUndo: true });
 
 /**
  * The trap actor (a document or a UUID), or null. Read with `fromUuid`: an actor of a compendium that is not loaded yet (lot 5 drags
@@ -143,10 +144,10 @@ export async function createTrap({ scene, point, cell, level, actor=null, area, 
   const plan = trapPlan(scene, { place: placeOf(scene, { point, cell }), n, level: levelOf(scene, level), name, img: img || own || TRAP_ICON,
     actor: actorDoc });
   return operation({ label: loc("TrapCreate.Label", { name }), journal: false }, async op => {
-    const [tile] = await scene.createEmbeddedDocuments("Tile", [plan.tile], CREATE);
-    op.did(loc("TrapCreate.DidOrigin"), () => scene.deleteEmbeddedDocuments("Tile", [tile.id], UNDO));
-    const regions = await scene.createEmbeddedDocuments("Region", plan.regions, CREATE);
-    op.did(loc("TrapCreate.DidRegions"), () => scene.deleteEmbeddedDocuments("Region", regions.map(r => r.id), UNDO));
+    const [tile] = await scene.createEmbeddedDocuments("Tile", [plan.tile], CREATE());
+    op.did(loc("TrapCreate.DidOrigin"), () => scene.deleteEmbeddedDocuments("Tile", [tile.id], UNDO()));
+    const regions = await scene.createEmbeddedDocuments("Region", plan.regions, CREATE());
+    op.did(loc("TrapCreate.DidRegions"), () => scene.deleteEmbeddedDocuments("Region", regions.map(r => r.id), UNDO()));
     const effect = scene.regions.get(plan.ids.effect);
     return { kind: "zone", behavior: effect?.behaviors.find(b => b.type === TRAP_ZONE) ?? null,
       trigger: scene.regions.get(plan.ids.trigger) ?? null, effect: effect ?? null, origin: tile };
