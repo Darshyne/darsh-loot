@@ -2030,14 +2030,14 @@
           "autoAnimation": "Automatique (DAS · Animations, selon le piège)",
           "noneAnimation": "Aucune",
           "pickAnimation": "Choisir une animation…",
-          "autoSound": "Son du piège (par défaut)",
+          "autoSound": "Par défaut (aucun son de Butin et commerce)",
           "noneSound": "Aucun",
           "pickSound": "Choisir un fichier…"
         },
         "AnimationHint": "Automatique : DAS · Animations joue l’animation de ce piège quand il part, s’il est actif.",
-        "SoundHint": "Son du piège : celui de DAS · Animations s’il est actif, sinon un son de Foundry, entendu de tous. « Aucun » : Butin et commerce ne joue rien.",
-        "HearNone": "Aucun son : le piège part en silence.",
-        "HearAnimations": "Son du piège : c’est DAS · Animations qui le joue, selon le piège ; cette fenêtre ne peut pas le faire entendre."
+        "SoundHint": "Par défaut, Butin et commerce ne joue aucun son quand le piège part. « Choisir un fichier… » : ce son est joué, entendu de tous.",
+        "HearNone": "Aucun son choisi pour ce piège.",
+        "AnimationsActive": "DAS · Animations est actif : il joue encore son propre son quand le piège part. Un son choisi ici s’entend en plus du sien, et « Aucun » ne le fait pas encore taire."
       },
       "Image": {
         "Change": "Changer l’image de l’origine (la tuile sur la scène)",

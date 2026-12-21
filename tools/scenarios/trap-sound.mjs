@@ -1,12 +1,15 @@
 /**
- * Lot 4c-2 (TRP-70) — a trap's animation and sound choices, from the window to the moment it goes off. A trap zone with the DMG's
- * poisoned darts (simple mode, `advancedTraps` off for the scenario):
- *  1. the window's « Animation and sound » block: « Sound » set to « None », « Animation » to « Choose… » with a file, saved;
- *  2. set off: the `darsh-loot.trapFired` hook carries `sound: { mode: "none" }` and the chosen animation; Loot & Trade plays no
- *     trap sound (neither Foundry's trap sound nor any chosen file);
+ * Lot 4c (TRP-70) — a trap's sound choice, from the window to the moment it goes off. Owner's decisions (2026-12-21): no default
+ * sound, as before lot 4c (« pas de son par défaut, comme aujourd'hui ») and the animation list hidden for now. A trap zone with the
+ * DMG's poisoned darts (simple mode, `advancedTraps` off for the scenario):
+ *  1. an old trap (never edited, « Automatic »), set off: Loot & Trade plays nothing of its own;
+ *  2. the window's « Sound » block: no animation list; the DAS · Animations hint shown exactly when that module is active; « None »
+ *     saved; set off: the hook carries `sound: { mode: "none" }`, nothing from Loot & Trade;
  *  3. « Choose… » a sound file: that file is played for everyone (broadcast);
- *  4. « Automatic »: Foundry's trap sound for everyone when DAS · Animations is off, nothing from Loot & Trade when it is on.
- * The sounds played are recorded by wrapping `AudioHelper.play`, without stopping them. Restored: setting, scene, actors, windows.
+ *  4. « Automatic » again: nothing from Loot & Trade.
+ * The sounds played are recorded by wrapping `AudioHelper.play`, without stopping them. With DAS · Animations active (the bench), its
+ * own sound is played too: what Loot & Trade plays is what the « None » firing did not (both play the same trap). Restored: setting,
+ * scene, actors, windows.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<that path>"`.
  */
@@ -15,7 +18,6 @@ const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 const TOOLS = `
   const { openTrapEditor } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
   const { fireTrap, resetTrap } = await import("/modules/darsh-loot/scripts/runtime/traps.mjs");
-  const { TRAP_SOUND } = await import("/modules/darsh-loot/scripts/core/trap-fx.mjs");
   const until = async (test, ms=8000) => { for ( let i = 0; i < ms / 100; i++ ) { const r = test(); if ( r ) return r; await new Promise(r => setTimeout(r, 100)); } return null; };
   const open = async doc => { const app = openTrapEditor(doc); await until(() => app?.rendered && app.element?.querySelector('[data-application-part="simple"]')); await new Promise(r => setTimeout(r, 300)); return app; };
   const set = async (app, path, value) => {
@@ -41,11 +43,12 @@ const TOOLS = `
       Audio.play = play;
       Hooks.off("darsh-loot.trapFired", hook);
     }
-    return { played, payloads, trapSound: TRAP_SOUND, animations: game.modules.get("darsh-animations")?.active === true };
+    return { played: played.map(x => x.src), broadcast: played.filter(x => x.broadcast).map(x => x.src), payloads,
+      animations: game.modules.get("darsh-animations")?.active === true };
   };`;
 
 export default {
-  name: "loot — lot 4c-2: a trap's animation and sound choices (« None » → no sound from Loot & Trade)",
+  name: "loot — lot 4c-2: a trap's sound choice (no default sound; « None » and old traps: nothing from Loot & Trade)",
 
   async run(ctx) {
     const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;
@@ -78,31 +81,36 @@ export default {
       return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
     await pause(1000);
 
-    // 1 and 2. « None » set and saved through the window, then the trap goes off.
+    // 1. An old trap, never edited: set off as it is.
+    const old = await gm(`return await fire(fromUuidSync(args.zone));`, setup);
+    ctx.log(`old: ${JSON.stringify(old)}`);
+
+    // 2. « None » set and saved through the window, then the trap goes off.
     const none = await gm(`
       const doc = fromUuidSync(args.zone);
       const app = await open(doc);
-      const out = { block: !!app.element.querySelector(".dlo-trap-fx"),
+      const out = { block: !!app.element.querySelector(".dlo-trap-fx"), soundList: !!app.element.querySelector('[data-draft="sound.mode"]'),
+        animationList: !!app.element.querySelector('[data-draft="animation.mode"]'),
+        hint: [...app.element.querySelectorAll(".dlo-trap-fx .hint")].some(h => h.textContent.trim() === game.i18n.localize("DLO.TrapEditor.Fx.AnimationsActive")),
         fileHidden: app.element.querySelector('[data-draft="sound.src"]')?.hidden ?? null };
       await set(app, "sound.mode", "none");
-      await set(app, "animation.mode", "pick");
-      out.animFileShown = app.element.querySelector('[data-draft="animation.src"]')?.hidden === false;
-      await set(app, "animation.src", "icons/svg/trap.svg");
       await app.submit();
       await until(() => !app.rendered, 4000);
       out.saved = { sound: doc.system.sound.toObject?.() ?? doc.system.sound, animation: doc.system.animation.toObject?.() ?? doc.system.animation };
       out.fire = await fire(doc);
       return out;`, setup);
     ctx.log(`none: ${JSON.stringify(none)}`);
-    ctx.expect(none?.block && none.fileHidden === true, "the window shows « Animation and sound »; no file field while « Automatic »");
-    ctx.expect(none?.animFileShown, "« Choose… » shows the file field");
-    ctx.expect(none?.saved?.sound?.mode === "none" && none.saved.animation?.mode === "pick" && none.saved.animation.src === "icons/svg/trap.svg",
-      `saved: sound « None », a chosen animation (${JSON.stringify(none?.saved)})`);
+    ctx.expect(none?.block && none.soundList && !none.animationList && none.fileHidden === true,
+      "the window shows the sound list, no animation list (hidden for now); no file field while « Default »");
+    ctx.expect(none && (none.hint === none.fire?.animations), `the DAS · Animations hint shows exactly when that module is active (${none?.hint})`);
+    ctx.expect(none?.saved?.sound?.mode === "none" && none.saved.animation?.mode === "auto", `saved: sound « None », animation untouched (${JSON.stringify(none?.saved)})`);
     const p = none?.fire?.payloads?.[0];
-    ctx.expect(p?.sound?.mode === "none" && p.animation?.mode === "pick" && p.animation.src === "icons/svg/trap.svg",
-      `the trapFired hook carries the choices (${JSON.stringify(none?.fire?.payloads)})`);
-    ctx.expect(none?.fire && !none.fire.played.some(s => s.src === none.fire.trapSound),
-      `« None »: Loot & Trade plays no trap sound (played: ${none?.fire?.played.map(s => s.src).join(", ") || "nothing"})`);
+    ctx.expect(p?.sound?.mode === "none" && p.animation?.mode === "auto", `the trapFired hook carries the choices (${JSON.stringify(none?.fire?.payloads)})`);
+    // What « None » played can only be DAS · Animations' own (Loot & Trade plays nothing for « None », core/trap-fx.mjs).
+    const others = new Set(none?.fire?.played ?? []);
+    const fromLoot = f => (f?.played ?? []).filter(src => !others.has(src));
+    ctx.expect(old && !fromLoot(old).length,
+      `an old trap (« Automatic »), DAS · Animations ${old?.animations ? "on" : "off"}: no sound from Loot & Trade (${JSON.stringify(old?.played)})`);
 
     // 3. A chosen sound file, played for everyone.
     const pick = await gm(`
@@ -110,16 +118,15 @@ export default {
       await doc.update({ "system.sound": { mode: "pick", src: "sounds/lock.wav" } });
       return await fire(doc);`, setup);
     ctx.log(`pick: ${JSON.stringify(pick)}`);
-    ctx.expect(pick?.played?.some(s => (s.src === "sounds/lock.wav") && s.broadcast), "a chosen sound is played for everyone");
+    ctx.expect(pick?.broadcast?.includes("sounds/lock.wav") && (fromLoot(pick).join() === "sounds/lock.wav"),
+      `a chosen sound, and only it, is played by Loot & Trade for everyone (${JSON.stringify(pick?.played)})`);
 
-    // 4. « Automatic »: Foundry's trap sound only without DAS · Animations.
+    // 4. « Automatic » again: nothing from Loot & Trade.
     const auto = await gm(`
       const doc = fromUuidSync(args.zone);
       await doc.update({ "system.sound": { mode: "auto", src: "" } });
       return await fire(doc);`, setup);
     ctx.log(`auto: ${JSON.stringify(auto)}`);
-    const heard = auto?.played?.some(s => (s.src === auto.trapSound) && s.broadcast);
-    ctx.expect(auto && (auto.animations ? !heard : heard),
-      `« Automatic » with DAS · Animations ${auto?.animations ? "on: nothing from Loot & Trade" : "off: Foundry's trap sound for everyone"}`);
+    ctx.expect(auto && !fromLoot(auto).length, `« Default »: no sound from Loot & Trade (${JSON.stringify(auto?.played)})`);
   }
 };

@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
-import { normalizeFx, lootSoundOf, TRAP_SOUND } from "../module/scripts/core/trap-fx.mjs";
+import * as fx from "../module/scripts/core/trap-fx.mjs";
+import { normalizeFx, lootSoundOf } from "../module/scripts/core/trap-fx.mjs";
 import { toDraft, fromDraft, draftChanges, setDraftValue, fieldsFor } from "../module/scripts/core/trap-draft.mjs";
 
 describe("lot 4c: animation and sound choices (TRP-70)", () => {
@@ -10,14 +11,16 @@ describe("lot 4c: animation and sound choices (TRP-70)", () => {
     expect(normalizeFx({ mode: "none" })).toEqual({ mode: "none", src: "" });
   });
 
-  it("decides the sound Loot & Trade plays itself", () => {
-    expect(lootSoundOf({ mode: "none" }, false)).toBe(null);
-    expect(lootSoundOf({ mode: "none" }, true)).toBe(null);
-    expect(lootSoundOf({ mode: "pick", src: "a.ogg" }, true)).toBe("a.ogg");
-    expect(lootSoundOf({ mode: "auto" }, true)).toBe(null);
-    expect(lootSoundOf({ mode: "auto" }, false)).toBe(TRAP_SOUND);
-    expect(lootSoundOf({ mode: "pick", src: "" }, false)).toBe(TRAP_SOUND);
-    expect(lootSoundOf(null, false)).toBe(TRAP_SOUND);
+  it("plays a sound only when the GM chose one for that trap (owner's decision: no default sound, as before lot 4c)", () => {
+    expect(lootSoundOf({ mode: "pick", src: "a.ogg" })).toBe("a.ogg");
+    expect(lootSoundOf({ mode: "none" })).toBe(null);
+    expect(lootSoundOf({ mode: "auto" })).toBe(null);
+    expect(lootSoundOf({ mode: "pick", src: "" })).toBe(null);
+    // an old trap (saved before lot 4c: no sound field), with or without DAS · Animations: silence from Loot & Trade
+    expect(lootSoundOf(undefined)).toBe(null);
+    expect(lootSoundOf(null)).toBe(null);
+    expect(lootSoundOf.length).toBe(1);   // DAS · Animations being active or not is not even read
+    expect(fx.TRAP_SOUND).toBeUndefined();
   });
 
   it("is read, edited and written back on every carrier, hazards included", () => {

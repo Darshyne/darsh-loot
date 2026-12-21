@@ -2030,14 +2030,14 @@
           "autoAnimation": "Automatic (DAS · Animations, by the trap)",
           "noneAnimation": "None",
           "pickAnimation": "Choose an animation…",
-          "autoSound": "The trap's sound (default)",
+          "autoSound": "Default (no sound from Loot & Trade)",
           "noneSound": "None",
           "pickSound": "Choose a file…"
         },
         "AnimationHint": "Automatic: DAS · Animations plays this trap's animation when it goes off, if it is active.",
-        "SoundHint": "The trap's sound: DAS · Animations' when it is active, otherwise one of Foundry's sounds, heard by everyone. « None »: Loot & Trade plays nothing.",
-        "HearNone": "No sound: the trap goes off in silence.",
-        "HearAnimations": "The trap's sound: DAS · Animations plays it, by the trap; this window cannot play it."
+        "SoundHint": "By default, Loot & Trade plays no sound when the trap goes off. « Choose a file… »: that sound is played, heard by everyone.",
+        "HearNone": "No sound chosen for this trap.",
+        "AnimationsActive": "DAS · Animations is active: it still plays its own sound when the trap goes off. A sound chosen here is heard on top of it, and « None » does not silence it yet."
       },
       "Image": {
         "Change": "Change the origin's image (the tile on the scene)",
