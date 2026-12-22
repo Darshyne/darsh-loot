@@ -2282,7 +2282,7 @@
       "GiveUp": "Give up",
       "CreateAnyway": "Create anyway",
       "OpenIts": "Open its trap",
-      "Trapped": "This object already carries a trap (armed, gone off, disarmed or out of play), and has room for one only: a second would erase the first. Open its trap to change or rearm it, or delete it (« Delete the trap » in its menu) before creating another.",
+      "Trapped": "This object already carries a trap (armed, gone off, disarmed or out of play), and has room for one only: a second would erase the first. Open its trap to change or rearm it, or delete it (“Delete the trap” in its menu) before creating another.",
       "Occupied": {
         "trap": "This square already holds an element of the trap « {name} » (trigger, effect area or image). A second trap here would mix them up.",
         "container": "This square already holds the container « {name} ». A trap here would go off on whoever opens it."
