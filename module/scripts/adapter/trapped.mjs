@@ -10,7 +10,7 @@
  * 0.17.0 (pièges v2) : la poignée dit aussi où sont le **déclencheur** (`triggerRegion`, ou la porte), la **source** (`source.doc` :
  * une région ou une tuile ; null : le déclencheur lui-même) avec sa propre détection, et la **zone d'effet** (`effectRegion`).
  */
-import { MODULE_ID } from "../shared.mjs";
+import { MODULE_ID, loc } from "../shared.mjs";
 import { normalizeTrap, isTrapCreatureType } from "../core/traps.mjs";
 import { activatesOn } from "../core/mechanisms.mjs";
 import { normalizeHidden, concealed, pointSegmentDistance, closestOnSegment, stepToward } from "../core/hidden.mjs";
@@ -166,6 +166,12 @@ export function clickTrapsOn(region, byGM=game.user.isGM) {
   if ( !region ) return [];
   return sceneTraps(region.parent).map(trapHandle).filter(h => h && clickActivated(h) && (h.triggerRegion === region) && (byGM || !trapMasked(h)));
 }
+
+/**
+ * What a player may read of a trap, in a window or in the chat: never its own name, which tells what it does (TRP-119, owner 2026-12-22).
+ * A trapped container is called by the container's name; anything else is « this trap ».
+ */
+export const publicTrapName = h => ((h.kind === "container") && h.name) || loc("TrapZone.ThisTrap");
 
 /** Le déclencheur repéré (trouvé, ou jamais caché) et pas désamorcé : il se montre en rouge et se désamorce. */
 export const handleKnown = h => !!h && !concealed(h.hidden) && !h.trap.disarmed;

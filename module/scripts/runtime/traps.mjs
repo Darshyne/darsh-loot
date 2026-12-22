@@ -28,7 +28,7 @@ import { haltScene } from "./hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf, trapFx } from "../adapter/trap-behavior.mjs";
 import { setsOff } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, trapDistance, allTraps,
-  isTrapToken, sceneTrapTokens, enterActivated, trapMasked } from "../adapter/trapped.mjs";
+  isTrapToken, sceneTrapTokens, enterActivated, trapMasked, publicTrapName } from "../adapter/trapped.mjs";
 import { trapReplacing } from "../adapter/trap-backup.mjs";
 import { trapChecks, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
 import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
@@ -220,7 +220,7 @@ async function springAdvanced(h, triggerer, { surprise }) {
   const surprised = surprise ? tokens.filter(t => t.actor.hasPlayerOwner).map(t => t.actor) : [];
   await setSurprised(surprised, true);
   const actor = h.trap.actor ? await fromUuid(h.trap.actor) : null;
-  await engineCombatEvents().addEvent({ combat, name: h.name || actor?.name || loc("TrapZone.ThisTrap"), img: actor?.img ?? null,
+  await engineCombatEvents().addEvent({ combat, name: ((h.kind === "container") && h.name) || loc("PointTargets.Trap"), img: actor?.img ?? null,
     initiative: h.trap.initiative, rounds: 1, key: eventKey(h),
     data: { trap: h.uuid, triggerer: triggerer?.uuid ?? null, surprised: surprised.map(a => a.uuid) } });
   // 2026-11-06 : les surpris sont notés dans l'évènement (le moteur retire l'état au jet d'initiative, son §210) : la fenêtre du MJ les
@@ -380,7 +380,8 @@ export async function trapGate(target, looter, moments=["open"], { use=false }={
   const h = asHandle(target);
   if ( !h || !anyKnown(h) || !armedNow(h) || !moments.some(m => triggersOn(h.trap, m)) ) return true;
   // Étape 13 : devant un levier piégé, « Actionner quand même » au lieu d'« Ouvrir quand même ».
-  const name = foundry.utils.escapeHTML(h.name || loc(use ? "TrappedTrap.ThisLever" : h.wall ? "TrappedTrap.ThisDoor" : "TrappedTrap.ThisContainer"));
+  const own = (game.user.isGM || (h.kind === "container")) && h.name;   // TRP-119
+  const name = foundry.utils.escapeHTML(own || loc(use ? "TrappedTrap.ThisLever" : h.wall ? "TrappedTrap.ThisDoor" : "TrappedTrap.ThisContainer"));
   const choice = await foundry.applications.api.DialogV2.wait({
     classes: ["dlo-loot", "das-themed"],
     window: { title: loc("TrappedTrap.GateTitle"), icon: "fa-solid fa-burst" },
@@ -511,7 +512,7 @@ export async function requestDisarm(target, looter, { confirm=true }={}) {
     const ok = await foundry.applications.api.DialogV2.confirm({
       classes: ["dlo-loot", "das-themed"],
       window: { title: loc("TrapZone.ConfirmTitle"), icon: "fa-solid fa-screwdriver-wrench" },
-      content: `<p>${loc(disarmConfirmKey(h.trap), { name: foundry.utils.escapeHTML(looter.name ?? ""), trap: foundry.utils.escapeHTML(h.name || loc("TrapZone.ThisTrap")) })}</p>`,
+      content: `<p>${loc(disarmConfirmKey(h.trap), { name: foundry.utils.escapeHTML(looter.name ?? ""), trap: foundry.utils.escapeHTML((game.user.isGM && h.name) || publicTrapName(h)) })}</p>`,
       yes: { label: loc("TrapZone.ConfirmYes"), icon: "fa-solid fa-dice-d20" },
       no: { label: loc("TrapZone.ConfirmNo") },
       rejectClose: false
@@ -520,7 +521,7 @@ export async function requestDisarm(target, looter, { confirm=true }={}) {
   }
   // 0.17.1 (règles DAS du 2026-10-27) : le désamorçage prend du temps — annonce publique, barre de progression, ping et bruit
   // d'outils pendant `disarmDuration` secondes ; bouger l'interrompt. Puis le jet, et rien n'est jugé avant la fin des dés 3D.
-  const names = { name: looter.name ?? "", trap: h.name || loc("TrapZone.ThisTrap") };
+  const names = { name: looter.name ?? "", trap: publicTrapName(h) };
   await ChatMessage.implementation.create({
     speaker: ChatMessage.implementation.getSpeaker({ token: looter, actor: looter.actor }),
     content: `<p><i class="fa-solid fa-screwdriver-wrench"></i> ${foundry.utils.escapeHTML(loc("TrapZone.DisarmStart", names))}</p>`
@@ -549,7 +550,7 @@ async function handleDisarm({ behavior: uuid, looter: looterUuid, total }, { use
   if ( !user.isGM && (trapDistance(looter, h) > sceneSetting("reach", looter.parent)) ) throw new Error(loc("Refus.Loin"));
   if ( h.trap.disarmed ) return { ok: true };
   // 0.17.1 : l'issue se voit et s'entend chez tous — carte publique, texte flottant au-dessus du token, son (runtime/feedback.mjs).
-  const names = { name: looter.name ?? "", trap: h.name || loc("TrapZone.ThisTrap") };
+  const names = { name: looter.name ?? "", trap: publicTrapName(h) };
   if ( Number(total) >= h.trap.disarmDc ) {
     await h.update({ disarmed: true, armed: false });
     log.info(`trap ${h.name || h.kind}: disarmed by ${looter.name} (${total})`);

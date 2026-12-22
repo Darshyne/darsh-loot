@@ -22,6 +22,7 @@ import { MechanismConfig } from "../apps/mechanism-config.mjs";
 import { MECHANISM_ZONE, MechanismZoneType } from "../adapter/zone-behaviors.mjs";
 import { behaviorConcealed, tilesIn } from "../adapter/hidden.mjs";
 import { clickTrapsOn, trapHandle, isTrapToken, anyKnown } from "../adapter/trapped.mjs";
+import { sceneTraps } from "../adapter/trap-behavior.mjs";
 import { regionDistance, creatureSize } from "../adapter/dnd5e.mjs";
 import { engineBudgetIssues, engineSpend, engineObjectToken } from "../adapter/engine.mjs";
 import { activatesOn, actuation, actionMode, runsOnReverse, normalizeAction, actionReady, doorChange, visibilityChange, imageFor }
@@ -45,16 +46,17 @@ export function clickable(region) {
   return !!region && (mechanismsOn(region, "click").length > 0 || clickTrapsOn(region).length > 0);
 }
 
+/** Does a trap have its place or its trigger here? The module then names the region after it. */
+const holdsTrap = region => sceneTraps(region.parent).some(b => (b.region === region) || (trapHandle(b)?.triggerRegion === region));
+
 /**
- * The name shown for a region one uses: its mechanism's, its trap's, otherwise the region's. A player never reads there the name of a
- * trap they have not spotted (nor the region's then: the module names it after the trap), nor that of a mechanism still to be found.
+ * The name shown for a region one uses. For the GM: its mechanism's, its trap's, otherwise the region's. For a player, and in the chat
+ * (`gm` false): the name of a mechanism they may know, or « this mechanism » — never a trap's, spotted or not (TRP-119).
  */
-export function actuatedName(region) {
-  const m = [...mechanismsOn(region, "click"), ...mechanismsOn(region, "enter")].find(b => game.user.isGM || !behaviorConcealed(b));
-  if ( m?.system.displayName ) return m.system.displayName;
-  const traps = clickTrapsOn(region, false);
-  if ( !game.user.isGM && traps.length && !traps.some(anyKnown) ) return loc("Mechanism.ThisLever");
-  return traps[0]?.name || region?.name || loc("Mechanism.ThisLever");
+export function actuatedName(region, { gm=game.user.isGM }={}) {
+  const m = [...mechanismsOn(region, "click"), ...mechanismsOn(region, "enter")].find(b => gm || !behaviorConcealed(b));
+  if ( gm ) return m?.system.displayName || clickTrapsOn(region, false)[0]?.name || region?.name || loc("Mechanism.ThisLever");
+  return m?.system.label || (m && !holdsTrap(region) && m.system.displayName) || loc("Mechanism.ThisLever");
 }
 
 /** Les pièges que les mécanismes de cette région feront partir à l'aller (action « piège »). */
@@ -144,7 +146,7 @@ async function actuateHere(region, looter, { mechanisms, traps, via }) {
   const did = plans.some(p => p.plan.run) || (armed.length > 0);
   // Règle DAS : un retour visible et audible de tous, avant ce qui suit.
   const sound = plans.find(p => p.b.system.sound)?.b.system.sound || (did ? SOUNDS.lever : SOUNDS.nothing);
-  const names = { name: looter?.name ?? "", thing: actuatedName(region) };
+  const names = { name: looter?.name ?? "", thing: actuatedName(region, { gm: false }) };
   if ( looter ) {
     const enter = via === "enter";
     const card = !did ? "Mechanism.NothingCard" : enter ? "Mechanism.EnterCard" : "Mechanism.UseCard";

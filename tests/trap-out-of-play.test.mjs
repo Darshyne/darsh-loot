@@ -6,7 +6,7 @@ import { put, square, world, DAS } from "./fake-trap-scene.mjs";
 installFakeFoundry();
 const { registerTrapsInit, trapArmed } = await import("../module/scripts/runtime/traps.mjs");
 const { TrapZoneType } = await import("../module/scripts/adapter/trap-behavior.mjs");
-const { trapHandle, clickTrapsOn } = await import("../module/scripts/adapter/trapped.mjs");
+const { trapHandle, clickTrapsOn, publicTrapName } = await import("../module/scripts/adapter/trapped.mjs");
 const { registerMechanismsInit, actuatedName } = await import("../module/scripts/runtime/mechanisms.mjs");
 
 CONFIG.RegionBehavior = { dataModels: {}, typeIcons: {}, typeLabels: {} };
@@ -25,6 +25,36 @@ describe("a player clicks a zone trap set to « click »", () => {
     const answer = CONFIG.queries[`${DAS}.actuate`]({ region: region.uuid, looter: "Looter" }, { user: { isGM: false } });
     if ( there ) await answer.catch(() => {});
     else await expect(answer).rejects.toThrow("Introuvable");
+  });
+});
+
+describe("a trap's name is the GM's (TRP-119)", () => {
+  const trap = (id, found) => ({ _id: id, type: `${DAS}.trap`, name: `SECRET ${id}`, system: { armed: true, activation: "click", hidden: { enabled: true, found } } });
+  // The fake scene reads a behavior's shown name from its `name`.
+  const lever = (label, enabled=false) => ({ _id: "m", type: `${DAS}.mechanism`, name: label || "SECRET region",
+    system: { label, activation: "click", hidden: { enabled, found: false }, actions: [] } });
+  const names = region => {
+    game.user.isGM = false;
+    try { return [actuatedName(region), actuatedName(region, { gm: true }), actuatedName(region, { gm: false })]; }
+    finally { game.user.isGM = true; }
+  };
+  const NEUTRAL = "DLO.Mechanism.ThisLever";
+  it.each([
+    ["spotted", [trap("one", true)], NEUTRAL, "SECRET one"],
+    ["two on one lever, only the second spotted", [trap("one", false), trap("two", true)], NEUTRAL, "SECRET one"],
+    ["beside a lever still to be found", [trap("one", true), lever("SECRET lever", true)], NEUTRAL, "SECRET lever"],
+    ["beside a lever without a name, called by its region", [trap("one", true), lever("")], NEUTRAL, "SECRET region"],
+    ["beside a lever with a name", [trap("one", true), lever("Old lever")], "Old lever", "Old lever"]
+  ])("%s", async (_, behaviors, player, master) => {
+    const region = put(await world(), "Region", { _id: "pit", name: "SECRET region", shapes: square(100, 100), behaviors });
+    expect(names(region)).toEqual([player, master, player]);
+  });
+
+  it("whoever disarms it, the table reads « this trap »; a chest keeps the chest's name", () => {
+    expect(publicTrapName({ kind: "zone", name: "SECRET" })).toBe("DLO.TrapZone.ThisTrap");
+    expect(publicTrapName({ kind: "token", name: "SECRET" })).toBe("DLO.TrapZone.ThisTrap");
+    expect(publicTrapName({ kind: "door", name: "" })).toBe("DLO.TrapZone.ThisTrap");
+    expect(publicTrapName({ kind: "container", name: "Old chest" })).toBe("Old chest");
   });
 });
 
