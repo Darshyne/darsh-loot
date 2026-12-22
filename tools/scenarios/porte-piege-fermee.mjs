@@ -218,7 +218,22 @@ export default {
     const setCore = (rule, theater=false) => gm(`if ( args.has ) await game.settings.set("dnd5e-combat", "doorReach", args.rule);
       const { theater } = game.modules.get("dnd5e-combat").api; if ( theater.active() !== args.theater ) await theater.set(args.theater); await wait(800); return true;`, { has: core.has, rule, theater });
     ctx.restore(() => setCore(core.rule, core.theater));
+    // Spotted: clicked next to the door, then « open anyway » from far away, the question still on screen.
+    const walkAway = async () => {
+      await reset(); await spot(true);
+      const asked = await player(`globalThis.dloSaid = { list: [], own: ui.notifications.warn }; ui.notifications.warn = function(m, ...rest) { globalThis.dloSaid.list.push(m); return globalThis.dloSaid.own.call(this, m, ...rest); };
+        door().object.doorControl._onMouseDown({ button: 0, stopPropagation() {} });
+        return !!(await until(() => document.querySelector('.application.dialog button[data-action="open"]'), 4000));`);
+      const start = await player("return hp();");
+      await away();
+      return { asked, ...(await player(`document.querySelector('.application.dialog button[data-action="open"]')?.click(); await wait(2500);
+        const { list, own } = globalThis.dloSaid; ui.notifications.warn = own; delete globalThis.dloSaid;
+        return { ds: door().ds, armed: trap().armed, lost: args.start - hp(), said: list, windows: document.querySelectorAll(".application.dialog").length };`, { start })) };
+    };
     if ( core.has ) {
+      await setCore(true);
+      const left = await walkAway();
+      ctx.expect(left.asked && left.ds === CLOSED && left.armed && !left.lost && !left.windows && left.said.length === 1, `the Core's rule on, « open anyway » once far away: refused with the Core's sentence, the trap still armed (${tell(left)})`);
       const afar = [];
       await setCore(true);
       for ( const found of [false, true] ) { await reset(); await spot(found); await away(); afar.push(await player(FAR)); }
@@ -240,6 +255,8 @@ export default {
         `${what}, a player far from it: the trap goes off on nobody, closed, the GM told once, the next try opens (${tell([tries, notes])})`);
     }
     await setCore(false);
+    const gone = await walkAway();
+    ctx.expect(gone.asked && gone.ds === CLOSED && !gone.armed && !gone.lost && !gone.windows && gone.said.length === 1, `rule off, the same: the trap goes off on nobody, closed, nothing asked again (${tell(gone)})`);
     await reset();
     await gm(`await door().update({ "flags.darsh-loot.trap.armed": false, "flags.darsh-loot.trap.disarmed": true }); return true;`);   // `reset` puts the trap back in play
     await away();

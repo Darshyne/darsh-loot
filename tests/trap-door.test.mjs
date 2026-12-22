@@ -229,6 +229,31 @@ describe("a player opens it: never open before its trap has gone off", () => {
     } finally { foundry.applications.api.DialogV2 = own; }
   });
 
+  describe("spotted, and the player walks away while the question is on screen", () => {
+    const own = foundry.applications.api.DialogV2, before = [...(hooks.preUpdateWall ?? [])];
+    afterEach(() => { foundry.applications.api.DialogV2 = own; hooks.preUpdateWall = before; });
+    /** Click next to the door, then « open anyway » from far away; `refuses`: the Core's own handler, called first as in Foundry. */
+    const walkAway = async refuses => {
+      let writes = 0;
+      hooks.preUpdateWall = [() => { writes++; if ( near || !refuses ) return; said.push("the Core's sentence"); return false; }, ...before];
+      door({ hidden: { enabled: true, found: true } });
+      // As Foundry does: the first refusal ends the call.
+      wall.update = async (changes, options={}) => {
+        if ( "ds" in changes ) for ( const fn of hooks.preUpdateWall ) if ( fn(wall, { ...changes }, options, "p") === false ) return;
+        return update(changes, { ...options, noHook: true });
+      };
+      foundry.applications.api.DialogV2 = { wait: async () => { near = false; wall.parent.tokens = []; return "open"; } };
+      await wall.update({ ds: 1 }); await settle();
+      return [wall.ds, trap().armed, said, writes];
+    };
+    it("the Core refuses from there: its sentence alone, the trap still armed", async () => {
+      expect(await walkAway(true)).toEqual([0, true, ["the Core's sentence"], 2]);
+    });
+    it("the Core has no such rule: as any opening from afar, nothing asked again", async () => {
+      expect(await walkAway(false)).toEqual([0, false, ["DLO.TrappedTrap.Door.StaysClosed"], 2]);
+    });
+  });
+
   it("from afar, no GM connected: refused as from near", async () => {
     near = false; door();
     game.users.activeGM = null;

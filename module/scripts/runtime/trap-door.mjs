@@ -53,6 +53,21 @@ function askOnce(wall, h, options) {
   return answer;
 }
 
+/** On this client: the doors whose opening is written once more only to hear whether the Core still lets it through. */
+const probing = new Set();
+
+/**
+ * The player walked away while the question about a spotted trap was on screen: would the door still be opened from there? The opening is
+ * written again and stops here if it comes this far. The Core's own rule is heard before (it says why it refuses): no copy of it here.
+ */
+async function stillAllowed(wall) {
+  probing.add(wall.uuid);
+  try {
+    await wall.update({ ds: states().OPEN });
+    return !probing.has(wall.uuid);
+  } finally { probing.delete(wall.uuid); }
+}
+
 /** At the active GM: the last held opening of each door, for the forced lock or the lever that made it. */
 const held = new Map();
 
@@ -112,6 +127,7 @@ function mustAsk(h) {
 /** The door is being opened: held back while the GM is asked. What else the same update writes goes through. */
 function onPreUpdateWall(wall, changes, options) {
   if ( (changes.ds !== states().OPEN) || (wall.ds === states().OPEN) || options[OPEN_OK] || !isDoorWall(wall) ) return;
+  if ( probing.delete(wall.uuid) ) return false;
   held.delete(wall.uuid);
   const h = trapHandle(wall);
   const same = asking.get(wall.uuid);   // the same gesture again: held back too, without a word
@@ -147,6 +163,7 @@ async function tryOpening(wall, h, { sound, by=null, [DOOR_FOR]: other=null }={}
     const token = openerOf(h, game.user);
     if ( !game.users.activeGM ) { tellDoorStaysClosed({ noGM: true }); return { noGM: true }; }
     if ( !(await (token ? trapGate(h, token, ["open"]) : freeTrapGate(h, ["open"]))) ) return null;
+    if ( token && !openerOf(h, game.user) && !(await stillAllowed(wall)) ) return null;
   }
   let answer = game.users.activeGM ? await askGM(OPEN_QUERY, handleOpen, { wall: wall.uuid, by }) : { open: true };
   if ( answer?.playing && game.user.isGM && !other && (await gmOpensAnyway({ doc: wall })) ) {
@@ -181,7 +198,7 @@ function tellNotSetOff(wall) {
   tellGMs(loc("TrappedTrap.Door.NotSetOff", { distance }));
 }
 
-/** A player opened it with none of their tokens near: the trap went off with nobody as its opener, the GMs know why it may have hit no one. */
+/** A player tried to open it with none of their tokens near: the trap went off with nobody as its opener, the GMs know why it may have hit no one. */
 function tellSetOffFromAfar(wall, user) {
   log.info(`trapped door ${wall.id}: opened from afar by ${user.name}, its trap goes off without an opener`);
   tellGMs(loc("TrappedTrap.Door.SetOffFromAfar", { user: user.name ?? "" }));
