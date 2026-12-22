@@ -53,7 +53,7 @@ export function actorChanged(delta) {
  * @param {{ auto: string, trigger?: string|null, area?: string|null, origin?: string|null }} links  the region under the token, and
  *   the named elements **that exist** on the scene (UUIDs)
  * @param {{ masked?: boolean, areaHidden?: boolean }} state  `areaHidden`: the named area's core « Hidden » box
- * @returns {{ area: "auto"|"named"|"copy", trigger: string|null, origin: "tile"|"named", oneDetection: boolean, keepsAuto: boolean }}
+ * @returns {{ area: "auto"|"named"|"copy", trigger: string|null, origin: "tile"|"named", oneDetection: boolean }}
  *   `area`: the region that gets the behavior (« copy »: a new one, of the named area's shape); `trigger`: null when it is that region
  */
 export function convertedLinks({ auto, trigger=null, area=null, origin=null }, { masked=false, areaHidden=false }={}) {
@@ -66,8 +66,7 @@ export function convertedLinks({ auto, trigger=null, area=null, origin=null }, {
     area: place,
     trigger: (from === carrying) ? null : from,
     origin: origin ? "named" : "tile",
-    oneDetection: !trigger && !origin,
-    keepsAuto: (place === "auto") || (from === auto)
+    oneDetection: !trigger && !origin
   };
 }
 

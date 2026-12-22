@@ -73,19 +73,19 @@ describe("DCs set by hand", () => {
 describe("trigger, area and origin", () => {
   const cases = [
     // trigger, area, origin → area, trigger named, origin, one detection, the region under the token kept
-    [null, null, null, "auto", null, "tile", true, true],
-    [TRIGGER, null, null, "auto", TRIGGER, "tile", false, true],
-    [null, AREA, null, "named", AUTO, "tile", true, true],
-    [null, null, ORIGIN, "auto", null, "named", false, true],
-    [TRIGGER, AREA, null, "named", TRIGGER, "tile", false, false],
-    [TRIGGER, null, ORIGIN, "auto", TRIGGER, "named", false, true],
-    [null, AREA, ORIGIN, "named", AUTO, "named", false, true],
-    [TRIGGER, AREA, ORIGIN, "named", TRIGGER, "named", false, false],
-    [AREA, AREA, null, "named", null, "tile", false, false],      // the same region for both
-    [AUTO, AUTO, null, "auto", null, "tile", false, true]         // the token's own region, named by hand
+    [null, null, null, "auto", null, "tile", true],
+    [TRIGGER, null, null, "auto", TRIGGER, "tile", false],
+    [null, AREA, null, "named", AUTO, "tile", true],
+    [null, null, ORIGIN, "auto", null, "named", false],
+    [TRIGGER, AREA, null, "named", TRIGGER, "tile", false],
+    [TRIGGER, null, ORIGIN, "auto", TRIGGER, "named", false],
+    [null, AREA, ORIGIN, "named", AUTO, "named", false],
+    [TRIGGER, AREA, ORIGIN, "named", TRIGGER, "named", false],
+    [AREA, AREA, null, "named", null, "tile", false],      // the same region for both
+    [AUTO, AUTO, null, "auto", null, "tile", false]         // the token's own region, named by hand
   ];
-  it.each(cases)("%s / %s / %s", (trigger, area, origin, place, named, source, oneDetection, keepsAuto) => {
-    expect(convertedLinks({ auto: AUTO, trigger, area, origin })).toEqual({ area: place, trigger: named, origin: source, oneDetection, keepsAuto });
+  it.each(cases)("%s / %s / %s", (trigger, area, origin, place, named, source, oneDetection) => {
+    expect(convertedLinks({ auto: AUTO, trigger, area, origin })).toEqual({ area: place, trigger: named, origin: source, oneDetection });
     const out = convert({}, { links: { trigger, area, origin } });
     expect(out.behavior.system.triggerRegion).toBe(named);
     expect(!!out.tile).toBe(source === "tile");
@@ -95,7 +95,7 @@ describe("trigger, area and origin", () => {
   it("an area hidden: a new region of its shape, the trigger named even when it is that area", () => {
     const links = { auto: AUTO, trigger: null, area: AREA };
     expect(convertedLinks(links, { areaHidden: true })).toMatchObject({ area: "copy", trigger: AUTO });
-    expect(convertedLinks({ ...links, trigger: AREA }, { areaHidden: true })).toMatchObject({ area: "copy", trigger: AREA, keepsAuto: false });
+    expect(convertedLinks({ ...links, trigger: AREA }, { areaHidden: true })).toMatchObject({ area: "copy", trigger: AREA });
   });
   it("an area hidden with its whole trap, out of play, is taken as it is", () => {
     expect(convertedLinks({ auto: AUTO, area: AREA }, { masked: true, areaHidden: true }).area).toBe("named");
