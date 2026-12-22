@@ -207,7 +207,8 @@ export default {
       afar.push(await player(FAR));
     }
     ctx.expect(afar.every(r => r?.ds === CLOSED && r.armed && r.said.length === 1 && !r.windows) && tell(afar[0]) === tell(afar[1]), `a player far from it, spotted or not: refused in the same words, the trap still armed (${tell(afar)})`);
-    await reset(CLOSED, { armed: false, disarmed: true });
+    await reset();
+    await gm(`await door().update({ "flags.darsh-loot.trap.armed": false, "flags.darsh-loot.trap.disarmed": true }); return true;`);   // `reset` puts the trap back in play
     await away();
     const harmless = await player(FAR);
     ctx.expect(harmless?.ds === OPEN && !harmless.said.length, `the same door, its trap disarmed: opens from afar as before (${tell(harmless)})`);
