@@ -23,7 +23,7 @@ import { rivalCopy } from "./trap-convert-writes.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { confirmTrapDelete } from "../apps/trap-delete-dialog.mjs";
 import { copiesOf, tellCopies } from "./trap-copies.mjs";
-import { sendBare, fillMessage, noButton, messageInfo, DELETED } from "./gm-message.mjs";
+import { sendBare, fillMessage, noButton, messageInfo, DELETED, KEPT } from "./gm-message.mjs";
 
 /** What our own writes carry: a fresh object per write, since the core writes into the options it is given. */
 const options = () => ({ dloTrapDelete: true, dloNoFollow: true });
@@ -226,7 +226,20 @@ export async function restoreTrap(id) {
   snapshots.delete(id);
   log.info(`trap restored: ${snapshot.names.join(", ")}`);
   ui.notifications.info(loc("TrapDelete.Restored"));
+  await dropMessages(id, snapshot);
   return true;
+}
+
+/** The trap is back: the messages that say it was deleted go, and so do those about the kept copy of its token. */
+async function dropMessages(id, snapshot) {
+  const back = new Set((snapshot.converted ?? []).map(c => c.ids[0]));
+  const stale = game.messages.filter(m => {
+    const kept = messageInfo(m, KEPT);
+    return (messageInfo(m, DELETED)?.id === id) || ((kept?.scene === snapshot.scene) && back.has(kept?.id));
+  });
+  try { if ( stale.length ) await ChatMessage.implementation.deleteDocuments(stale.map(m => m.id)); }
+  catch(err) { log.warn("messages about a restored trap not deleted:", err.message); }
+  sessionStorage.removeItem(namesKey(id));
 }
 
 /** The button of the private message: works for 10 minutes, on the client that deleted. */
