@@ -39,7 +39,7 @@ const TOOLS = `
     } finally { for ( const k of Object.keys(back) ) delete ui.notifications[k]; for ( const k of Object.keys(back) ) if ( ui.notifications[k] !== back[k] ) ui.notifications[k] = back[k]; }
     const seen = fresh().filter(m => m.visible).map(m => m.rolls.length ? "roll" : m.content.replace(/<[^>]+>/g, "").trim());
     // Every message this client holds, shown or not: ids and numbers left out (the dice differ from one time to the next).
-    const plain = text => text.replace(/\b[A-Za-z0-9]{16}\b/g, "ID").replace(/[+-]?\s*\d+(\.\d+)?/g, "N");
+    const plain = text => text.replace(/\\b[A-Za-z0-9]{16}\\b/g, "ID").replace(/[+-]?\\s*\\d+(\\.\\d+)?/g, "N");
     const data = fresh().map(m => { const o = m.toObject(); return plain(JSON.stringify({ type: o.type, whisper: o.whisper.length, blind: o.blind, flavor: o.flavor, content: o.content, flags: o.flags, system: o.system, rolls: m.rolls.map(r => r.formula) })); }).sort();
     return { said: said.map(plain), seen: seen.map(plain), data };
   };
