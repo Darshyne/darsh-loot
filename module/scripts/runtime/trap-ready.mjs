@@ -35,10 +35,10 @@ async function handleCopy({ uuid }, { user }) {
 
 /** The actor that plays: a world actor as it is, a compendium one through its copy (dnd5e uses nothing from a compendium). */
 async function playable(uuid) {
-  const actor = await actorOf(uuid);
-  if ( !actor?.pack ) return actor;
-  const copy = worldCopyOf(uuid);
+  if ( !uuid.startsWith("Compendium.") ) return actorOf(uuid);
+  const copy = worldCopyOf(uuid);   // first: its compendium may be gone since (module turned off)
   if ( copy ) return copy;
+  const actor = await actorOf(uuid);
   if ( !canPlay(actor) ) return actor;   // nothing to play: said so (« empty »), not copied
   const made = await askGM(COPY_QUERY, handleCopy, { uuid });
   return made ? actorOf(made.uuid) : null;
