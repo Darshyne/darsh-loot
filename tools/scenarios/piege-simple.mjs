@@ -151,7 +151,7 @@ export default {
       await own();
       const offered = !!$('[data-action="newSimple"]');
       await click('[data-action="newSimple"]');
-      const shown = { name: $('[data-simple="name"]')?.placeholder, power: !!$('[data-draft="activity"]'), notice: !!$(".dlo-trap-none"), raw: raw(), typed: Object.keys(editor().simple?.edits ?? { none: 1 }).length };
+      const shown = { name: $('[data-simple="name"]')?.placeholder, power: !!$('[data-application-part="simple"] [data-draft="activity"]'), notice: !!$(".dlo-trap-none"), raw: raw(), typed: Object.keys(editor().simple?.edits ?? { none: 1 }).length };
       const closed = await save();
       const problems = editor()?.element.querySelectorAll(".dlo-simple-problem").length;
       await change('[data-simple="kind"]', "save");
