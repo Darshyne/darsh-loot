@@ -170,6 +170,8 @@ function onCreateMessage(message) {
 
 export function registerHandoutInit() {
   CONFIG.queries[SHOW_QUERY] = handleShow;
+  // Here, not at "ready": Foundry draws the chat before it, and an older card would not enlarge.
+  route("renderChatMessageHTML", "ambience image: enlarge", onRenderMessage);
 }
 
 /** After `registerTraps`: the section goes below the trap's, which must already be in the window. */
@@ -178,6 +180,5 @@ export function registerHandout() {
   route(DOOR_MENU_HOOK, "menu: show an ambience image", onDoorMenu);
   route(TOKEN_MENU_HOOK, "menu: show an ambience image", onTokenMenu);
   route("renderPrototypeTokenConfig", "ambience image settings", onRenderPrototypeConfig);
-  route("renderChatMessageHTML", "ambience image: enlarge", onRenderMessage);
   route("createChatMessage", "ambience image: sound", onCreateMessage);
 }
