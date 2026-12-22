@@ -143,7 +143,7 @@ export function tellStaysClosed(name, { fired=false }={}) {
   ui.notifications.warn(loc(fired ? "TrappedTrap.StaysClosed" : "TrappedTrap.StillPlaying", { name: foundry.utils.escapeHTML(name ?? "") }));
 }
 
-/** Why a trapped door stays closed (TRP-22): `far`, `small` and `noGM` would be said of any door, and give no trap away. */
+/** Why a trapped door stays closed (TRP-22): `far` and `noGM` would be said of any door, and give no trap away. */
 const DOOR_REASONS = { fired: "StaysClosed", playing: "StillPlaying", far: "TooFar", noGM: "NoGM" };
 
 export function tellDoorStaysClosed(answer={}) {

@@ -42,26 +42,22 @@ const HIDDEN_KEYS = ["enabled", "skill", "dc", "passive", "radius", "found", "te
 /*  Which settings each carrier has             */
 /* -------------------------------------------- */
 
-const COMMON = ["activity", "initiative", "minSize", "hidden", "source.hidden", "rearm", "delay", "disarmDc", "disarmCheck", "failure",
+const COMMON = ["activity", "initiative", "hidden", "source.hidden", "rearm", "delay", "disarmDc", "disarmCheck", "failure",
   "animation", "sound"];   // lot 4c (TRP-70): « Automatic », « None » or a chosen file
 const STATE = ["armed", "disarmed", "triggeredAt"];
+/** `minSize`: only what one steps on; a door or a container opened goes off for any size, a value stored earlier stays unread (TRP-22). */
 const BY_KIND = {
-  zone: ["label", "actor", "triggerRegion", "activation", "height", "source.uuid", "handout", ...STATE],
+  zone: ["label", "actor", "triggerRegion", "activation", "minSize", "height", "source.uuid", "handout", ...STATE],
   container: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "effectMode", ...STATE],
   door: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "effectMode", "handout", ...STATE],
-  token: ["enabled", "triggerRegion", "height", "source.uuid", "effectRegion", "handout", ...STATE],
-  prototype: ["enabled", "height"]
+  token: ["enabled", "triggerRegion", "minSize", "height", "source.uuid", "effectRegion", "handout", ...STATE],
+  prototype: ["enabled", "minSize", "height"]
 };
 /**
  * What a hazard (lot 3d) does not have: nothing to discover, no initiative, nothing to rearm — and one area only, struck by any size
  * (runtime/hazards.mjs forces `triggerRegion: null`, `minSize: "tiny"`).
  */
 const NOT_HAZARD = new Set(["hidden", "source.hidden", "initiative", "rearm", "delay", "triggerRegion", "minSize"]);
-/**
- * What a trap that goes off when its door or container is opened does not have: the smallest size is for what one steps on (TRP-22,
- * owner 2026-12-22). A value stored earlier stays as it is, not shown and not used.
- */
-const NOT_OPENED = new Set(["minSize"]);
 
 /**
  * The settings the window shows for this carrier (NOTES.md §2 is the checklist).
@@ -71,7 +67,6 @@ const NOT_OPENED = new Set(["minSize"]);
  */
 export function fieldsFor(kind, variant="trap") {
   const out = new Set([...COMMON, ...(BY_KIND[kind] ?? [])]);
-  if ( ["container", "door"].includes(kind) ) for ( const key of NOT_OPENED ) out.delete(key);
   if ( variant === "hazard" ) for ( const key of NOT_HAZARD ) out.delete(key);
   return out;
 }
@@ -260,7 +255,7 @@ export function prototypeSystem(raw) {
   if ( !raw || (typeof raw !== "object") || !Object.keys(raw).length ) return null;
   const draft = toDraft("prototype", raw);
   const out = {};
-  for ( const key of [...COMMON, "height"] ) {
+  for ( const key of [...COMMON, "minSize", "height"] ) {
     const keys = key.split(".");
     const last = keys.pop();
     const holder = keys.reduce((o, k) => (o[k] ??= {}), out);

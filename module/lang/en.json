@@ -1084,10 +1084,6 @@
               "hint": "What the player who finds it reads. Empty: \"You notice a trap.\""
             }
           },
-          "minSize": {
-            "label": "Minimum size",
-            "hint": "The smallest creature whose opening sets it off. Small by default."
-          },
           "initiative": {
             "label": "Initiative",
             "hint": "Its place in the initiative in advanced trap mode (20 by default)."

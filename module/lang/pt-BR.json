@@ -969,10 +969,6 @@
               "hint": "O que lê o jogador que a encontra. Vazio: \"Você nota uma armadilha.\""
             }
           },
-          "minSize": {
-            "label": "Tamanho mínimo",
-            "hint": "A menor criatura que aciona a armadilha ao abrir o objeto. Pequeno por padrão."
-          },
           "initiative": {
             "label": "Iniciativa",
             "hint": "Sua posição na Iniciativa no modo avançado de armadilhas (20 por padrão)."

@@ -1084,10 +1084,6 @@
               "hint": "Ce que lit le joueur qui le trouve. Vide : « Vous remarquez un piège. »"
             }
           },
-          "minSize": {
-            "label": "Taille minimale",
-            "hint": "La plus petite créature qui le fait partir en l'ouvrant. Petite par défaut."
-          },
           "initiative": {
             "label": "Initiative",
             "hint": "Sa place dans l'initiative en mode piège avancé (20 par défaut)."

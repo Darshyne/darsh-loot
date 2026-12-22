@@ -1013,10 +1013,6 @@
               "hint": "Ciò che legge il giocatore che la trova. Vuoto: \"Noti una trappola.\""
             }
           },
-          "minSize": {
-            "label": "Taglia minima",
-            "hint": "La creatura più piccola che la fa scattare aprendolo. Piccola per impostazione predefinita."
-          },
           "initiative": {
             "label": "Iniziativa",
             "hint": "Il suo posto nell'ordine di Iniziativa in modalità trappole avanzata (20 per impostazione predefinita)."
