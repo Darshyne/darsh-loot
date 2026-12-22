@@ -123,8 +123,9 @@ async function restoreToken(scene, backup, trap) {
   const was = (trap && !backup.pending) ? trap.disabled : false;
   const reason = cannotRestore(scene, backup);
   if ( reason ) {
-    if ( trap && backup.pending ) await finishZone(scene, backup);   // the zone trap is the only one left: it stays the trap for good
-    throw new Error(reason);
+    const finish = trap && backup.pending;
+    if ( finish ) await finishZone(scene, backup);   // the zone trap is the only one left: it stays the trap for good
+    throw new Error(`${reason} ${loc(finish ? "TrapConvert.ZoneTookOver" : "TrapConvert.Unchanged")}`);
   }
   await operation({ label: loc("TrapConvert.BackLabel", { name: backup.name }), journal: false }, async steps => {
     let undone = true;
@@ -215,8 +216,8 @@ export async function askBack(scene, trapId) {
     notUnderWay(scene, trapId);
     const reason = scene.tokens.has(backup.token._id) ? null : cannotRestore(scene, backup);
     if ( reason ) {
-      if ( backup.pending ) await putTokenBack(scene, trapId);   // cut short: refused all the same, once its zone trap works
-      throw new Error(reason);
+      if ( backup.pending ) await putTokenBack(scene, trapId);   // cut short: refused all the same, once its zone trap works, and the reason says so
+      throw new Error(`${reason} ${loc("TrapConvert.Unchanged")}`);
     }
     const trap = convertedTrap(scene, trapId);
     if ( trap ) settingsWindow(trap);

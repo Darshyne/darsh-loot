@@ -464,6 +464,17 @@ describe("a way back that would bring nothing sane", () => {
     scene.levels.clear();
     expect(cannotRestore(scene, backup)).toContain("BackNoLevel");
   });
+  it.each([[false, "Unchanged"], [true, "ZoneTookOver"]])("the refusal says what was done (cut short: %s)", async (cut, end) => {
+    const scene = await world();
+    const { id } = await convertToken(scene.tokens.get("tok"));
+    if ( cut ) await scene.update({ [`flags.${DAS}.trapBackups.${id}.pending`]: "gone" });
+    documents.delete("Actor.npc");
+    const format = game.i18n.format;
+    game.i18n.format = (key, data) => `${key} [${Object.values(data ?? {})}]`;
+    await refused(scene, id);
+    game.i18n.format = format;
+    expect([told.length, told[0].includes("BackNoActor"), told[0].includes(end)]).toEqual([1, true, true]);
+  });
   it("cut short, and its actor deleted since: the zone trap works, and says so", async () => {
     const scene = await world();
     const behavior = await convertToken(scene.tokens.get("tok"));
