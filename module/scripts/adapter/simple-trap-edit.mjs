@@ -29,12 +29,20 @@ export function otherTrapsOf(actor, own) {
 
 const SHOWN = 4;
 
+/** « DC 13 Constitution »: dnd5e's own label names the ability behind the DC, none for a fixed one, never the one that saves. */
+function saveLabel(activity) {
+  const dc = activity.save?.dc?.value;
+  if ( !dc ) return "";
+  const names = [...(activity.save.ability ?? [])].map(id => CONFIG.DND5E.abilities[id]?.label).filter(Boolean);
+  return game.i18n.format("DND5E.SaveDC", { dc, ability: game.i18n.getListFormatter({ type: "disjunction" }).format(names) }).trim();
+}
+
 /** What an actor the form does not hold launches, in dnd5e's own words: one line by activity, the first ones only. */
 export function strikeSummary(actor) {
   const items = (actor?.items?.contents ?? []).filter(i => i.system.activities?.size);
   const lines = items.flatMap(item => item.system.activities.contents.map(a => {
-    const { toHit, save, damages } = a.labels ?? {};
-    const what = [toHit, save, ...(damages ?? []).map(d => d.label)].filter(Boolean).join(" · ");
+    const { toHit, damages } = a.labels ?? {};
+    const what = [toHit, saveLabel(a), ...(damages ?? []).map(d => d.label)].filter(Boolean).join(" · ");
     const name = a.name || item.name;
     return what ? loc("SimpleTrap.SummaryLine", { name, what }) : name;
   }));

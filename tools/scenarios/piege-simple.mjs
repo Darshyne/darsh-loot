@@ -220,7 +220,9 @@ export default {
         const out = { form: !!$("[data-simple]"), summary: $(".dlo-strike-summary")?.textContent.trim() ?? null }; await editor().close(); await doc.update({ [path]: back }); return out; };
       const out = { bonus: await look(item, "system.activities." + id + ".save.bonus", "1", ""), rider: await look(effect, "system.rider.statuses", ["prone"], []),
         filter: await look(effect, "system.conditions", '{"k":"details.type.value","v":"beast"}', "{}"), magical: await look(effect, "system.magical", true, false) };
-      await open(); out.plain = !!$("[data-simple]"); await editor().close(); return out;`);
+      await open(); out.plain = !!$("[data-simple]"); await editor().close();
+      out.dc = game.i18n.format("DND5E.SaveDC", { dc: 40, ability: CONFIG.DND5E.abilities.con.label }); return out;`);
+    ctx.expect(enriched?.bonus.summary?.includes(enriched.dc), `the summary names the ability that saves (${JSON.stringify([enriched?.dc, enriched?.bonus.summary])})`);
     ctx.expect(enriched?.plain && ["bonus", "rider", "filter", "magical"].every(k => !enriched[k].form && enriched[k].summary),
       `enriched in its sheet: the summary, never the form; put back, the form again (${JSON.stringify(enriched)})`);
 
