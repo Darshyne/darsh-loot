@@ -122,8 +122,10 @@ export default {
     // Placed by the GM; the player's client has it there too before anything is read (on a loaded machine a fixed delay was too short).
     const put = async (id, key) => {
       await gm(`await scene.tokens.get(args.id).update({ ...args.at[args.key] }, { animate: false, teleport: true }); await wait(900); return true;`, { id, key });
-      return player(`const there = () => { const t = scene.tokens.get(args.id), at = args.at[args.key]; return (t?.x === at.x) && (t.y === at.y) && (t.object?.x === at.x) && (t.object.y === at.y); };
+      const placed = await player(`const there = () => { const t = scene.tokens.get(args.id), at = args.at[args.key]; return (t?.x === at.x) && (t.y === at.y) && (t.object?.x === at.x) && (t.object.y === at.y); };
         for ( let i = 0; (i < 100) && !there(); i++ ) await wait(100); await wait(200); return there();`, { id, key });
+      if ( !placed ) ctx.expect(false, `the player's client has the token on ${key} before anything is read there`);
+      return placed;
     };
     const look = (key, extra="") => player(`const p = { x: args.at[args.key].x + 50, y: args.at[args.key].y + 50 }; const seen = declared(p, args.token); let menu = await press(p, args.token); const first = menu; ${extra}
       const r = { seen, menu, first }; closeMenu(); return r;`, { key });
