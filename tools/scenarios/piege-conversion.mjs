@@ -145,7 +145,7 @@ export default {
         const L = key => game.i18n.localize("DLO.TrapConvert." + key);
         return { gm: game.user.isGM, there: canvas.scene?.id === args.scene, hidden: tile?.hidden, visible: tile?.object?.visible ?? false,
           entries: (entries ?? []).map(e => e.label).filter(l => ["Menu", "BackMenu", "ForgetMenu"].some(k => l === L(k))),
-          messages: game.messages.filter(m => m.getFlag("darsh-loot", "trapCopy") || m.getFlag("darsh-loot", "trapRepaired")).filter(m => m.visible).length };`, { scene: setup.scene, tile: done?.tile.id });
+          messages: game.messages.filter(m => m.getFlag("darsh-loot", "trapCopy")).filter(m => m.visible).length };`, { scene: setup.scene, tile: done?.tile.id });
       ctx.log(`player: ${JSON.stringify(p)}`);
       ctx.expect(p && !p.gm && p.there && p.hidden && !p.visible && !p.entries.length && !p.messages, `a player sees no image, no entry, no message`);
     } else ctx.log("no player client: player side not checked");
@@ -208,28 +208,16 @@ export default {
     const notice = await gm(`
       const { tellTrapTokens } = await import("/modules/darsh-loot/scripts/runtime/trap-notice.mjs");
       const KEY = ["darsh-loot", "trapTokensTold"];
-      const mine = () => game.messages.contents.filter(m => m.getFlag("darsh-loot", "trapNotice"));
-      const out = { atLoad: game.settings.get(...KEY), messagesAtLoad: mine().length };
+      const out = { atLoad: game.settings.get(...KEY) };
       await game.settings.set(...KEY, false);
-      const known = new Set(mine().map(m => m.id));
-      // One is in the chat already: a GM sent it and left before noting it. Noted, not sent again.
-      const old = mine();
-      out.again = old.length ? [await tellTrapTokens(), game.settings.get(...KEY)] : null;
-      for ( const m of old ) await m.update({ "flags.darsh-loot.trapNotice": false });
-      await game.settings.set(...KEY, false);
-      out.sent = [await tellTrapTokens(), await tellTrapTokens()];
-      for ( const m of old ) await m.update({ "flags.darsh-loot.trapNotice": true });
-      const fresh = mine().filter(m => !known.has(m.id));
-      return { ...out, fresh: fresh.map(m => m.id), text: fresh[0]?.content.replace(/<[^>]+>/g, " "), named: fresh[0]?.content.includes(scene.name) };`, setup);
+      const known = new Set(game.messages.keys()), told = [], info = ui.notifications.info;
+      ui.notifications.info = (text, options) => { told.push({ text, permanent: options?.permanent }); };
+      try { out.sent = [await tellTrapTokens(), await tellTrapTokens()]; } finally { ui.notifications.info = info; }
+      return { ...out, told, chat: [...game.messages.keys()].filter(id => !known.has(id)).length, named: told[0]?.text.includes(foundry.utils.escapeHTML(scene.name)) };`, setup);
     ctx.log(`notice: ${JSON.stringify(notice)}`);
-    ctx.expect(notice?.atLoad === true, `the message was dealt with at this world's first load (${notice?.messagesAtLoad} message(s))`);
-    ctx.expect(notice && (!notice.again || (notice.again.join() === "false,true")), `already in the chat: noted, not sent again (${notice?.again})`);
-    ctx.expect(notice?.sent.join() === "true,false" && notice.fresh.length === 1 && notice.named, `sent once, it names the scene and its trap tokens`);
-    if ( typeof ctx.asPlayer === "function" ) {
-      const seen = await ctx.asPlayer(`return game.messages.filter(m => args.ids.includes(m.id) && m.visible).length;`, { ids: notice?.fresh ?? [] });
-      ctx.expect(seen === 0, `a player does not see it (${seen})`);
-    }
-    await gm(`for ( const m of game.messages.contents.filter(m => args.fresh.includes(m.id)) ) await m.delete(); return true;`, { scene: setup.scene, fresh: notice?.fresh ?? [] });
+    ctx.expect(notice?.atLoad === true, `the message was dealt with at this world's first load `);
+    ctx.expect(notice?.sent.join() === "true,false" && notice.told.length === 1 && notice.told[0].permanent && notice.named, `told once, on the GM's screen until closed: it names the scene and its trap tokens`);
+    ctx.expect(notice?.chat === 0, `nothing in the chat, which every client receives (${notice?.chat})`);
 
     // 3. The two dangerous moments: a write refused, then a reload between them.
     const broken = await gm(`
@@ -249,11 +237,11 @@ export default {
       const b = await convertToken(token("alone"));
       await b.update({ disabled: true });
       await markTrapBackup(scene, b.id, game.user.id);
-      out.cut = { live: live("alone"), repaired: await repairConversions() };
-      await wait(1200);
-      const told = game.messages.contents.filter(m => m.getFlag("darsh-loot", "trapRepaired") === b.id);
+      const told = [], info = ui.notifications.info;
+      ui.notifications.info = text => { told.push(text); };
+      try { out.cut = { live: live("alone"), repaired: await repairConversions() }; await wait(1200); } finally { ui.notifications.info = info; }
       Object.assign(out.cut, { after: live("alone"), same: state() === before, differ: differ(before, state()), told: told.length });
-      for ( const m of game.messages.contents.filter(m => m.getFlag("darsh-loot", "trapRepaired") || (m.getFlag("darsh-loot", "operation") && m.timestamp > Date.now() - 60000)) ) await m.delete();
+      for ( const m of game.messages.contents.filter(m => m.getFlag("darsh-loot", "operation") && m.timestamp > Date.now() - 60000) ) await m.delete();
       return out;`, setup);
     ctx.log(`broken: ${JSON.stringify(broken)}`);
     for ( const [key, text] of [["deletion", "the token's deletion refused"], ["switchOn", "the zone trap's switch on refused, the token already gone"]] ) {
@@ -311,8 +299,9 @@ export default {
       const elsewhere = [];
       Hooks.callAll("dnd5e-combat.groundMenu", elsewhere, { token: null, point: { x: 950, y: 350 } });
       const out = { text, live: live("alone"), menu: [!!entry(menu, "TrapConvert.BackMenuOf", data), !!entry(menu, "TrapConvert.ForgetMenuOf", data)],
-        elsewhere: !!entry(elsewhere, "TrapConvert.BackMenuOf", data), message: !!copy };
+        elsewhere: !!entry(elsewhere, "TrapConvert.BackMenuOf", data), message: !!copy && !JSON.stringify([copy, ...mine("trapRestore")].map(m => m.toObject())).includes(data.name) };
       const html = copy ? await copy.renderHTML() : null;
+      out.shown = !!html?.textContent.includes(data.name);
       html?.querySelector('button[data-do="back"]')?.click();
       await answer("yes");
       await until(() => scene.tokens.has(args.alone), 5000); await wait(1500);
@@ -323,6 +312,7 @@ export default {
       return out;`, setup);
     ctx.log(`orphan: ${JSON.stringify(orphan)}`);
     ctx.expect(orphan?.live.length === 0 && orphan.text?.includes("DAS trap alone") && orphan.message, `deleted: its window and a private message say the token's copy is kept`);
+    ctx.expect(orphan?.shown, "that message names the trap on the GM's screen only");
     ctx.expect(orphan?.menu.every(Boolean) && !orphan.elsewhere, `the square where the token stood offers « Back » and « Forget », another square does not (${JSON.stringify(orphan?.menu)})`);
     ctx.expect(orphan?.back.join() === "token" && orphan.same, `the message's « Back » puts the token back as it was (${JSON.stringify(orphan?.differ)})`);
     ctx.expect(orphan?.restored.join() === "token", `« Restore the trap » afterwards makes no second trap (${JSON.stringify(orphan?.restored)})`);

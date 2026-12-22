@@ -22,7 +22,7 @@ import { trapsOfElement, sceneTrapGroups, outsideUsers, sceneOf } from "../adapt
 import { rivalCopy } from "./trap-convert-writes.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { confirmTrapDelete } from "../apps/trap-delete-dialog.mjs";
-import { copiesOf, tellCopies } from "./trap-copies.mjs";
+import { copiesOf, tellCopies, bareContent, fillMessage } from "./trap-copies.mjs";
 
 /** What our own writes carry: a fresh object per write, since the core writes into the options it is given. */
 const options = () => ({ dloTrapDelete: true, dloNoFollow: true });
@@ -173,14 +173,12 @@ const restoreTrapData = (kind, data) => ({ [prefixOf(kind)]: data });
 /*  Restore the trap (TRP-84)                   */
 /* -------------------------------------------- */
 
+/** Its names are written by the GM's own client when it shows it (`onRenderMessage`): every client receives a whisper. */
 async function restoreMessage(id, snapshot) {
-  const names = snapshot.names.length ? snapshot.names.join(", ") : loc("TrapZone.ThisTrap");
-  const escape = foundry.utils.escapeHTML;
   return ChatMessage.implementation.create({
     whisper: [game.user.id], speaker: { alias: loc("TrapDelete.Speaker") },
     flags: { [MODULE_ID]: { trapRestore: { id, until: snapshot.until } } },
-    content: `<p><i class="fa-solid fa-trash"></i> ${escape(loc("TrapDelete.Message", { names }))}</p>`
-      + `<button type="button" class="dlo-trap-restore" data-id="${id}"><i class="fa-solid fa-rotate-left"></i> ${escape(loc("TrapDelete.RestoreButton"))}</button>`
+    content: bareContent()
   });
 }
 
@@ -228,7 +226,11 @@ export async function restoreTrap(id) {
 /** The button of the private message: works for 10 minutes, on the client that deleted. */
 function onRenderMessage(message, html) {
   const info = message.getFlag?.(MODULE_ID, "trapRestore");
-  const button = info && html.querySelector?.("button.dlo-trap-restore");
+  if ( !info || !game.user.isGM ) return;
+  const names = snapshots.get(info.id)?.names, escape = foundry.utils.escapeHTML;
+  fillMessage(html, "button.dlo-trap-restore", names && `<i class="fa-solid fa-trash"></i> ${escape(loc("TrapDelete.Message", { names: names.join(", ") || loc("TrapZone.ThisTrap") }))}`,
+    `<button type="button" class="dlo-trap-restore"><i class="fa-solid fa-rotate-left"></i> ${escape(loc("TrapDelete.RestoreButton"))}</button>`);
+  const button = html.querySelector?.("button.dlo-trap-restore");
   if ( !button ) return;
   const live = () => snapshots.has(info.id) && (Date.now() <= info.until);
   if ( !live() ) { button.disabled = true; button.dataset.tooltip = loc("TrapDelete.Expired"); return; }

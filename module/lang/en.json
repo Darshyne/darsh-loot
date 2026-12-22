@@ -1246,6 +1246,7 @@
       "Done": "Trap deleted ({count}). A private message lets you restore it.",
       "Speaker": "DAS · Loot & Trade",
       "Message": "Deleted: {names}.",
+      "MessageBare": "The GM deleted something from a scene.",
       "RestoreButton": "Restore the trap",
       "Expired": "This trap can no longer be restored here (10 minutes have passed, or the page was reloaded).",
       "RestoreFailed": "The trap was not fully restored ({what}). Try the button again.",

@@ -17,6 +17,14 @@ const { syncTrapParts } = await import("../module/scripts/runtime/concealed-regi
 const { maskTrapGroup } = await import("../module/scripts/runtime/trap-mask.mjs");
 const { clearTrapGroups } = await import("../module/scripts/adapter/trap-group.mjs");
 const { registerHidden } = await import("../module/scripts/runtime/hidden.mjs");
+/** What the connected GMs are told on their screens while `run` goes on; never in the chat, which every client receives. */
+async function notedDuring(run) {
+  const notes = [], before = chat.length, gm = { id: "noted", isGM: true, active: true, query: async (_name, { text }) => { notes.push(text); } };
+  game.users.push(gm);
+  try { await run(); } finally { game.users.splice(game.users.indexOf(gm), 1); }
+  expect(chat.length).toBe(before);
+  return notes;
+}
 registerHidden();   // what the active GM's client does when a hook tells it (`server.told`)
 
 describe.each(WORLDS)("a trap token %s", (_, options) => {
@@ -267,8 +275,8 @@ describe("a way back whose elements something else uses since", () => {
     arm();
     expect([scene.regions.has("auto-tok"), scene.tokens.has("tok")]).toEqual([true, false]);
     await scene.tokens.get("other").update({ [`flags.${DAS}.trap.effectRegion`]: `${scene.uuid}.Region.auto-tok` });
-    expect(await repairConversions()).toBe(1);
-    expect(chat.at(-1).content).toContain("RepairedZone");
+    const notes = await notedDuring(async () => { expect(await repairConversions()).toBe(1); });
+    expect(notes).toEqual([expect.stringContaining("RepairedZone")]);
     expect([working(scene).map(h => h.uuid), scene.regions.has("auto-tok"), scene.regions.get("auto-tok").getFlag(DAS, "trapToken")]).toEqual([[behavior.uuid], true, undefined]);
   });
 });
@@ -329,12 +337,12 @@ describe("« Forget » on a replacement cut short", () => {
       expect([working(scene), !!trapBackups(scene)[0].pending]).toEqual([[], true]);
       if ( spoilt === "for good" ) documents.delete("Actor.npc");
       if ( spoilt === "freed by the GM" ) put(scene, "Region", { _id: "hall", name: "hall", shapes: square(500, 500), attachment: { token: "other" }, behaviors: [] });
-      chat.length = 0;
-      const { done, texts } = await forget(scene, id);
+      let done, texts;
+      const notes = await notedDuring(async () => { ({ done, texts } = await forget(scene, id)); });
       expect([done, texts[0].includes("ForgetNothing")]).toEqual([spoilt !== "freed by the GM", spoilt === "for good"]);
       expect(trapBackups(scene)).toHaveLength(done ? 0 : 1);
       if ( !spoilt ) expect(state(scene)).toEqual(before);
-      expect(chat.map(m => m.content.includes("ForgottenLost"))).toEqual((spoilt === "for good") ? [true] : []);
+      expect(notes.map(text => text.includes("ForgottenLost"))).toEqual((spoilt === "for good") ? [true] : []);
     }
   });
   it("after a way back cut short: what the zone trap hides on elements given to it since still shows once found", async () => {
@@ -372,9 +380,9 @@ describe("« Forget » on a replacement cut short", () => {
   it("one that cannot be read, no zone trap left: the GM is warned that no trap is left, then it goes", async () => {
     const { scene, id } = await cutAfter("create Tile");
     await scene.update({ [`flags.${DAS}.trapBackups.${id}.version`]: 9 });
-    chat.length = 0;
-    const { done, texts } = await forget(scene, id);
-    expect([done, texts[0].includes("ForgetNothing"), !!scene.flags[DAS].trapBackups[id], chat.length]).toEqual([true, true, false, 1]);
+    let done, texts;
+    const notes = await notedDuring(async () => { ({ done, texts } = await forget(scene, id)); });
+    expect([done, texts[0].includes("ForgetNothing"), !!scene.flags[DAS].trapBackups[id], notes.length]).toEqual([true, true, false, 1]);
     expect(working(scene).map(h => h.kind), "its token was still there").toEqual(["token"]);
   });
 });
@@ -498,8 +506,8 @@ describe("a way back that would bring nothing sane", () => {
     await behavior.update({ disabled: true });
     await scene.update({ [`flags.${DAS}.trapBackups.${behavior.id}.pending`]: game.user.id });
     documents.delete("Actor.npc");
-    expect(await repairConversions()).toBe(1);
-    expect(chat.at(-1).content).toContain("RepairedZone");
+    const notes = await notedDuring(async () => { expect(await repairConversions()).toBe(1); });
+    expect(notes).toEqual([expect.stringContaining("RepairedZone")]);
     expect(working(scene).map(h => h.uuid)).toEqual([behavior.uuid]);
     expect(await repairConversions()).toBe(0);
   });

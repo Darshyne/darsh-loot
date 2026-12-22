@@ -2,7 +2,8 @@
  * Lot 5d (TRP-103, TRP-108): where the GM finds the copies kept of converted trap tokens — « Back to the trap token » and « Forget the
  * old token ». On the converted trap: its right-click entries. Once that trap is deleted: the GM's menu of the square where the token
  * stood (runtime/place-menu.mjs, with a Core that opens it with no token in hand), and the buttons of a private message sent when the
- * trap is deleted, which need no Core menu and work as long as the copy exists.
+ * trap is deleted, which need no Core menu and work as long as the copy exists. Every client receives that message: it holds no name, the
+ * GM's own client writes them when it shows it.
  * A copy that cannot be read (damaged, or written by a later version) can only be forgotten: its entry is offered in the same places.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
@@ -64,15 +65,22 @@ export function closeLostWindow(doc, options, userId) {
   Promise.resolve(app.close()).catch(err => log.warn("trap window of a trap that is gone:", err.message));
 }
 
+/** What a private message about a deleted trap holds, for every client: neither a name nor that it was a trap. */
+export const bareContent = () => `<p>${foundry.utils.escapeHTML(loc("TrapDelete.MessageBare"))}</p>`;
+
+/** On the client of the GM it is for: the details (`text`, HTML; none left: the bare sentence stays) and the buttons, never stored. */
+export function fillMessage(html, button, text, buttons) {
+  if ( html.querySelector?.(button) ) return;   // written by an earlier version, with everything in it
+  const box = html.querySelector?.(".message-content");
+  if ( box ) box.innerHTML = `${text ? `<p>${text}</p>` : box.innerHTML}${buttons}`;
+}
+
 /** After their deletion: a private message with the two buttons for each copy. */
 export async function tellCopies(scene, copies) {
-  const escape = foundry.utils.escapeHTML;
-  for ( const { id, name } of copies ) {
+  for ( const { id } of copies ) {
     await ChatMessage.implementation.create({
       whisper: [game.user.id], speaker: { alias: loc("TrapDelete.Speaker") }, flags: { [MODULE_ID]: { trapCopy: { scene: scene.id, id } } },
-      content: `<p><i class="fa-solid fa-box-archive"></i> ${escape(loc("TrapConvert.CopyKept", { name, scene: scene.name }))}</p>`
-        + `<button type="button" class="dlo-trap-copy" data-do="back"><i class="fa-solid fa-rotate-left"></i> ${escape(loc("TrapConvert.BackMenu"))}</button>`
-        + `<button type="button" class="dlo-trap-copy" data-do="forget"><i class="fa-solid fa-eraser"></i> ${escape(loc("TrapConvert.ForgetMenu"))}</button>`
+      content: bareContent()
     });
   }
 }
@@ -80,8 +88,13 @@ export async function tellCopies(scene, copies) {
 function onRenderMessage(message, html) {
   const info = message.getFlag?.(MODULE_ID, "trapCopy");
   if ( !info || !game.user.isGM ) return;
-  const buttons = [...(html.querySelectorAll?.("button.dlo-trap-copy") ?? [])];
   const scene = game.scenes.get(info.scene);
+  const kept = scene && trapCopy(scene, info.id);
+  const escape = foundry.utils.escapeHTML;
+  fillMessage(html, "button.dlo-trap-copy", kept && `<i class="fa-solid fa-box-archive"></i> ${escape(loc("TrapConvert.CopyKept", { name: kept.name, scene: scene.name }))}`,
+    `<button type="button" class="dlo-trap-copy" data-do="back"><i class="fa-solid fa-rotate-left"></i> ${escape(loc("TrapConvert.BackMenu"))}</button>`
+    + `<button type="button" class="dlo-trap-copy" data-do="forget"><i class="fa-solid fa-eraser"></i> ${escape(loc("TrapConvert.ForgetMenu"))}</button>`);
+  const buttons = [...(html.querySelectorAll?.("button.dlo-trap-copy") ?? [])];
   const refresh = () => {
     for ( const b of buttons ) {
       const copy = scene && (b.dataset.do === "back" ? readTrapBackup : trapCopy)(scene, info.id);

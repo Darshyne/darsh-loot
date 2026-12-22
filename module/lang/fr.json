@@ -1246,6 +1246,7 @@
       "Done": "Piège supprimé ({count}). Un message privé permet de le restaurer.",
       "Speaker": "DAS · Butin et commerce",
       "Message": "Supprimé : {names}.",
+      "MessageBare": "Le MJ a supprimé quelque chose d'une scène.",
       "RestoreButton": "Restaurer le piège",
       "Expired": "Ce piège ne peut plus être restauré ici (10 minutes sont passées, ou la page a été rechargée).",
       "RestoreFailed": "Le piège n'a pas été entièrement restauré ({what}). Réessayez le bouton.",

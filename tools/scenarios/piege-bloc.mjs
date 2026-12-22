@@ -120,10 +120,11 @@ export default {
       const dialog = await answer(true);
       const card = await until(() => game.messages.find(m => (m.timestamp >= args.since) && m.getFlag("darsh-loot", "trapRestore")));
       return { dialog: dialog.open, area: has("Region", args.areaA), tile: has("Tile", args.tile), slab: has("Region", args.slab),
-        trapB: trapOf(args.trapB), slabUuid: scene.regions.get(args.slab)?.uuid, card: card ? { whisper: card.whisper, gm: card.whisper.every(id => game.users.get(id)?.isGM) } : null };`, setup);
+        trapB: trapOf(args.trapB), slabUuid: scene.regions.get(args.slab)?.uuid, card: card ? { bare: !/Trap A|Trap B|slab/.test(JSON.stringify(card.toObject())), shown: /Trap A/.test((await card.renderHTML()).textContent), whisper: card.whisper, gm: card.whisper.every(id => game.users.get(id)?.isGM) } : null };`, setup);
     ctx.expect(deleted?.dialog === 1 && !deleted.area && !deleted.tile, `« Delete the trap »: its area and its origin tile are gone (${JSON.stringify(deleted)})`);
     ctx.expect(deleted?.slab && deleted.trapB?.trigger === deleted.slabUuid, "the shared slab stays, Trap B still uses it (TRP-83)");
     ctx.expect(deleted?.card?.whisper.length === 1 && deleted.card.gm, "a private message to the GM");
+    ctx.expect(deleted?.card?.bare && deleted.card.shown, `it names the trap on the GM's screen, not in what every client receives (${JSON.stringify(deleted?.card)})`);
 
     // 4. Restore.
     const restored = await gm(`

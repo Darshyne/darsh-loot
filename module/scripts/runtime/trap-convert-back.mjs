@@ -17,6 +17,7 @@ import { confirmBack, confirmForget } from "../apps/trap-convert-dialog.mjs";
 import { openWindowOf } from "./trap-editor.mjs";
 import { syncTrapParts } from "./concealed-regions.mjs";
 import { confirmForce, tellForced } from "./force.mjs";
+import { tellGMs } from "./feedback.mjs";
 import { WRITE, sure, make, remove, mark, dropCopy, finishZone, running, underWay, retargetLevers, levelsLeft, rivalCopy } from "./trap-convert-writes.mjs";
 
 const TRAP_TOKEN = `flags.${MODULE_ID}.trapToken`;
@@ -288,7 +289,7 @@ export async function askForget(scene, trapId) {
     const lost = warned && nothingLeft(scene, trapId);   // looked at again: what the GM said yes to must still be so
     if ( !lost ) await settle(scene, trapId);
     await dropCopy(scene, trapId);
-    if ( lost ) await tellGMs({ trapForgotten: trapId }, loc("TrapConvert.ForgottenLost", { user: game.user.name, name: backup.name, scene: scene.name, reason: lost }));
+    if ( lost ) tellGMs(loc("TrapConvert.ForgottenLost", { user: game.user.name, name: backup.name, scene: scene.name, reason: lost }), { permanent: true });
     ui.notifications.info(loc("TrapConvert.ForgetDone", { name: foundry.utils.escapeHTML(backup.name) }));
     return true;
   } catch(err) {
@@ -297,11 +298,6 @@ export async function askForget(scene, trapId) {
     return false;
   }
 }
-
-const tellGMs = (flags, text) => ChatMessage.implementation.create({
-  whisper: game.users.filter(u => u.isGM).map(u => u.id), flags: { [MODULE_ID]: flags },
-  content: `<p><i class="fa-solid fa-triangle-exclamation"></i> ${foundry.utils.escapeHTML(text)}</p>`
-});
 
 /**
  * At world load, at a GM: the conversions and ways back a reload cut short — one's own, or at the active GM those of a user no longer
@@ -324,7 +320,7 @@ export async function repairConversions() {
         log.warn(`trap token ${name}: not put back:`, err.message);
       }
       count++;
-      await tellGMs({ trapRepaired: id }, text);
+      tellGMs(text, { permanent: true });
     }
   }
   return count;
