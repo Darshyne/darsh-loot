@@ -251,7 +251,7 @@ export default {
     await gm(`await game.modules.get("darsh-loot").api.setHazard(hazard(), { disarmable: true }); return true;`, setup);
     const known = await gm(`return game.messages.contents.map(m => m.id);`, setup);
     const accepted = await forge();
-    const after = await gm(`await wait(500); const card = game.i18n.format("DLO.TrapZone.DisarmCard", { name: fromUuidSync(args.pc).name, trap: hazard().system.displayName });
+    const after = await gm(`await new Promise(r => setTimeout(r, 500)); const card = game.i18n.format("DLO.TrapZone.DisarmCard", { name: fromUuidSync(args.pc).name, trap: hazard().system.displayName });
       return { disarmed: hazard().system.disarmed, named: game.messages.contents.some(m => !args.known.includes(m.id) && m.content.includes(foundry.utils.escapeHTML(card))) };`, { ...setup, pc: pc.pc, known });
     ctx.expect(after?.named, `the disarm card names the hazard, seen by all (${JSON.stringify(after)})`);
     ctx.expect(String(accepted).startsWith("accepted") && after?.disarmed === true, `box ticked: the disarm goes through (${accepted}, ${JSON.stringify(after)})`);
