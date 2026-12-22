@@ -50,6 +50,8 @@ export async function maskTrapGroup(h, masked) {
       await doc.update({ [`flags.${MODULE_ID}.trap.masked`]: masked }, OPTIONS());
     }
   }
+  // TRP-111: back in play by the GM, no longer « out of play because no trap is chosen ».
+  if ( !masked && h.doc?.getFlag?.(MODULE_ID, "noTrapOut") ) await h.doc.unsetFlag(MODULE_ID, "noTrapOut");
   // Lot 3c review: the origin tile follows the group, last, on the active GM (another GM's switch reaches it through the hooks).
   if ( isActiveGM() ) await syncTrapParts(elements.map(e => e.doc.parent).find(p => p?.documentName === "Scene"));
   log.info(`trap ${h.name || h.uuid}: ${masked ? "out of play" : "back in play"}, whole group (${elements.length} element(s))`);

@@ -60,6 +60,7 @@ async function containerBackInPlay(doc, h, masked, name) {
   if ( (h.trap?.masked === true) === masked ) return false;
   try {
     await doc.update({ "system.trap.masked": masked });
+    if ( !masked && doc.getFlag(MODULE_ID, "noTrapOut") ) await doc.unsetFlag(MODULE_ID, "noTrapOut");
     ui.notifications.info(loc(masked ? "ContainerMenu.HiddenDone" : "ContainerMenu.ShownDone", { name }));
     return true;
   } catch(err) { return refused("out of play", err); }
@@ -67,13 +68,15 @@ async function containerBackInPlay(doc, h, masked, name) {
 
 /**
  * TRP-111: saved with no trap chosen, the trap is kept out of play and marked so (`noTrapOut`); once a trap is chosen and saved, the
- * mark puts it back in play. A trap the GM took out of play himself has no mark and stays out.
+ * mark puts it back in play. A trap the GM took out of play has no mark and stays out; putting one back in play clears the mark
+ * (runtime/trap-mask.mjs too). `born`: a creation, out of play only until its first « Save » (lot 5).
  */
-async function holdNoTrap(carrier) {
+async function holdNoTrap(carrier, { born=false }={}) {
   const h = handleOf(carrier);
   if ( !h ) return;
+  const byTheGM = trapMasked(h) && !born;
   if ( !trapMasked(h) ) await outOfPlay(carrier, true);
-  await carrier.doc.setFlag(MODULE_ID, "noTrapOut", true);
+  if ( !byTheGM ) await carrier.doc.setFlag(MODULE_ID, "noTrapOut", true);
 }
 
 async function releaseWithTrap(carrier) {
@@ -145,7 +148,7 @@ export function groupActions(carrier) {
   return {
     lock: linked => lock(carrier, linked),
     outOfPlay: masked => outOfPlay(carrier, masked),
-    holdNoTrap: () => holdNoTrap(carrier),
+    holdNoTrap: options => holdNoTrap(carrier, options),
     releaseWithTrap: () => releaseWithTrap(carrier),
     trash: () => trash(carrier),
     setVariant: choice => setVariant(carrier, choice),

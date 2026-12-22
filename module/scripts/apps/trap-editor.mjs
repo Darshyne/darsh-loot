@@ -325,7 +325,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     // unless the GM ticked « out of play » in this window. A failed « Save » leaves it out of play, its window open.
     if ( saved ) {
       try {
-        if ( check === "hold" ) await this.actions.holdNoTrap?.();
+        if ( check === "hold" ) await this.actions.holdNoTrap?.({ born: !!this.created && !this.createdMasked });
         else if ( !this.created ) await this.actions.releaseWithTrap?.();
         else if ( !this.createdMasked ) await this.actions.putInPlay?.();
       }
