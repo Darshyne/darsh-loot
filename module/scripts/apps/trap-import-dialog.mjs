@@ -1,7 +1,7 @@
 /**
  * Lot 4d (TRP-42): the trap window's « Import » — a small dialog in dnd5e's look: a file field, then what the file will set in the window,
  * what this place does not have, what is refused (a value that does not fit the field: the file is untrusted), and what is missing
- * (a linked trap not installed here, or a trap made in another world: the file names it only). Nothing is written: « Import » hands the plan
+ * (a linked trap not installed here, or a trap the file only names: a hand-made one, of this world or another, the file cannot tell). Nothing is written: « Import » hands the plan
  * back, the trap window fills its draft, « Save » writes.
  */
 import { loc, log } from "../shared.mjs";
@@ -23,12 +23,12 @@ export function leftOutText(left) {
 }
 
 /**
- * The trap actor a file names but this world does not have, in words. The name and module come from the file: `html` escapes them for
+ * The trap actor a file names but could not be put in the window, in words. The name and module come from the file: `html` escapes them for
  * a notification (Foundry escapes only its own `format` values, not a message already built); the dialog escapes the whole text itself.
  */
 export function missingText(m, { html=false }={}) {
   const v = s => (html ? esc(s) : String(s));
-  return m.made ? loc("TrapExport.MadeElsewhere", { name: v(m.name || "—") })
+  return m.made ? loc("TrapExport.NameOnly", { name: v(m.name || "—") })
     : loc("TrapExport.Missing", { name: v(m.name || "—"), module: v(m.module || "—") });
 }
 

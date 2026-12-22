@@ -1938,7 +1938,7 @@
       "LeftPath": "un chemin de fichier (hors de ce monde ou d'un contenu premium)",
       "NotCarried": "Laissé de côté : cet endroit n'a pas ce réglage",
       "Refused": "Refusé : la valeur du fichier ne convient pas",
-      "MissingTitle": "Absent de ce monde",
+      "MissingTitle": "À choisir dans la fenêtre",
       "Missing": "Piège « {name} » introuvable (module {module} absent ou inactif) : choisissez le piège dans la fenêtre.",
       "KindDiffers": "Fichier exporté depuis : {kind}. Seuls les réglages que cet endroit possède sont repris.",
       "VariantDiffers": "Le fichier décrit un danger et cet endroit un piège (ou l’inverse) : seuls les réglages que cet endroit possède sont repris ; il ne change pas de nature.",
@@ -1981,7 +1981,7 @@
       },
       "DoneName": "Piège « {name} » exporté. Son acteur « {actor} » a été fait dans ce monde : le fichier n'en garde que le nom, le piège sera à choisir dans la fenêtre à l'import.",
       "Warn": "Si vous l'avez fait à partir d'un contenu premium, ne partagez pas ce fichier.",
-      "MadeElsewhere": "Le piège « {name} » a été fait dans un autre monde : le fichier ne contient que son nom. Choisissez le piège dans la fenêtre.",
+      "NameOnly": "Le fichier ne contient que le nom du piège, « {name} », pas le piège lui-même. Choisissez le piège dans la fenêtre.",
       "TextsTitle": "Textes repris du fichier (relisez-les)"
     },
     "TrapEditor": {

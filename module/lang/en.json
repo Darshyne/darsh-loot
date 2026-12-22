@@ -1938,7 +1938,7 @@
       "LeftPath": "a file path (outside this world, or from premium content)",
       "NotCarried": "Left aside: this place has no such setting",
       "Refused": "Refused: the file's value does not fit",
-      "MissingTitle": "Missing in this world",
+      "MissingTitle": "To choose in the window",
       "Missing": "Trap « {name} » not found (module {module} not installed or not active): choose the trap in the window.",
       "KindDiffers": "File exported from: {kind}. Only the settings this place has are taken.",
       "VariantDiffers": "The file describes a hazard and this place a trap (or the reverse): only the settings this place has are taken; it keeps its nature.",
@@ -1981,7 +1981,7 @@
       },
       "DoneName": "Trap « {name} » exported. Its actor « {actor} » was made in this world: the file holds only its name, the trap is to be chosen in the window on import.",
       "Warn": "If you made it from premium content, do not share this file.",
-      "MadeElsewhere": "The trap « {name} » was made in another world: the file holds only its name. Choose the trap in the window.",
+      "NameOnly": "The file holds only the trap's name, “{name}”, not the trap itself. Choose the trap in the window.",
       "TextsTitle": "Texts taken from the file (read them)"
     },
     "TrapEditor": {

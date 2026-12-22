@@ -152,7 +152,7 @@ describe("trap-export: import onto a window's draft", () => {
     expect(plan.set).not.toContain("actor");
   });
 
-  it("(c) an actor made in another world: its name only, nothing created, the GM chooses", () => {
+  it("(c) a hand-made actor: its name only, nothing created, the GM chooses", () => {
     const own = parseTrapFile(JSON.stringify(exportTrap(toDraft("zone", RAW), { actor: OWN }))).file;
     const plan = importPlan(own, toDraft("door", { actor: "Actor.old" }), { actor: null });
     expect(plan.missing).toEqual([{ name: "My darts", module: "", made: true }]);

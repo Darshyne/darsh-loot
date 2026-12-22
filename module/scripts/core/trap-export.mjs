@@ -226,8 +226,8 @@ const push = (list, v) => { if ( !list.includes(v) ) list.push(v); };
 
 /**
  * The trap actor of a file, on a target that has « Which trap »: relinked when the link resolves here (its activity kept only if that
- * actor has it), else « Which trap » is emptied and the GM is told to choose — a link not installed, or an actor made in another
- * world (its name only).
+ * actor has it), else « Which trap » is emptied and the GM is told to choose — a link not installed, or a hand-made
+ * actor (its name only: made here or in another world, the file does not say).
  */
 function importActor(file, next, { actor, activities }, out) {
   const name = actorName(file.actor?.name ?? file.actor?.link?.name);
@@ -271,7 +271,7 @@ function importHandout(handout, next, fields, out) {
  * @param {object|null} [found.area]  the target window's runtime/trap-area.mjs `areaInfo` (null: no area block)
  * @returns {{ draft: object, set: string[], notCarried: string[], refused: string[], missing: object[], checks: string[],
  *   area: object|null, kindDiffers: boolean, variantDiffers: boolean }}
- *   `missing`: `{ name, module, made }` — `made`: an actor made in another world (name only); `checks`: the DC fields the file set;
+ *   `missing`: `{ name, module, made }` — `made`: a hand-made actor (name only); `checks`: the DC fields the file set;
  *   `texts`: `{ field, text }`, the texts taken (made inert), for the GM to read before « Import »
  */
 export function importPlan(file, draft, { actor=null, activities=null, area: info=null }={}) {
