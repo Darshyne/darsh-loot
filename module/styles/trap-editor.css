@@ -23,6 +23,9 @@
 .dlo-trap-editor .dlo-trap-edit-strike { flex: 0 0 auto; }
 .dlo-trap-editor .dlo-trap-edit-strike button { width: auto; padding: 0 10px; }
 
+/* A button that is its own icon (class « icon fa-solid fa-… »): the module's button font (darsh-loot.css) would draw an empty box. */
+.dlo-loot .window-content button.icon { font-family: var(--font-awesome); padding: 0; }
+
 /* TRP-117 — the simple trap's form. */
 .dlo-trap-editor .dlo-simple-new { width: auto; margin: 6px auto 0; padding: 0 12px; }
 .dlo-trap-editor .dlo-simple-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid var(--dlo-edge); }

@@ -17,7 +17,7 @@ export default {
   name: "loot — an item thrown on the ground, the scene changed before it lands",
 
   async run(ctx) {
-    const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, args, waitMs: 40000 }))?.result;
+    const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, args, waitMs: 30000 }))?.result;
     const s = await gm(`
       const make = name => Scene.create({ name, width: 1400, height: 1000, padding: 0, grid: { size: 100, distance: 5 }, flags: { "darsh-loot": { test: true } } });
       const previous = canvas.scene?.id ?? null;

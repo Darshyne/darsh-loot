@@ -144,7 +144,8 @@ export default {
     const FORM = `
       const own = async () => { await open(); await click('input[name="dlo-which"][value="own"]'); };
       const type = async values => { for ( const [field, value] of Object.entries(values) ) if ( !(await change('[data-simple="' + field + '"]', value)) ) return "no field " + field; return "typed"; };
-      const save = async () => { const app = editor(); await app.submit(); return !!(await until(() => !app.rendered, 4000)); };
+      // Closed: gone from the open windows. "rendered" is false for an instant too, when the window is drawn again.
+      const save = async () => { await editor().submit(); return !!(await until(() => !editor(), 4000)); };
       const census = () => ({ actors: game.actors.size, folders: game.folders.size });`;
     const empty = await gm(FORM + `
       const before = census();
@@ -152,6 +153,9 @@ export default {
       const offered = !!$('[data-action="newSimple"]');
       await click('[data-action="newSimple"]');
       const shown = { name: $('[data-simple="name"]')?.placeholder, power: !!$('[data-application-part="simple"] [data-draft="activity"]'), notice: !!$(".dlo-trap-none"), raw: raw(), typed: Object.keys(editor().simple?.edits ?? { none: 1 }).length };
+      // A button that is its own icon: drawn with the icons' font, or it shows an empty box.
+      const cross = getComputedStyle($('[data-action="dropSimple"]'), "::before");
+      shown.cross = { font: /Font ?Awesome/i.test(cross.fontFamily) && document.fonts.check(cross.fontWeight + " 14px " + cross.fontFamily.split(",")[0]), family: cross.fontFamily };
       const closed = await save();
       const problems = editor()?.element.querySelectorAll(".dlo-simple-problem").length;
       await change('[data-simple="kind"]', "save");
@@ -162,6 +166,7 @@ export default {
       return { offered, shown, closed, problems, fields, still, before, after: census(), actor: chest().system.trap.actor };`);
     ctx.expect(empty?.offered && !empty.shown.raw.length && !empty.shown.power && !empty.shown.notice && empty.shown.typed === 0 && empty.shown.name.includes("Test chest"),
       `the form opens, empty, named after the trap (${JSON.stringify(empty?.shown)})`);
+    ctx.expect(empty?.shown.cross.font, `the form's cross is drawn with the icons' font (${JSON.stringify(empty?.shown.cross)})`);
     ctx.expect(empty && !empty.closed && empty.problems === 2 && empty.still === 0, `an empty form is not saved, each field says why, until it is right (${JSON.stringify([empty?.closed, empty?.problems, empty?.still])})`);
     ctx.expect(empty && !empty.fields.bonus && empty.fields.dc && empty.fields.half && empty.fields.conditions.includes("poisoned") && empty.fields.conditions.includes("exhaustion") && !empty.fields.conditions.includes("burning"),
       `a saving throw shows its own fields; dnd5e's conditions only (${JSON.stringify(empty?.fields)})`);
