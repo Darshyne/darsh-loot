@@ -109,7 +109,7 @@ export async function convertToken(token) {
     area: (plan.links.area === "copy") ? foundry.utils.randomID() : null };
   ids.region = { auto: auto.id, named: area?.id, copy: ids.area }[plan.links.area];
   running.add(ids.trap);
-  const behavior = await operation({ label: loc("TrapConvert.Label", { name: token.name }), journal: false }, async op => {
+  const behavior = await operation({ label: loc("TrapConvert.Label", { name: token.name }), journal: false, secret: true }, async op => {
     const backup = await writeCopy(token, ids.trap, { region: auto, made: ids, named, pending: game.user.id });
     // The one undo of the whole gesture: whatever was written after the copy, the way back finds and removes it.
     op.did(loc("TrapConvert.DidCopy"), async () => {

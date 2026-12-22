@@ -169,7 +169,7 @@ export async function createTrap({ scene, point, cell, level, actor=null, area, 
   const own = actorDoc?.img && (actorDoc.img !== CONST.DEFAULT_TOKEN) ? actorDoc.img : null;
   const plan = trapPlan(scene, { place: placeOf(scene, { point, cell }), n, level: levelOf(scene, level), name, img: img || own || TRAP_ICON,
     actor: actorDoc, system, outOfPlay });
-  return operation({ label: loc("TrapCreate.Label", { name }), journal: false }, async op => {
+  return operation({ label: loc("TrapCreate.Label", { name }), journal: false, secret: true }, async op => {
     const [tile] = await scene.createEmbeddedDocuments("Tile", [plan.tile], CREATE());
     op.did(loc("TrapCreate.DidOrigin"), () => scene.deleteEmbeddedDocuments("Tile", [tile.id], UNDO()));
     const regions = await scene.createEmbeddedDocuments("Region", plan.regions, CREATE());

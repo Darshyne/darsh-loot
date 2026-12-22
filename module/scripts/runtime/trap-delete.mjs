@@ -101,7 +101,7 @@ export async function deleteTrapPlan(scene, plan) {
   snapshots.set(id, snapshot);
   setTimeout(() => snapshots.delete(id), RESTORE_MS);
   try {
-    await operation({ label: loc("TrapDelete.Title"), journal: false }, async op => {
+    await operation({ label: loc("TrapDelete.Title"), journal: false, secret: true }, async op => {
       for ( const d of disabled ) {
         await d.doc.update(turnOff(d.kind), options());
         op.did(loc("TrapDelete.Op.TurnedOff", { name: d.name || d.uuid }), () => d.doc.update(restoreTrapData(d.kind, d.data), options()));

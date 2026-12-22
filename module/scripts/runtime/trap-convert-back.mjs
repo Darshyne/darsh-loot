@@ -135,7 +135,7 @@ async function restoreToken(scene, backup, trap) {
     if ( finish ) await finishZone(scene, backup);   // the zone trap is the only one left: it stays the trap for good
     throw new Error(`${reason} ${loc(finish ? "TrapConvert.ZoneTookOver" : "TrapConvert.Unchanged")}`);
   }
-  await operation({ label: loc("TrapConvert.BackLabel", { name: backup.name }), journal: false }, async steps => {
+  await operation({ label: loc("TrapConvert.BackLabel", { name: backup.name }), journal: false, secret: true }, async steps => {
     let undone = true;
     const op = { did: (text, undo) => steps.did(text, async () => {
       try { await undo(); }

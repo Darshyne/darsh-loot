@@ -53,7 +53,7 @@ const sinks = { report: null, open: null, close: null };
 
 /**
  * @param {{ report?: Function, open?: Function, close?: Function }} given
- *   report({ label, done, error, failures }) — a failed operation, after its undo ; open(entry) / close(id) — the journal.
+ *   report({ label, done, error, failures, secret }) — a failed operation, after its undo ; open(entry) / close(id) — the journal.
  */
 export function setOperationSinks(given={}) {
   Object.assign(sinks, { report: null, open: null, close: null }, given);
@@ -85,12 +85,13 @@ let lastOperation = 0;
  * Runs a gesture made of several writes. `fn(op)` calls `op.did(text, undo)` after each successful write: `text` says what was
  * written (shown to the GM), `undo` puts it back. Nothing to undo and an error (a refusal before the first write): the error
  * passes through untouched. Otherwise the writes are undone, the GM gets the trace, and an `OperationError` is thrown.
- * @param {{ label: string, plan?: string[], journal?: boolean }} info
+ * @param {{ label: string, plan?: string[], journal?: boolean, secret?: boolean }} info
  *   label : the gesture in a few words (GM's language) ; plan : what it intends to write, for the journal ; journal : note it
- *   before the first write (`false` for a single move, where a reload leaves at worst one duplicate).
+ *   before the first write (`false` for a single move, where a reload leaves at worst one duplicate) ; secret : about a trap, no client but the GMs' may receive the trace
+ *   (never with a journal: a world setting reaches every client).
  * @param {(op: { did: (text: string, undo: () => Promise<any>) => void }) => Promise<any>} fn
  */
-export async function operation({ label, plan=[], journal=true }, fn) {
+export async function operation({ label, plan=[], journal=true, secret=false }, fn) {
   const steps = [];
   const op = { did: (text, undo) => { steps.push({ text, undo }); } };
   const id = `${Date.now()}-${++lastOperation}`;
@@ -105,7 +106,7 @@ export async function operation({ label, plan=[], journal=true }, fn) {
     if ( !steps.length ) throw err;
     const failures = await rollback(steps);
     log.warn(`${label} failed after ${steps.length} write(s):`, err.message, failures.length ? `— not undone: ${failures.join(" ; ")}` : "— all undone");
-    try { await sinks.report?.({ label, done: steps.map(s => s.text), error: err.message, failures }); }
+    try { await sinks.report?.({ label, done: steps.map(s => s.text), error: err.message, failures, secret }); }
     catch(reportErr) { log.warn("operation report:", reportErr.message); }
     throw new OperationError(loc(failures.length ? "Op.FailedPartly" : "Op.FailedUndone"), { cause: err, undone: !failures.length });
   } finally {

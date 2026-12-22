@@ -175,8 +175,9 @@ export default {
     const WAYOUT = `
       const dialog = () => [...foundry.applications.instances.values()].find(a => a.rendered && (a.title === L("TrappedTrap.ReleaseTitle")));
       const go = async action => { const p = click(3000); const d = await until(dialog, 2500); d?.element.querySelector('button[data-action="' + action + '"]')?.click(); return { asked: !!d, ds: (await p).ds }; };
-      const told = () => game.messages.filter(m => m.getFlag("darsh-loot", "forced")).length, before = told();
-      return { no: await go("no"), yes: await go("yes"), told: told() - before };`;
+      const seen = [], info = ui.notifications.info; ui.notifications.info = function(m, ...rest) { seen.push(m); return info.call(this, m, ...rest); };
+      const r = {}; try { r.no = await go("no"); r.yes = await go("yes"); } finally { ui.notifications.info = info; }
+      return { ...r, told: seen.filter(m => m.includes(foundry.utils.escapeHTML(game.i18n.localize("DLO.TrappedTrap.ReleaseWhy")))).length };`;
     await play("stuck");
     await reset();
     const stuck = [await click(), await click()];

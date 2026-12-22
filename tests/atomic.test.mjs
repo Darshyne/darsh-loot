@@ -39,6 +39,19 @@ beforeEach(() => {
 });
 
 describe("operation: undo and trace", () => {
+  it("about a trap: the GMs read the trace on their screens, nothing is written in the chat", async () => {
+    const notes = [], info = ui.notifications.info;
+    ui.notifications.info = (text, options) => notes.push([text, options.permanent]);
+    try {
+      await expect(operation({ label: "SECRET pit", journal: false, secret: true }, async op => {
+        op.did("the copy", async () => {});
+        op.did("the zone", async () => { throw new Error("offline"); });
+        throw new Error("refused");
+      })).rejects.toThrow("Op.FailedPartly");
+    } finally { ui.notifications.info = info; }
+    expect([notes.length, notes[0][1], chat.length]).toEqual([1, true, 0]);
+    for ( const part of ["Op.Failed", "Op.Error", "the copy, the zone", "Op.NotUndone", "(offline)"] ) expect(notes[0][0]).toContain(part);
+  });
   it("a refusal before the first write passes through untouched, without a trace", async () => {
     await expect(operation({ label: "test" }, async () => { throw new Error("refused"); })).rejects.toThrow("refused");
     expect(gmTraces()).toHaveLength(0);

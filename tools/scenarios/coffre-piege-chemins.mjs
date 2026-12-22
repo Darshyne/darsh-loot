@@ -148,8 +148,9 @@ export default {
     const forced = await gm(`
       const dialog = () => [...foundry.applications.instances.values()].find(a => a.rendered && (a.title === game.i18n.localize("DLO.TrappedTrap.ReleaseTitle")));
       const go = async action => { const p = openSource(source(), scene.tokens.get(args.second)); const d = await until(dialog); d?.element.querySelector('button[data-action="' + action + '"]')?.click(); await p; await wait(800); return { asked: !!d, shown: opened() }; };
-      const told = () => game.messages.filter(m => m.getFlag("darsh-loot", "forced")).length, before = told();
-      const r = { no: await go("no"), yes: await go("yes") }; r.told = told() - before; await closeAll(); return r;`);
+      const seen = [], info = ui.notifications.info; ui.notifications.info = function(m, ...rest) { seen.push(m); return info.call(this, m, ...rest); };
+      const r = {}; try { r.no = await go("no"); r.yes = await go("yes"); } finally { ui.notifications.info = info; }
+      r.told = seen.filter(m => m.includes(foundry.utils.escapeHTML(game.i18n.localize("DLO.TrappedTrap.ReleaseWhy")))).length; await closeAll(); return r;`);
     const freed = await open();
     ctx.expect(forced?.no.asked && !forced.no.shown && forced.yes.asked && forced.yes.shown, `the GM is asked: left closed, then opened anyway (${tell(forced)})`);
     ctx.expect(forced?.told === 1, `the GMs are told once that it was opened anyway (${tell(forced)})`);

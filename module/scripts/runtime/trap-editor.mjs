@@ -31,7 +31,7 @@ export async function saveTrap(carrier, changes, { draft, area }={}) {
     return false;
   }
   let all = changes;
-  await operation({ label: loc("TrapEditor.SaveLabel"), journal: false }, async op => {
+  await operation({ label: loc("TrapEditor.SaveLabel"), journal: false, secret: true }, async op => {
     const written = area ? await writeArea(carrier, draft, area, op) : null;
     all = { ...changes, ...(written?.changes ?? {}) };
     if ( !Object.keys(all).length ) return;

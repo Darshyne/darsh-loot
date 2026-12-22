@@ -6,6 +6,7 @@
 import { MODULE_ID, loc } from "../shared.mjs";
 import { isForceable, plainReason } from "../core/force.mjs";
 import { askGM } from "./take.mjs";
+import { tellGMs } from "./feedback.mjs";
 
 /** The warning window: the reason, « do it anyway » or give up. Resolves to true when the player forces. */
 export async function confirmForce(reason) {
@@ -38,12 +39,15 @@ export async function askForce(name, handler, payload, options={}) {
 
 /**
  * A whispered note to the GMs that `user` overrode a rule — what was done, and the reason that was set aside. A GM's own is not told,
- * unless `gm` (lot 5d: a GM's gesture the other GMs must know of).
+ * unless `gm`: a GM's gesture on a trap, which the other GMs must know of. That one is a notification: every client receives a whisper, and
+ * it names the trap.
  */
 export function tellForced(user, what, reason, { gm=false }={}) {
   if ( !reason || (user?.isGM && !gm) ) return null;
+  const text = loc("Force.Told", { user: user.name, what, reason });
+  if ( gm ) { tellGMs(text); return null; }
   return ChatMessage.implementation.create({
-    content: `<p><i class="fa-solid fa-triangle-exclamation"></i> ${foundry.utils.escapeHTML(loc("Force.Told", { user: user.name, what, reason }))}</p>`,
+    content: `<p><i class="fa-solid fa-triangle-exclamation"></i> ${foundry.utils.escapeHTML(text)}</p>`,
     whisper: game.users.filter(u => u.isGM).map(u => u.id),
     flags: { [MODULE_ID]: { forced: true } }
   });

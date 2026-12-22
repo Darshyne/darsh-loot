@@ -48,18 +48,20 @@ describe("a player's request", () => {
 });
 
 describe("a GM's release", () => {
-  it("is told to the GMs; not when nothing was held, nor as part of a reset", async () => {
+  it("is told to the GMs, outside the chat; not when nothing was held, nor as part of a reset", async () => {
+    const notes = [], here = { id: "here", isGM: true, active: true, query: async (_name, { text }) => { notes.push(text); } };
+    game.users.push(here);
     await query("releaseTrap", { target: UUID }, gm);
-    expect(chat).toHaveLength(0);
+    expect(notes).toHaveLength(0);
     const end = startRun("fire", UUID);
     await query("releaseTrap", { target: UUID }, gm);
     expect(trapPlaying(trapHandle(chest))).toBe(false);
-    expect(chat).toHaveLength(1);
-    expect(chat[0].whisper).toBeInstanceOf(Array);
+    expect([notes.length, chat.length]).toEqual([1, 0]);
     end();
     const again = startRun("fire", UUID);
     await query("releaseTrap", { target: UUID, reset: true }, gm);
-    expect(chat).toHaveLength(1);
+    expect([notes.length, chat.length]).toEqual([1, 0]);
+    game.users.splice(game.users.indexOf(here), 1);
     again();
   });
 });

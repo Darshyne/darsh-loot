@@ -46,7 +46,7 @@ export async function dropBorn(born) {
 }
 
 async function saveEdited(simple, draft, save) {
-  await operation({ label: loc("SimpleTrap.EditLabel", { name: simple.actor.name }), journal: false }, async op => {
+  await operation({ label: loc("SimpleTrap.EditLabel", { name: simple.actor.name }), journal: false, secret: true }, async op => {
     await updateSimpleTrap(simple.actor, simple.values, simple.name, op);
     if ( !(await save(draft)) ) throw new Error("the trap's own settings were refused");
   });
