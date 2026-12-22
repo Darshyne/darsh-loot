@@ -40,7 +40,8 @@ export const confirmBack = ({ name, deleted, added }) => ask({
   list: added, listTitle: loc("TrapConvert.BackAdded")
 });
 
-export const confirmForget = ({ name, pending=false }) => ask({
+/** `nothing`: why no trap will be left once the copy is gone (runtime/trap-convert-back.mjs `nothingLeft`), or null. */
+export const confirmForget = ({ name, pending=false, nothing=null }) => ask({
   title: loc("TrapConvert.ForgetTitle"), icon: "fa-solid fa-eraser", yes: loc("TrapConvert.ForgetYes"),
-  paragraphs: [loc("TrapConvert.ForgetText", { name }), ...(pending ? [loc("TrapConvert.ForgetPending")] : [])]
+  paragraphs: nothing ? [loc("TrapConvert.ForgetNothing", { name }), nothing] : [loc("TrapConvert.ForgetText", { name }), ...(pending ? [loc("TrapConvert.ForgetPending")] : [])]
 });

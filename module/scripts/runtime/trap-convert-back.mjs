@@ -102,16 +102,23 @@ async function putElementBack(scene, op, type, data, flags={}) {
   await sure(() => doc.update({ ...place, ...flags }, options()), () => same(place)() && (!ours || (owner() === flags[TRAP_TOKEN])));
 }
 
+/** Why the token of this copy can never come back, whatever the GM frees, or null: its actor, or a level it needs, was deleted. */
+function lostForGood(scene, backup) {
+  if ( !game.actors.get(backup.token.actorId) ) return loc("TrapConvert.BackNoActor", { name: backup.name });
+  const lost = data => !!data?.levels?.length && !levelsLeft(scene, data).length;
+  const elements = [backup.region, ...backup.named.map(n => n.data)];
+  const gone = (backup.token.level && !scene.levels.has(backup.token.level)) || elements.some(lost);
+  return gone ? loc("TrapConvert.BackNoLevel", { name: backup.name }) : null;
+}
+
 /**
  * Why the token of this copy cannot come back, or null: its actor, or the level it (or an element of its trap) was on, was deleted
  * since; or something else came to use an element that would be put back or removed. Not forceable: a token with no actor, or on no
  * level, sets nothing off, and the zone trap that works would be lost for it.
  */
 export function cannotRestore(scene, backup) {
-  if ( !game.actors.get(backup.token.actorId) ) return loc("TrapConvert.BackNoActor", { name: backup.name });
-  const lost = data => !!data?.levels?.length && !levelsLeft(scene, data).length;
-  const elements = [backup.region, ...backup.named.map(n => n.data)];
-  if ( (backup.token.level && !scene.levels.has(backup.token.level)) || elements.some(lost) ) return loc("TrapConvert.BackNoLevel", { name: backup.name });
+  const gone = lostForGood(scene, backup);
+  if ( gone ) return gone;
   const ids = [...new Set([backup.region?._id, backup.made.tile, backup.made.area, ...backup.named.map(n => n.data._id)])];
   return notAlone(ids.map(id => scene.regions.get(id) ?? scene.tiles.get(id)).filter(Boolean), convertedTrap(scene, backup.id)?.uuid, { shared: "TrapConvert.BackShared" });
 }
@@ -243,7 +250,7 @@ export async function askBack(scene, trapId) {
 /**
  * A copy marked « under way » by nobody any more, before it goes: what it says is left to do is done, or no trap at all could be left.
  * The token is there: what was made of its zone trap goes. The zone trap alone: it is switched on and stays the trap. Neither: the token
- * is put back, or the reason why it cannot be is given and the copy, all that is left of this trap, stays. Anything else is refused.
+ * is put back, or the reason why it cannot be is given and the copy stays (`nothingLeft`: never asked here). Anything else is refused.
  */
 async function settle(scene, trapId) {
   if ( !trapCopy(scene, trapId)?.pending ) return;
@@ -257,16 +264,31 @@ async function settle(scene, trapId) {
   else if ( !(await putTokenBack(scene, trapId)) ) throw new Error(loc("TrapConvert.LeftOver"));
 }
 
-/** The GM's « Forget the old token »: the copy goes, the zone trap stays as it is. One cut short is finished first. */
+/**
+ * Why a copy cut short leaves nothing to finish, or null: no zone trap, no token, and none that could be put back (its actor or level is
+ * gone, or the copy cannot be read). Read from the scene at each call. Only then may « Forget » leave no trap, the GM being told first.
+ */
+function nothingLeft(scene, trapId) {
+  if ( !trapCopy(scene, trapId)?.pending || convertedTrap(scene, trapId) ) return null;
+  const backup = readTrapBackup(scene, trapId);
+  if ( !backup ) return loc("TrapConvert.Unreadable");
+  if ( scene.tokens.has(backup.token._id) || rivalCopy(scene, trapId, backup.token._id) ) return null;
+  return lostForGood(scene, backup);
+}
+
+/** The GM's « Forget the old token »: the copy goes, the zone trap stays as it is. One cut short is finished first (`settle`). */
 export async function askForget(scene, trapId) {
   try {
     const backup = trapCopy(scene, trapId);   // one that cannot be read any more can still be forgotten
     if ( !backup ) throw new Error(loc("TrapConvert.NoCopy"));
     notUnderWay(scene, trapId);
-    if ( !(await confirmForget({ name: backup.name, pending: !!backup.pending })) ) return false;
+    const warned = nothingLeft(scene, trapId);
+    if ( !(await confirmForget({ name: backup.name, pending: !!backup.pending, nothing: warned })) ) return false;
     notUnderWay(scene, trapId);
-    await settle(scene, trapId);
+    const lost = warned && nothingLeft(scene, trapId);   // looked at again: what the GM said yes to must still be so
+    if ( !lost ) await settle(scene, trapId);
     await dropCopy(scene, trapId);
+    if ( lost ) await tellGMs({ trapForgotten: trapId }, loc("TrapConvert.ForgottenLost", { user: game.user.name, name: backup.name, scene: scene.name, reason: lost }));
     ui.notifications.info(loc("TrapConvert.ForgetDone", { name: foundry.utils.escapeHTML(backup.name) }));
     return true;
   } catch(err) {
@@ -275,6 +297,11 @@ export async function askForget(scene, trapId) {
     return false;
   }
 }
+
+const tellGMs = (flags, text) => ChatMessage.implementation.create({
+  whisper: game.users.filter(u => u.isGM).map(u => u.id), flags: { [MODULE_ID]: flags },
+  content: `<p><i class="fa-solid fa-triangle-exclamation"></i> ${foundry.utils.escapeHTML(text)}</p>`
+});
 
 /**
  * At world load, at a GM: the conversions and ways back a reload cut short — one's own, or at the active GM those of a user no longer
@@ -297,10 +324,7 @@ export async function repairConversions() {
         log.warn(`trap token ${name}: not put back:`, err.message);
       }
       count++;
-      await ChatMessage.implementation.create({
-        whisper: game.users.filter(u => u.isGM).map(u => u.id), flags: { [MODULE_ID]: { trapRepaired: id } },
-        content: `<p><i class="fa-solid fa-triangle-exclamation"></i> ${foundry.utils.escapeHTML(text)}</p>`
-      });
+      await tellGMs({ trapRepaired: id }, text);
     }
   }
   return count;

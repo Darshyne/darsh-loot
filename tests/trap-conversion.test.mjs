@@ -317,8 +317,8 @@ describe("« Forget » on a replacement cut short", () => {
     expect([late.done, late.texts.length, trapBackups(scene).length]).toEqual([false, 1, 1]);
     game.users.length = 0;
   });
-  it("neither the token nor the zone trap is there: the token is put back; where it cannot be, refused with the reason, the copy kept", async () => {
-    for ( const spoilt of [false, true] ) {
+  it("neither the token nor the zone trap is there: the token is put back; refused while the GM can free it; lost for good, the GM is warned, then told", async () => {
+    for ( const spoilt of [null, "freed by the GM", "for good"] ) {
       const scene = await world({ named: true });
       const before = state(scene);
       const { id } = await convertToken(scene.tokens.get("tok"));
@@ -327,10 +327,14 @@ describe("« Forget » on a replacement cut short", () => {
       await attempt(scene, () => putTokenBack(scene, id));
       arm();
       expect([working(scene), !!trapBackups(scene)[0].pending]).toEqual([[], true]);
-      if ( spoilt ) documents.delete("Actor.npc");
-      expect((await forget(scene, id)).done).toBe(!spoilt);
-      if ( spoilt ) expect(trapBackups(scene)).toHaveLength(1);
-      else expect([state(scene), trapBackups(scene)]).toEqual([before, []]);
+      if ( spoilt === "for good" ) documents.delete("Actor.npc");
+      if ( spoilt === "freed by the GM" ) put(scene, "Region", { _id: "hall", name: "hall", shapes: square(500, 500), attachment: { token: "other" }, behaviors: [] });
+      chat.length = 0;
+      const { done, texts } = await forget(scene, id);
+      expect([done, texts[0].includes("ForgetNothing")]).toEqual([spoilt !== "freed by the GM", spoilt === "for good"]);
+      expect(trapBackups(scene)).toHaveLength(done ? 0 : 1);
+      if ( !spoilt ) expect(state(scene)).toEqual(before);
+      expect(chat.map(m => m.content.includes("ForgottenLost"))).toEqual((spoilt === "for good") ? [true] : []);
     }
   });
   it("after a way back cut short: what the zone trap hides on elements given to it since still shows once found", async () => {
@@ -355,10 +359,23 @@ describe("« Forget » on a replacement cut short", () => {
     await scene.regions.get("auto-tok").behaviors.get(id).update({ disabled: false });
     expect((await forget(scene, id)).done).toBe(true);
   });
-  it("one that cannot be read, no zone trap left: refused, never dropped", async () => {
+  it("lost for good when asked, no longer so at the yes: the token is put back", async () => {
+    const scene = await world();
+    const { id } = await convertToken(scene.tokens.get("tok"));
+    await since(scene, id, { deleted: true });
+    await scene.update({ [`flags.${DAS}.trapBackups.${id}.pending`]: "gone" });
+    const actor = documents.get("Actor.npc");
+    documents.delete("Actor.npc");
+    expect((await forget(scene, id, () => documents.set("Actor.npc", actor))).done).toBe(true);
+    expect(working(scene).map(h => h.kind)).toEqual(["token"]);
+  });
+  it("one that cannot be read, no zone trap left: the GM is warned that no trap is left, then it goes", async () => {
     const { scene, id } = await cutAfter("create Tile");
     await scene.update({ [`flags.${DAS}.trapBackups.${id}.version`]: 9 });
-    expect([(await forget(scene, id)).done, !!scene.flags[DAS].trapBackups[id]]).toEqual([false, true]);
+    chat.length = 0;
+    const { done, texts } = await forget(scene, id);
+    expect([done, texts[0].includes("ForgetNothing"), !!scene.flags[DAS].trapBackups[id], chat.length]).toEqual([true, true, false, 1]);
+    expect(working(scene).map(h => h.kind), "its token was still there").toEqual(["token"]);
   });
 });
 
