@@ -115,7 +115,9 @@ export default {
     // 3. Moved away during the bar: no roll at all.
     await gm(`await game.settings.set("${LOOT}", "searchCooldown", 0);
       const b = game.scenes.get(args.scene).regions.get(args.region).behaviors.contents[0];
-      await b.update({ "system.hidden.found": false, "system.hidden.dc": 1 }); await b.parent.update({ hidden: false }); return true;`, setup);
+      await b.update({ "system.hidden.found": false, "system.hidden.dc": 1 });
+      await b.unsetFlag("${LOOT}", "tried");   // a total below DC ${DC} above has used this character's one try
+      await b.parent.update({ hidden: false }); return true;`, setup);
     const previous = (await state())?.last;
     since = await ctx.lastMessageId();
     await gm(`game.modules.get("${LOOT}").api.search(canvas.tokens.get(args.token));
