@@ -5,6 +5,8 @@
  *     exactly when that total reaches 10, `lastSearch` written after the search duration;
  *  2. a second Search right away is refused by the delay between searches, in the engine's legality window ("do it anyway");
  *     forced, it is rolled once more, judged again by Loot, and the GM is told (gmAlert).
+ *  3. the bar comes before the roll (Core 0.308.0, hook `beforeSearch`): full, then one roll; moved away during it: no roll, nothing found, no
+ *     delay started.
  * Restored: Loot's `searchMerge` / `searchDuration` / `searchCooldown`, the Core's `refusalMode`, the viewed scene; the test scene and
  * actor are deleted.
  *
@@ -75,12 +77,15 @@ export default {
     // 1. Loot's entry launches the engine's Search: one roll, the cache judged with its total.
     let since = await ctx.lastMessageId();
     await gm(`game.modules.get("${LOOT}").api.search(canvas.tokens.get(args.token)); return true;`, setup);
+    const began = await gm("return Date.now();");
     let first = await waitLast(null);
     const rolls = await checks(since);
     const total = rolls[0]?.rolls?.[0]?.total;
     // Loot writes `lastSearch` before it marks what was found (runtime/hidden.mjs `search`): give the reveal a moment.
     for ( const stop = Date.now() + 5000; first && (first.found !== (total >= DC)) && (Date.now() < stop); await pause(250) ) first = await state();
     ctx.expect(rolls.length === 1, `one Perception roll for the whole search (${rolls.length}: ${rolls.map(m => m.rolls?.[0]?.formula).join(" | ")})`);
+    const rolledAt = await gm(`return game.messages.contents.filter(m => m.rolls.length).at(-1)?.timestamp ?? 0;`);
+    ctx.expect(rolledAt - began >= 1500, `the roll waits for the end of the 2 s bar (${rolledAt - began} ms)`);
     ctx.expect(!!first?.last, `the search went to its end: lastSearch written (${JSON.stringify(first?.last)})`);
     ctx.expect(Number.isFinite(total) && (first?.found === (total >= DC)), `cache DC ${DC} judged with that same total ${total}: ${first?.found ? "found" : "not found"}`);
 
@@ -105,5 +110,18 @@ export default {
     ctx.expect(rerolls.length === 1, `forced: one Perception roll again (${rerolls.length})`);
     ctx.expect(JSON.stringify(second?.last) !== JSON.stringify(first?.last), "forced: Loot judged the surroundings again (lastSearch renewed)");
     ctx.expect(after.some(m => m.flags?.[CORE]?.gmAlert), "forced: the GM is told the rule was overridden");
+
+    // 3. Moved away during the bar: no roll at all.
+    await gm(`await game.settings.set("${LOOT}", "searchCooldown", 0);
+      const b = game.scenes.get(args.scene).regions.get(args.region).behaviors.contents[0];
+      await b.update({ "system.hidden.found": false, "system.hidden.dc": 1 }); await b.parent.update({ hidden: false }); return true;`, setup);
+    const previous = (await state())?.last;
+    since = await ctx.lastMessageId();
+    await gm(`game.modules.get("${LOOT}").api.search(canvas.tokens.get(args.token));
+      await new Promise(r => setTimeout(r, 800));
+      await canvas.tokens.get(args.token).document.update({ x: 400 }, { animate: false }); return true;`, setup);
+    await pause(6000);
+    const none = await checks(since), stay = await state();
+    ctx.expect(none.length === 0 && !stay?.found && JSON.stringify(stay?.last) === JSON.stringify(previous), `moved during the bar: no roll, nothing found, no delay started (${none.length} roll(s), ${JSON.stringify(stay)})`);
   }
 };

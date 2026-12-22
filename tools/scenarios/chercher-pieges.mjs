@@ -7,8 +7,9 @@
  *  4. a good roll finds the trap of the chest, and of the door; only the object aimed at: the other trap beside it is not found nor tried;
  *  5. out of reach: the character walks there first;
  *  6. in combat: costs the action; once spent, refused, no roll, no try;
- *  7. a trap asking for Arcana: the player sees no more messages than for an untrapped chest;
- *  8. « One Search » on: the Core's Search is used, and only the object aimed at is judged;
+ *  7. a trap asking for Arcana: the player's client receives no more messages than for an untrapped chest, the GM is notified;
+ *     2, 3 and 7 are played with « One Search » off, then on, and compare every message the player's client holds, whispers included;
+ *  8. « One Search » on: the Core's Search is used, and only the object aimed at is judged, even « done anyway » in the Core's window;
  *  9. a forged request for a door still hidden is refused, as for something that does not exist.
  * Everything is found by id. Restored: the settings, the viewed scene; the test documents are deleted.
  *
@@ -31,9 +32,16 @@ const TOOLS = `
     const said = [], back = {};
     for ( const k of ["info", "warn", "error"] ) { back[k] = ui.notifications[k]; ui.notifications[k] = function(m, ...rest) { said.push(k + ": " + m); return back[k].call(this, m, ...rest); }; }
     const known = new Set(game.messages.keys());
-    try { await run(); await wait(1500); } finally { for ( const k of Object.keys(back) ) delete ui.notifications[k]; for ( const k of Object.keys(back) ) if ( ui.notifications[k] !== back[k] ) ui.notifications[k] = back[k]; }
-    const seen = game.messages.filter(m => !known.has(m.id) && m.visible).map(m => m.rolls.length ? "roll" : m.content.replace(/<[^>]+>/g, "").trim());
-    return { said, seen };
+    const fresh = () => game.messages.filter(m => !known.has(m.id));
+    try {
+      await run();
+      for ( let n = -1, end = Date.now() + 15000; (fresh().length !== n) && (Date.now() < end); ) { n = fresh().length; await wait(2000); }
+    } finally { for ( const k of Object.keys(back) ) delete ui.notifications[k]; for ( const k of Object.keys(back) ) if ( ui.notifications[k] !== back[k] ) ui.notifications[k] = back[k]; }
+    const seen = fresh().filter(m => m.visible).map(m => m.rolls.length ? "roll" : m.content.replace(/<[^>]+>/g, "").trim());
+    // Every message this client holds, shown or not: ids and numbers left out (the dice differ from one time to the next).
+    const plain = text => text.replace(/\b[A-Za-z0-9]{16}\b/g, "ID").replace(/[+-]?\s*\d+(\.\d+)?/g, "N");
+    const data = fresh().map(m => { const o = m.toObject(); return plain(JSON.stringify({ type: o.type, whisper: o.whisper.length, blind: o.blind, flavor: o.flavor, content: o.content, flags: o.flags, system: o.system, rolls: m.rolls.map(r => r.formula) })); }).sort();
+    return { said: said.map(plain), seen: seen.map(plain), data };
   };
   const aimed = async key => { hero().object.control({ releaseOthers: true }); await wait(100); const e = entry(key); return { entry: !!e, ...(await told(() => e?.run(new Event("click")))) }; };
   const around = () => told(() => game.modules.get("darsh-loot").api.search(hero()));`;
@@ -120,36 +128,56 @@ export default {
     ctx.expect(s.pile && where && !where.pile && !where.secret, `not on a ground pile, nor on a secret door still hidden (${tell(where)})`);
     ctx.expect(where?.order[0] === where?.order[1], `the player's menu is the same on a trapped and an untrapped chest (${tell(where?.order)})`);
 
-    // 2. Missed: the same words as an untrapped chest, the try spent for both searches.
-    const plain = await player(`return aimed("plain");`);
-    const miss = await player(`return aimed("trapped");`);
-    const noted = await at("trapped"), others = await at("beside");
-    ctx.expect(plain?.said.length === 1 && plain.said[0].startsWith("info") && tell(plain) === tell(miss), `a missed trap: word for word what an untrapped chest says (${tell([plain, miss])})`);
-    ctx.expect(noted?.found === false && noted.tried === 1 && others?.tried === 0, `the try is noted on that chest only (${tell([noted, others])})`);
-    await bonus("+30");
-    const again = await player(`return aimed("trapped");`);
-    await player(`return around();`);
-    const after = await at("trapped"), beside = await at("beside");
-    ctx.expect(tell(again) === tell(plain), `the try used: still the same words (${tell(again)})`);
-    ctx.expect(after?.found === false && beside?.found === true, `« Search the surroundings » does not find it either, it finds the chest beside (${tell([after, beside])})`);
+    // 2, 3, 7. Every miss, with « One Search » off, then on (the default): what the player's client receives is compared, not only what it shows.
+    const arcanaName = await gm(`return game.i18n.localize("DND5E.SkillArc");`);
+    const spyGM = on => gm(`if ( args.on ) { const own = ui.notifications.info; globalThis.dloTold = { list: [], own }; ui.notifications.info = function(m, ...rest) { globalThis.dloTold.list.push(m); return own.call(this, m, ...rest); }; return true; }
+      const { list, own } = globalThis.dloTold; ui.notifications.info = own; delete globalThis.dloTold; return list;`, { on });
+    for ( const merge of [false, true] ) {
+      const mode = `One Search ${merge ? "on" : "off"}`;
+      await reset("-30");
+      await gm(`await game.settings.set("darsh-loot", "searchMerge", args.merge); return true;`, { merge });
+      // 2. Missed: the same words as an untrapped chest, the try spent for both searches.
+      const plain = await player(`return aimed("plain");`);
+      const miss = await player(`return aimed("trapped");`);
+      const noted = await at("trapped"), others = await at("beside");
+      ctx.expect(plain?.said.at(-1)?.startsWith("info") && plain.data.length > 0 && tell(plain) === tell(miss), `${mode}: a missed trap: word for word what an untrapped chest says (${tell([plain, miss])})`);
+      ctx.expect(noted?.found === false && noted.tried === 1 && others?.tried === 0, `${mode}: the try is noted on that chest only (${tell([noted, others])})`);
+      await bonus("+30");
+      const again = await player(`return aimed("trapped");`);
+      await player(`return around();`);
+      const after = await at("trapped"), beside = await at("beside");
+      ctx.expect(tell(again) === tell(plain), `${mode}: the try used: still the same words (${tell(again)})`);
+      ctx.expect(after?.found === false && beside?.found === true, `${mode}: « Search the surroundings » does not find it either, it finds the chest beside (${tell([after, beside])})`);
 
-    // 3. The reverse.
-    await reset("-30");
-    await player(`return around();`);
-    await bonus("+30");
-    const reverse = await player(`return aimed("trapped");`);
-    const kept = await at("trapped");
-    ctx.expect(kept?.found === false && kept.tried === 1 && tell(reverse) === tell(plain), `missed by « Search the surroundings »: the entry does not find it (${tell([kept, reverse])})`);
+      // 3. The reverse.
+      await reset("-30");
+      await player(`return around();`);
+      await bonus("+30");
+      const reverse = await player(`return aimed("trapped");`);
+      const kept = await at("trapped");
+      ctx.expect(kept?.found === false && kept.tried === 1 && tell(reverse) === tell(plain), `${mode}: missed by « Search the surroundings »: the entry does not find it (${tell([kept, reverse])})`);
+
+      await reset("-30");
+      const doorPlain = await player(`return aimed("plainDoor");`);
+      const doorMiss = await player(`return aimed("trappedDoor");`);
+      ctx.expect(doorPlain?.entry && doorPlain.data.length > 0 && tell(doorPlain) === tell(doorMiss), `${mode}: an untrapped door and a missed one: the same words (${tell([doorPlain, doorMiss])})`);
+      // 7. A trap asking for Arcana.
+      await reset("-30", "arc");
+      await spyGM(true);
+      const arcana = await player(`return aimed("trapped");`);
+      const gmTold = await spyGM(false);
+      ctx.expect(gmTold?.some(m => m.includes(arcanaName)), `${mode}: the GM is notified of that roll (${tell(gmTold)})`);
+      const arcanaState = await at("trapped");
+      ctx.expect(tell(arcana) === tell(plain) && arcanaState?.tried === 1, `${mode}: a trap asking for Arcana, missed: nothing more is seen by the player (${tell([arcana, arcanaState])})`);
+
+    }
+    await gm(`await game.settings.set("darsh-loot", "searchMerge", false); return true;`);
 
     // 4. Found: that object only. Doors.
     await reset("+30");
     const hit = await player(`return aimed("trapped");`);
     const found = await at("trapped"), alone = await at("beside");
     ctx.expect(found?.found === true && alone?.found === false && !alone.tried && !hit.said.some(m => m.startsWith("info")), `a good roll finds that chest's trap, not the one beside (${tell([hit, found, alone])})`);
-    const doorPlain = await player(`return aimed("plainDoor");`);
-    await bonus("-30");
-    const doorMiss = await player(`return aimed("trappedDoor");`);
-    ctx.expect(doorPlain?.entry && doorPlain.said.length === 1 && tell(doorPlain) === tell(doorMiss), `an untrapped door and a missed one: the same words (${tell([doorPlain, doorMiss])})`);
     await reset("+30");
     await player(`return aimed("trappedDoor");`);
     const doorFound = await at("trappedDoor");
@@ -175,14 +203,6 @@ export default {
     ctx.expect(spent?.entry && spent.said.length === 1 && spent.said[0].startsWith("warn") && !spent.seen.length && tell(spent) === tell(spentPlain) && !untouched?.found && !untouched?.tried,
       `the action spent: refused with the reason, no roll, no try, the same without a trap (${tell([spent, spentPlain, untouched])})`);
 
-    // 7. A trap asking for Arcana.
-    await reset("-30", "arc");
-    const arcana = await player(`return aimed("trapped");`);
-    const arcanaState = await at("trapped");
-    const whisper = await gm(`return game.messages.contents.slice(-6).some(m => !m.rolls.length && m.content.includes(game.i18n.localize("DND5E.SkillArc")) && m.whisper.every(id => game.users.get(id)?.isGM) && m.whisper.length > 0);`);
-    ctx.expect(whisper, "the GMs read that roll in a whisper");
-    ctx.expect(tell(arcana) === tell(plain) && arcanaState?.tried === 1, `a trap asking for Arcana, missed: nothing more is seen by the player (${tell([arcana, arcanaState])})`);
-
     // 8. « One Search » on.
     await reset("+30");
     await gm(`await game.settings.set("darsh-loot", "searchMerge", true); return true;`);
@@ -192,6 +212,18 @@ export default {
     await player(`await around(); await until(() => state("beside").found, 8000); return true;`);
     ctx.expect((await at("beside"))?.found === true, "the next search is no longer aimed: it finds the chest beside");
     await gm(`await game.settings.set("darsh-loot", "searchMerge", false); return true;`);
+
+    // 8 bis. « One Search » on, searched again within the delay: the Core's window, « do it anyway »; still that object only.
+    await reset("-30");
+    const mode = await gm(`const was = game.settings.get("dnd5e-combat", "refusalMode"); await game.settings.set("dnd5e-combat", "refusalMode", "window");
+      await game.settings.set("darsh-loot", "searchMerge", true); await game.settings.set("darsh-loot", "searchCooldown", 10); return was;`);
+    ctx.restore(() => gm(`await game.settings.set("dnd5e-combat", "refusalMode", args.mode); return true;`, { mode }));
+    await player(`return aimed("plain");`);
+    const anyway = await player(`let asked = 0; const watch = setInterval(() => { const b = document.querySelector('.application.dialog button[data-action="go"]'); if ( b ) { asked++; b.click(); } }, 300);
+      try { await aimed("trapped"); await until(() => state("trapped").tried, 8000); } finally { clearInterval(watch); } return asked;`);
+    const forcedAim = [await at("trapped"), await at("beside")];
+    ctx.expect(anyway > 0 && forcedAim[0]?.tried === 1 && forcedAim[1]?.tried === 0 && !forcedAim[1].found, `done anyway within the delay: that chest only, the one beside keeps its try (${tell([anyway, forcedAim])})`);
+    await gm(`await game.settings.set("darsh-loot", "searchMerge", false); await game.settings.set("darsh-loot", "searchCooldown", 0); return true;`);
 
     // 9. A forged request. The wide searches above may have found the secret door: hidden again first.
     const secret = await gm(`const w = fromUuidSync(args.docs.secret), before = { door: w.door, found: w.getFlag("darsh-loot", "hidden")?.found };
