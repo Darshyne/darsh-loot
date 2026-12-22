@@ -6,7 +6,7 @@
  */
 import { loc } from "../shared.mjs";
 import { SIMPLE_BOUNDS, SIMPLE_KINDS, emptySimple, setSimpleValue, simpleFields, simpleProblems } from "../core/simple-trap.mjs";
-import { simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
+import { byLevels, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
 import { otherTrapsOf, simpleTrapOf } from "../adapter/simple-trap-edit.mjs";
 
 const KIND = { attack: "SimpleTrap.Kind.attack", save: "SimpleTrap.Kind.save", damage: "SimpleTrap.Kind.damage" };
@@ -57,6 +57,7 @@ export function simpleContext(app, trapName) {
   return { creating: !actor, values, trapName, lists: simpleLists(), has: simpleFields(values.kind),
     kinds: Object.fromEntries(SIMPLE_KINDS.map(k => [k, loc(KIND[k])])),
     conditionHint: loc(CONDITION_HINT[values.kind]),
+    levelHint: byLevels(values.condition) ? loc("SimpleTrap.LevelHint") : "",
     shared: actor ? sharedText(otherTrapsOf(actor, app.carrier.doc.uuid)) : "",
     problems: Object.fromEntries(Object.entries(problems).map(([field, why]) => [field, loc(PROBLEM[why], SIMPLE_BOUNDS[why])])) };
 }
@@ -68,7 +69,7 @@ export function onSimpleChange(app, el) {
   const field = el.dataset.simple;
   const next = setSimpleValue(form.values, field, (el.type === "checkbox") ? el.checked : el.value);
   keep(app, form, { edits: { ...form.edits, [field]: next[field] } });
-  if ( (field === "kind") || form.checked ) app.render({ parts: ["simple"] });
+  if ( ["kind", "condition"].includes(field) || form.checked ) app.render({ parts: ["simple"] });
 }
 
 /**

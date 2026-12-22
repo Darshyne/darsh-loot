@@ -2339,6 +2339,7 @@
         "save": "Given when the save fails. It lasts until you remove it.",
         "damage": "Given to each creature hit. It lasts until you remove it."
       },
+      "LevelHint": "One more level each time.",
       "Fix": "The simple trap is not complete: the fields to correct are marked.",
       "Problem": {
         "bonus": "Write a whole number, from {min} to {max}.",

@@ -12,13 +12,16 @@ const IMG = "icons/svg/trap.svg";
 export function simpleLists() {
   const { abilities, damageTypes, conditionTypes } = CONFIG.DND5E;
   const labels = (list, key) => Object.fromEntries(Object.entries(list).map(([id, c]) => [id, game.i18n.localize(c[key])]));
-  // Conditions only: not dnd5e's other statuses (`pseudo`: burning, falling…), nor Exhaustion, which goes by levels an effect does not give.
-  const conditions = Object.fromEntries(Object.entries(conditionTypes).filter(([, c]) => !c.pseudo && !c.levels));
+  // Conditions only: not dnd5e's other statuses (`pseudo`: burning, falling…).
+  const conditions = Object.fromEntries(Object.entries(conditionTypes).filter(([, c]) => !c.pseudo));
   return { abilities: labels(abilities, "label"), types: labels(damageTypes, "label"), conditions: labels(conditions, "name") };
 }
 
 /** The ids of these lists, as the form's checks want them. */
 export const simpleIds = lists => Object.fromEntries(Object.entries(lists).map(([k, list]) => [k, Object.keys(list)]));
+
+/** Does this condition go by levels (Exhaustion)? The Core adds one to the creature's own, up to the last, each time the effect lands. */
+export const byLevels = id => Number.isFinite(CONFIG.DND5E.conditionTypes[id]?.levels);
 
 /** A condition as dnd5e names and draws it, or null. */
 export const conditionOf = id => {

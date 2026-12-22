@@ -50,7 +50,7 @@ const FIRE = `
     while ( (Date.now() < end) && ((Date.now() - since) < 3000) ) { const now = fresh().length + "|" + hp() + "|" + hero.effects.size; if ( now !== last ) { last = now; since = Date.now(); } await wait(150); }
     const d20 = fresh().flatMap(m => m.rolls).find(r => r.dice[0]?.faces === 20);
     return { fired, d20: d20 ? { formula: d20.formula.replaceAll(" ", ""), total: d20.total, die: d20.dice[0].total } : null, lost: 200 - hp(),
-      statuses: [...hero.statuses], lasts: hero.effects.map(e => e.duration?.value ?? null) };
+      statuses: [...hero.statuses], exhaustion: hero.system.attributes.exhaustion, lasts: hero.effects.map(e => e.duration?.value ?? null) };
   };`;
 
 const SETUP = `
@@ -163,7 +163,7 @@ export default {
     ctx.expect(empty?.offered && !empty.shown.raw.length && !empty.shown.power && !empty.shown.notice && empty.shown.typed === 0 && empty.shown.name.includes("Test chest"),
       `the form opens, empty, named after the trap (${JSON.stringify(empty?.shown)})`);
     ctx.expect(empty && !empty.closed && empty.problems === 2 && empty.still === 0, `an empty form is not saved, each field says why, until it is right (${JSON.stringify([empty?.closed, empty?.problems, empty?.still])})`);
-    ctx.expect(empty && !empty.fields.bonus && empty.fields.dc && empty.fields.half && empty.fields.conditions.includes("poisoned") && !empty.fields.conditions.includes("burning"),
+    ctx.expect(empty && !empty.fields.bonus && empty.fields.dc && empty.fields.half && empty.fields.conditions.includes("poisoned") && empty.fields.conditions.includes("exhaustion") && !empty.fields.conditions.includes("burning"),
       `a saving throw shows its own fields; dnd5e's conditions only (${JSON.stringify(empty?.fields)})`);
     ctx.expect(empty && JSON.stringify(empty.before) === JSON.stringify(empty.after) && !empty.actor, `« Cancel »: no actor, no folder, the trap unchanged (${JSON.stringify([empty?.before, empty?.after, empty?.actor])})`);
 
@@ -205,6 +205,14 @@ export default {
     const rock = await make({ kind: "damage", formula: "7", type: "bludgeoning", condition: "prone" });
     const fell = await gm(FIRE + "return fire();");
     ctx.expect(rock?.closed && fell?.lost === 7 && fell.statuses.includes("prone") && !fell.d20, `damage only: 7, Prone, no d20 (${JSON.stringify(fell)})`);
+
+    const tiring = await make({ kind: "save", ability: "con", dc: "40", condition: "exhaustion" });
+    const tired = await gm(FIRE + `const rested = await fire(), again = await fire({ "system.attributes.exhaustion": 3 });
+      await hero.update({ "system.attributes.exhaustion": 0 });
+      await open(); const read = [$('[data-simple="condition"]')?.value, $(".dlo-simple-trap").textContent.includes(game.i18n.localize("DLO.SimpleTrap.LevelHint"))]; await editor().close();
+      return { rested: rested.exhaustion, again: again.exhaustion, read };`);
+    ctx.expect(tiring?.closed && tired?.rested === 1 && tired.again === 4 && tired.read[0] === "exhaustion" && tired.read[1],
+      `Exhaustion: one level more each time, 0 → 1 and 3 → 4, said in the form (${JSON.stringify(tired)})`);
 
     // 3. Edited again.
     const READ = `

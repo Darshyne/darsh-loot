@@ -49,7 +49,7 @@
   <div class="form-group">
     <label>{{localize "DLO.SimpleTrap.Condition"}}</label>
     <div class="form-fields"><select name="dlo-simple-condition" data-simple="condition">{{selectOptions made.lists.conditions selected=made.values.condition blank=(localize "DLO.SimpleTrap.NoCondition")}}</select></div>
-    <p class="hint">{{made.conditionHint}}</p>
+    <p class="hint">{{made.conditionHint}}{{#if made.levelHint}} <b>{{made.levelHint}}</b>{{/if}}</p>
     {{> problem text=made.problems.condition}}
   </div>
   {{#if made.creating}}<p class="hint">{{localize "DLO.SimpleTrap.NewHint"}}</p>{{/if}}

@@ -2339,6 +2339,7 @@
         "save": "Donné si la sauvegarde échoue. Il dure jusqu'à ce que vous le retiriez.",
         "damage": "Donné à chaque créature touchée. Il dure jusqu'à ce que vous le retiriez."
       },
+      "LevelHint": "Un niveau de plus à chaque fois.",
       "Fix": "Le piège simple n'est pas complet : les champs à corriger sont signalés.",
       "Problem": {
         "bonus": "Écrivez un nombre entier, de {min} à {max}.",
