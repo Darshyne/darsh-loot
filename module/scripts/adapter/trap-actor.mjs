@@ -12,11 +12,15 @@ import { MODULE_ID, loc } from "../shared.mjs";
 export const isMarkedTrapItem = item => (item?.documentName === "Item") && !item.parent && !item.pack
   && (item.getFlag(MODULE_ID, "trap") === true);
 
-/** The folder of these actors, made once (found by its flag, whatever its name became). */
-async function trapFolder() {
+let folderPending = null;
+
+/** The folder of these actors, made once (found by its flag, whatever its name became), even when two actors are made at once. */
+function trapFolder() {
   const found = game.folders.find(f => (f.type === "Actor") && f.getFlag(MODULE_ID, "trapActors"));
-  if ( found ) return found;
-  return Folder.create({ name: loc("TrapActor.Folder"), type: "Actor", flags: { [MODULE_ID]: { trapActors: true } } });
+  if ( found ) return Promise.resolve(found);
+  folderPending ??= Folder.create({ name: loc("TrapActor.Folder"), type: "Actor", flags: { [MODULE_ID]: { trapActors: true } } })
+    .finally(() => { folderPending = null; });
+  return folderPending;
 }
 
 /** The carrier actors being made, by item UUID. */
