@@ -195,11 +195,13 @@ export default {
     ctx.expect(gas?.closed && gas.made === 1 && gas.name.includes("Test chest") && gas.kinds.join() === "save", `the gas: one actor, named after the trap (${JSON.stringify(gas)})`);
     const seen = {};
     for ( let i = 0; (i < 12) && !(seen.failed && seen.passed); i++ ) {
-      const r = await gm(FIRE + "return fire();");
+      // A failure, then a success, both far from the DC: next to it, the Core offers the GM a success at a cost and waits.
+      const r = await gm(FIRE + `return fire({ "system.abilities.con.save.roll.bonus": args.bonus });`, { bonus: seen.failed ? "+20" : "-20" });
       const failed = r?.d20?.total < 13, right = !!r?.d20 && (r.statuses.includes("poisoned") === failed) && (r.lost === 0) && r.lasts.every(d => d === null);
       if ( !ctx.expect(right, `the gas, DC 13: ${failed ? "failed, Poisoned with no end" : "saved, nothing"} (${JSON.stringify(r)})`) ) break;
       seen[failed ? "failed" : "passed"] = true;
     }
+    await gm(`await game.actors.get(args.hero).update({ "system.abilities.con.save.roll.bonus": "" });`);
     ctx.expect(seen.failed && seen.passed, `the gas: a failure and a success both seen (${JSON.stringify(seen)})`);
 
     const flame = await make({ kind: "save", ability: "dex", dc: "40", formula: "10", type: "fire", half: true });
@@ -283,6 +285,20 @@ export default {
     const cond = await change({ condition: "prone" });
     ctx.expect(cond?.closed && cond.now.effects.length === 1 && cond.now.effects[0].s.join() === "prone" && cond.now.effects[0].id !== cond.was.effects[0].id
       && cond.now.acts[0].effects.join() === cond.now.effects[0].id, `another condition: another effect, the old one gone (${JSON.stringify(cond?.now)})`);
+    const lasting = await gm(`
+      const { simpleTrapOf } = await import(S + "adapter/simple-trap-edit.mjs");
+      const out = {};
+      for ( const [name, duration] of Object.entries({ none: null, seconds: { seconds: 60 }, rounds: { rounds: 3 }, turns: { turns: 2 } }) ) {
+        const data = fromUuidSync(args.simple).toObject(); delete data._id;
+        if ( duration ) data.items[0].effects[0].duration = duration;
+        const copy = await Actor.create(data), kept = copy.items.contents[0].effects.contents[0].toObject().duration;
+        out[name] = { simple: !!simpleTrapOf(copy), kept: [kept.value ?? null, kept.units] };
+        await copy.delete();
+      }
+      return out;`);
+    ctx.expect(lasting?.none.simple && !lasting.seconds.simple && !lasting.rounds.simple && !lasting.turns.simple && lasting.seconds.kept.join() === "60,seconds"
+      && lasting.rounds.kept.join() === "3,rounds" && lasting.turns.kept.join() === "2,turns",
+    `a trap saved with a duration in the old fields keeps it, and is not taken for a simple one (${JSON.stringify(lasting)})`);
     const down = await gm(FIRE + "return fire();");
     ctx.expect(down?.statuses.includes("prone") && !down.statuses.includes("poisoned") && down.lost === 0, `it plays with the new DC and condition (${JSON.stringify(down)})`);
     const kind = await change({ kind: "attack", bonus: "8", formula: "2d10", type: "piercing", condition: "" });
