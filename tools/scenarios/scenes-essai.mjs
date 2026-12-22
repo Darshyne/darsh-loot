@@ -16,7 +16,7 @@ import { pathToFileURL } from "node:url";
 import { LAYOUTS, STEPS } from "../essai/build.mjs";
 import { bundle } from "../essai/bundle.mjs";
 import { idOf } from "../essai/kit.mjs";
-import { OURS, listen, report } from "../essai/bench-console.mjs";
+import { ALARM, OURS, listen, report } from "../essai/bench-console.mjs";
 import { PAGE } from "../essai/bench-page.mjs";
 import { AFTER } from "../essai/bench-plays-after.mjs";
 import { PLAYS } from "../essai/bench-plays.mjs";
@@ -133,6 +133,8 @@ export default {
       for ( const r of rows ) ctx.log(`console ${r.who} ${r.level} [${r.source}] ${r.step}${r.plain ? " (also on a plain scene)" : ""} ×${r.times}: ${r.text.split("\n")[0].slice(0, 220)}${r.through.length ? ` <- ${r.through.join(" <- ")}` : ""}`);
       ctx.log(`consoles: ${file}`);
       ctx.expect(!ours.length, `no console error from ${OURS.join(" or ")} on either client (${rows.length} line(s) listed, ${ours.length} of ours in red)`);
+      const alarms = rows.filter(r => ALARM.test(r.text)).map(r => `${r.who} ${r.step}`);
+      ctx.expect(!alarms.length, `« DAS a relevé une erreur » is never shown (${alarms.join(", ") || "none"})`);
     };
 
     // 2. Scene by scene.

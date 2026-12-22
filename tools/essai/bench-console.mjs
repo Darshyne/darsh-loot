@@ -1,5 +1,7 @@
 /** Bench only: the browser console of both clients, for the whole run, through the bench's debugging ports: it goes on after a reload. */
 export const OURS = ["dnd5e-combat", "darsh-loot"];
+/** Core's own notice to the GM that it caught an error: once per page, so it is looked for over the whole run too. */
+export const ALARM = /DAS a relevé une erreur|DAS recorded an error/;
 
 /** Core's bug report and the connector listen to the console by wrapping it: they are on every line's way, and wrote none of them. */
 const WRAPPERS = /\/modules\/(dnd5e-combat\/scripts\/runtime\/support\/debug\.mjs|foundry-connecteur-claude\/scripts\/test-commands\.js)/;
