@@ -171,9 +171,9 @@ export function clickTrapsOn(region, byGM=game.user.isGM) {
 /**
  * What a player may read of a trap, in a window or in the chat: never its own name, which tells what it does (TRP-119, owner 2026-12-22).
  * A trapped container is called by the container's name; anything else is « this trap ». A hazard is seen by all from the start: it keeps its
- * name (TRP-53, owner 2026-12-22).
+ * name (TRP-53, owner 2026-12-22), unless it is out of play: nobody sees that one.
  */
-export const publicTrapName = h => (((h.kind === "container") || isHazard(h.trap)) && h.name) || loc("TrapZone.ThisTrap");
+export const publicTrapName = h => (((h.kind === "container") || (isHazard(h.trap) && !trapMasked(h))) && h.name) || loc("TrapZone.ThisTrap");
 
 /** Le déclencheur repéré (trouvé, ou jamais caché) et pas désamorcé : il se montre en rouge et se désamorce. */
 export const handleKnown = h => !!h && !concealed(h.hidden) && !h.trap.disarmed;
