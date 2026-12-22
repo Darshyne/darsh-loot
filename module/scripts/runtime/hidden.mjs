@@ -30,7 +30,7 @@ const RUMMAGE_SOUND = SOUNDS.rummage;
 /** Tout ce qui est encore caché sur une scène : zones et murs cachés, et pièges de coffre ou de porte (0.16.0). */
 const hiddenThings = scene => [...concealedThings(scene), ...concealedTraps(scene)];
 
-const SEARCH_QUERY = `${MODULE_ID}.search`, HALT_QUERY = `${MODULE_ID}.halt`;
+const SEARCH_QUERY = `${MODULE_ID}.search`, HALT_QUERY = `${MODULE_ID}.halt`, TELL_QUERY = `${MODULE_ID}.searchTold`;
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
@@ -275,16 +275,23 @@ async function handleSearch(payload, { user }) {
 }
 
 /**
- * TRP-114: a second roll in the chat, even a private one (players see that a die was thrown), would say that the object aimed at hides
- * something. That skill is rolled with no roll message; the GMs read the total in a whisper.
+ * TRP-114: another roll in the chat would say that the object aimed at hides something, even whispered: every client receives every message.
+ * That skill is rolled without any message, and the GMs read the total in a notification.
  */
 async function judgeSilently(token, skill) {
   const rolls = await token.actor.rollSkill({ skill }, { configure: false }, { create: false });
   const total = rolls?.[0]?.total ?? -Infinity;
-  const ChatMessage = foundry.documents.ChatMessage.implementation;
-  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ token }), whisper: ChatMessage.getWhisperRecipients("GM").map(u => u.id),
-    content: `<p>${foundry.utils.escapeHTML(loc("Hidden.SilentRoll", { name: token.name, skill: game.i18n.localize(HIDDEN_SKILLS[skill]), total }))}</p>` });
+  const text = loc("Hidden.SilentRoll", { name: token.name, skill: game.i18n.localize(HIDDEN_SKILLS[skill]), total });
+  for ( const user of game.users.filter(u => u.active && u.isGM) ) {
+    if ( user.isSelf ) tellGM({ text }, { user });
+    else user.query(TELL_QUERY, { text }, { timeout: 5000 }).catch(err => log.warn("silent roll: a GM was not told:", err.message));
+  }
   return total;
+}
+
+function tellGM({ text }, { user }) {
+  if ( user.isGM && game.user.isGM ) ui.notifications.info(foundry.utils.escapeHTML(String(text)));
+  return true;
 }
 
 /**
@@ -461,6 +468,7 @@ function onRenderWallConfig(app, html) {
 export function registerHiddenInit() {
   CONFIG.queries[SEARCH_QUERY] = handleSearch;
   CONFIG.queries[HALT_QUERY] = handleHalt;
+  CONFIG.queries[TELL_QUERY] = tellGM;
 }
 
 export function registerHidden() {

@@ -77,12 +77,17 @@ describe("aimed at one door", () => {
     expect(rolls).toEqual(["prc", "prc", "prc"]);
   });
 
-  it("a trap asking for Arcana: that roll makes no roll message, only a whisper", async () => {
+  it("a trap asking for Arcana: that roll leaves nothing in the chat, the GM is notified", async () => {
     const a = door("a", 100, trapped("arc"));
+    const told = [], info = ui.notifications.info;
+    ui.notifications.info = m => told.push(m);
+    game.users.push(Object.assign(game.user, { active: true, isGM: true }));
     chat.length = 0; total = 30;
     expect(await search(a)).toEqual({ found: 1 });
     expect(rolls).toEqual(["prc", "arc silent"]);
-    expect(chat.filter(m => m.content.includes("SilentRoll"))).toMatchObject([{ whisper: ["gm"] }]);
+    expect(chat.some(m => m.content.includes("SilentRoll"))).toBe(false);
+    ui.notifications.info = info;
+    expect(told).toEqual(["DLO.Hidden.SilentRoll"]);
   });
 
   it("too far, still hidden, or nothing at all: refused before any roll", async () => {
