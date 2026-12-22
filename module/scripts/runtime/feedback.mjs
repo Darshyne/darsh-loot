@@ -123,3 +123,8 @@ export function registerFeedback() {
 export function tellStaysClosed(name, { fired=false }={}) {
   ui.notifications.warn(loc(fired ? "TrappedTrap.StaysClosed" : "TrappedTrap.StillPlaying", { name: foundry.utils.escapeHTML(name ?? "") }));
 }
+
+/** The same for a trapped door (TRP-22). */
+export function tellDoorStaysClosed({ fired=false }={}) {
+  ui.notifications.warn(loc(fired ? "TrappedTrap.Door.StaysClosed" : "TrappedTrap.Door.StillPlaying"));
+}

@@ -1141,6 +1141,13 @@
       "ReleaseTitle": "Le piège agit encore",
       "ReleaseText": "<strong>{name}</strong> reste fermé tant que son piège n'a pas fini d'agir. Vous pouvez l'ouvrir quand même : il s'ouvrira alors pour tout le monde. Le piège, lui, continue.",
       "ReleaseNo": "Le laisser fermé",
+      "Door": {
+        "StaysClosed": "Le piège de la porte se déclenche : elle reste fermée. Ouvrez-la de nouveau quand le piège aura fini.",
+        "StillPlaying": "Le piège de la porte n'a pas fini d'agir. Ouvrez-la quand ce sera terminé.",
+        "ReleaseText": "La porte reste fermée tant que son piège n'a pas fini d'agir. Vous pouvez l'ouvrir quand même : elle s'ouvrira alors pour tout le monde. Le piège, lui, continue.",
+        "ReleaseWhat": "laisser ouvrir une porte piégée",
+        "Released": "La porte peut de nouveau s'ouvrir."
+      },
       "ReleaseWhat": "laisser ouvrir {name}",
       "ReleaseWhy": "son piège n'avait pas fini d'agir",
       "Released": "{name} peut de nouveau s'ouvrir.",
@@ -1212,6 +1219,7 @@
       "Configure": "Réglages du piège",
       "ConfigureNoTrap": "Réglages du piège (hors jeu : aucun piège choisi)",
       "Release": "Son piège a fini : rouvrir le conteneur",
+      "ReleaseDoor": "Son piège a fini : laisser ouvrir la porte",
       "Lock": "Verrouiller le piège",
       "Unlock": "Déverrouiller le piège",
       "LockDone": "{name} : verrouillé — ses éléments (déclencheur, zone d’effet, origine) se déplacent ensemble.",

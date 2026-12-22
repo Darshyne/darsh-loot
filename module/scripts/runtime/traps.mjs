@@ -20,14 +20,14 @@
  */
 import { MODULE_ID, loc, log, setting, sceneSetting } from "../shared.mjs";
 import { perScene } from "./coalesce.mjs";
-import { route, routeClaim } from "./router.mjs";
+import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { channel, feedbackCard, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { haltScene } from "./hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf, trapFx } from "../adapter/trap-behavior.mjs";
 import { setsOff, heavyEnough } from "../adapter/trap-reach.mjs";
-import { trapHandle, handleKnown, sourceKnown, anyKnown, handleDistance, trapDistance, allTraps, isDoorWall,
+import { trapHandle, handleKnown, sourceKnown, anyKnown, trapDistance, allTraps,
   isTrapToken, sceneTrapTokens, enterActivated, trapMasked } from "../adapter/trapped.mjs";
 import { trapReplacing } from "../adapter/trap-backup.mjs";
 import { trapChecks, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
@@ -42,11 +42,10 @@ import { openTrapEditor } from "./trap-editor.mjs";
 import { trapActivity, tellNothingToPlay } from "./trap-ready.mjs";
 import { closeLid } from "./trap-lid.mjs";
 import { releaseEntries, requestRelease } from "./trap-release.mjs";
-import { waitForTurn, turnPlayed, startRun, trapPlaying, givePass, usePass } from "./trap-playing.mjs";
+import { waitForTurn, turnPlayed, startRun, trapPlaying, givePass, usePass, holdsClosed } from "./trap-playing.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { trapTargets } from "../adapter/trap-targets.mjs";
 import { engineUsageConfig, engineGivenTargetsMessage, setEngineAvoid, engineCombatEvents, engineObjectToken,
-  LOCK_ATTEMPT_HOOK,
   DOOR_MENU_HOOK, EVENT_TURN_HOOK } from "../adapter/engine.mjs";
 
 const DISARM_QUERY = `${MODULE_ID}.disarm`;
@@ -68,7 +67,7 @@ const asHandle = x => ((x?.kind && x.doc) ? x : trapHandle(x));
  * Is the trap armed now? A rearm by delay is seen here (world time). Out of play, it is not: it goes off for nobody, stops nobody, asks
  * nothing (third review of lot 5d: a zone out of play by its own mark still halted the token that entered).
  */
-function armedNow(h) {
+export function armedNow(h) {
   return !!h && !trapMasked(h) && armedAt(h.trap, game.time.worldTime);
 }
 
@@ -613,66 +612,6 @@ export function knownTrapPlaces(scene) {
 }
 
 /* -------------------------------------------- */
-/*  Portes piégées                              */
-/* -------------------------------------------- */
-
-const OPEN_OK = `${MODULE_ID}TrapOk`;
-const openState = () => CONST.WALL_DOOR_STATES.OPEN;
-
-/**
- * Celui qui ouvre une porte : le token le plus proche de la porte, à deux fois la portée, parmi ceux de cet utilisateur. Pour le MJ :
- * un personnage de joueur d'abord, sinon n'importe quelle créature (un PNJ qu'il fait passer, une table sans joueur). Null si
- * personne n'est près (le MJ qui ouvre une porte en préparant la carte).
- */
-function openerOf(wall, user) {
-  const reach = sceneSetting("reach", wall.parent) * 2;
-  const nearest = tokens => {
-    let best = null, bestDistance = Infinity;
-    for ( const token of tokens ) {
-      const d = handleDistance(token, { wall });
-      if ( (d <= reach) && (d < bestDistance) ) { best = token; bestDistance = d; }
-    }
-    return best;
-  };
-  const withActor = wall.parent.tokens.filter(t => t.actor);
-  if ( !user.isGM ) return nearest(withActor.filter(t => t.actor.testUserPermission(user, "OWNER")));
-  return nearest(withActor.filter(t => t.actor.hasPlayerOwner)) ?? nearest(withActor);
-}
-
-/**
- * Chez le joueur qui ouvre une porte au piège **repéré** (clic du cœur sur l'icône de porte, ou « Ouvrir » du moteur — tous deux
- * écrivent `ds`) : l'ouverture est suspendue le temps de choisir (désamorcer, ouvrir quand même, renoncer), puis rejouée.
- */
-function onPreUpdateWall(wall, changes, options) {
-  if ( game.user.isGM || (changes.ds !== openState()) || options[OPEN_OK] ) return;
-  const h = trapHandle(wall);
-  if ( !h || !anyKnown(h) || !armedNow(h) || !triggersOn(h.trap, "open") ) return;
-  (async () => {
-    if ( !(await trapGate(h, openerOf(wall, game.user), ["open"])) ) return;
-    if ( wall.ds === openState() ) return;
-    await wall.update({ ds: openState() }, { [OPEN_OK]: true });
-  })().catch(err => log.warn("trapped door:", err.message));
-  return false;
-}
-
-/** Chez le MJ actif : une porte piégée vient de s'ouvrir — le piège part sur celui qui l'a ouverte. */
-function onUpdateWall(wall, changes, options, userId) {
-  if ( !isActiveGM() || (changes.ds !== openState()) || !isDoorWall(wall) ) return;
-  const h = trapHandle(wall);
-  if ( !h || !armedNow(h) || !triggersOn(h.trap, "open") ) return;
-  const opener = openerOf(wall, game.users.get(userId) ?? game.user);
-  if ( !opener ) { log.info(`trapped door ${wall.id}: opened with nobody near, the trap stays armed`); return; }
-  springTrap(h, opener, "open");
-}
-
-/** Chez le MJ actif : un crochetage de porte raté par le moteur (hook public `lockAttempt`) fait partir un piège réglé pour. */
-function onLockAttempt({ door, token, method, outcome }={}) {
-  if ( !isActiveGM() || (method !== "pick") || (outcome !== "failure") ) return;
-  const h = trapHandle(door?.document ?? door);
-  if ( h ) springTrap(h, token?.document ?? token, "pick");
-}
-
-/* -------------------------------------------- */
 /*  Gestes du MJ (menu contextuel, 0.17.0)      */
 /* -------------------------------------------- */
 
@@ -702,13 +641,13 @@ export function gmTrapEntries(target) {
 }
 
 /**
- * A GM's own « Set off ». A chest's is played by the active GM, who answers for it being held closed (TRP-113); any other trap here, on
+ * A GM's own « Set off ». A chest's or a door's is played by the active GM, who answers for it being held closed (TRP-113); any other trap here, on
  * the scene this GM is looking at.
  */
 export async function gmFire(target) {
   const h = asHandle(target);
   if ( !h || !game.user.isGM ) return false;
-  if ( (h.kind !== "container") || isActiveGM() ) return fireTrap(h, null, { gm: true });
+  if ( !holdsClosed(h) || isActiveGM() ) return fireTrap(h, null, { gm: true });
   return (await askGM(FIRE_QUERY, handleFire, { target: h.uuid }))?.fired === true;
 }
 
@@ -716,7 +655,7 @@ export async function gmFire(target) {
 async function handleFire({ target }, { user }) {
   if ( !user.isGM ) throw new Error(loc("TrapCreate.GmOnly"));
   const h = trapHandle(fromUuidSync(target, { strict: false }));
-  if ( h?.kind !== "container" ) throw new Error(loc("Refus.Introuvable"));
+  if ( !holdsClosed(h) ) throw new Error(loc("Refus.Introuvable"));
   return { fired: await fireNow(h, null, { gm: true }) };
 }
 
@@ -725,7 +664,7 @@ export async function resetTrap(target) {
   const h = asHandle(target);
   if ( !h ) return;
   await h.update({ armed: true, disarmed: false, triggeredAt: null, "hidden.found": false, "source.hidden.found": false });
-  if ( h.kind === "container" ) await requestRelease(h.uuid, { reset: true });   // TRP-113: nothing holds it closed any more
+  if ( holdsClosed(h) ) await requestRelease(h.uuid, { reset: true });   // TRP-113: nothing holds it closed any more
   log.info(`trap ${h.name || h.kind}: reset by the GM`);
   ui.notifications.info(loc("TrapMenu.ResetDone", { name: h.name || loc("TrapZone.ThisTrap") }));
 }
@@ -786,9 +725,6 @@ export function registerTraps() {
   route("createRegionBehavior", "trapped container", syncTrapped);
   route("updateWall", "trapped door", syncTrapped);
   route("createWall", "trapped door", syncTrapped);
-  route("updateWall", "trapped door", onUpdateWall);
-  routeClaim("preUpdateWall", "trapped door", onPreUpdateWall);
-  route(LOCK_ATTEMPT_HOOK, "trapped door", onLockAttempt);
   route(DOOR_MENU_HOOK, "menu: disarm a trapped door", onDoorMenu);
   registerTrapTokens({ syncScene, applyTrapChecks });   // runtime/trap-tokens.mjs
   route(EVENT_TURN_HOOK, "advanced trap: its turn", onEventTurn);

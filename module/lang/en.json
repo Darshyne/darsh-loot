@@ -1141,6 +1141,13 @@
       "ReleaseTitle": "The trap is still acting",
       "ReleaseText": "<strong>{name}</strong> stays closed until its trap is over. You can open it anyway: it will then open for everyone. The trap itself goes on.",
       "ReleaseNo": "Leave it closed",
+      "Door": {
+        "StaysClosed": "The door's trap goes off: it stays closed. Open it again once the trap is over.",
+        "StillPlaying": "The door's trap is not over yet. Open it once it is.",
+        "ReleaseText": "The door stays closed until its trap is over. You can open it anyway: it will then open for everyone. The trap itself goes on.",
+        "ReleaseWhat": "let a trapped door open",
+        "Released": "The door can be opened again."
+      },
       "ReleaseWhat": "let {name} open",
       "ReleaseWhy": "its trap was not over yet",
       "Released": "{name} can be opened again.",
@@ -1212,6 +1219,7 @@
       "Configure": "Trap settings",
       "ConfigureNoTrap": "Trap settings (out of play: no trap chosen)",
       "Release": "Its trap is over: let the container open",
+      "ReleaseDoor": "Its trap is over: let the door open",
       "Lock": "Lock the trap",
       "Unlock": "Unlock the trap",
       "LockDone": "{name}: locked — its elements (trigger, effect area, origin) move together.",

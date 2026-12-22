@@ -39,6 +39,7 @@ import { registerTrapDelete } from "./runtime/trap-delete.mjs";
 import { registerTrapCopies } from "./runtime/trap-copies.mjs";
 import { repairConversions } from "./runtime/trap-convert-back.mjs";
 import { registerTrapNoticeInit, tellTrapTokens } from "./runtime/trap-notice.mjs";
+import { registerTrapDoors } from "./runtime/trap-door.mjs";
 import { registerTrapLid } from "./runtime/trap-lid.mjs";
 import { registerTrapRelease } from "./runtime/trap-release.mjs";
 import { registerTrapReady } from "./runtime/trap-ready.mjs";
@@ -130,6 +131,7 @@ Hooks.once("ready", () => {
   registerTrapReady();
   registerTrapRelease();
   registerTrapLid();
+  registerTrapDoors();
   registerTrapSound();
   registerTrapMask();
   registerTraps();

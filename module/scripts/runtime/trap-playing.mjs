@@ -61,10 +61,13 @@ export function waitsForTurn(uuid) {
   return false;
 }
 
-/** Chests whose trap rearms at once (a delay of 0): trap UUID → who set it off, and opens on the next try. */
+/** Chests and doors whose trap rearms at once (a delay of 0): trap UUID → who set it off, and opens on the next try. */
 const passes = new Map();
 
-const rearmsAtOnce = h => (h.kind === "container") && (h.trap.rearm === "time") && !(h.trap.delay > 0);
+/** A trap that holds something closed while it is played: a chest's, a door's (TRP-22). */
+export const holdsClosed = h => ["container", "door"].includes(h?.kind);
+
+const rearmsAtOnce = h => holdsClosed(h) && (h.trap.rearm === "time") && !(h.trap.delay > 0);
 
 /** The trap goes off: a pass for whoever set it off, in place of any earlier one. */
 export function givePass(h, looter) {

@@ -15,6 +15,7 @@ import { MODULE_ID, loc, log, sceneSetting } from "../shared.mjs";
 import { askGM } from "./take.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { fireTrap, trapGate, trapArmed } from "./traps.mjs";
+import { DOOR_FOR, heldClosed } from "./trap-door.mjs";
 import { executeMacro } from "./zones.mjs";
 import { pickOnMap } from "./pick.mjs";
 import { MechanismConfig } from "../apps/mechanism-config.mjs";
@@ -194,8 +195,10 @@ async function showLever(behavior, active) {
  */
 async function runMechanism(behavior, plan, looter) {
   const system = behavior.system;
+  const before = { active: system.active === true, used: system.used === true };
   await behavior.update(Object.fromEntries(Object.entries(plan.next).map(([k, v]) => [`system.${k}`, v])));
   const active = plan.next.active ?? system.active;
+  let held = false;
   await showLever(behavior, active);
   const macros = [];
   const scope = { behavior, region: behavior.region, looter, reverse: plan.reverse, active };
@@ -205,9 +208,15 @@ async function runMechanism(behavior, plan, looter) {
     try {
       const done = await runAction(action, mode, looter, scope);
       if ( done?.macro ) macros.push(done.macro);
+      if ( done?.held ) held = true;
     } catch(err) {
       log.warn(`mechanism ${system.displayName || behavior.id}: ${action.type} action failed —`, err.message);
     }
+  }
+  // TRP-22: the door it opens is kept closed by its trap: the lever springs back, even a single-use one, for the next try.
+  if ( held ) {
+    await behavior.update({ "system.active": before.active, "system.used": before.used });
+    await showLever(behavior, before.active);
   }
   return { macros };
 }
@@ -221,8 +230,8 @@ async function runAction(action, mode, looter, scope) {
       const change = doorChange(mode, target.ds, CONST.WALL_DOOR_STATES);
       // Une porte sans son du cœur : le cliquetis de la serrure (règle DAS : toute action s'entend).
       if ( change && !target.doorSound ) playForAll(SOUNDS.use, 0.6);
-      if ( change ) await target.update(change);
-      return null;
+      if ( change ) await target.update(change, looter ? { [DOOR_FOR]: looter.uuid } : {});
+      return (change?.ds === CONST.WALL_DOOR_STATES.OPEN) && (await heldClosed(target)) ? { held: true } : null;
     }
     case "light":
     case "tile": {
