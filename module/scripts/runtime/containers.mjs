@@ -10,6 +10,8 @@ import { keyItem } from "../adapter/dnd5e.mjs";
 import { resolveSource, containerSource } from "../adapter/sources.mjs";
 import { rollContainer } from "../adapter/treasure.mjs";
 import { trapGate } from "./traps.mjs";
+import { trapPlaying } from "./traps.mjs";
+import { trapHandle } from "../adapter/trapped.mjs";
 import { springAfterLock, freeTrapGate } from "./free-trap.mjs";
 import { looterActor, freeSource, freeConcealed } from "../adapter/free-mode.mjs";
 import { feedbackCard, playForAll, SOUNDS, tellStaysClosed } from "./feedback.mjs";
@@ -182,7 +184,7 @@ export async function requestUnlock(source, looter, method) {
   const result = await askGM(UNLOCK_QUERY, handleUnlock, payload);
   if ( result?.ok === false ) ui.notifications.info(loc("Lock.Failed"));
   else if ( result?.fired === "pending" ) ui.notifications.info(loc("FreeMode.TrapWait"));
-  else if ( result?.fired ) tellStaysClosed(source.name, result);
+  else if ( result?.fired || result?.playing ) tellStaysClosed(source.name, result);
   return result;
 }
 
@@ -207,10 +209,12 @@ async function handleUnlock(payload, { user }) {
   }
   await unlockFeedback(looter, source, payload.method, true);
   // TRP-113: the trap first — if it goes off, the chest is unlocked but its lid stays closed (runtime/open.mjs closes the windows).
+  // The same when it went off a moment ago (a failed pick, another character on the same lock) and is still being played.
   const fired = looter ? await springAfterLock(behavior, looter, "open") : false;
-  await behavior.update({ "system.locked": false }, fired ? { dloTrapSprung: true } : {});
+  const playing = !fired && trapPlaying(trapHandle(behavior));
+  await behavior.update({ "system.locked": false }, (fired || playing) ? { dloTrapSprung: true } : {});
   await prepare(behavior);
-  return { ok: true, fired };
+  return { ok: true, fired, playing };
 }
 
 /**
