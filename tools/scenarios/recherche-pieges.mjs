@@ -8,8 +8,8 @@
  *  4. out of play: neither the search nor passive Perception finds it, no try is noted;
  *  5. the roll comes after the whole duration (bar full → roll → result), even when damage is taken; moving away, even to come straight
  *     back, stops the bar and there is no roll at all: no try noted, no delay before the next search.
- *  6. the Core's own Search action (« Chercher »): with « One Search » off (the default) it finds no trap of any kind, while Loot's search
- *     finds it on the same spot; with « One Search » on, the Core's Search finds them.
+ *  6. the Core's own Search action (« Chercher »): with « One Search » off it finds no trap of any kind, while Loot's search
+ *     finds it on the same spot; with it on (the default), the Core's Search finds them.
  * Everything is found by id. Restored: the settings, the viewed scene; the test scene, combat, actors and store are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.

@@ -404,7 +404,7 @@ function onGroundMenu(entries, { token, point }) {
   }
   // 0.16.0 : un coffre au piège repéré se désamorce d'ici (on y va d'abord).
   const trap = trapHandle(behavior);
-  if ( trap && anyKnown(trap) ) entries.push({ icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"),
+  if ( trap && anyKnown(trap) ) entries.push({ group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"),
     run: async () => {
       const source = containerSource(behavior);
       const looter = token.document ?? token;
@@ -412,7 +412,7 @@ function onGroundMenu(entries, { token, point }) {
       await requestDisarm(trap, looter);
     } });
   if ( trap ) entries.push(...gmTrapEntries(trap));   // 0.17.0
-  entries.push({ icon: "fa-solid fa-box-open", label: loc("Window.SearchContainer"),
+  entries.push({ group: "container", icon: "fa-solid fa-box-open", label: loc("Window.SearchContainer"),
     run: () => visitSource(containerSource(behavior), token) });
   entries.push(...gmEntries);
 }

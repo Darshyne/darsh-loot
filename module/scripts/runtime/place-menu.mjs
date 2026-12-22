@@ -5,6 +5,7 @@
  *   (« Settings » reopens its window) and of the container there.
  * - With or without a token: on an empty square (no trap element, no container, on the viewed level) « Create a trap here » and « Create
  *   a chest here »; on a container or a door that carries no trap, « Trap this chest / door » (TRP-110); never on a ground pile (OBJ-50).
+ * « Create … here » carry the Core's reserved `group: "create"` (TRP-115): shown only while its « Create on canvas » button is on.
  * A second listener on these hooks (the router takes several): pointer.mjs does not grow. Players see nothing new.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
@@ -41,12 +42,12 @@ async function createChest(point) {
 function createEntries(point, chest) {
   if ( chest ) {
     return newTrapRefusal({ trap: chest._source.system?.trap, pile: isPileRegion(chest.region) }) ? []
-      : [{ icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapChest"), run: () => createAndOpen({ carrier: chest }) }];
+      : [{ group: "trap", icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapChest"), run: () => createAndOpen({ carrier: chest }) }];
   }
   if ( occupiedAt(point) ) return [];
   return [
-    { icon: "fa-solid fa-burst", label: loc("PlaceMenu.CreateTrap"), run: () => createAndOpen({ point, level: canvas.level?.id ?? null, force: true }) },
-    { icon: "fa-solid fa-box", label: loc("PlaceMenu.CreateChest"), run: () => createChest(point) }
+    { group: "create", icon: "fa-solid fa-burst", label: loc("PlaceMenu.CreateTrap"), run: () => createAndOpen({ point, level: canvas.level?.id ?? null, force: true }) },
+    { group: "create", icon: "fa-solid fa-box", label: loc("PlaceMenu.CreateChest"), run: () => createChest(point) }
   ];
 }
 
@@ -70,7 +71,7 @@ function onPlaceMenu(entries, { token, point }={}) {
 function onDoorPlaceMenu(entries, { wall }={}) {
   const door = wall?.document ?? wall;
   if ( !game.user.isGM || !isDoorWall(door) || carriesTrap(door.getFlag(MODULE_ID, "trap")) ) return;
-  entries.push({ icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapDoor"), run: () => createAndOpen({ carrier: door }) });
+  entries.push({ group: "trap", icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapDoor"), run: () => createAndOpen({ carrier: door }) });
 }
 
 export function registerPlaceMenu() {

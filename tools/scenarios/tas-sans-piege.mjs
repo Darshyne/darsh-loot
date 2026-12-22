@@ -52,7 +52,9 @@ export default {
       const item = await Item.create({ name: "DAS test rope", type: "loot", flags: { "darsh-loot": { test: true } } });
       return { previous, scene: scene.id, itemId: item.id, itemUuid: item.uuid };`, ""));
     if ( !ctx.expect(!!s.scene, `the test scene is ready (${JSON.stringify(s)})`) ) return;
-    ctx.restore(() => gm(`
+    // The square menu's creation entries show only while the Core's « Create on canvas » button is on.
+    const wasOn = await gm("const b = game.modules.get('dnd5e-combat').api.createOnCanvas; const was = b?.active() ?? null; await b?.set(true); return was;");
+    ctx.restore(() => gm(`await game.modules.get("dnd5e-combat").api.createOnCanvas?.set(${wasOn === true});
       await dialog()?.close();
       for ( const app of [...TrapEditor.open.values()] ) { app.created = false; await app.close(); }
       const stores = game.actors.filter(a => (a.getFlag("darsh-loot", "containerOf") ?? "").startsWith(scene.uuid + ".")).map(a => a.id);

@@ -49,5 +49,5 @@ export function gmContainerEntries(behavior) {
   const hidden = behavior.system.hidden;
   const actions = containerGmActions({ discovery: !!hidden?.enabled, found: !!hidden?.found,
     masked: !!behavior.parent.hidden, locked: !!behavior.system.locked, pile: isPileRegion(behavior.parent) });
-  return actions.map(key => ENTRIES[key](behavior));
+  return actions.map(key => ({ ...ENTRIES[key](behavior), group: (key === "region") ? "region" : "container" }));   // TRP-115: the menu's categories
 }

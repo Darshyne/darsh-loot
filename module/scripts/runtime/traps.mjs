@@ -637,7 +637,7 @@ export function gmTrapEntries(target) {
   const idle = trapMasked(h) && !h.trap.actor;
   entries.push({ icon: "fa-solid fa-gear", label: loc(idle ? "TrapMenu.ConfigureNoTrap" : "TrapMenu.Configure"), run: () => openTrapEditor(h.doc) });   // lot 4: the single trap window
   entries.push(...trapGroupEntries(h));   // lot 3a: mask the group, delete the whole trap (runtime/trap-mask.mjs)
-  return entries;
+  return entries.map(entry => ({ ...entry, group: "trap" }));   // TRP-115: the menu's categories
 }
 
 /**
@@ -674,7 +674,7 @@ function onDoorMenu(entries, { token, wall }={}) {
   const h = trapHandle(wall?.document ?? wall);
   const looter = token?.document ?? token;
   if ( !h ) return;
-  if ( anyKnown(h) && looter?.actor ) entries.push({ icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"), run: () => requestDisarm(h, looter) });
+  if ( anyKnown(h) && looter?.actor ) entries.push({ group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"), run: () => requestDisarm(h, looter) });
   entries.push(...gmTrapEntries(h));   // 0.17.0
 }
 

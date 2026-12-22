@@ -462,6 +462,12 @@ async function placeMenu(ctx, gm, setup) {
     const run = async (entries, key) => { const e = entries.find(x => x.label === L(key)); if ( e ) await e.run(new Event("click")); return !!e; };
     canvas.tokens.releaseAll();
     const out = {};
+    // The Core's « Create on canvas » button (TRP-115): off, nothing to create on an empty square; on for the rest, given back at the end.
+    const button = game.modules.get("dnd5e-combat").api.createOnCanvas;
+    const wasOn = button?.active() ?? null;
+    await button?.set(false);
+    out.off = button ? labels(ui5.groundMenu({ x: 250, y: 250 })) : [];
+    await button?.set(true);
     // An empty square, no token in hand.
     let entries = ui5.groundMenu({ x: 250, y: 250 });
     out.empty = labels(entries);
@@ -507,11 +513,13 @@ async function placeMenu(ctx, gm, setup) {
     out.withToken = tok ? labels(ui5.groundMenu({ x: 250, y: 650 })) : null;
     canvas.tokens.releaseAll();
     if ( tok ) await tok.delete();
+    if ( wasOn !== null ) await button.set(wasOn);
     out.L = { create: L("PlaceMenu.CreateTrap"), chest: L("PlaceMenu.CreateChest"), trapChest: L("PlaceMenu.TrapChest"),
       trapDoor: L("PlaceMenu.TrapDoor"), configure: L("TrapMenu.Configure") };
     return out;`, setup);
   ctx.log(`place menu: ${JSON.stringify(r)}`);
   const L = r?.L ?? {};
+  ctx.expect(r?.off && !r.off.includes(L.create) && !r.off.includes(L.chest), `« Create on canvas » off: an empty square offers nothing to create (${r?.off})`);
   ctx.expect(r?.empty?.includes(L.create) && r.empty.includes(L.chest), `an empty square, no token in hand: create a trap / a chest (${r?.empty})`);
   ctx.expect(r?.created && r.createdAfter === 0, `« Create a trap here »: made, its window open; closed: nothing left`);
   ctx.expect(r?.chest?.regions === 1 && r.chest.tiles === 1 && r.chest.levels[0] === setup.upper, `« Create a chest here »: a chest on the viewed level (${JSON.stringify(r?.chest)})`);
