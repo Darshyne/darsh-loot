@@ -40,6 +40,7 @@ import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass } from "../apps/trap-config.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
 import { trapActivity, tellNothingToPlay, readyToPlay } from "./trap-ready.mjs";
+import { releaseEntries, requestRelease } from "./trap-release.mjs";
 import { waitForTurn, turnPlayed, startRun, trapPlaying, givePass, usePass } from "./trap-playing.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { trapTargets } from "../adapter/trap-targets.mjs";
@@ -685,6 +686,7 @@ export function gmTrapEntries(target) {
   const h = asHandle(target);
   if ( !h || !game.user.isGM ) return [];
   const entries = [
+    ...releaseEntries(h),   // TRP-113: its chest is held closed
     { icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), run: () => fireTrap(h, null, { gm: true }) },
     { icon: "fa-solid fa-rotate-left", label: loc("TrapMenu.Reset"), run: () => resetTrap(h) }
   ];
@@ -705,6 +707,7 @@ export async function resetTrap(target) {
   const h = asHandle(target);
   if ( !h ) return;
   await h.update({ armed: true, disarmed: false, triggeredAt: null, "hidden.found": false, "source.hidden.found": false });
+  if ( h.kind === "container" ) await requestRelease(h.uuid);   // TRP-113: nothing holds it closed any more
   log.info(`trap ${h.name || h.kind}: reset by the GM`);
   ui.notifications.info(loc("TrapMenu.ResetDone", { name: h.name || loc("TrapZone.ThisTrap") }));
 }

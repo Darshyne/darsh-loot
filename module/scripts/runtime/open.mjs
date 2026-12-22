@@ -22,6 +22,7 @@ import { playForAll, SOUNDS, tellStaysClosed } from "./feedback.mjs";
 import { containerSounds } from "../adapter/container-behavior.mjs";
 import { freeSource, freeLooter } from "../adapter/free-mode.mjs";
 import { sceneOfSource } from "../adapter/party.mjs";
+import { gmOpensAnyway } from "./trap-release.mjs";
 import { requestFreeSpring, freeTrapGate } from "./free-trap.mjs";
 
 const HANDLERS = { onTake: requestTake, onUnlock: requestUnlock, onShareCoins: requestShareCoins,
@@ -72,7 +73,8 @@ export async function prepareLoot(source, looter) {
       const gate = game.user.isGM || ((looter instanceof Actor) ? freeTrapGate(source.doc, ["open"]) : trapGate(source.doc, looter, ["open"]));
       if ( !(await gate) ) return false;
       const trap = await (free ? requestFreeSpring(source.doc) : requestSpring(source.doc, looter, "open"));
-      if ( trap?.fired || trap?.playing ) { tellStaysClosed(source.name, trap); return false; }   // TRP-113
+      const anyway = game.user.isGM && !trap?.fired && trap?.playing && (await gmOpensAnyway(source));
+      if ( !anyway && (trap?.fired || trap?.playing) ) { tellStaysClosed(source.name, trap); return false; }   // TRP-113
     }
     await ensureContainer(source.doc);
     // 2026-10-28 : le coffre s'ouvre avec le son choisi dans sa configuration (ceux des portes) ; verrouillé, la serrure parle à sa place.

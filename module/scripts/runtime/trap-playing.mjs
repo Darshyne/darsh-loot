@@ -2,7 +2,7 @@
  * TRP-113, at the active GM: what a chest's opening must know of its trap beyond its written state. In memory on purpose: a reload
  * forgets it, so a chest can never stay locked out. A leaf file: taking, sharing and depositing ask it too.
  */
-import { loc } from "../shared.mjs";
+import { MODULE_ID, loc } from "../shared.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 
 /** What is being done with a trap now: `fire` (it goes off, its activity is being used), `judge` (the GM's window). */
@@ -23,6 +23,15 @@ export function startRun(what, uuid) {
 
 /** At the active GM: this trap went off and is not played to its end yet — being used, its window open, or waiting for its turn. */
 export const trapPlaying = h => !!h && (runs.has(`fire|${h.uuid}`) || runs.has(`judge|${h.uuid}`) || waitsForTurn(h.uuid));
+
+/**
+ * At the active GM: the chest opens again, whatever its trap is still doing (reset, or a GM's « Open anyway »): an activity may wait for
+ * ever on a prompt nobody answers.
+ */
+export function releaseTrap(uuid) {
+  for ( const what of ["fire", "judge"] ) runs.delete(`${what}|${uuid}`);
+  waiting.delete(uuid);
+}
 
 /** At the active GM: nothing is taken from, put into or shared from a container whose trap is still being played. A GM may. */
 export function refuseWhilePlaying(source, user) {
