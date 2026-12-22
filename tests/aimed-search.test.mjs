@@ -161,6 +161,21 @@ describe("« One Search »: the aim travels with the use", () => {
     expect(chat.slice(said).filter(m => m.content.includes("DLO.Hidden.SearchingTraps"))).toHaveLength(1);
   });
 
+  it("moved while the dice roll, once the bar is over: judged on where the search was made", async () => {
+    for ( const aimedAt of [true, false] ) {
+      const a = door(`a${aimedAt}`, 100, trapped());
+      token._source.x = 100;
+      if ( aimedAt ) await requestSearch(token, { aim: a });
+      const waits = [];
+      post(aimedAt ? uses.at(-1) : {});
+      call("dnd5e-combat.beforeSearch", { actor: token.actor, token, waits });
+      expect(await Promise.all(waits)).toEqual([true]);
+      token._source.x = 3000;
+      await searched(5);
+      expect([aimedAt, tried(a)]).toEqual([aimedAt, ["pj"]]);
+    }
+  });
+
   it("moved during the bar: no roll, nothing tried, no delay", async () => {
     const a = door("a", 100, trapped());
     settings.searchDuration = 0.5;

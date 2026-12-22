@@ -22,6 +22,7 @@ import { concealedTraps } from "../adapter/trapped.mjs";
 import { aimable, aimScene, aimDistance, aimName } from "./search-aim.mjs";
 import { isDasZone, syncRegion, syncTrapParts } from "./concealed-regions.mjs";
 import { feedbackCard, playForAll, SOUNDS, tellGMs } from "./feedback.mjs";
+import { markSearch, takeMark } from "./search-marks.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 
 /** 0.17.2 : le bruit d'une fouille en cours (le froissement d'un objet posé), entendu de tous. */
@@ -175,12 +176,19 @@ export async function requestSearch(token, { perception=null, aim=null, waited=f
   return result;
 }
 
-/** « One Search »: the announcement and the bar, before the engine rolls. False: the character moved, no roll, and its player is told. */
+/**
+ * « One Search »: the announcement and the bar, before the engine rolls; then the GM notes what is within reach, which the roll is judged on
+ * wherever the character stands by then. False: the character moved (or stands too far from what it aims at), no roll, its player is told.
+ */
 export async function waitForSearchBar(token, aim=null) {
   await announceSearch(token, aim);
-  if ( await searchDelay(token) ) return true;
-  ui.notifications.info(loc("Hidden.Interrupted", { name: token.name }));
-  return false;
+  if ( !(await searchDelay(token)) ) {
+    ui.notifications.info(loc("Hidden.Interrupted", { name: token.name }));
+    return false;
+  }
+  if ( !game.users.activeGM ) return true;
+  const marked = await askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, mark: true, aim: aim?.uuid ?? null });
+  return !!marked || !aim;
 }
 
 /** La durée d'une fouille, en secondes réelles : le réglage hors combat, rien en combat (l'action suffit). */
@@ -262,15 +270,17 @@ async function handleSearch(payload, { user }) {
   const token = fromUuidSync(payload.token, { strict: false });
   if ( !token?.actor ) throw new Error(loc("Refus.Introuvable"));
   if ( !token.actor.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
-  if ( payload.aim ) {
+  const marked = Number.isFinite(payload.perception) ? takeMark(token, payload.aim) : null;
+  if ( payload.aim && !marked ) {
     const doc = fromUuidSync(payload.aim, { strict: false });
     if ( !aimable(doc) || (aimScene(doc) !== token.parent) ) throw new Error(loc("Refus.Introuvable"));
     if ( aimDistance(doc, token) > sceneSetting("reach", token.parent) ) throw new Error(loc("Refus.Loin"));
   }
+  if ( payload.mark ) { markSearch(token, payload.aim, candidates(token, payload.aim).map(thing => thing.key)); return { marked: true }; }
   const key = token.actor.uuid;
   if ( searching.has(key) ) throw new Error(loc("Hidden.Searching", { name: token.name }));
   searching.add(key);
-  try { return await search(token, payload); }
+  try { return await search(token, { ...payload, marked }); }
   finally { searching.delete(key); }
 }
 
@@ -296,7 +306,15 @@ async function keepMisses(actor, things, perception, inCombat) {
   }
 }
 
-async function search(token, { delayMs=0, perception=null, aim=null }) {
+/** The hidden things this search is about, from where the token stands. Aimed (TRP-114): that object's trap only. */
+function candidates(token, aim) {
+  // A try already used is not said: same roll, same « nothing ».
+  const scene = token.parent, radius = sceneSetting("searchRadius", scene);
+  return hiddenThings(scene).filter(thing => (!aim || (thing.doc.uuid === aim)) && !alreadyTried(thing.tried, token.actor.id)
+    && reaches(token, thing, searchReach(inSceneUnits(thing.hidden, scene), radius)));
+}
+
+async function search(token, { delayMs=0, perception=null, aim=null, marked=null }) {
   const actor = token.actor, scene = token.parent;
   const merged = (setting("searchMerge") === true) && Number.isFinite(perception);   // Core#327: the engine spent the action, rolled Perception
   // En combat, la fouille est l'action Observation (PHB 2024) : le moteur dit si elle est possible et la décompte.
@@ -313,11 +331,8 @@ async function search(token, { delayMs=0, perception=null, aim=null }) {
   const deadline = Date.now() + (duration ? duration + 250 : 0);
   const start = { x: token._source.x, y: token._source.y, elevation: token._source.elevation };
   const moved = () => !token.parent || (token._source.x !== start.x) || (token._source.y !== start.y) || (token._source.elevation !== start.elevation);
-  // Read now, not at the start: what was found, disarmed or put out of play meanwhile is no longer searched for.
-  const worldRadius = sceneSetting("searchRadius", token.parent);
-  // Aimed (TRP-114): that object's trap only. A try already used is not said: same roll, same « nothing ».
-  const within = () => hiddenThings(scene).filter(thing => (!aim || (thing.doc.uuid === aim)) && !alreadyTried(thing.tried, actor.id)
-    && reaches(token, thing, searchReach(inSceneUnits(thing.hidden, scene), worldRadius)));
+  // Read again at the end: what was found, disarmed or put out of play meanwhile is no longer searched for.
+  const within = () => marked ? hiddenThings(scene).filter(thing => marked.has(thing.key) && !alreadyTried(thing.tried, actor.id)) : candidates(token, aim);
   const atStart = merged ? within() : [];
   // OBJ-51 (owner, 2026-12-22): the roll comes at the end of the duration, never before (it used to leave early so that the 3D dice
   // stopped with the bar). A move at any moment of it, even back to the start, means no roll at all.

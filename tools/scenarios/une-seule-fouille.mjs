@@ -7,6 +7,7 @@
  *     forced, it is rolled once more, judged again by Loot, and the GM is told (gmAlert).
  *  3. the bar comes before the roll (Core 0.308.0, hook `beforeSearch`): full, then one roll; moved away during it: no roll, nothing found, no
  *     delay started.
+ *  4. moved away once the die is thrown: judged on where the search was made.
  * Restored: Loot's `searchMerge` / `searchDuration` / `searchCooldown`, the Core's `refusalMode`, the viewed scene; the test scene and
  * actor are deleted.
  *
@@ -123,5 +124,15 @@ export default {
     await pause(6000);
     const none = await checks(since), stay = await state();
     ctx.expect(none.length === 0 && !stay?.found && JSON.stringify(stay?.last) === JSON.stringify(previous), `moved during the bar: no roll, nothing found, no delay started (${none.length} roll(s), ${JSON.stringify(stay)})`);
+
+    // 4. Moved away as soon as the die is seen: judged on where the search was made.
+    await gm(`await canvas.tokens.get(args.token).document.update({ x: 500, y: 500 }, { animate: false, teleport: true });
+      const id = Hooks.on("createChatMessage", m => { if ( !m.rolls.length ) return; Hooks.off("createChatMessage", id);
+        canvas.tokens.get(args.token).document.update({ x: 1800 }, { animate: false, teleport: true }); });
+      game.modules.get("${LOOT}").api.search(canvas.tokens.get(args.token)); return true;`, setup);
+    const away = await waitLast(previous);
+    for ( const stop = Date.now() + 5000; !(await state())?.found && (Date.now() < stop); ) await pause(250);
+    const at = await gm(`return canvas.tokens.get(args.token).document._source.x;`, setup);
+    ctx.expect(at === 1800 && !!away?.last && (await state())?.found, `moved away once the die is thrown: the cache (DC 1) is judged all the same (x ${at})`);
   }
 };
