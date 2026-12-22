@@ -27,7 +27,7 @@ const TOOLS = `
     await wait(150); send("pointerup", to); await wait(2500);
     const r = { x: hero()._source.x, y: hero()._source.y, windows: windows().length }; await closeAll(); return r; };
   const arrow = async key => { hero().object.control({ releaseOthers: true }); await wait(100); canvas.app.view.focus?.(); document.activeElement?.blur?.();
-    const at = type => window.dispatchEvent(new KeyboardEvent(type, { key, code: key, bubbles: true, cancelable: true })); at("keydown"); await wait(60); at("keyup"); await wait(2000); };
+    const at = type => window.dispatchEvent(new KeyboardEvent(type, { key, code: key, bubbles: true, cancelable: true })); at("keydown"); await wait(300); at("keyup"); await wait(2000); };
   /** What this client is told and receives while \`run\` goes. */
   const told = async run => { const said = [], back = {}, known = new Set(game.messages.keys());
     for ( const k of ["info", "warn", "error"] ) { back[k] = ui.notifications[k]; ui.notifications[k] = function(m, ...rest) { said.push(k + ": " + m); return back[k].call(this, m, ...rest); }; }
@@ -90,7 +90,7 @@ export default {
       return { gm: game.user.isGM, on: canvas.scene?.id === scene.id, mode: game.settings.get("darsh-loot", "clickToLoot"), view: [innerWidth, innerHeight],
         owner: hero().isOwner, corpse: scene.tokens.get(args.corpse).isOwner };`);
     if ( !ctx.expect(there?.on && !there.gm && there.owner && !there.corpse, `the player's client shows the scene (${tell(there)})`) ) return;
-    ctx.restore(() => ctx.asPlayer(`await game.settings.set("darsh-loot", "clickToLoot", args.mode); return true;`, { mode: there.mode }));
+    ctx.restorePlayer(`await game.settings.set("darsh-loot", "clickToLoot", args.mode); return true;`, { mode: there.mode });
     const put = (x, y) => gm(`await hero().update({ x: args.x, y: args.y }, { animate: false, teleport: true }); await wait(700); return true;`, { x, y });
     const mode = m => player(`await game.settings.set("darsh-loot", "clickToLoot", args.m); return true;`, { m });
 

@@ -44,13 +44,16 @@ const LONG_PRESS_MS = 350;
 
 /* ---- ce qui est sous la souris ---- */
 
+/** Whose left press Foundry always keeps (OBJ-52): a player's own token, the one a GM has in hand. */
+const inHand = t => game.user.isGM ? !!t.controlled : t.document.isOwner;
+
 /**
- * Le token visible sous ce point de la scène (le cadavre d'abord s'il y en a plusieurs). On teste le point plutôt que
- * de lire `canvas.tokens.hover`, qui peut rester accroché sur un token quitté (vu dans le navigateur intégré).
+ * The visible token under this point of the scene: one's own first (a character standing on a corpse is dragged and selected as anywhere
+ * else), then a corpse. The point is tested rather than `canvas.tokens.hover`, which can stay on a token already left.
  */
 function tokenAt(point) {
   const under = (canvas.tokens?.placeables ?? []).filter(t => t.visible && t.bounds.contains(point.x, point.y));
-  return under.find(t => searchableCorpse(t.document)) ?? under[0] ?? null;
+  return under.find(inHand) ?? under.find(t => searchableCorpse(t.document)) ?? under[0] ?? null;
 }
 
 /**
@@ -103,13 +106,12 @@ function sourceAt(event) {
   if ( token ) {
     // 0.14.2 (retour de séance) : chez le MJ, le clic gauche sur un token reste celui du cœur — sélection, HUD. Fouiller un corps :
     // « Fouiller le corps » au clic droit (menu du moteur).
-    if ( game.user.isGM ) return null;
+    if ( game.user.isGM || inHand(token) ) return null;   // OBJ-52: one's own token keeps its click, a chest or a corpse under it too
     if ( searchableCorpse(token.document) ) return corpseSource(token.document);
     // Un marchand qu'on ne tient pas : sa boutique (§3.7). Le MJ, qui tient tout, passe par le HUD ou le menu.
-    if ( plain(event) && merchantToken(token.document) && !token.document.isOwner ) return merchantSource(token.document);
-    // Un token à soi garde son clic (le sélectionner) ; un token qu'on ne contrôle pas laisse voir le conteneur dessous
-    // (un mort-vivant debout sur les affaires qu'il vient de laisser tomber, §3.4).
-    if ( token.document.isOwner ) return null;
+    if ( plain(event) && merchantToken(token.document) ) return merchantSource(token.document);
+    // Un token qu'on ne contrôle pas laisse voir le conteneur dessous (un mort-vivant debout sur les affaires qu'il vient de laisser
+    // tomber, §3.4).
   }
   if ( !tokenLayer() ) return null;
   const behavior = containerAt(point);
@@ -273,8 +275,10 @@ function onPointerMove(event) {
 
 /** Survol d'un token : le curseur change aussi sans bouger la souris (token qui meurt sous le pointeur). */
 function onHoverToken(token, hovered) {
-  if ( !hovered ) return showSource(null);
-  showSource(searchableCorpse(token.document) ? corpseSource(token.document) : null);
+  const point = (hovered && lastMove) ? canvas.canvasCoordinatesFromClient({ x: lastMove.clientX, y: lastMove.clientY }) : null;
+  // One's own token on that corpse: the click is the token's, so is the cursor.
+  if ( !hovered || (point && token.bounds.contains(point.x, point.y) && (tokenAt(point) !== token)) ) return showSource(null);
+  showSource(searchableCorpse(token.document) && !inHand(token) ? corpseSource(token.document) : null);
 }
 
 /* ---- clic ---- */

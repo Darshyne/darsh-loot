@@ -167,3 +167,36 @@ describe("0.25.0 — looting during a combat (world setting combatLoot, on by de
     expect(press()).toBe(false);
   });
 });
+
+describe("OBJ-52 — one's own token wins over click-to-loot", () => {
+  const press = () => {
+    const event = { target: VIEW, button: 0, clientX: 150, clientY: 150, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false,
+      stopImmediatePropagation: vi.fn(), preventDefault: vi.fn() };
+    listeners.pointerdown(event);
+    return event.stopImmediatePropagation.mock.calls.length > 0;
+  };
+  /** A living character's token on the corpse's own square, for the time of `run`. */
+  const onCorpse = (isOwner, run) => {
+    const doc = { id: "h", uuid: "Scene.s.Token.h", documentName: "Token", name: "Hero", parent: canvas.scene, isOwner,
+      actor: new FakeActor({ id: "hero", name: "Hero", type: "character" }), getFlag: () => undefined, _source: { x: 100, y: 100, width: 1, height: 1, elevation: 0 } };
+    canvas.tokens.placeables.push({ document: doc, visible: true, center: { x: 150, y: 150 }, w: 100, h: 100, bounds: { contains: () => true } });
+    canvas.tokens.controlled = [{ document: doc }];
+    try { run(); } finally { canvas.tokens.placeables.pop(); }
+  };
+
+  it.each(["reach", "walk"])("%s: standing on a corpse, the press stays Foundry's and there is no loot cursor", mode => {
+    Object.assign(settings, { clickToLoot: mode, reach: 5 });
+    onCorpse(true, () => {
+      move();
+      expect(cursor()).toBe(null);
+      expect(press()).toBe(false);
+      hooks.hoverToken(canvas.tokens.placeables[0], true);   // the corpse below, hovered by Foundry
+      expect(cursor()).toBe(null);
+    });
+  });
+
+  it("another player's token on the corpse: the click still opens the corpse", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
+    onCorpse(false, () => { move(); expect(press()).toBe(true); });
+  });
+});
