@@ -76,6 +76,10 @@ export default {
     ctx.restore(() => gm(`
       Hooks.off("darsh-loot.trapFired", globalThis.dloDangerHook);
       delete globalThis.dloDangerFired;
+      // Step 4e's trap went off: its « Launch the trap » window waits for the GM.
+      const fire = [...foundry.applications.instances.values()].filter(a => a.rendered && (a instanceof foundry.applications.api.DialogV2)
+        && a.element?.querySelector('button[data-action="cancel"]') && a.element?.querySelector('button[data-action="fire"]'));
+      for ( const d of fire ) { d.element.querySelector('button[data-action="cancel"]').click(); await until(() => !d.rendered, 3000); }
       for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
       const ids = game.messages.contents.filter(m => m.timestamp >= args.since).map(m => m.id);
       if ( ids.length ) await ChatMessage.implementation.deleteDocuments(ids);

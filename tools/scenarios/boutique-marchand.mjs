@@ -465,7 +465,9 @@ export default {
       const entry = options.find(o => o.label === "DLO.Shop.Unmake");
       const running = entry?.onClick(new Event("click"), li);
       await new Promise(r => setTimeout(r, 800));
-      const dialog = [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered);
+      // By its title: another window may have been left open before this scenario.
+      const title = game.i18n.format("DLO.Shop.UnmakeTitle", { name: actor.name });
+      const dialog = [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered && (a.title === title));
       dialog?.element.querySelector("[data-action=yes]")?.click();
       await running;
       await new Promise(r => setTimeout(r, 1200));
