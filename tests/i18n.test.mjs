@@ -96,7 +96,7 @@ const DYNAMIC = {
   // Lot 1b: the object colours window (apps/object-colors.mjs), one label per colour key.
   "DLO.ObjectColors.Kind": [...COLOR_KEYS],
   // TRP-22: why a trapped door stays closed (runtime/feedback.mjs `DOOR_REASONS`, plus its fallback).
-  "DLO.TrappedTrap.Door": ["StaysClosed", "StillPlaying", "TooFar", "NoGM", "Stuck"],
+  "DLO.TrappedTrap.Door": ["StaysClosed", "StillPlaying", "NoGM", "Stuck"],
   "TYPES.RegionBehavior": Object.keys(manifest.documentTypes?.RegionBehavior ?? {}).map(t => `${manifest.id}.${t}`)
 };
 // Local helper prefixes (`const L = key => … \`DLO.TileZone.${key}\``): their L("X") calls are literal keys, checked by das-i18n.

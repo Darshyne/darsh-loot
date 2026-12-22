@@ -191,7 +191,7 @@ describe("a player opens it: never open before its trap has gone off", () => {
     gm = { id: "gm2", isGM: true, isSelf: false, active: true, query: async (name, payload) => {
       const self = [game.user, me.isGM];
       me.isGM = true; gm.isSelf = true;
-      try { return await CONFIG.queries[name](payload, { user: { isGM: false, id: "p", can: () => true } }); }
+      try { return await CONFIG.queries[name](payload, { user: { isGM: false, id: "p", uuid: "User.p", name: "Pat", can: () => true } }); }
       finally { me.isGM = self[1]; gm.isSelf = false; }
     } };
     game.users.activeGM = gm;
@@ -199,18 +199,41 @@ describe("a player opens it: never open before its trap has gone off", () => {
   });
   afterEach(() => { game.user.isGM = true; ui.notifications.warn = warn; });
 
-  it("from afar: refused, spotted or not, with the same words; once disarmed, it opens", async () => {
+  it.each([["never rearmed", {}], ["rearmed at once", { rearm: "time", delay: 0 }]])("from afar, when the Core lets it: the trap goes off, closed; the next try opens it (%s)", async (_, how) => {
     near = false;
-    for ( const hidden of [{ enabled: true, found: false }, { enabled: true, found: true }] ) {
-      door({ hidden });
-      await wall.update({ ds: 1 }); await settle();
-      expect([wall.ds, trap().armed]).toEqual([0, true]);
-      await later();
-    }
-    expect(said).toEqual(["DLO.TrappedTrap.Door.TooFar", "DLO.TrappedTrap.Door.TooFar"]);
-    door({ armed: false, disarmed: true });
+    door(how);
     await wall.update({ ds: 1 }); await settle();
+    expect([wall.ds, trap().hidden.found, said]).toEqual([0, true, ["DLO.TrappedTrap.Door.StaysClosed"]]);
+    await later();
+    const own = foundry.applications.api.DialogV2;
+    foundry.applications.api.DialogV2 = { wait: async () => "open" };   // found, and armed again at once: asked
+    try { await wall.update({ ds: 1 }); await settle(); }
+    finally { foundry.applications.api.DialogV2 = own; }
     expect(wall.ds).toBe(1);
+  });
+
+  it("from afar, spotted: asked first, without the disarming; given up, nothing happens", async () => {
+    near = false;
+    const own = foundry.applications.api.DialogV2, asked = [];
+    let answer = "cancel";
+    foundry.applications.api.DialogV2 = { wait: async ({ buttons }) => { asked.push(buttons.map(b => b.action)); return answer; } };
+    try {
+      door({ hidden: { enabled: true, found: true } });
+      await wall.update({ ds: 1 }); await settle();
+      expect([wall.ds, trap().armed, said]).toEqual([0, true, []]);
+      await later();
+      answer = "open";
+      await wall.update({ ds: 1 }); await settle();
+      expect([wall.ds, trap().armed, said]).toEqual([0, false, ["DLO.TrappedTrap.Door.StaysClosed"]]);
+      expect(asked).toEqual([["open", "cancel"], ["open", "cancel"]]);
+    } finally { foundry.applications.api.DialogV2 = own; }
+  });
+
+  it("from afar, no GM connected: refused as from near", async () => {
+    near = false; door();
+    game.users.activeGM = null;
+    await wall.update({ ds: 1 }); await settle();
+    expect([wall.ds, trap().armed, said]).toEqual([0, true, ["DLO.TrappedTrap.Door.NoGM"]]);
   });
 
   it("no GM connected: refused, the trap stays armed", async () => {
@@ -271,11 +294,11 @@ describe("a player opens it: never open before its trap has gone off", () => {
     expect([wall.ds, trap().armed, said]).toEqual([0, false, ["DLO.TrappedTrap.Door.StaysClosed"]]);
   });
 
-  it("the GM's side refuses it too, whatever the player's client sends", async () => {
+  it("asked at the GM's side directly: the trap goes off, whatever the player's client sends", async () => {
     near = false; door();
-    const ask = payload => gm.query("darsh-loot.trapDoor", { wall: UUID, ...payload });
-    expect(await ask({})).toEqual({ far: true });
-    expect(await ask({ by: token.uuid })).toEqual({ far: true });   // only a GM's client says who pulls a lever
+    expect(await gm.query("darsh-loot.trapDoor", { wall: UUID, by: token.uuid })).toEqual({ fired: true });   // only a GM's client says who pulls a lever
+    await settle();
+    expect(trap().armed).toBe(false);
   });
 });
 

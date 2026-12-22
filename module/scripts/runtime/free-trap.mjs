@@ -147,13 +147,13 @@ export async function requestFreeSpring(target) {
 }
 
 /**
- * At the player, in free mode with no token, before opening a container whose trap is spotted and armed for one of these moments:
+ * At the player, with no token at hand (free mode, a door opened from afar), before opening a container or a door whose trap is spotted and armed for one of these moments:
  * open anyway, or give up. Disarming needs a token (runtime/traps.mjs `requestDisarm`): the GM deals with it. True: open.
  */
 export async function freeTrapGate(target, moments=["open"]) {
   const h = asHandle(target);
   if ( !h || !anyKnown(h) || !trapArmed(h) || !moments.some(m => triggersOn(h.trap, m)) ) return true;
-  const name = foundry.utils.escapeHTML(h.name || loc("TrappedTrap.ThisContainer"));
+  const name = foundry.utils.escapeHTML(h.name || loc(h.wall ? "TrappedTrap.ThisDoor" : "TrappedTrap.ThisContainer"));
   const choice = await foundry.applications.api.DialogV2.wait({
     classes: ["dlo-loot", "das-themed"],
     window: { title: loc("TrappedTrap.GateTitle"), icon: "fa-solid fa-burst" },

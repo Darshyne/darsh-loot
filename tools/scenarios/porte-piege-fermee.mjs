@@ -6,8 +6,9 @@
  *  3. a single-use lever, the door locked: the trap goes off on its user, the door stays locked, the lever springs back; then it opens;
  *  4. a GM's click with a character near: it goes off, closed; still being played: the GM is asked, « Open anyway »; the player then opens
  *     it; the GM's right-click entry does the same;
- *  5. nobody near: a GM opens it, the trap stays armed; a player is refused, spotted or not in the same words, but opens it once disarmed; a
- *     lever pulled far from the door sets the trap off; a door already open keeps its state;
+ *  5. nobody near: a GM opens it, the trap stays armed; a player: the Core's rule (its setting `doorReach`, skipped when the Core has none)
+ *     refuses them, spotted or not in the same words, once; that rule off, or Theatre of the mind: the trap goes off on nobody, closed, the
+ *     GM told, the next try opens; a lever pulled far from the door sets the trap off; a door already open keeps its state;
  *  6. a trap with nothing to launch: closed that time, open the next;
  *  7. a write that passes the hooks: the trap goes off, the door closes again;
  *  8. a revealed secret door; the GM's page reloaded while the trap waits for its turn: the door opens.
@@ -207,24 +208,44 @@ export default {
     const shut = await gm(`await scene.tokens.get(args.token).update({ x: 400, y: 400 }, { animate: false, teleport: true }); await wait(1000); const ds = door().ds; return { ds, ...(await click().then(r => ({ after: r.ds, armed: r.armed }))) };`);
     ctx.expect(shut?.ds === OPEN && shut.after === CLOSED && shut.armed, `an open trapped door stays open, and closing it sets nothing off (${tell(shut)})`);
 
-    // A player far from it: refused, in words that would suit any door; the same door disarmed opens as Foundry's do.
+    // A player far from it. The distance rule is the Core's, for any door: refused once, in the same words, the trap untouched.
     const FAR = `const said = [], warn = ui.notifications.warn; ui.notifications.warn = function(m, ...rest) { said.push(m); return warn.call(this, m, ...rest); };
       try { door().object.doorControl._onMouseDown({ button: 0, stopPropagation() {} }); await wait(2000); } finally { ui.notifications.warn = warn; }
       return { ds: door().ds, armed: trap().armed, said, windows: document.querySelectorAll(".application.dialog").length };`;
     const away = () => gm(`await scene.tokens.get(args.token).update({ x: 1300, y: 800 }, { animate: false, teleport: true }); await wait(500); return true;`);
-    const afar = [];
-    for ( const found of [false, true] ) {
+    const spot = found => gm(`await door().update({ "flags.darsh-loot.trap.hidden.found": args.found }); return true;`, { found });
+    const core = await gm(`const has = game.settings.settings.has("dnd5e-combat.doorReach"); return { has, rule: has ? game.settings.get("dnd5e-combat", "doorReach") : null, theater: game.modules.get("dnd5e-combat").api.theater.active() };`);
+    const setCore = (rule, theater=false) => gm(`if ( args.has ) await game.settings.set("dnd5e-combat", "doorReach", args.rule);
+      const { theater } = game.modules.get("dnd5e-combat").api; if ( theater.active() !== args.theater ) await theater.set(args.theater); await wait(800); return true;`, { has: core.has, rule, theater });
+    ctx.restore(() => setCore(core.rule, core.theater));
+    if ( core.has ) {
+      const afar = [];
+      await setCore(true);
+      for ( const found of [false, true] ) { await reset(); await spot(found); await away(); afar.push(await player(FAR)); }
+      ctx.expect(afar.every(r => r?.ds === CLOSED && r.armed && r.said.length === 1 && !r.windows) && tell(afar[0]) === tell(afar[1]), `the Core's rule on, a player far from it, spotted or not: refused once in the same words, the trap still armed (${tell(afar)})`);
       await reset();
-      await gm(`await door().update({ "flags.darsh-loot.trap.hidden.found": args.found }); return true;`, { found });
-      await away();
-      afar.push(await player(FAR));
+      await gm(`await scene.tokens.get(args.token).update({ x: 300, y: 400 }, { animate: false, teleport: true }); await wait(500); return true;`);
+      const edge = [await click(), await click()];
+      ctx.expect(held(edge[0]) && edge[0].lost === 5 && edge[1]?.ds === OPEN, `the Core's rule on, one square between them: allowed, the trap goes off on the opener, then it opens (${tell(edge)})`);
+    } else ctx.log("this Core has no distance rule for doors: only its absence is played");
+    // Its rule off, Theatre of the mind, or an older Core: as from near, on nobody.
+    for ( const [what, theater, found, changes] of [["rule off", false, false, {}], ["rule off, spotted", false, true, {}], ["rule off, rearmed at once", false, false, { rearm: "time", delay: 0 }], ["Theatre of the mind", true, false, {}]] ) {
+      await setCore(theater, theater);
+      await reset(CLOSED, changes); await spot(found); await away();
+      await gm(`const list = [], own = ui.notifications.info; ui.notifications.info = function(m, ...rest) { list.push(m); return own.call(this, m, ...rest); }; globalThis.dloNotes = { list, own }; return true;`);
+      const tries = [await click(), await click()];
+      const notes = await gm(`const { list, own } = globalThis.dloNotes; ui.notifications.info = own; delete globalThis.dloNotes;
+        return list.filter(m => m === foundry.utils.escapeHTML(game.i18n.format("DLO.TrappedTrap.Door.SetOffFromAfar", { user: "claude player" }))).length;`);
+      ctx.expect(tries[0]?.ds === CLOSED && tries[0].closed && !tries[0].lost && (!!changes.rearm || !tries[0].armed) && tries[1]?.ds === OPEN && !tries[1].lost && notes === 1,
+        `${what}, a player far from it: the trap goes off on nobody, closed, the GM told once, the next try opens (${tell([tries, notes])})`);
     }
-    ctx.expect(afar.every(r => r?.ds === CLOSED && r.armed && r.said.length === 1 && !r.windows) && tell(afar[0]) === tell(afar[1]), `a player far from it, spotted or not: refused in the same words, the trap still armed (${tell(afar)})`);
+    await setCore(false);
     await reset();
     await gm(`await door().update({ "flags.darsh-loot.trap.armed": false, "flags.darsh-loot.trap.disarmed": true }); return true;`);   // `reset` puts the trap back in play
     await away();
     const harmless = await player(FAR);
     ctx.expect(harmless?.ds === OPEN && !harmless.said.length, `the same door, its trap disarmed: opens from afar as before (${tell(harmless)})`);
+    await setCore(core.rule, core.theater);
     // A lever pulled far from the door: the trap goes off all the same.
     await reset(LOCKED);
     await gm(`await scene.regions.get(args.lever).behaviors.contents[0].update({ "system.reach": false }); return true;`);
