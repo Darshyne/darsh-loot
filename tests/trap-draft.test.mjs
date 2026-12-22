@@ -95,6 +95,17 @@ describe("trap draft: what each carrier has", () => {
     expect(fieldsFor("zone").has("enabled")).toBe(false);
     expect(fieldsFor("token").has("actor")).toBe(false);   // the token's own actor
   });
+  it("a door or container has no smallest size (TRP-22); one stored earlier is read, never written back", () => {
+    for ( const kind of ["door", "container"] ) {
+      const before = toDraft(kind, { enabled: true, minSize: "lg" });
+      expect(fieldsFor(kind).has("minSize")).toBe(false);
+      expect(before.minSize).toBe("lg");
+      expect(draftChanges(kind, before, setDraftValue(before, "disarmDc", 18))).toEqual({ [`${PREFIX[kind]}disarmDc`]: 18 });
+      expect(Object.keys(fromDraft(kind, before)).some(k => k.endsWith("minSize"))).toBe(false);
+    }
+    for ( const kind of ["zone", "token"] ) expect(fieldsFor(kind).has("minSize")).toBe(true);
+    expect(prototypeSystem({ enabled: true, minSize: "lg" }).minSize).toBe("lg");
+  });
   it("the last time it went off is never written", () => {
     for ( const kind of CARRIERS ) expect(Object.keys(fromDraft(kind, toDraft(kind, ZONE))).some(k => k.endsWith("triggeredAt"))).toBe(false);
   });

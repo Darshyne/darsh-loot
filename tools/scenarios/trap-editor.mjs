@@ -61,9 +61,9 @@ export default {
           label: "Darts", actor: "Actor.dasTestNoActor00", triggerRegion: slab.uuid, source: { uuid: tile.uuid, hidden: { enabled: true, dc: 12 } },
           hidden: { enabled: true, dc: 15 }, disarmDc: 13, rearm: "never" } }] },
         { name: "DAS test chest", shapes: square(800, 300), behaviors: [{ type: "darsh-loot.container", system: { label: "Bishop's chest",
-          trap: { enabled: true, actor: "Actor.dasTestNoActor00" } } }] }]),
+          trap: { enabled: true, actor: "Actor.dasTestNoActor00", minSize: "lg" } } }] }]),
         "DAS test trap zone", "DAS test chest");
-      const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [600, 700, 700, 700], door: 1, flags: { "darsh-loot": { trap: { enabled: true, actor: "Actor.dasTestNoActor00" } } } }]);
+      const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [600, 700, 700, 700], door: 1, flags: { "darsh-loot": { trap: { enabled: true, actor: "Actor.dasTestNoActor00", minSize: "lg" } } } }]);
       const actor = await Actor.create({ name: "DAS trap window (test)", type: "npc", flags: TEST,
         prototypeToken: { flags: { "darsh-loot": { trap: { enabled: true } } } } });
       const [token] = await scene.createEmbeddedDocuments("Token", [{ name: "Chapel statue", actorId: actor.id, x: 1000, y: 600,
@@ -129,7 +129,8 @@ export default {
     const door = await gm(`
       const wall = fromUuidSync(args.door);
       let app = await open(wall);
-      const out = { title: app.element.querySelector(".window-title")?.textContent ?? "", raw: raw(app) };
+      const size = () => [!!app.element.querySelector('[data-draft="minSize"]'), !!app.element.querySelector('[data-draft="failure"]')];
+      const out = { title: app.element.querySelector(".window-title")?.textContent ?? "", raw: raw(app), doorSize: size() };
       await set(app, "label", "Crypt door");
       await set(app, "spotDc", "18");
       await app.submit();
@@ -137,13 +138,22 @@ export default {
       out.door = wall.getFlag("darsh-loot", "trap");
       const chest = fromUuidSync(args.chest);
       app = await open(chest);
+      out.chestSize = size();
       out.chestPlaceholder = app.element.querySelector('[data-draft="label"]')?.placeholder ?? "";
       await set(app, "label", "Poison needle");
       await app.submit();
       await closed(app);
       out.chest = chest.system.trap.label;
+      out.kept = [out.door.minSize, chest.system.trap.minSize];
+      app = await open(fromUuidSync(args.zone));
+      out.zoneSize = size();
+      await app.close();
       return out;`, setup);
     ctx.log(`door/chest: ${JSON.stringify(door)}`);
+    // TRP-22: the smallest size is for what one steps on. Each pair: that field, another one of the advanced view.
+    const sizes = JSON.stringify([door?.doorSize, door?.chestSize, door?.zoneSize]);
+    ctx.expect(sizes === "[[false,true],[false,true],[true,true]]" && door.kept.join() === "lg,lg",
+      `door and container: no smallest size, the stored one kept after « Save »; a zone still has it (${sizes}, ${door?.kept})`);
     ctx.expect(!door?.raw?.length && door?.title?.length > 0, `door: translated window (« ${door?.title} »)`);
     ctx.expect(door?.door?.label === "Crypt door" && door.door.hidden?.dc === 18 && door.door.source?.hidden?.dc === undefined && door.door.enabled === true,
       `door: name and one DC to spot written to the trigger, nothing to an origin it does not have (${JSON.stringify(door?.door)})`);

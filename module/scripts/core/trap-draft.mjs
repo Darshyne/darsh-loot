@@ -57,6 +57,11 @@ const BY_KIND = {
  * (runtime/hazards.mjs forces `triggerRegion: null`, `minSize: "tiny"`).
  */
 const NOT_HAZARD = new Set(["hidden", "source.hidden", "initiative", "rearm", "delay", "triggerRegion", "minSize"]);
+/**
+ * What a trap that goes off when its door or container is opened does not have: the smallest size is for what one steps on (TRP-22,
+ * owner 2026-12-22). A value stored earlier stays as it is, not shown and not used.
+ */
+const NOT_OPENED = new Set(["minSize"]);
 
 /**
  * The settings the window shows for this carrier (NOTES.md §2 is the checklist).
@@ -66,6 +71,7 @@ const NOT_HAZARD = new Set(["hidden", "source.hidden", "initiative", "rearm", "d
  */
 export function fieldsFor(kind, variant="trap") {
   const out = new Set([...COMMON, ...(BY_KIND[kind] ?? [])]);
+  if ( ["container", "door"].includes(kind) ) for ( const key of NOT_OPENED ) out.delete(key);
   if ( variant === "hazard" ) for ( const key of NOT_HAZARD ) out.delete(key);
   return out;
 }
