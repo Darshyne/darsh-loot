@@ -31,20 +31,16 @@ export const aimDistance = (doc, token) => (doc.documentName === "Wall") ? handl
 export const aimName = doc => (doc.documentName === "Wall") ? loc("TrappedTrap.ThisDoor") : (doc.system.displayName || loc("TrappedTrap.ThisContainer"));
 
 /**
- * « One Search »: the Core's Search item cannot say what it is aimed at. Kept on this client from the click to the `searched` hook of the
- * same token, once, a minute at most.
+ * « One Search »: what each character's last engine Search was aimed at (actor → UUID or null), on the client that used it. Written once the
+ * use is really made (`dnd5e.postUseActivity`), from what the use itself carries: a refusal, a « do it anyway », another click in the
+ * meantime change nothing to it, and a Search that carries nothing is not aimed.
  */
 const aims = new Map();
-const KEEP_MS = 60000;
+export const noteAim = (actor, uuid=null) => { aims.set(actor.uuid, uuid ?? null); };
 
-export function keepAim(token, doc) {
-  if ( doc ) aims.set(token.uuid, { uuid: doc.uuid, until: Date.now() + KEEP_MS });
-  else aims.delete(token.uuid);
-}
-
-/** The document this token's Search was aimed at, forgotten once read, or null. */
-export function takeAim(token) {
-  const aim = aims.get(token.uuid);
-  aims.delete(token.uuid);
-  return (aim && (aim.until > Date.now())) ? fromUuidSync(aim.uuid, { strict: false }) : null;
+/** The UUID this actor's Search was aimed at, forgotten once read, or null. */
+export function takeAim(actor) {
+  const uuid = aims.get(actor.uuid) ?? null;
+  aims.delete(actor.uuid);
+  return uuid;
 }

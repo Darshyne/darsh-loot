@@ -6,8 +6,14 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { installFakeFoundry, FakeActor, FakeCollection, chat, documents, settings, tick } from "./fake-foundry.mjs";
 
 installFakeFoundry();
-const { registerHiddenInit } = await import("../module/scripts/runtime/hidden.mjs");
-const { aimable, keepAim, takeAim } = await import("../module/scripts/runtime/search-aim.mjs");
+const hooks = {};
+Hooks.on = (name, fn) => { (hooks[name] ??= []).push(fn); };
+const call = (name, ...args) => (hooks[name] ?? []).forEach(fn => fn(...args));
+const { registerHiddenInit, requestSearch } = await import("../module/scripts/runtime/hidden.mjs");
+const { aimable } = await import("../module/scripts/runtime/search-aim.mjs");
+
+const { registerSearchMerged } = await import("../module/scripts/runtime/search-merged.mjs");
+registerSearchMerged();
 
 const GM = { id: "gm", isGM: true, name: "MJ" };
 let scene, token, rolls, total;
@@ -93,12 +99,48 @@ describe("what it may be aimed at", () => {
     expect([aimable(door("c", 0, {}, 0)), aimable(null)]).toEqual([false, false]);
   });
 
-  it("« One Search »: kept for the next search of that token only, read once", () => {
-    const a = door("a", 0);
-    keepAim(token, a);
-    expect(takeAim({ uuid: "other" })).toBe(null);
-    expect([takeAim(token), takeAim(token)]).toEqual([a, null]);
-    keepAim(token, a); keepAim(token, null);
-    expect(takeAim(token)).toBe(null);
+});
+
+describe("« One Search »: the aim travels with the use", () => {
+  /** The engine's Search item: its `use` keeps the configuration, as the engine does for « do it anyway ». */
+  let uses;
+  const post = config => call("dnd5e.postUseActivity", { actor: token.actor, item: { flags: { "dnd5e-combat": { basicAction: "search" } } } }, config);
+  const searched = async total => { call("dnd5e-combat.searched", { actor: token.actor, token, total }); await tick(120); };
+  beforeEach(() => {
+    settings.searchMerge = true;
+    game.users.activeGM = game.user;
+    token.actor.isOwner = true;
+    uses = [];
+    token.actor.items.set("search", { id: "search", flags: { "dnd5e-combat": { basicAction: "search" } }, use: async config => { uses.push(config); } });
+  });
+
+  it("refused, then done anyway: still aimed, the trap beside keeps its try", async () => {
+    const a = door("a", 100, trapped()), b = door("b", 200, trapped());
+    await requestSearch(token, { aim: a });   // the engine asks first: nothing used yet
+    expect(uses).toHaveLength(1);
+    post(uses[0]);
+    await searched(5);
+    expect([tried(a), tried(b)]).toEqual([["pj"], []]);
+  });
+
+  it("a second click refused in the meantime does not lose it; the next Search is not aimed", async () => {
+    const a = door("a", 100, trapped()), b = door("b", 200, trapped());
+    await requestSearch(token, { aim: a });
+    post(uses[0]);
+    await requestSearch(token, {});   // refused: never used
+    await searched(5);
+    expect([tried(a), tried(b)]).toEqual([["pj"], []]);
+    post(uses[1]);
+    await searched(30);
+    expect([found(a), found(b)]).toEqual([false, true]);
+  });
+
+  it("the object is gone meanwhile: nothing around is searched instead", async () => {
+    const a = door("a", 100, trapped()), b = door("b", 200, trapped());
+    await requestSearch(token, { aim: a });
+    post(uses[0]);
+    documents.delete(a.uuid);
+    await searched(5);
+    expect(tried(b)).toEqual([]);
   });
 });

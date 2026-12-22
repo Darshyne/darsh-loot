@@ -81,8 +81,14 @@ export const USE_ISSUES_HOOK = `${ENGINE_ID}.useIssues`;
 /** The actor's engine Search item (`flags.dnd5e-combat.basicAction` = "search"), or null. */
 export const engineSearchItem = actor => actor?.items?.find(i => i.flags?.[ENGINE_ID]?.basicAction === "search") ?? null;
 
-/** Uses the engine's Search item like a click on it: the engine's legality window (forceable), roll and hook follow. */
-export const engineUseSearch = item => item.use({}, { configure: false });
+/**
+ * Uses the engine's Search item like a click on it: the engine's legality window (forceable), roll and hook follow. `own`: what the use
+ * carries for Loot, under its own key. The engine starts a refused use again with the same configuration, so it is still there.
+ */
+export const engineUseSearch = (item, own={}) => item.use({ "darsh-loot": own }, { configure: false });
+
+/** Is it a use of the engine's Search? */
+export const isEngineSearch = activity => activity?.item?.flags?.[ENGINE_ID]?.basicAction === "search";
 
 /** La visée que le moteur attend sur ce client (`api.ui.targeting()`, son §118), ou null — sans le moteur, ou plus ancien : null. */
 export function engineTargeting() {

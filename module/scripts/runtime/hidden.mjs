@@ -19,7 +19,7 @@ import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWal
 import { concealedThings, reaches, passiveScore, playerToken, wallHidden, readersOf } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch } from "../adapter/engine.mjs";
 import { concealedTraps } from "../adapter/trapped.mjs";
-import { aimable, aimScene, aimDistance, aimName, keepAim } from "./search-aim.mjs";
+import { aimable, aimScene, aimDistance, aimName } from "./search-aim.mjs";
 import { isDasZone, syncRegion, syncTrapParts } from "./concealed-regions.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
@@ -156,10 +156,7 @@ export async function requestSearch(token, { perception=null, aim=null }={}) {
   if ( !token ) { ui.notifications.warn(loc("Window.NoLooter")); return null; }
   // Core#327 ("One Search", runtime/search-merged.mjs): Loot's own entries use the engine's Search item, which comes back here with its total.
   if ( (perception === null) && setting("searchMerge") && engineSearchItem(token.actor) ) {
-    keepAim(token, aim);
-    const used = await engineUseSearch(engineSearchItem(token.actor));
-    if ( !used ) keepAim(token, null);   // refused or given up: the next search is not aimed
-    return used;
+    return engineUseSearch(engineSearchItem(token.actor), { aim: aim?.uuid ?? null });
   }
   // 0.14.5 : ce qui refuserait la fouille se dit avant d'attendre (le MJ revérifie tout ensuite) ; puis le chat, le ping autour du
   // token et, hors combat, la barre de la durée de la fouille — un déplacement l'interrompt.

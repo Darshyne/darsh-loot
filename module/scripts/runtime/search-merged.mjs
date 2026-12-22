@@ -11,18 +11,25 @@
 import { MODULE_ID, loc, log, setting } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { requestSearch } from "./hidden.mjs";
-import { takeAim } from "./search-aim.mjs";
+import { noteAim, takeAim } from "./search-aim.mjs";
 import { searchWait } from "../core/hidden.mjs";
 import { mergedCooldownMinutes, judgesAfterSearch } from "../core/search-merged.mjs";
-import { SEARCHED_HOOK, USE_ISSUES_HOOK } from "../adapter/engine.mjs";
+import { SEARCHED_HOOK, USE_ISSUES_HOOK, isEngineSearch } from "../adapter/engine.mjs";
 
 const enabled = () => setting("searchMerge") === true;
 
+/** A Search is used, on this client: what it is aimed at (TRP-114, « Search for traps »), carried by the use itself. */
+function onPostUse(activity, usageConfig) {
+  if ( activity?.actor && isEngineSearch(activity) ) noteAim(activity.actor, usageConfig?.[MODULE_ID]?.aim);
+}
+
 /** The engine's Search was rolled on this client: judge the surroundings with its total. */
 function onSearched({ actor, token, total }={}) {
-  const aim = token ? takeAim(token) : null;   // TRP-114: « Search for traps » went through the engine's Search
+  const aimed = actor ? takeAim(actor) : null;
   if ( !judgesAfterSearch({ enabled: enabled(), total, hasToken: !!token?.parent, isOwner: !!actor?.isOwner }) ) return;
   log.info(`one search: ${token.name} judges the surroundings with Perception ${total}`);
+  const aim = aimed ? fromUuidSync(aimed, { strict: false }) : null;
+  if ( aimed && !aim ) { ui.notifications.warn(loc("Refus.Introuvable")); return; }   // gone meanwhile: not a search of everything around
   return requestSearch(token, { perception: total, aim });
 }
 
@@ -37,5 +44,6 @@ function onUseIssues({ actor, basicAction, inCombat, reasons }={}) {
 
 export function registerSearchMerged() {
   route(SEARCHED_HOOK, "one search: surroundings", onSearched);
+  route("dnd5e.postUseActivity", "one search: what it is aimed at", onPostUse);
   route(USE_ISSUES_HOOK, "one search: delay between searches", onUseIssues);
 }
