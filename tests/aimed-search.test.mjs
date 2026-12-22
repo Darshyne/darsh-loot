@@ -194,6 +194,22 @@ describe("« One Search »: the aim travels with the use", () => {
     expect(token.actor.getFlag("darsh-loot", "lastSearch")).toBeTruthy();
   });
 
+  it("the engine is told whether this search found something, so that it does not say « finds nothing »", async () => {
+    const answers = async total => {
+      const alsoFound = [];
+      post({});
+      call("dnd5e-combat.searched", { actor: token.actor, token, total, alsoFound });
+      return Promise.all(alsoFound);
+    };
+    expect(await answers(30)).toEqual([false]);   // nothing hidden at all
+    door("a", 100, trapped());
+    expect(await answers(5)).toEqual([false]);    // missed: the same answer
+    door("b", 200, trapped());
+    expect(await answers(30)).toEqual([true]);
+    settings.searchMerge = false;
+    expect(await answers(30)).toEqual([]);
+  });
+
   it("the object is gone meanwhile: nothing around is searched instead", async () => {
     const a = door("a", 100, trapped()), b = door("b", 200, trapped());
     await requestSearch(token, { aim: a });

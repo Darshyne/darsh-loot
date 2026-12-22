@@ -4,7 +4,7 @@
  *   the search and runs its bar (nothing to wait for in combat): the character moves, no roll at all;
  * - after that roll (hook `dnd5e-combat.searched`), Loot judges at once the hidden objects, traps and secret doors within reach with
  *   the same Perception total. No second Perception roll; the action is not spent again (runtime/hidden.mjs
- *   `requestSearch` with `perception`);
+ *   `requestSearch` with `perception`). The engine is told whether something was found: it then does not say « finds nothing »;
  * - the delay between two searches out of combat becomes one of the engine's forceable refusals (hook `dnd5e-combat.useIssues`);
  * - Loot's own entries (token HUD, token menu, `api.search`) use the engine's Search item (runtime/hidden.mjs `requestSearch`).
  * An engine older than 0.308.0 has no `beforeSearch`: it rolls first, then comes the bar; moving away then keeps the misses as tries.
@@ -43,8 +43,11 @@ async function runBar(actor, token) {
   return true;
 }
 
-/** The engine's Search was rolled on this client: judge the surroundings with its total. */
-function onSearched({ actor, token, total }={}) {
+/**
+ * The engine's Search was rolled on this client: judge the surroundings with its total. `alsoFound` (engines before it have none): whether
+ * something was found, nothing more: something missed and nothing there are the same answer.
+ */
+function onSearched({ actor, token, total, alsoFound }={}) {
   const barDone = waited.has(actor?.uuid);
   const aimed = barDone ? waited.get(actor.uuid) : actor ? takeAim(actor) : null;
   waited.delete(actor?.uuid);
@@ -52,7 +55,9 @@ function onSearched({ actor, token, total }={}) {
   log.info(`one search: ${token.name} judges the surroundings with Perception ${total}`);
   const aim = aimed ? fromUuidSync(aimed, { strict: false }) : null;
   if ( aimed && !aim ) { ui.notifications.warn(loc("Refus.Introuvable")); return; }   // gone meanwhile: not a search of everything around
-  return requestSearch(token, { perception: total, aim, waited: barDone });
+  const search = requestSearch(token, { perception: total, aim, waited: barDone });
+  if ( Array.isArray(alsoFound) ) alsoFound.push(search.then(result => result?.found > 0));
+  return search;
 }
 
 /** The delay between two searches, out of combat, as a reason against the engine's Search (forceable, the GM told). */

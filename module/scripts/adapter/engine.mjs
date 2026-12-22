@@ -80,7 +80,8 @@ export const NOISE_HOOK = `${ENGINE_ID}.noise`;
 
 /**
  * Core#327: the engine's Search action was used, on the searcher's client, after its Perception roll: `({ actor, token, roll,
- * total, found })`. With "One Search" on, the surroundings are judged with that same total.
+ * total, found, alsoFound })`. With "One Search" on, the surroundings are judged with that same total. A promise pushed into `alsoFound`, at
+ * once, and resolved to true: something was found, the engine does not say « finds nothing » (an older engine has no `alsoFound`).
  */
 export const SEARCHED_HOOK = `${ENGINE_ID}.searched`;
 
