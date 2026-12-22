@@ -10,7 +10,7 @@ const { convertToken, readTrapToken, askConvert } = await import("../module/scri
 const { TrapEditor } = await import("../module/scripts/apps/trap-editor.mjs");
 const { putTokenBack, repairConversions, combatGate, addedElements, askBack, askForget, cannotRestore } = await import("../module/scripts/runtime/trap-convert-back.mjs");
 const { copiesOf, orphanEntries, closeLostWindow, registerTrapCopies } = await import("../module/scripts/runtime/trap-copies.mjs");
-const { dropPutBack } = await import("../module/scripts/runtime/trap-delete.mjs");
+const { dropPutBack, deleteTrapPlan, restoreTrap } = await import("../module/scripts/runtime/trap-delete.mjs");
 const { trapBackups, removeTrapBackup, writeTrapBackup, trapReplacing } = await import("../module/scripts/adapter/trap-backup.mjs");
 const { allTraps, trapMasked } = await import("../module/scripts/adapter/trapped.mjs");
 const { syncTrapParts } = await import("../module/scripts/runtime/concealed-regions.mjs");
@@ -417,6 +417,34 @@ describe("« Restore the trap » on a converted trap deleted since", () => {
     expect(play()).toEqual([["zone"], ["gate"]]);
     await convertToken(scene.tokens.get("tok"));
     expect(play()).toEqual([["zone"], ["gate"]]);
+  });
+  it("its region, kept by the deletion, deleted since: not announced as restored, both messages stay; the region back, it works", async () => {
+    const scene = await world({ named: true });
+    const was = { messages: game.messages, scenes: game.scenes, notes: ui.notifications, remove: ChatMessage.implementation.deleteDocuments };
+    const gone = [], told = [];
+    try {
+      const trap = await convertToken(scene.tokens.get("tok")), region = trap.parent, trapId = trap.id;
+      game.scenes = { get: id => ((id === scene.id) ? scene : undefined) };
+      ui.notifications = { ...was.notes, info: text => { told.push(text); }, warn: text => { told.push(text); } };
+      ChatMessage.implementation.deleteDocuments = async ids => { gone.push(...ids); };
+      chat.length = 0;
+      const id = await deleteTrapPlan(scene, { traps: [{ uuid: trap.uuid, name: "tok" }], remove: [{ uuid: trap.uuid }], disable: [] });
+      game.messages = chat.map((m, i) => ({ id: `m${i}`, getFlag: (_scope, key) => m.flags[DAS][key] }));
+      expect(game.messages).toHaveLength(2);
+      const data = region.toObject();
+      await region.delete();
+      told.length = 0;
+      expect([await restoreTrap(id), gone]).toEqual([false, []]);
+      expect(told).toEqual([expect.stringContaining("TrapDelete.RestoreFailed")]);
+      put(scene, "Region", data);
+      expect(await restoreTrap(id)).toBe(true);
+      expect(scene.regions.get(region.id).behaviors.has(trapId)).toBe(true);
+      expect(gone).toEqual(["m0", "m1"]);
+    } finally {
+      Object.assign(game, { messages: was.messages, scenes: was.scenes });
+      ui.notifications = was.notes;
+      ChatMessage.implementation.deleteDocuments = was.remove;
+    }
   });
 });
 

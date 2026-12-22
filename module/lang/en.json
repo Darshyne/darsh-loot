@@ -1250,6 +1250,7 @@
       "RestoreButton": "Restore the trap",
       "Expired": "This trap can no longer be restored here (10 minutes have passed, or the page was reloaded).",
       "RestoreFailed": "The trap was not fully restored ({what}). Try the button again.",
+      "RegionGone": "the region it was in was deleted since: put that region back first",
       "Restored": "The trap is back.",
       "Type": {
         "Region": "Region",

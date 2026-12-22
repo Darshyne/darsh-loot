@@ -19,6 +19,7 @@ import { route, routeClaim } from "./router.mjs";
 import { deletionPlan, RESTORE_ORDER, RESTORE_MS } from "../core/trap-group.mjs";
 import { carriesTrap } from "../core/trap-carrier.mjs";
 import { trapsOfElement, sceneTrapGroups, outsideUsers, sceneOf } from "../adapter/trap-group.mjs";
+import { convertedTrap } from "../adapter/trap-backup.mjs";
 import { rivalCopy } from "./trap-convert-writes.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { confirmTrapDelete } from "../apps/trap-delete-dialog.mjs";
@@ -139,19 +140,24 @@ async function deleteKind(scene, documentName, docs) {
   return done;
 }
 
-/** Recreates copied documents of one kind with their ids, skipping those that exist (behaviors: under their region, if it exists). */
+/**
+ * Recreates copied documents of one kind with their ids, skipping those that exist. A behavior goes back under its region only: returns
+ * whether every document has its place again, false when such a region is gone.
+ */
 async function recreate(scene, documentName, entries) {
   if ( documentName !== "RegionBehavior" ) {
     const missing = entries.filter(d => !scene.getEmbeddedCollection(documentName).has(d.data._id));
     if ( missing.length ) await scene.createEmbeddedDocuments(documentName, missing.map(d => foundry.utils.deepClone(d.data)), { keepId: true, ...options() });
-    return;
+    return true;
   }
+  let all = true;
   for ( const regionId of new Set(entries.map(d => d.parent)) ) {
     const region = scene.regions.get(regionId);
-    if ( !region ) { log.warn(`trap restore: region ${regionId} is gone, its behaviors were not restored`); continue; }
+    if ( !region ) { log.warn(`trap restore: region ${regionId} is gone, its behaviors were not restored`); all = false; continue; }
     const missing = entries.filter(d => (d.parent === regionId) && !region.behaviors.has(d.data._id));
     if ( missing.length ) await region.createEmbeddedDocuments("RegionBehavior", missing.map(d => foundry.utils.deepClone(d.data)), { keepId: true, ...options() });
   }
+  return all;
 }
 
 /** The settings of a container's, a door's or a kept trap token's trap, as stored. */
@@ -208,7 +214,7 @@ export async function restoreTrap(id) {
   // The copy is dropped only once everything is back: a failed restore can be tried again (each step skips what exists).
   const failed = [];
   for ( const documentName of RESTORE_ORDER ) {
-    try { await recreate(scene, documentName, snapshot.docs.filter(d => d.documentName === documentName)); }
+    try { if ( !(await recreate(scene, documentName, snapshot.docs.filter(d => d.documentName === documentName))) ) failed.push(loc("TrapDelete.RegionGone")); }
     catch(err) { log.warn(`trap restore (${documentName}):`, err.message); failed.push(loc(`TrapDelete.Type.${documentName}`)); }
   }
   for ( const d of snapshot.disabled ) {
@@ -232,14 +238,15 @@ export async function restoreTrap(id) {
 
 /** The trap is back: the messages that say it was deleted go, and so do those about the kept copy of its token. */
 async function dropMessages(id, snapshot) {
-  const back = new Set((snapshot.converted ?? []).map(c => c.ids[0]));
+  const back = new Set((snapshot.converted ?? []).map(c => c.ids[0]).filter(trapId => convertedTrap(game.scenes.get(snapshot.scene), trapId)));
   const stale = game.messages.filter(m => {
     const kept = messageInfo(m, KEPT);
     return (messageInfo(m, DELETED)?.id === id) || ((kept?.scene === snapshot.scene) && back.has(kept?.id));
   });
   try { if ( stale.length ) await ChatMessage.implementation.deleteDocuments(stale.map(m => m.id)); }
   catch(err) { log.warn("messages about a restored trap not deleted:", err.message); }
-  sessionStorage.removeItem(namesKey(id));
+  try { sessionStorage.removeItem(namesKey(id)); }
+  catch(err) { log.info("names of a deleted trap:", err.message); }   // storage refused by the browser
 }
 
 /** The button of the private message: works for 10 minutes, on the client that deleted. */

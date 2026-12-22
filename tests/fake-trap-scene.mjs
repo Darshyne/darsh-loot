@@ -101,7 +101,8 @@ function fakeDoc(type, data, parent) {
     Object.assign(own, { behaviors: kids,
       polygonTree: { testPoint: p => source.shapes.some(s => (p.x >= s.x) && (p.x < s.x + s.width) && (p.y >= s.y) && (p.y < s.y + s.height)) },
       updateEmbeddedDocuments: (t, list) => write(`updates ${t}`, () => { for ( const { _id, ...c } of list ) mergeAll(kids.get(_id)._source, c); }),
-      createEmbeddedDocuments: (t, list) => write(`create ${t}`, () => list.map(d => add(kids, fakeDoc(t, d, proxy)))) });
+      createEmbeddedDocuments: (t, list) => write(`create ${t}`, () => list.map(d => add(kids, fakeDoc(t, d, proxy)))),
+      deleteEmbeddedDocuments: (t, ids) => write(`delete ${t}`, () => { for ( const i of ids ) drop(kids, kids.get(i)); }) });
     Object.defineProperty(own, "active", { get: () => !source.hidden && !parent.tokens.get(source.attachment.token)?._source.hidden });
   }
   if ( type === "RegionBehavior" ) Object.defineProperties(own, { region: { get: () => parent },
