@@ -203,6 +203,10 @@ export default {
     const past = await player(`const before = hp(); await door().update({ ds: 1 }, { noHook: true }); await wait(2500); return { ds: door().ds, armed: trap().armed, lost: before - hp() };`);
     ctx.expect(past?.ds === CLOSED && past.armed === false && past.lost === 5, `opened past the hooks: the trap goes off, the door closes again (${tell(past)})`);
 
+    await reset(LOCKED);
+    const relocked = await player(`await door().update({ ds: 1 }, { noHook: true }); await wait(2500); return { ds: door().ds, armed: trap().armed };`);
+    ctx.expect(relocked?.ds === LOCKED && relocked.armed === false, `the same on a locked door: locked again (${tell(relocked)})`);
+
     // 8. A secret door; the GM's page reloaded while the trap waits for its turn.
     await reset(CLOSED, {}, { door: 2 });
     const secret = await gm("return [await click(), await click()];");

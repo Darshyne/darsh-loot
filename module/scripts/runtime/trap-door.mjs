@@ -162,15 +162,24 @@ async function judge(wall, user) {
   return trapPlaying(h) ? { playing: true } : grant(wall);   // two openers at once: the second one finds it being played
 }
 
-/** At the active GM: a door is open. Not let open by `judge`: its trap goes off now, and it closes again. */
+/** The doors that are locked, as last seen: an update that went past the hooks does not say what the door was before. */
+const locked = new Set();
+function noteLock(wall) {
+  if ( wall.ds === states().LOCKED ) locked.add(wall.uuid);
+  else locked.delete(wall.uuid);
+}
+
+/** At the active GM: a door is open. Not let open by `judge`: its trap goes off now, and it is closed (or locked) again. */
 async function onUpdateWall(wall, changes, options, userId) {
+  const wasLocked = locked.has(wall.uuid);
+  if ( "ds" in changes ) noteLock(wall);
   if ( !isActiveGM() || (changes.ds !== states().OPEN) || !isDoorWall(wall) || takeGrant(wall) ) return;
   const h = trapHandle(wall);
   const user = game.users.get(userId) ?? game.user;
   if ( !h || !(trapPlaying(h) ? !user.isGM : goesOff(h)) ) return;
   const answer = await judge(wall, user);
   if ( answer.open ) granted.delete(wall.uuid);
-  else await wall.update({ ds: states().CLOSED });
+  else await wall.update({ ds: wasLocked ? states().LOCKED : states().CLOSED });
 }
 
 /** At the active GM: a failed pick sets off a trap set for it; a forced lock whose door is held closed gives way all the same. */
@@ -193,5 +202,7 @@ export function registerTrapDoors() {
   CONFIG.queries[TELL_QUERY] = (answer, { user }) => { if ( user.isGM ) tellDoorStaysClosed(answer); return true; };
   routeClaim("preUpdateWall", "trapped door", onPreUpdateWall);
   route("updateWall", "trapped door", onUpdateWall);
+  route("createWall", "trapped door", noteLock);
+  for ( const scene of game.scenes ) for ( const wall of scene.walls ) noteLock(wall);   // called at "ready": the scenes are there
   route(LOCK_ATTEMPT_HOOK, "trapped door", onLockAttempt);
 }

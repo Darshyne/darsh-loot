@@ -11,6 +11,7 @@ Hooks.on = (name, fn) => { (hooks[name] ??= []).push(fn); };
 CONST.WALL_DOOR_STATES = { CLOSED: 0, OPEN: 1, LOCKED: 2 };
 const { registerTrapDoors, heldClosed, DOOR_FOR } = await import("../module/scripts/runtime/trap-door.mjs");
 const { startRun, releaseTrap } = await import("../module/scripts/runtime/trap-playing.mjs");
+game.scenes = [];
 registerTrapDoors();
 
 let UUID, count = 0;   // another door in each test
@@ -118,6 +119,14 @@ describe("opening a trapped door", () => {
     await wall.update({ ds: 1 }, { noHook: true });   // the hook-less write, then the active GM's `updateWall`
     await settle();
     expect([wall.ds, trap().armed]).toEqual([0, false]);
+  });
+
+  it("locked, and opened past the hooks: locked again", async () => {
+    door({}, 2);
+    call("createWall", wall);
+    await wall.update({ ds: 1 }, { noHook: true });
+    await settle();
+    expect([wall.ds, trap().armed]).toEqual([2, false]);
   });
 
   it("the lever that opens it knows whether it stayed closed, and only for its own pull", async () => {
