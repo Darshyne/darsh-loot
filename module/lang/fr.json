@@ -482,7 +482,7 @@
       "ChatEarned": "Reçoit {price}.",
       "Show": "Montrer aux joueurs",
       "Shown": "{name} : boutique montrée à {count} joueur(s).",
-      "Stuck": "{name} n'est pas à vendre : cet objet n'est pas marqué comme équipement sur la fiche du marchand. Rien n'a été payé.",
+      "Stuck": "Vente impossible pour {name} : cet objet n'est pas marqué comme équipement sur la fiche du marchand. Rien n'a été payé.",
       "StuckNote": "Invendable : pas marqué comme équipement (propriété « Équipement » de l'objet).",
       "NotShown": "Cette boutique ne vous est pas ouverte pour l'instant : allez voir le marchand, ou demandez au MJ de montrer la boutique.",
       "FloatPaid": "−{price}",
@@ -788,7 +788,7 @@
       "ThisHazard": "ce danger",
       "HitCard": "{name} se fait prendre par {hazard}.",
       "FloatHit": "Danger !",
-      "NotDisarmable": "{hazard} ne peut pas être désamorcé."
+      "NotDisarmable": "Désamorçage impossible pour {hazard}."
     },
     "TrapZone": {
       "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le fait partir : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun. Un déclencheur ou une source repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; le chemin du moteur évite un déclencheur repéré. L'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
@@ -1188,9 +1188,9 @@
       "NoSheet": "{name} : sa fiche n'a pas pu s'ouvrir.",
       "Configure": "Réglages du conteneur",
       "Region": "Réglages de la région",
-      "HiddenDone": "{name} : c'est désactivé (hors jeu), les joueurs ne le voient plus.",
-      "ShownDone": "{name} : c'est remis en jeu.",
-      "LockedDone": "{name} : c'est verrouillé."
+      "HiddenDone": "{name} : mise hors jeu, plus rien de visible pour les joueurs.",
+      "ShownDone": "{name} : remise en jeu faite.",
+      "LockedDone": "{name} : verrouillage fait."
     },
     "PileConvert": {
       "Make": "En faire un conteneur",
@@ -1538,7 +1538,7 @@
       "Use": "Actionner : {name}",
       "Reset": "Réinitialiser : {name}",
       "Configure": "Réglages : {name}",
-      "ResetDone": "{name} : de retour dans sa première position."
+      "ResetDone": "{name} : retour à la première position."
     },
     "Op": {
       "Failed": "Butin et commerce — cette opération a échoué : {label}",
@@ -1556,7 +1556,7 @@
       "Trade": "échange entre {a} et {b}",
       "Gives": "{who} donne : {what}",
       "Raise": "relève de {corpse}",
-      "RaisePlan": "{corpse} ({scene}) est remplacé par un mort-vivant ; ses affaires tombent au sol.",
+      "RaisePlan": "Un mort-vivant remplace {corpse} ({scene}) ; ses affaires tombent au sol.",
       "BelongingsStay": "elles restent dans le tas au sol",
       "Step": {
         "Received": "{who} a reçu : {what}",

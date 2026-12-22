@@ -41,6 +41,14 @@ describe("a thrown item", () => {
     await flight;
     expect([ticks.size, sounds.length]).toEqual([0, 0]);
   });
+  it("the canvas is being drawn again when it lands: no sound", async () => {
+    const flight = playDrop(doc, drop);
+    await wait(20);
+    canvas.ready = false; sprites[0].destroy();
+    for ( const tick of [...ticks] ) tick();
+    await flight;
+    expect([ticks.size, sounds.length]).toEqual([0, 0]);
+  });
   it("the scene changed while its picture was loading: nothing flies over the other one", async () => {
     let done; loaded = new Promise(r => { done = r; });
     const flight = playDrop(doc, drop);

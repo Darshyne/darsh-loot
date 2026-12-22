@@ -72,7 +72,7 @@ export async function playDrop(doc, drop) {
       canvas.app.ticker.add(tick);
     });
     if ( !sprite.destroyed ) sprite.destroy();
-    if ( gone() ) return;   // nothing lands on the scene now shown
+    if ( gone() || !canvas.ready ) return;   // nothing lands on the scene now shown
   }
   // `mute` (lot 1): coins flying to each member of a share — one sound for the whole gesture, played by the GM client for all.
   if ( drop.mute ) return;
