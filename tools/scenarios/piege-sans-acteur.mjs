@@ -127,6 +127,7 @@ export default {
     for ( const [what, actor] of [["no trap chosen", null], ["actor gone", "Actor.dasTestNoActor00"], ["actor without activity", s.empty]] ) {
       const known = await gm(`
         await chest().update({ "system.trap": { actor: args.actor, activity: "", armed: true, disarmed: false, triggeredAt: null, masked: false, hidden: { found: false, passive: 0 } } });
+        ui.notifications.clear();   // a notice still shown or waiting would take this one as a new line
         const w = globalThis.dloWarns = { list: [], was: console.warn };
         console.warn = (...a) => { if ( String(a[0]).startsWith("darsh-loot") ) w.list.push(a.join(" ")); return w.was.apply(console, a); };
         w.notes = []; w.info = ui.notifications.info; ui.notifications.info = function(m, ...rest) { w.notes.push(m); return w.info.call(this, m, ...rest); };
