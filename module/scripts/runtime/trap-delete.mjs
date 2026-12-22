@@ -9,7 +9,7 @@
  *
  * Before writing, each deleted document is copied (`toObject()`); the GM gets a private message with a « Restore the trap » button,
  * valid 10 minutes, that recreates everything with the same ids (so every link between the elements still holds). The copies live in
- * this client's memory only: after a reload the button says it has expired. Foundry's Ctrl+Z is left as it is.
+ * this client's memory only: after a reload the message still names what was deleted, and says it can no longer be restored. Foundry's Ctrl+Z is left as it is.
  *
  * Only explicit deletions ask (the core calls `preDelete…` for the ids named, not for the children of a deleted scene). Code that
  * deletes an element on purpose and must not wait for a window passes `dloTrapAsk: false` (adapter/drop.mjs, an emptied pile).
@@ -22,7 +22,8 @@ import { trapsOfElement, sceneTrapGroups, outsideUsers, sceneOf } from "../adapt
 import { rivalCopy } from "./trap-convert-writes.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { confirmTrapDelete } from "../apps/trap-delete-dialog.mjs";
-import { copiesOf, tellCopies, bareContent, fillMessage } from "./trap-copies.mjs";
+import { copiesOf, tellCopies } from "./trap-copies.mjs";
+import { sendBare, fillMessage, noButton } from "./gm-message.mjs";
 
 /** What our own writes carry: a fresh object per write, since the core writes into the options it is given. */
 const options = () => ({ dloTrapDelete: true, dloNoFollow: true });
@@ -173,13 +174,18 @@ const restoreTrapData = (kind, data) => ({ [prefixOf(kind)]: data });
 /*  Restore the trap (TRP-84)                   */
 /* -------------------------------------------- */
 
-/** Its names are written by the GM's own client when it shows it (`onRenderMessage`): every client receives a whisper. */
+/** The names of a deletion, kept by this browser tab only: they outlive a reload, unlike the copies, and no other client gets them. */
+const namesKey = id => `${MODULE_ID}.deleted.${id}`;
+function storedNames(id) {
+  try { return JSON.parse(sessionStorage.getItem(namesKey(id))); }
+  catch(err) { log.info("names of a deleted trap:", err.message); return null; }
+}
+
+/** The message with « Restore the trap » (runtime/gm-message.mjs: no name in it). */
 async function restoreMessage(id, snapshot) {
-  return ChatMessage.implementation.create({
-    whisper: [game.user.id], speaker: { alias: loc("TrapDelete.Speaker") },
-    flags: { [MODULE_ID]: { trapRestore: { id, until: snapshot.until } } },
-    content: bareContent()
-  });
+  try { sessionStorage.setItem(namesKey(id), JSON.stringify(snapshot.names)); }
+  catch(err) { log.info("names of a deleted trap not kept:", err.message); }   // refused by the browser: the bare sentence after a reload
+  return sendBare({ trapRestore: { id, until: snapshot.until } });
 }
 
 /** Lot 5d: a deleted zone trap whose trap token was put back meanwhile, or replaced again since, is not restored beside it. */
@@ -227,12 +233,12 @@ export async function restoreTrap(id) {
 function onRenderMessage(message, html) {
   const info = message.getFlag?.(MODULE_ID, "trapRestore");
   if ( !info || !game.user.isGM ) return;
-  const names = snapshots.get(info.id)?.names, escape = foundry.utils.escapeHTML;
+  const live = () => snapshots.has(info.id) && (Date.now() <= info.until);
+  const names = snapshots.get(info.id)?.names ?? storedNames(info.id), escape = foundry.utils.escapeHTML;
   fillMessage(html, "button.dlo-trap-restore", names && `<i class="fa-solid fa-trash"></i> ${escape(loc("TrapDelete.Message", { names: names.join(", ") || loc("TrapZone.ThisTrap") }))}`,
-    `<button type="button" class="dlo-trap-restore"><i class="fa-solid fa-rotate-left"></i> ${escape(loc("TrapDelete.RestoreButton"))}</button>`);
+    !live() ? noButton(loc("TrapDelete.Expired")) : `<button type="button" class="dlo-trap-restore"><i class="fa-solid fa-rotate-left"></i> ${escape(loc("TrapDelete.RestoreButton"))}</button>`);
   const button = html.querySelector?.("button.dlo-trap-restore");
   if ( !button ) return;
-  const live = () => snapshots.has(info.id) && (Date.now() <= info.until);
   if ( !live() ) { button.disabled = true; button.dataset.tooltip = loc("TrapDelete.Expired"); return; }
   button.addEventListener("click", async () => {
     button.disabled = true;
@@ -246,7 +252,11 @@ function onRenderMessage(message, html) {
   });
 }
 
+/** At "init": the chat is drawn before "ready". */
+export function registerTrapDeleteInit() {
+  route("renderChatMessageHTML", "trap: restore button", onRenderMessage);
+}
+
 export function registerTrapDelete() {
   for ( const doc of DOCS ) routeClaim(`preDelete${doc}`, "trap: delete the whole trap", onPreDelete);
-  route("renderChatMessageHTML", "trap: restore button", onRenderMessage);
 }

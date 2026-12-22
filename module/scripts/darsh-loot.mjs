@@ -36,8 +36,8 @@ import { registerHazards, setHazard } from "./runtime/hazards.mjs";
 import { registerTrapEntryInit, registerTrapEntry } from "./runtime/trap-entry.mjs";
 import { createTrap } from "./runtime/trap-create.mjs";
 import { registerTrapGroups } from "./runtime/trap-groups.mjs";
-import { registerTrapDelete } from "./runtime/trap-delete.mjs";
-import { registerTrapCopies } from "./runtime/trap-copies.mjs";
+import { registerTrapDeleteInit, registerTrapDelete } from "./runtime/trap-delete.mjs";
+import { registerTrapCopiesInit, registerTrapCopies } from "./runtime/trap-copies.mjs";
 import { repairConversions } from "./runtime/trap-convert-back.mjs";
 import { registerTrapNoticeInit, tellTrapTokens } from "./runtime/trap-notice.mjs";
 import { registerAimedSearch } from "./runtime/aimed-search.mjs";
@@ -97,6 +97,8 @@ Hooks.once("init", () => {
   registerMechanismsInit();
   registerHiddenInit();
   registerTrapsInit();
+  registerTrapDeleteInit();   // their private messages: the chat is drawn before "ready"
+  registerTrapCopiesInit();
   registerTrapNoticeInit();   // lot 5d: the one message about trap tokens, once per world
   registerHazards(resolveTrap);   // lot 3d
   registerTrapEntryInit();   // lot 4: the single trap window, from the behavior sheet and the container window
