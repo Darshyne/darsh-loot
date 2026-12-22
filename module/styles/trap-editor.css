@@ -22,3 +22,10 @@
 /* TRP-116 — « Edit » beside « Power ». */
 .dlo-trap-editor .dlo-trap-edit-strike { flex: 0 0 auto; }
 .dlo-trap-editor .dlo-trap-edit-strike button { width: auto; padding: 0 10px; }
+
+/* TRP-117 — the simple trap's form. */
+.dlo-trap-editor .dlo-simple-new { width: auto; margin: 6px auto 0; padding: 0 12px; }
+.dlo-trap-editor .dlo-simple-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid var(--dlo-edge); }
+.dlo-trap-editor .dlo-simple-head button.icon { width: 24px; height: 24px; flex: 0 0 auto; }
+.dlo-trap-editor .dlo-simple-trap { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
+.dlo-trap-editor .dlo-simple-problem { color: var(--dlo-warn); }

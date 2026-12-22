@@ -15,7 +15,7 @@ export const isMarkedTrapItem = item => (item?.documentName === "Item") && !item
 let folderPending = null;
 
 /** The folder of these actors, made once (found by its flag, whatever its name became), even when two actors are made at once. */
-function trapFolder() {
+export function trapFolder() {
   const found = game.folders.find(f => (f.type === "Actor") && f.getFlag(MODULE_ID, "trapActors"));
   if ( found ) return Promise.resolve(found);
   folderPending ??= Folder.create({ name: loc("TrapActor.Folder"), type: "Actor", flags: { [MODULE_ID]: { trapActors: true } } })

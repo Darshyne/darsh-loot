@@ -7,6 +7,7 @@
 import { MODULE_ID, loc } from "../shared.mjs";
 import { trapLinked } from "../core/traps.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
+import { makingSimple } from "./trap-editor-simple.mjs";
 
 /** What « Trap / Hazard » writes again in the draft (core/hazards.mjs `toHazard`, `toTrap`): read back from the carrier after it. */
 const VARIANT_PATHS = ["variant", "hidden.enabled", "hidden.found", "minSize", "triggerRegion",
@@ -60,8 +61,8 @@ export function groupContext(app) {
   };
 }
 
-/** TRP-111: a trap with nothing to play, its actor not chosen yet (a token or a prototype is its own actor). */
-export const noTrapChosen = app => !app.carrier.actor && !app.draft.actor && (app.draft.enabled !== false);
+/** TRP-111: a trap with nothing to play, its actor not chosen yet (a token or a prototype is its own actor) nor being made (TRP-117). */
+export const noTrapChosen = app => !app.carrier.actor && !app.draft.actor && !makingSimple(app) && (app.draft.enabled !== false);
 
 /** A trap this window makes: just created, or « Trapped » just ticked. */
 export const newTrap = app => !!app.created || (app.initial.enabled === false);

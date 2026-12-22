@@ -1,0 +1,55 @@
+{{!-- TRP-117: a simple trap of the GM's own; `made` = strike.simple --}}
+{{#*inline "problem"}}{{#if text}}<p class="hint dlo-simple-problem" role="alert"><i class="fa-solid fa-triangle-exclamation" inert></i> {{text}}</p>{{/if}}{{/inline}}
+<div class="dlo-simple-trap">
+  <div class="form-group">
+    <label>{{localize "DLO.SimpleTrap.Name"}}</label>
+    <div class="form-fields"><input type="text" name="dlo-simple-name" data-simple="name" value="{{made.values.name}}" placeholder="{{made.trapName}}"></div>
+  </div>
+  <div class="form-group">
+    <label>{{localize "DLO.SimpleTrap.KindLabel"}}</label>
+    <div class="form-fields"><select name="dlo-simple-kind" data-simple="kind">{{selectOptions made.kinds selected=made.values.kind}}</select></div>
+  </div>
+  {{#if made.has.bonus}}
+  <div class="form-group">
+    <label>{{localize "DLO.SimpleTrap.Bonus"}}</label>
+    <div class="form-fields"><input type="text" inputmode="numeric" class="dlo-trap-short" name="dlo-simple-bonus" data-simple="bonus" value="{{made.values.bonus}}"></div>
+    <p class="hint">{{localize "DLO.SimpleTrap.BonusHint"}}</p>
+    {{> problem text=made.problems.bonus}}
+  </div>
+  {{/if}}
+  {{#if made.has.ability}}
+  <div class="form-group">
+    <label>{{localize "DLO.SimpleTrap.Save"}}</label>
+    <div class="form-fields">
+      <select name="dlo-simple-ability" data-simple="ability" aria-label="{{localize "DLO.SimpleTrap.Ability"}}">{{selectOptions made.lists.abilities selected=made.values.ability blank=(localize "DLO.SimpleTrap.Choose")}}</select>
+      <span>{{localize "DLO.SimpleTrap.Dc"}}</span>
+      <input type="text" inputmode="numeric" class="dlo-trap-short" name="dlo-simple-dc" data-simple="dc" value="{{made.values.dc}}" aria-label="{{localize "DLO.SimpleTrap.Dc"}}">
+    </div>
+    {{> problem text=made.problems.ability}}
+    {{> problem text=made.problems.dc}}
+  </div>
+  {{/if}}
+  <div class="form-group">
+    <label>{{localize "DLO.SimpleTrap.Damage"}}</label>
+    <div class="form-fields">
+      <input type="text" name="dlo-simple-formula" data-simple="formula" value="{{made.values.formula}}" placeholder="{{localize "DLO.SimpleTrap.FormulaExample"}}" aria-label="{{localize "DLO.SimpleTrap.Damage"}}">
+      <select name="dlo-simple-type" data-simple="type" aria-label="{{localize "DLO.SimpleTrap.Type"}}">{{selectOptions made.lists.types selected=made.values.type blank=(localize "DLO.SimpleTrap.Type")}}</select>
+    </div>
+    {{#if made.has.half}}<p class="hint">{{localize "DLO.SimpleTrap.DamageHintSave"}}</p>{{/if}}
+    {{> problem text=made.problems.formula}}
+    {{> problem text=made.problems.type}}
+  </div>
+  {{#if made.has.half}}
+  <div class="form-group">
+    <label>{{localize "DLO.SimpleTrap.Half"}}</label>
+    <div class="form-fields"><input type="checkbox" name="dlo-simple-half" data-simple="half" {{checked made.values.half}}></div>
+  </div>
+  {{/if}}
+  <div class="form-group">
+    <label>{{localize "DLO.SimpleTrap.Condition"}}</label>
+    <div class="form-fields"><select name="dlo-simple-condition" data-simple="condition">{{selectOptions made.lists.conditions selected=made.values.condition blank=(localize "DLO.SimpleTrap.NoCondition")}}</select></div>
+    <p class="hint">{{made.conditionHint}}</p>
+    {{> problem text=made.problems.condition}}
+  </div>
+  <p class="hint">{{localize "DLO.SimpleTrap.NewHint"}}</p>
+</div>

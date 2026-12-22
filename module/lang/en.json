@@ -2301,6 +2301,50 @@
       "Cancelled": "Creation cancelled: nothing was kept.",
       "AlreadyOpen": "A trap window is already open on this object: it is brought forward. Finish it (Save or Cancel) before making another trap here."
     },
+    "SimpleTrap": {
+      "Create": "Create a simple trap",
+      "CreateHazard": "Create a simple hazard",
+      "Head": "Simple trap",
+      "HeadHazard": "Simple hazard",
+      "Drop": "Give up this creation",
+      "NewHint": "Its actor is made when you save, in the folder “DAS · Traps”. “Cancel” leaves nothing.",
+      "Name": "Name",
+      "KindLabel": "Kind of effect",
+      "Kind": {
+        "attack": "Attack roll",
+        "save": "Saving throw",
+        "damage": "Damage only"
+      },
+      "Bonus": "Bonus to hit",
+      "BonusHint": "Added to the d20 as it is: 8 is always +8.",
+      "Save": "Saving throw",
+      "Ability": "Ability",
+      "Dc": "DC",
+      "Choose": "— Choose —",
+      "Damage": "Damage",
+      "FormulaExample": "Example: 1d4 + 1",
+      "Type": "— Damage type —",
+      "DamageHintSave": "Leave it empty if the trap only gives a condition.",
+      "Half": "Half damage on a successful save",
+      "Condition": "Condition (optional)",
+      "NoCondition": "— None —",
+      "ConditionHint": {
+        "attack": "Given when the attack hits. It lasts until you remove it.",
+        "save": "Given when the save fails. It lasts until you remove it.",
+        "damage": "Given to each creature hit. It lasts until you remove it."
+      },
+      "Fix": "The simple trap is not complete: the fields to correct are marked.",
+      "Problem": {
+        "bonus": "Write a whole number, from {min} to {max}.",
+        "ability": "Choose the ability of the saving throw.",
+        "dc": "Write a DC: a whole number, from {min} to {max}.",
+        "formula": "Write dice and numbers, with + or −. Example: 1d4 + 1.",
+        "type": "Choose the damage type.",
+        "condition": "This condition does not exist in dnd5e: choose another one.",
+        "noDamage": "Write the damage. Example: 1d4 + 1.",
+        "nothing": "Give damage, a condition, or both."
+      }
+    },
     "TrapActor": {
       "Folder": "DAS · Traps",
       "Name": "Trap — {name}",

@@ -13,6 +13,7 @@ import { areaContext } from "./trap-editor-area.mjs";
 import { groupContext } from "./trap-editor-group.mjs";
 import { fxContext } from "./trap-editor-fx.mjs";
 import { editStrikeContext, followActor } from "./trap-editor-strike.mjs";
+import { simpleContext } from "./trap-editor-simple.mjs";
 
 /** Pictogram and label key of each carrier (the banner's first pill, the banner's image without an actor). */
 const CARRIER = {
@@ -95,6 +96,7 @@ async function strikeContext(app, actor) {
     ownActor: (!fixed && d.actor && (hazard || !isDmgActor(d.actor))) ? (actor?.name ?? d.actor) : "",
     activities: options,
     edit: editStrikeContext(app, actor),   // TRP-116
+    simple: simpleContext(app, d.label || defaultName(app.carrier)),   // TRP-117
     bandHint: band ? loc("TrapEditor.Power.Band", band) : ""
   };
 }

@@ -13,6 +13,7 @@ import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, exp
 import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap, newTrap } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
 import { STRIKE_ACTIONS, chooseActor, followActor, onDropActor } from "./trap-editor-strike.mjs";
+import { SIMPLE_ACTIONS, checkSimple, onSimpleChange, simpleUnsaved } from "./trap-editor-simple.mjs";
 import { importTrapDialog, missingText } from "./trap-import-dialog.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -52,6 +53,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     form: { handler: TrapEditor.#onSubmit, submitOnChange: false, closeOnSubmit: false },
     actions: {
       ...STRIKE_ACTIONS,
+      ...SIMPLE_ACTIONS,
       pick: TrapEditor.#onPick,
       clearElement: TrapEditor.#onClearElement,
       goCard: TrapEditor.#onGoCard,
@@ -69,7 +71,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static PARTS = {
     header: { template: `${TEMPLATES}/header.hbs` },
-    simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/area.hbs`, `${TEMPLATES}/fx.hbs`], scrollable: [""] },
+    simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/simple-trap.hbs`, `${TEMPLATES}/area.hbs`, `${TEMPLATES}/fx.hbs`], scrollable: [""] },
     advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`, `${TEMPLATES}/kind.hbs`], scrollable: [""] },
     footer: { template: `${TEMPLATES}/footer.hbs` }
   };
@@ -117,6 +119,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Each field change updates the draft; the other view and the banner are redrawn from it. */
   _onChangeForm(formConfig, event) {
     super._onChangeForm(formConfig, event);
+    if ( event.target.dataset?.simple ) return onSimpleChange(this, event.target);   // TRP-117: beside the draft
     const now = event.target.closest?.("[data-apply]");
     if ( now ) return applyNow(this, now);   // lot 4c: written at once, not in the draft
     if ( event.target.dataset?.area === "length" ) return setLayoutLength(this, event.target.value);
@@ -192,7 +195,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Does the window hold something « Save » has not written yet (a field, the area, an element edited on the scene)? */
   get unsaved() {
-    return (JSON.stringify(this.draft) !== JSON.stringify(this.initial)) || !!areaChanged(this) || (this.sceneSnapshots.size > 0)
+    return (JSON.stringify(this.draft) !== JSON.stringify(this.initial)) || !!areaChanged(this) || (this.sceneSnapshots.size > 0) || simpleUnsaved(this)
       || !!this.element?.querySelector(".dlo-invalid");
   }
 
@@ -282,14 +285,17 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       ui.notifications.warn(loc("TrapEditor.Invalid.Save"));
       return;
     }
-    const check = await checkNoTrap(this);   // TRP-111
-    if ( !check ) return;
+    const simple = checkSimple(this, this.draft.label || defaultName(this.carrier));   // TRP-117
+    const check = (simple !== false) && await checkNoTrap(this);   // TRP-111
+    if ( !check || this.saving ) return;
+    this.saving = true;   // a second click while the first one writes would make a second actor
     let saved = false;
     try {
       saved = await this.actions.saveDraft(this.initial, this.draft,
-        { area: areaChanged(this), imported: this.imported ?? [] });
+        { area: areaChanged(this), imported: this.imported ?? [], simple });
     }
     catch(err) { log.warn("trap editor: save failed:", err.message); }
+    finally { this.saving = false; }
     // « Save » keeps a trap just created, even unchanged (lot 5, TRP-42): it must not be removed on closing, and it goes in play —
     // unless the GM ticked « out of play » in this window. A failed « Save » leaves it out of play, its window open.
     if ( saved ) {

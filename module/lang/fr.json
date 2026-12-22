@@ -2301,6 +2301,50 @@
       "Cancelled": "Création annulée : rien n’a été gardé.",
       "AlreadyOpen": "Une fenêtre de piège est déjà ouverte sur cet objet : elle passe au premier plan. Terminez-la (Enregistrer ou Annuler) avant de créer un autre piège ici."
     },
+    "SimpleTrap": {
+      "Create": "Créer un piège simple",
+      "CreateHazard": "Créer un danger simple",
+      "Head": "Piège simple",
+      "HeadHazard": "Danger simple",
+      "Drop": "Abandonner cette création",
+      "NewHint": "Son acteur est créé à l'enregistrement, dans le dossier « DAS · Pièges ». « Annuler » ne laisse rien.",
+      "Name": "Nom",
+      "KindLabel": "Type d'effet",
+      "Kind": {
+        "attack": "Jet d'attaque",
+        "save": "Jet de sauvegarde",
+        "damage": "Dégâts seulement"
+      },
+      "Bonus": "Bonus pour toucher",
+      "BonusHint": "Ajouté tel quel au d20 : 8 donne toujours +8.",
+      "Save": "Sauvegarde",
+      "Ability": "Caractéristique",
+      "Dc": "DD",
+      "Choose": "— Choisir —",
+      "Damage": "Dégâts",
+      "FormulaExample": "Exemple : 1d4 + 1",
+      "Type": "— Type de dégâts —",
+      "DamageHintSave": "À laisser vide si le piège ne donne qu'un état.",
+      "Half": "Moitié des dégâts si la sauvegarde réussit",
+      "Condition": "État (facultatif)",
+      "NoCondition": "— Aucun —",
+      "ConditionHint": {
+        "attack": "Donné si l'attaque touche. Il dure jusqu'à ce que vous le retiriez.",
+        "save": "Donné si la sauvegarde échoue. Il dure jusqu'à ce que vous le retiriez.",
+        "damage": "Donné à chaque créature touchée. Il dure jusqu'à ce que vous le retiriez."
+      },
+      "Fix": "Le piège simple n'est pas complet : les champs à corriger sont signalés.",
+      "Problem": {
+        "bonus": "Écrivez un nombre entier, de {min} à {max}.",
+        "ability": "Choisissez la caractéristique de la sauvegarde.",
+        "dc": "Écrivez un DD : un nombre entier, de {min} à {max}.",
+        "formula": "Écrivez des dés et des nombres, avec + ou −. Exemple : 1d4 + 1.",
+        "type": "Choisissez le type de dégâts.",
+        "condition": "Cet état n'existe pas dans dnd5e : choisissez-en un autre.",
+        "noDamage": "Écrivez les dégâts. Exemple : 1d4 + 1.",
+        "nothing": "Donnez des dégâts, un état, ou les deux."
+      }
+    },
     "TrapActor": {
       "Folder": "DAS · Pièges",
       "Name": "Piège — {name}",

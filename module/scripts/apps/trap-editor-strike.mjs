@@ -14,6 +14,7 @@ const LOCKED = { compendium: "TrapEditor.EditStrike.Compendium", copy: "TrapEdit
 export function chooseActor(app, uuid) {
   app.draft = setDraftValue(setDraftValue(app.draft, "actor", uuid), "activity", "");
   app.imported = [];
+  if ( uuid ) app.simple = null;   // a trap chosen: the simple one being made is dropped (TRP-117)
 }
 
 /** The « Edit » button: `{ locked, tip }`, or null without an actor to open (a token or a prototype is its own actor). */
