@@ -1354,7 +1354,14 @@
       "Repaired": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement. Le token piège a été remis et fonctionne.",
       "RepairedPartly": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement. Le token piège fonctionne, mais une partie du piège en zone n’a pas pu être retirée : un nouvel essai aura lieu au prochain chargement du monde.",
       "RepairedZone": "Le changement du piège « {name} » (scène « {scene} ») a été coupé par un rechargement. Son token ne peut pas être remis : son acteur ou son niveau a été supprimé, ou un élément de son piège sert maintenant à autre chose. Le piège en zone prend sa place et fonctionne.",
-      "NotRepaired": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement et le token piège n’a pas pu être remis. Vérifiez ce piège ; un nouvel essai aura lieu au prochain chargement du monde."
+      "NotRepaired": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement et le token piège n’a pas pu être remis. Vérifiez ce piège ; un nouvel essai aura lieu au prochain chargement du monde.",
+      "RepairedMany": "{count} changements de pièges ont été interrompus par un rechargement.",
+      "Ended": {
+        "Repaired": "« {name} » (scène « {scene} ») : le token piège est revenu et fonctionne.",
+        "RepairedPartly": "« {name} » (scène « {scene} ») : le token piège fonctionne ; le reste du piège en zone sera retiré au prochain chargement du monde.",
+        "RepairedZone": "« {name} » (scène « {scene} ») : le token ne peut pas être remis, le piège en zone prend sa place et fonctionne.",
+        "NotRepaired": "« {name} » (scène « {scene} ») : le token n’a pas pu être remis. Vérifiez ce piège ; un nouvel essai aura lieu au prochain chargement du monde."
+      }
     },
     "TrapCreate": {
       "Label": "Créer le piège « {name} »",

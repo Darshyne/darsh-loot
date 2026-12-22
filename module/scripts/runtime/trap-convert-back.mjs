@@ -301,27 +301,28 @@ export async function askForget(scene, trapId) {
 
 /**
  * At world load, at a GM: the conversions and ways back a reload cut short — one's own, or at the active GM those of a user no longer
- * connected — end on the trap token; the GMs are told. Resolves to how many.
+ * connected — end on the trap token; the GMs are told, in one notice whatever their number: Foundry shows five at a time, and those
+ * that stay until closed would hold back every later one. Resolves to how many.
  */
 export async function repairConversions() {
   if ( !game.user.isGM ) return 0;
-  let count = 0;
+  const ended = [];
   for ( const scene of game.scenes ) {
     for ( const { id, name, pending } of trapBackups(scene) ) {
       if ( !pending ) continue;
       const mine = pending === game.user.id;
       if ( !mine && !(game.users.activeGM?.isSelf && !game.users.get(pending)?.active) ) continue;
-      const data = { name, scene: scene.name };
-      let text;
-      try { text = (await putTokenBack(scene, id)) ? loc("TrapConvert.Repaired", data) : loc("TrapConvert.RepairedPartly", data); }
+      let end;
+      try { end = (await putTokenBack(scene, id)) ? "Repaired" : "RepairedPartly"; }
       catch(err) {
         // Its token has no place to come back to: the zone trap was finished instead (`restoreToken`), and nothing is left to try.
-        text = loc(trapCopy(scene, id)?.pending ? "TrapConvert.NotRepaired" : "TrapConvert.RepairedZone", data);
+        end = trapCopy(scene, id)?.pending ? "NotRepaired" : "RepairedZone";
         log.warn(`trap token ${name}: not put back:`, err.message);
       }
-      count++;
-      tellGMs(text, { permanent: true });
+      ended.push({ end, data: { name, scene: scene.name } });
     }
   }
-  return count;
+  if ( ended.length === 1 ) tellGMs(loc(`TrapConvert.${ended[0].end}`, ended[0].data), { permanent: true });
+  else if ( ended.length ) tellGMs(`${loc("TrapConvert.RepairedMany", { count: ended.length })} ${ended.map(e => loc(`TrapConvert.Ended.${e.end}`, e.data)).join(" ")}`, { permanent: true });
+  return ended.length;
 }

@@ -1354,7 +1354,14 @@
       "Repaired": "The change of the trap “{name}” (scene “{scene}”) was cut short by a reload. The trap token has been put back and works.",
       "RepairedPartly": "The change of the trap “{name}” (scene “{scene}”) was cut short by a reload. The trap token works, but part of the zone trap could not be removed: it will be tried again when the world is next loaded.",
       "RepairedZone": "The change of the trap “{name}” (scene “{scene}”) was cut short by a reload. Its token cannot be put back: its actor or its level was deleted, or something else now uses an element of its trap. The zone trap takes its place and works.",
-      "NotRepaired": "The change of the trap “{name}” (scene “{scene}”) was cut short by a reload, and the trap token could not be put back. Check this trap; it will be tried again when the world is next loaded."
+      "NotRepaired": "The change of the trap “{name}” (scene “{scene}”) was cut short by a reload, and the trap token could not be put back. Check this trap; it will be tried again when the world is next loaded.",
+      "RepairedMany": "{count} changes of traps were cut short by a reload.",
+      "Ended": {
+        "Repaired": "“{name}” (scene “{scene}”): the trap token is back and works.",
+        "RepairedPartly": "“{name}” (scene “{scene}”): the trap token works; what is left of the zone trap will be removed when the world is next loaded.",
+        "RepairedZone": "“{name}” (scene “{scene}”): the token cannot be put back, the zone trap takes its place and works.",
+        "NotRepaired": "“{name}” (scene “{scene}”): the token could not be put back. Check this trap; it will be tried again when the world is next loaded."
+      }
     },
     "TrapCreate": {
       "Label": "Create the trap « {name} »",

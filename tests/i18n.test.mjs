@@ -57,6 +57,9 @@ const DYNAMIC = {
   "DLO.TrapExport.Field": SUMMARY_FIELDS.map(k => k.replace(".", "_")),
   "DLO.TrapExport.Kind": [...CARRIERS],
   "DLO.TrapExport.Error": ["size", "json", "format", "version", "read"],
+  // How a trap change cut short ended (runtime/trap-convert-back.mjs `repairConversions`): alone, or in the one notice of several.
+  "DLO.TrapConvert": ["Repaired", "RepairedPartly", "RepairedZone", "NotRepaired"],
+  "DLO.TrapConvert.Ended": ["Repaired", "RepairedPartly", "RepairedZone", "NotRepaired"],
   "DLO.Tables": GENERIC_TABLES.map(t => t.key),
   "DLO.Merchant.Attitude": Object.keys(ATTITUDES),
   "DLO.Merchant.StolenPolicy": [...STOLEN_POLICIES],

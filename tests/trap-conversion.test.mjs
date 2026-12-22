@@ -500,6 +500,16 @@ describe("a way back that would bring nothing sane", () => {
     game.i18n.format = format;
     expect([told.length, told[0].includes("BackNoActor"), told[0].includes(end)]).toEqual([1, true, true]);
   });
+  it("several cut short: one notice, which names each of them", async () => {
+    const scene = await world();
+    for ( const id of ["tok", "other"] ) {
+      const behavior = await convertToken(scene.tokens.get(id));
+      await behavior.update({ disabled: true });
+      await scene.update({ [`flags.${DAS}.trapBackups.${behavior.id}.pending`]: game.user.id });
+    }
+    const notes = await notedDuring(async () => { expect(await repairConversions()).toBe(2); });
+    expect(notes).toEqual([expect.stringMatching(/RepairedMany.*Ended\.Repaired.*Ended\.Repaired/)]);
+  });
   it("cut short, and its actor deleted since: the zone trap works, and says so", async () => {
     const scene = await world();
     const behavior = await convertToken(scene.tokens.get("tok"));
