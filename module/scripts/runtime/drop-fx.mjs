@@ -38,6 +38,9 @@ export async function playDrop(doc, drop) {
   // Arme de jet (§3.10) : pas de vol (le moteur anime déjà le lancer), le son seul.
   if ( drop.noFlight ) return landingSound(drop.sound);
   const texture = await foundry.canvas.loadTexture(drop.img).catch(() => null);
+  // The scene may change at any moment: this one's canvas is torn down with the sprites on it (their `position` is then null).
+  const gone = () => doc.parent !== canvas.scene;
+  if ( gone() || !canvas.ready ) return;
   if ( texture ) {
     const sprite = new PIXI.Sprite(texture);
     sprite.anchor.set(0.5);
@@ -48,6 +51,7 @@ export async function playDrop(doc, drop) {
     const start = performance.now();
     await new Promise(resolve => {
       const tick = () => {
+        if ( sprite.destroyed ) return done();
         const t = (performance.now() - start) / FLIGHT_MS;
         const f = flight(drop.from, drop.to, t);
         sprite.position.set(f.x, f.y);
@@ -67,7 +71,8 @@ export async function playDrop(doc, drop) {
       }
       canvas.app.ticker.add(tick);
     });
-    sprite.destroy();
+    if ( !sprite.destroyed ) sprite.destroy();
+    if ( gone() ) return;   // nothing lands on the scene now shown
   }
   // `mute` (lot 1): coins flying to each member of a share — one sound for the whole gesture, played by the GM client for all.
   if ( drop.mute ) return;
