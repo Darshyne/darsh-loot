@@ -1,0 +1,62 @@
+import { describe, expect, it } from "vitest";
+import { ACTORS, idOf } from "../tools/essai/kit.mjs";
+import { LAYOUTS, STEPS } from "../tools/essai/build.mjs";
+import { bundle } from "../tools/essai/bundle.mjs";
+import { protocol } from "../tools/essai/protocol.mjs";
+import { refusal } from "../tools/essai/entry.mjs";
+
+/** « 3 · 6–8 » → [3, 6, 7, 8] */
+const numbers = steps => steps.split("·").flatMap(part => { const [a, b = a] = part.trim().split("–").map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); });
+
+describe("test scenes for the owner's eye check", () => {
+  it("every scene has its steps, and every step its numbered spot", () => {
+    expect(LAYOUTS.map(l => l.key)).toEqual(STEPS.map(s => s.key));
+    for ( const [i, layout] of LAYOUTS.entries() ) {
+      const said = new Set(layout.spots.flatMap(s => numbers(s.steps)));
+      expect([...said].sort((a, b) => a - b), layout.key).toEqual(STEPS[i].steps.map((_, n) => n + 1));
+    }
+  });
+
+  it("everything stands inside its scene, on a known actor, under a key of its own", () => {
+    for ( const l of LAYOUTS ) {
+      for ( const t of [...l.tokens, ...(l.regions ?? []), ...l.spots] ) expect((t.col >= 0) && (t.row >= 0) && (t.col < l.cols) && (t.row < l.rows), `${l.key} ${t.key ?? t.text}`).toBe(true);
+      for ( const t of l.tokens ) expect(ACTORS).toHaveProperty(t.actor);
+      for ( const list of [l.tokens, l.regions ?? [], l.walls ?? []] ) expect(new Set(list.map(d => d.key)).size, l.key).toBe(list.length);
+      for ( const key of Object.keys(l.initiative ?? {}) ) expect(l.tokens.some(t => t.key === key), key).toBe(true);
+    }
+  });
+
+  it("ids: Foundry's shape, always the same, all different", () => {
+    const names = LAYOUTS.flatMap(l => [`scene ${l.key}`, ...l.tokens.map(t => `token ${l.key} ${t.key}`)]);
+    for ( const n of names ) expect(idOf(n)).toMatch(/^[A-Za-z0-9]{16}$/);
+    expect(new Set(names.map(idOf)).size).toBe(names.length);
+    expect(idOf("x")).toBe(idOf("x"));
+  });
+
+  it("the macro is one text that compiles alone, with nothing left to import", () => {
+    const AsyncFunction = (async () => {}).constructor, text = bundle();
+    expect(() => new AsyncFunction(text)).not.toThrow();
+    expect(text).not.toMatch(/^(import|export) /m);
+  });
+
+  it("the texts: French as the owner asked", () => {
+    const all = JSON.stringify([STEPS, protocol()]);
+    for ( const word of [/(?<!\p{L})(on|tu|ton|ta|tes)(?!\p{L})/iu, /plateau/i, /piège-image/i] ) expect(all).not.toMatch(word);
+  });
+
+  it("the macro refuses the production world, The Forge, a player and a second GM", () => {
+    const keep = { game: globalThis.game, window: globalThis.window, ForgeVTT: globalThis.ForgeVTT };
+    const world = (id, more={}) => ({ world: { id }, user: { isGM: true }, users: { activeGM: { isSelf: true } }, modules: new Map([["dnd5e-combat", { active: true }], ["darsh-loot", { active: true }]]), ...more });
+    const at = (game, hostname="localhost", ForgeVTT) => { Object.assign(globalThis, { game, window: { location: { hostname } }, ForgeVTT }); return refusal(); };
+    try {
+      expect(at(world("dnd-6"))).toBeNull();
+      expect(at(world("dnd-6"), "localhost", { usingTheForge: false })).toBeNull();   // The Forge's module, on a local world
+      expect(at(world("dandd"))).toMatch(/campagne/);
+      expect(at(world("dnd-6"), "table.eu.forge-vtt.com")).toMatch(/Forge/);
+      expect(at(world("dnd-6"), "localhost", { usingTheForge: true })).toMatch(/Forge/);
+      expect(at(world("dnd-6", { user: { isGM: false } }))).toMatch(/MJ/);
+      expect(at(world("dnd-6", { users: { activeGM: { isSelf: false } } }))).toMatch(/MJ/);
+      expect(at(world("dnd-6", { modules: new Map() }))).toMatch(/actif/);
+    } finally { Object.assign(globalThis, keep); }
+  });
+});

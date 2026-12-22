@@ -30,6 +30,6 @@ export default [
   { files: ["tools/**", "tests/**", "*.mjs"], languageOptions: { globals: { ...globals.node } } },
   // Unit tests stub the Foundry globals on globalThis.
   { files: ["tests/**"], languageOptions: { globals: { ...foundry } } },
-  // Scenarios and their helpers send functions to run in the Foundry page.
-  { files: ["tools/scenarios/**", "tools/lib/**"], languageOptions: { globals: { ...globals.browser, ...foundry } } }
+  // Scenarios, their helpers and the test scenes' builder send functions to run in the Foundry page.
+  { files: ["tools/scenarios/**", "tools/lib/**", "tools/essai/**"], languageOptions: { globals: { ...globals.browser, ...foundry } } }
 ];
