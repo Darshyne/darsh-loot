@@ -2,13 +2,12 @@
  * What a trap plays when it goes off, and what the GM is told when there is nothing to play (TRP-111, TRP-112):
  * - the activity: the one named, else, among those of the actor's first item that has any, the band of the targets' level;
  * - an actor of a compendium is played by its one world copy (adapter/trap-actor.mjs), made by the active GM's client only;
- * - no trap chosen, actor gone, no activity: the trap goes off all the same (stopped, found, spent), nothing is rolled, and a
- *   private message gives the GMs the reason and a button to the trap's settings.
+ * - no trap chosen, actor gone, no activity: the trap goes off all the same (stopped, found, spent), nothing is rolled, and the
+ *   GMs are told why in a notification (never a message, even whispered: every client receives it, and it names the trap).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
-import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
-import { openTrapEditor } from "./trap-editor.mjs";
+import { tellGMs } from "./feedback.mjs";
 import { worldCopyOf, makeWorldCopy, canPlay } from "../adapter/trap-actor.mjs";
 import { trapLevelOf } from "../adapter/dnd5e.mjs";
 import { pickTier, targetsLevel } from "../core/traps.mjs";
@@ -65,34 +64,15 @@ export async function trapActivity(h, targets=[]) {
   return { activity: null, reason: "empty" };
 }
 
-/** Tell the GMs, privately, that this trap went off with nothing to launch, and why (TRP-111). */
-export async function tellNothingToPlay(h, reason) {
+/** Tell the GMs, and them alone, that this trap went off with nothing to launch, and why (TRP-111). */
+export function tellNothingToPlay(h, reason) {
   log.info(`trap ${h.name || h.uuid}: nothing to play (${reason})`);
   if ( (Date.now() - (told.get(h.uuid) ?? 0)) < TOLD_DELAY_MS ) return;
   told.set(h.uuid, Date.now());
-  const escape = foundry.utils.escapeHTML;
   const name = h.name || loc(h.wall ? "TrappedTrap.ThisDoor" : (h.kind === "container") ? "TrappedTrap.ThisContainer" : "TrapZone.ThisTrap");
-  await ChatMessage.implementation.create({
-    whisper: game.users.filter(u => u.isGM).map(u => u.id),
-    content: `<div class="dlo-loot"><p><strong>${escape(loc("TrapReady.Title", { name }))}</strong></p><p>${escape(loc(REASONS[reason]))}</p>
-      <button type="button" class="dlo-trap-open"><i class="fa-solid fa-gear" inert></i> ${escape(loc("TrapMenu.Configure"))}</button></div>`,
-    flags: { [MODULE_ID]: { trapSettings: h.uuid } }
-  });
-}
-
-/** The message's button, at a GM's: the trap's window. */
-function onRenderMessage(message, html) {
-  const uuid = message.getFlag?.(MODULE_ID, "trapSettings");
-  const button = uuid && html.querySelector?.("button.dlo-trap-open");
-  if ( !button ) return;
-  button.addEventListener("click", () => {
-    const doc = fromUuidSync(uuid, { strict: false });
-    if ( doc ) openTrapEditor(doc);
-    else ui.notifications.warn(loc("Refus.Introuvable"));
-  });
+  tellGMs(`${loc("TrapReady.Title", { name })} ${loc(REASONS[reason])}`, { permanent: true });
 }
 
 export function registerTrapReady() {
   CONFIG.queries[COPY_QUERY] = handleCopy;
-  route("renderChatMessageHTML", "trap: settings button", onRenderMessage);
 }

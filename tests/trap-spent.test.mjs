@@ -66,13 +66,17 @@ describe("a trap in play with nothing to launch (TRP-111)", () => {
   it("goes off as any other: found, spent; the GMs alone are told that nothing was launched, and why", async () => {
     for ( const [actor, reason] of [[null, "none"], ["Actor.gone", "gone"]] ) {
       chat.length = 0;
+      const told = [], info = ui.notifications.info;
+      ui.notifications.info = (text, options) => told.push([text, options]);
+      Object.assign(game.user, { isSelf: true, active: true, isGM: true });
+      if ( !game.users.includes(game.user) ) game.users.push(game.user);
       const h = handle("never");
       Object.assign(h, { uuid: `${h.uuid}.${reason}`, trap: { ...h.trap, actor } });
-      await fireTrap(h, null);
+      try { await fireTrap(h, null); }
+      finally { ui.notifications.info = info; }
       expect(h.updates[0]).toMatchObject({ armed: false, disarmed: true, "hidden.found": true, "source.hidden.found": true });
-      expect(chat).toHaveLength(1);
-      expect(chat[0].whisper).toBeInstanceOf(Array);
-      expect(chat[0].content).toContain(`DLO.TrapReady.${reason}`);
+      expect(chat, "never a message: every client receives it").toHaveLength(0);
+      expect(told).toEqual([[expect.stringContaining(`DLO.TrapReady.${reason}`), { permanent: true }]]);
     }
   });
 });

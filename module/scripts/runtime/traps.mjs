@@ -144,7 +144,7 @@ export async function resolveTrap(h, triggerer, choice=null) {
   const scene = h.scene;
   const targets = choice ? choice.targets : trapTargets(h, triggerer);
   const { activity, reason } = choice?.activity ? { activity: choice.activity } : await trapActivity(h, targets);
-  if ( !activity ) { await tellNothingToPlay(h, reason); return false; }   // TRP-111: it went off all the same, the GMs know why nothing rolls
+  if ( !activity ) { tellNothingToPlay(h, reason); return false; }   // TRP-111: it went off all the same, the GMs know why nothing rolls
   const modes = choice?.modes ?? {};
   const favours = Object.entries(modes).map(([uuid, mode]) => `${fromUuidSync(uuid, { strict: false })?.name}: ${mode}`);
   log.info(`trap ${h.name || h.kind}: ${activity.name || activity.item.name} on ${targets.map(t => t.name).join(", ") || "nobody"}`

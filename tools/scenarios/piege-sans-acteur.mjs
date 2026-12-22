@@ -4,8 +4,8 @@
  *     « Save anyway » keeps the new trap out of play, its window and its menu entry say why; the window's box puts it in play as it is
  *     (a trap the GM narrates), and it stays in play when saved again; a trap chosen and saved puts one kept out in play;
  *  2. a trap in play with nothing to launch (no actor, actor gone, actor without activity), the chest opened by the player: it goes off
- *     as any other (found, spent, the chest closed until the next try), the GMs get one private message whose button opens the
- *     settings, no warning in the console; a failed disarm sets it off too;
+ *     as any other (found, spent, the chest closed until the next try), the GMs are told once, in a notification, and no
+ *     message names the trap (a whisper reaches every client), no warning in the console; a failed disarm sets it off too;
  *  3. a compendium trap actor: played by one world copy, made in the trap actors' folder; the player's token is damaged; two traps at
  *     once share it; an actor imported by hand from the same entry, under another name, is reused.
  *  4. an empty compendium actor set off three times: no copy; two different ones at once: one folder;
@@ -129,24 +129,21 @@ export default {
         await chest().update({ "system.trap": { actor: args.actor, activity: "", armed: true, disarmed: false, triggeredAt: null, masked: false, hidden: { found: false, passive: 0 } } });
         const w = globalThis.dloWarns = { list: [], was: console.warn };
         console.warn = (...a) => { if ( String(a[0]).startsWith("darsh-loot") ) w.list.push(a.join(" ")); return w.was.apply(console, a); };
+        w.notes = []; w.info = ui.notifications.info; ui.notifications.info = function(m, ...rest) { w.notes.push(m); return w.info.call(this, m, ...rest); };
         return game.messages.contents.map(m => m.id);`, { actor });
       const p = await player(`const go = async () => { await openSource(source(), scene.tokens.get(args.token)); await wait(1200); const r = opened(); await closeAll(); return r; };
         return [await go(), await go()];`);
       const after = await gm(`
-        const w = globalThis.dloWarns; console.warn = w.was; delete globalThis.dloWarns;
-        const fresh = game.messages.contents.filter(m => !args.known.includes(m.id) && m.getFlag("darsh-loot", "trapSettings"));
-        const gms = game.users.filter(u => u.isGM).map(u => u.id).sort().join();
-        const html = fresh[0] ? await fresh[0].renderHTML() : null;
-        html?.querySelector("button.dlo-trap-open")?.click();
-        const { TrapEditor } = await import(S + "apps/trap-editor.mjs");
-        const app = await until(() => TrapEditor.open.get(args.chest)?.rendered && TrapEditor.open.get(args.chest), 4000);
-        await app?.close();
-        return { messages: fresh.length, right: [...(fresh[0]?.whisper ?? [])].sort().join() === gms, settings: !!app, warns: w.list,
+        const w = globalThis.dloWarns; console.warn = w.was; ui.notifications.info = w.info; delete globalThis.dloWarns;
+        const title = game.i18n.format("DLO.TrapReady.Title", { name: "Test chest" });
+        const fresh = game.messages.contents.filter(m => !args.known.includes(m.id) && JSON.stringify(m.toObject()).includes(title));
+        for ( const n of document.querySelectorAll("#notifications .notification") ) if ( n.textContent.includes(title) ) n.click();   // it stays until closed
+        return { messages: fresh.length, notes: w.notes.filter(n => n.includes(title)), warns: w.list,
           armed: trap().armed, disarmed: trap().disarmed, found: trap().hidden.found };`, { known });
       // The same trap is reported once per half-minute: waited for before the next case.
       ctx.expect(p?.[0] === false && p[1] === true, `${what}: the chest stays closed at the player's, then opens on the next try (${JSON.stringify(p)})`);
       ctx.expect(after?.armed === false && after.disarmed && after.found && !after.warns.length, `${what}: the trap is found and spent, no console warning (${JSON.stringify(after)})`);
-      ctx.expect(after?.messages === 1 && after.right && after.settings, `${what}: one private message to the GMs, its button opens the settings (${JSON.stringify(after)})`);
+      ctx.expect(after?.messages === 0 && after.notes.length === 1, `${what}: the GM is told once, in a notification, and no message says it (${JSON.stringify(after)})`);
       await new Promise(r => setTimeout(r, 30500));
     }
 
@@ -220,11 +217,12 @@ export default {
         behaviors: [{ type: "darsh-loot.trap", name: "Test mould", system: { label: "Test mould", variant: "hazard", hidden: { enabled: false } } }] }]);
       const known = game.messages.contents.map(m => m.id);
       const { fireTrap } = await import(S + "runtime/traps.mjs");
+      const notes = [], info = ui.notifications.info; ui.notifications.info = function(m, ...rest) { notes.push(m); return info.call(this, m, ...rest); };
       const b = r.behaviors.contents[0]; await fireTrap(b, scene.tokens.get(args.token));
-      await wait(500);
+      await wait(500); ui.notifications.info = info;
       const fresh = game.messages.contents.filter(m => !known.includes(m.id));
       const text = game.i18n.format("DLO.Hazard.HitCard", { name: scene.tokens.get(args.token).name, hazard: "Test mould" });
-      return { cards: fresh.filter(m => !m.whisper.length).length, said: fresh.some(m => m.content.includes(text)), told: fresh.filter(m => m.getFlag("darsh-loot", "trapSettings")).length };`);
+      return { cards: fresh.filter(m => !m.whisper.length).length, said: fresh.some(m => m.content.includes(text)), told: notes.filter(n => n.includes(game.i18n.format("DLO.TrapReady.Title", { name: "Test mould" }))).length };`);
     ctx.expect(hazard?.cards === 1 && hazard.said && hazard.told === 1, `a hazard with nothing to launch: its card (« caught by »), the GMs told (${JSON.stringify(hazard)})`);
 
     // 6. A trap the GM took out of play: saved with no trap chosen, then with one, it stays out.

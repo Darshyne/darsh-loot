@@ -115,17 +115,17 @@ const NOTE_QUERY = `${MODULE_ID}.gmNote`;
 
 /**
  * Tell the connected GMs something the players must not learn, in a notification: a whispered chat message is received by every client,
- * only not shown.
+ * only not shown. `permanent`: it stays until closed.
  */
-export function tellGMs(text) {
+export function tellGMs(text, { permanent=false }={}) {
   for ( const user of game.users.filter(u => u.active && u.isGM) ) {
-    if ( user.isSelf ) noteHere({ text }, { user });
-    else user.query(NOTE_QUERY, { text }, { timeout: 5000 }).catch(err => log.warn("a GM was not told:", err.message));
+    if ( user.isSelf ) noteHere({ text, permanent }, { user });
+    else user.query(NOTE_QUERY, { text, permanent }, { timeout: 5000 }).catch(err => log.warn("a GM was not told:", err.message));
   }
 }
 
-function noteHere({ text }, { user }) {
-  if ( user.isGM && game.user.isGM ) ui.notifications.info(foundry.utils.escapeHTML(String(text)));
+function noteHere({ text, permanent }, { user }) {
+  if ( user.isGM && game.user.isGM ) ui.notifications.info(foundry.utils.escapeHTML(String(text)), { permanent: permanent === true });
   return true;
 }
 
