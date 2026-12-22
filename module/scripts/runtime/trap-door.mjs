@@ -80,6 +80,12 @@ function openerOf(wall, user) {
   return nearest(withActor.filter(t => t.actor.hasPlayerOwner)) ?? nearest(withActor);
 }
 
+/** At the active GM: would opening this door now be held back by its trap? A lever asks before it does anything (runtime/mechanisms.mjs). */
+export function doorHolds(wall, user=game.user) {
+  const h = trapHandle(wall);
+  return !!h && (asking.has(wall.uuid) || trapPlaying(h) || (goesOff(h) && !!openerOf(wall, user)));
+}
+
 /** On the client that opens the door: is the active GM to be asked first? Only that GM knows whether the trap is still being played. */
 function mustAsk(h) {
   if ( goesOff(h) ) return true;

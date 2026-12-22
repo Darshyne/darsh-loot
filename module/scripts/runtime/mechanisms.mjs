@@ -15,7 +15,7 @@ import { MODULE_ID, loc, log, sceneSetting } from "../shared.mjs";
 import { askGM } from "./take.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { fireTrap, trapGate, trapArmed } from "./traps.mjs";
-import { DOOR_FOR, heldClosed } from "./trap-door.mjs";
+import { DOOR_FOR, heldClosed, doorHolds } from "./trap-door.mjs";
 import { executeMacro } from "./zones.mjs";
 import { pickOnMap } from "./pick.mjs";
 import { MechanismConfig } from "../apps/mechanism-config.mjs";
@@ -147,9 +147,10 @@ async function actuateHere(region, looter, { mechanisms, traps, via }) {
       kind: did ? "gain" : "ended", icon: enter ? "fa-solid fa-shoe-prints" : "fa-solid fa-hand", sound, float: loc(float) });
   } else playForAll(sound);
   const macros = [];
+  const { held, opened } = await tryHeldDoors(plans, looter);
   for ( const { b, plan } of plans ) {
-    if ( !plan.run ) continue;
-    const ran = await runMechanism(b, plan, looter);
+    if ( !plan.run || held ) continue;
+    const ran = await runMechanism(b, plan, looter, opened);
     macros.push(...ran.macros);
   }
   let fired = 0;
@@ -189,34 +190,51 @@ async function showLever(behavior, active) {
   if ( src && (tile.texture?.src !== src) ) await tile.update({ "texture.src": src });
 }
 
+/** What this mechanism does on this pull. */
+const actionsOf = (behavior, plan) => (behavior.system.actions ?? []).map(normalizeAction).filter(actionReady).filter(a => !plan.reverse || runsOnReverse(a));
+
+/**
+ * TRP-22: the doors these mechanisms open and whose trap keeps them closed are tried first. `held` when one stayed closed: the lever stays
+ * as it was, even a single-use one, and does nothing else — the next pull does it all, once. `opened`: those that opened after all.
+ */
+async function tryHeldDoors(plans, looter) {
+  let held = false;
+  const opened = new Set();
+  for ( const { b, plan } of plans ) {
+    if ( !plan.run ) continue;
+    for ( const action of actionsOf(b, plan) ) {
+      if ( action.type !== "door" ) continue;
+      const wall = fromUuidSync(action.target, { strict: false });
+      const mode = actionMode(action, plan.reverse);
+      if ( (wall?.documentName !== "Wall") || (doorChange(mode, wall.ds, CONST.WALL_DOOR_STATES)?.ds !== CONST.WALL_DOOR_STATES.OPEN) || !doorHolds(wall) ) continue;
+      if ( (await runAction(action, mode, looter, {}))?.held ) held = true;
+      else opened.add(action.target);
+    }
+  }
+  if ( held ) log.info("mechanism: a trapped door stays closed, the lever springs back");
+  return { held, opened };
+}
+
 /**
  * Un mécanisme : son nouvel état, l'image de sa tuile, puis ses actions (à rebours au retour d'une bascule). Rend les macros à lancer
  * chez celui qui actionne. Une action qui échoue (cible supprimée) n'arrête pas les autres.
  */
-async function runMechanism(behavior, plan, looter) {
+async function runMechanism(behavior, plan, looter, opened) {
   const system = behavior.system;
-  const before = { active: system.active === true, used: system.used === true };
   await behavior.update(Object.fromEntries(Object.entries(plan.next).map(([k, v]) => [`system.${k}`, v])));
   const active = plan.next.active ?? system.active;
-  let held = false;
   await showLever(behavior, active);
   const macros = [];
   const scope = { behavior, region: behavior.region, looter, reverse: plan.reverse, active };
-  for ( const action of (system.actions ?? []).map(normalizeAction).filter(actionReady) ) {
-    if ( plan.reverse && !runsOnReverse(action) ) continue;
+  for ( const action of actionsOf(behavior, plan) ) {
+    if ( (action.type === "door") && opened.has(action.target) ) continue;
     const mode = actionMode(action, plan.reverse);
     try {
       const done = await runAction(action, mode, looter, scope);
       if ( done?.macro ) macros.push(done.macro);
-      if ( done?.held ) held = true;
     } catch(err) {
       log.warn(`mechanism ${system.displayName || behavior.id}: ${action.type} action failed —`, err.message);
     }
-  }
-  // TRP-22: the door it opens is kept closed by its trap: the lever springs back, even a single-use one, for the next try.
-  if ( held ) {
-    await behavior.update({ "system.active": before.active, "system.used": before.used });
-    await showLever(behavior, before.active);
   }
   return { macros };
 }

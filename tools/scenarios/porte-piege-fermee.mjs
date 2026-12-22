@@ -138,15 +138,22 @@ export default {
     ctx.expect(pushed?.ds === OPEN && !pushed.lost, `forced: the next try opens it (${tell(pushed)})`);
 
     // 3. A single-use lever, pulled by the player.
+    // It also turns a light on and off, and opens another door without a trap: each must happen once, on the pull that opens the door.
+    await gm(`const [light] = await scene.createEmbeddedDocuments("AmbientLight", [{ x: 900, y: 200, hidden: true, config: { dim: 5 } }]);
+      const [other] = await scene.createEmbeddedDocuments("Wall", [{ c: [900, 400, 900, 500], door: 1 }]);
+      const b = scene.regions.get(args.lever).behaviors.contents[0];
+      await b.update({ "system.actions": [{ type: "light", mode: "toggle", target: light.uuid }, { type: "door", mode: "toggle", target: other.uuid }, ...b.toObject().system.actions] });
+      return true;`);
+    const EXTRA = `(() => { const [l, o] = scene.regions.get(args.lever).behaviors.contents[0].system.actions.map(a => fromUuidSync(a.target)); return { lit: !l.hidden, other: o.ds }; })()`;
     const PULL = `const { actuate } = await import(S + "runtime/mechanisms.mjs");
       const said = [], warn = ui.notifications.warn; ui.notifications.warn = function(m, ...rest) { said.push(m); return warn.call(this, m, ...rest); };
       const watch = setInterval(() => document.querySelector('.application.dialog button[data-action="open"]')?.click(), 100);
       const before = hp(); await actuate(scene.regions.get(args.lever), scene.tokens.get(args.token)); await wait(2500); clearInterval(watch); ui.notifications.warn = warn;
-      return { ds: door().ds, lost: before - hp(), used: scene.regions.get(args.lever).behaviors.contents[0].system.used, told: said.includes(L("TrappedTrap.Door.StaysClosed")) };`;
+      return { ds: door().ds, lost: before - hp(), used: scene.regions.get(args.lever).behaviors.contents[0].system.used, told: said.includes(L("TrappedTrap.Door.StaysClosed")), ...${EXTRA} };`;
     await reset(LOCKED);
     const pull = await player(PULL), again = await player(PULL);
-    ctx.expect(pull?.ds === LOCKED && pull.lost === 5 && !pull.used && pull.told, `a single-use lever: the trap goes off, the door stays locked, the lever springs back, its player told (${tell(pull)})`);
-    ctx.expect(again?.ds === OPEN && !again.lost && again.used, `pulled again: the door opens (${tell(again)})`);
+    ctx.expect(pull?.ds === LOCKED && pull.lost === 5 && !pull.used && pull.told && !pull.lit && pull.other === CLOSED, `a single-use lever: the trap goes off, the door stays locked, the lever springs back and does nothing else, its player told (${tell(pull)})`);
+    ctx.expect(again?.ds === OPEN && !again.lost && again.used && again.lit && again.other === OPEN, `pulled again: the door opens, the light and the other door change once (${tell(again)})`);
 
     // 4. The GM's click, and the way out.
     await reset();
