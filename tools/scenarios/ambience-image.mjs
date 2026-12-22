@@ -10,6 +10,7 @@
  *     caption, with nothing else of the object in it, and not at the GM;
  *  4. no caption: « Illustration »; a video shows as a video;
  *  5. in the chat: a public card, a click on it enlarges it at the player; whispered to the player: the player reads it;
+ *     a card already in the chat when the page is loaded enlarges too (Foundry draws the chat before "ready");
  *  6. crafted: a player can neither show an image (API) nor open a window at somebody else's.
  * Without the bench's player client: not applicable. Restored: the active and viewed scenes, the setting, the test actor, the cards.
  *
@@ -141,7 +142,11 @@ export default {
         const out = { found: true, legend: box.querySelector("legend").innerText.trim(), icon: !!box.querySelector("legend i"), hint: !!box.querySelector(".hint"),
           labels: [...box.querySelectorAll("label")].map(l => l.innerText.trim()), folded: box.hidden, coreFields };
         for ( const [n, v] of [["src", src], ["caption", caption]] ) { field(n).value = v; field(n).dispatchEvent(new Event("change", { bubbles: true })); await new Promise(r => setTimeout(r, 200)); }
-        await app.submit();
+        // No trap is chosen on these (TRP-111): « Save anyway ».
+        const L = key => game.i18n.localize("DLO.TrapEditor.NoTrap." + key);
+        const asked = until(() => [...foundry.applications.instances.values()].find(a => a.rendered && (a.title === L("Title"))), 3000)
+          .then(d => [...(d?.element.querySelectorAll("button") ?? [])].find(b => b.textContent.trim() === L("Save"))?.click());
+        await Promise.all([app.submit(), asked]);
         await until(() => !app.rendered, 4000);
         out.flag = fromUuidSync(doc.uuid).getFlag("darsh-loot", "handout") ?? null;
         return out;
@@ -246,5 +251,22 @@ export default {
       const form = await fill(fromUuidSync(args.chest), "", "");
       return { flag: form.flag, entries: (await mine(ui.groundMenu({ x: 550, y: 350 }))).length, shown: await game.modules.get("darsh-loot").api.showHandout(fromUuidSync(args.chest)) };`, setup);
     ctx.expect(emptied && !emptied.flag?.src && emptied.entries === 0 && emptied.shown === 0, `the image emptied: no entry, nothing to show (${JSON.stringify(emptied)})`);
+
+    // 5 again: the GM's page reloaded, the card as the chat itself drew it.
+    const booted = (await ctx.engine("status")).bootedAt;
+    await ctx.engine("reload").catch(() => {});
+    let back = null;
+    for ( const end = Date.now() + 120000; (Date.now() < end) && !back; ) {
+      await new Promise(r => setTimeout(r, 2000));
+      const now = await ctx.engine("status").catch(() => null);
+      if ( now?.ready && (now.bootedAt !== booted) ) back = now;
+    }
+    const old = await gm(`await closeAll();
+      const m = game.messages.contents.find(m => (m.timestamp >= args.since) && m.getFlag("darsh-loot", "handout") && !m.whisper.length);
+      const img = await until(() => document.querySelector('#chat [data-message-id="' + m?.id + '"] .darsh-loot-handout img'), 4000);
+      img?.click();
+      const opened = await until(() => popouts().some(a => a.rendered), 2000);
+      return { drawn: !!img, enlarged: opened ? await shown() : [] };`, setup);
+    ctx.expect(back && old?.drawn && old.enlarged.length === 1 && old.enlarged[0].src === IMAGE, `after a reload, a click on that older card enlarges it too (${JSON.stringify(old)})`);
   }
 };
