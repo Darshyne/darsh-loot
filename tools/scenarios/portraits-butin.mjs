@@ -1,12 +1,15 @@
 /**
  * OBJ-54, TRP-119: Loot's portraits in the Core's menu (hook `pointTargets`), on the real player client, with real right-clicks. A creature
  * stands in turn on: nothing; a chest (shown, still to be found, out of play); a trap (spotted, not spotted, out of play); a lever (plain, out
- * of play, holding only a trap not spotted).
+ * of play, holding only a trap a click sets off: spotted, not spotted, two of which only the second is spotted).
  *  1. player, their own token on it: the shown chest is reached by its portrait and « Search » opens it; the spotted trap offers « Disarm » and
  *     does not tell its own name; the plain lever offers « Use ». For everything else the menu is, to the letter, the one on an empty square, and
  *     nothing is declared;
  *  2. player, another creature on it: two portraits for the shown chest, the same menu as on an empty square for the rest;
  *  3. GM, with no token in hand: everything is declared, by its own name; the trapped chest is one portrait, and holds its trap's entries.
+ *  4. player: a trapped lever pulled and a trap disarmed. The menu, the windows and the chat of the whole table say « this mechanism », « this
+ *     trap », never the trap's own name (TRP-119);
+ *  5. player, token vision on: a wall between, nothing declared; standing on the chest, it is.
  * Everything is found by id. Restored: the settings, the viewed scene, the pause; the test documents are deleted.
  * Not applicable with a Core that has no `pointTargets`.
  */
@@ -36,7 +39,8 @@ const TOOLS = `
   const declared = (p, token) => { const out = []; Hooks.callAll("dnd5e-combat.pointTargets", out, { token: token ? scene.tokens.get(token) : null, point: p });
     return out.map(t => ({ id: t.id, name: t.name, img: t.img ?? null, bounds: t.bounds ?? null, labels: t.entries().map(e => e.label) })); };`;
 
-const SHOWN = ["chest", "trapFound", "lever"];
+const LEVER_TRAPS = ["leverFound", "leverTwo"];
+const SHOWN = ["chest", "trapFound", "lever", ...LEVER_TRAPS];
 const SECRET = ["chestToFind", "chestOut", "trapToFind", "trapOut", "leverOut", "leverTrap"];
 
 export default {
@@ -52,6 +56,8 @@ export default {
       const user = game.users.find(u => u.name === "claude player");
       if ( !user || !game.settings.settings.has("dnd5e-combat.menuPortraits") ) return { missing: true };
       const TEST = { "darsh-loot": { test: true } };
+      const advanced = game.settings.get("darsh-loot", "advancedTraps");
+      await game.settings.set("darsh-loot", "advancedTraps", false);
       const paused = game.paused, previous = canvas.scene?.id ?? null;
       if ( paused ) await game.togglePause(false, { broadcast: true });
       const scene = await Scene.create({ name: "DAS Loot — portraits (test)", width: 3000, height: 1500, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
@@ -68,10 +74,13 @@ export default {
         chestOut: [{ type: "container", system: { label: "SECRET-chestOut" } }], trapFound: [{ type: "trap", system: { armed: true, label: "SECRET-trapFound", hidden: { enabled: true, found: true } } }],
         trapToFind: [{ type: "trap", system: { armed: true, label: "SECRET-trapToFind", hidden: toFind } }], trapOut: [{ type: "trap", system: { armed: true, label: "SECRET-trapOut", hidden: { enabled: true, found: true } } }],
         lever: [{ type: "mechanism", system: { label: "Old lever" } }], leverOut: [{ type: "mechanism", system: { label: "SECRET-leverOut" } }],
-        leverTrap: [{ type: "trap", system: { armed: true, label: "SECRET-leverTrap", trigger: "click", hidden: toFind } }]
+        leverTrap: [{ type: "trap", system: { armed: true, label: "SECRET-leverTrap", activation: "click", hidden: toFind } }],
+        leverFound: [{ type: "trap", system: { armed: true, label: "SECRET-leverFound", activation: "click", rearm: "gm", hidden: { enabled: true, found: true } } }],
+        leverTwo: [{ type: "trap", system: { armed: true, label: "SECRET-leverTwo-hidden", activation: "click", hidden: toFind } },
+          { type: "trap", system: { armed: true, label: "SECRET-leverTwo-found", activation: "click", hidden: { enabled: true, found: true } } }]
       };
       // A creature of this size does not set them off: only what the menu says of an armed trap matters here.
-      for ( const [b] of Object.values(make) ) if ( b.type === "trap" ) b.system.minSize = "grg";
+      for ( const b of Object.values(make).flat() ) if ( b.type === "trap" ) b.system.minSize = "grg";
       const [tile] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/chest.svg" }, x: 700, y: 300, width: 100, height: 100 }]);
       const at = { empty: { x: 500, y: 300 } }, regions = {};
       let i = 0;
@@ -86,12 +95,13 @@ export default {
       for ( let n = 0; n < 20 && !chest.system.actor; n++ ) await new Promise(r => setTimeout(r, 250));
       await fromUuidSync(chest.system.actor ?? "", { strict: false })?.createEmbeddedDocuments("Item", [{ name: "DAS test lantern", type: "loot" }]);
       await new Promise(r => setTimeout(r, 1500));
-      return { paused, previous, scene: scene.id, actor: actor.id, other: other.id, token: token.id, guard: guard.id, at, regions };`, {}, ""));
+      return { paused, advanced, previous, scene: scene.id, actor: actor.id, other: other.id, token: token.id, guard: guard.id, at, regions };`, {}, ""));
     if ( s.missing ) { ctx.log("no user « claude player », or a Core with no portraits: not applicable"); return; }
-    if ( !ctx.expect(s.scene && Object.keys(s.regions ?? {}).length === 9, `the test scene is ready (${tell(s)})`) ) return;
+    if ( !ctx.expect(s.scene && Object.keys(s.regions ?? {}).length === 11, `the test scene is ready (${tell(s)})`) ) return;
     ctx.restore(() => gm(`
       closeMenu();
       const stores = game.actors.filter(a => (a.getFlag("darsh-loot", "containerOf") ?? "").startsWith(scene.uuid + ".")).map(a => a.id);
+      await game.settings.set("darsh-loot", "advancedTraps", args.advanced);
       if ( args.previous ) await game.scenes.get(args.previous)?.view();
       await scene.delete();
       await Actor.deleteDocuments([...stores, args.actor, args.other].filter(id => game.actors.has(id)));
@@ -112,7 +122,7 @@ export default {
     const put = (id, key) => gm(`await scene.tokens.get(args.id).update({ ...args.at[args.key] }, { animate: false, teleport: true }); await wait(900); return true;`, { id, key });
     const look = (key, extra="") => player(`const p = { x: args.at[args.key].x + 50, y: args.at[args.key].y + 50 }; const seen = declared(p, args.token); let menu = await press(p, args.token); const first = menu; ${extra}
       const r = { seen, menu, first }; closeMenu(); return r;`, { key });
-    const words = await player(`return { search: loc("Window.SearchContainer"), disarm: loc("TrappedTrap.Disarm"), trap: loc("PointTargets.Trap"), use: loc("Mechanism.Use", { name: "Old lever" }) };`);
+    const words = await player(`return { search: loc("Window.SearchContainer"), disarm: loc("TrappedTrap.Disarm"), trap: loc("PointTargets.Trap"), use: loc("Mechanism.Use", { name: "Old lever" }), useTrap: loc("Mechanism.Use", { name: loc("Mechanism.ThisLever") }) };`);
 
     // 1. The player's own token.
     await put(s.token, "empty");
@@ -130,6 +140,13 @@ export default {
     await put(s.token, "lever");
     const lever = await look("lever", `if ( menu.portraits.length ) menu = await pick("Old lever");`);
     ctx.expect(lever.seen.length === 1 && lever.menu.labels.includes(words.use), `the lever: « ${words.use} » (${tell([lever.seen, lever.menu.labels])})`);
+    for ( const key of LEVER_TRAPS ) {
+      await put(s.token, key);
+      const r = await look(key, `if ( menu.portraits.length ) menu = await pick(loc("PointTargets.Trap"));`);
+      ctx.expect(r.seen.length === 1 && r.seen[0].name === words.trap && r.menu.labels.includes(words.useTrap) && r.menu.labels.includes(words.disarm),
+        `${key}: one portrait, « ${words.trap} », with « ${words.useTrap} » and « ${words.disarm} » (${tell([r.seen, r.menu.labels])})`);
+      ctx.expect(!(r.menu.html + r.first.html + tell(r.seen)).includes("SECRET"), `${key}: no trap's own name, spotted or not`);
+    }
     for ( const key of SECRET ) {
       await put(s.token, key);
       const r = await look(key);
@@ -153,7 +170,7 @@ export default {
 
     // 3. The GM.
     const all = await gm(`const out = {}; for ( const key of Object.keys(args.regions) ) out[key] = declared({ x: args.at[key].x + 50, y: args.at[key].y + 50 }, null); return out;`);
-    for ( const key of [...SHOWN, ...SECRET] ) ctx.expect(all?.[key]?.length === 1 && all[key][0].labels.length > 0, `GM, ${key}: declared once, with entries (${tell(all?.[key]?.map(t => [t.name, t.labels.length]))})`);
+    for ( const key of [...SHOWN, ...SECRET] ) ctx.expect(all?.[key]?.length === ((key === "leverTwo") ? 2 : 1) && all[key].every(t => t.labels.length > 0), `GM, ${key}: each thing declared once, with entries (${tell(all?.[key]?.map(t => [t.name, t.labels.length]))})`);
     ctx.expect(all?.trapToFind?.[0]?.name === "SECRET-trapToFind", `the GM reads the trap's own name (${all?.trapToFind?.[0]?.name})`);
     const both = await gm(`
       const chest = scene.regions.get(args.regions.chest).behaviors.contents[0];
@@ -163,5 +180,41 @@ export default {
     await put(s.guard, "chestOut");
     const menu = await gm(`return press({ x: args.at.chestOut.x + 50, y: args.at.chestOut.y + 50 }, null);`);
     ctx.expect(menu?.portraits.some(p => p.kind === "declared" && p.name === "SECRET-chestOut"), `the GM sees the portrait of the chest out of play (${tell(menu?.portraits)})`);
+
+    // 4. A trapped lever pulled, a trap disarmed, by the player: what they read, and the chat of the whole table.
+    await put(s.guard, "empty");
+    const play = (key, label, button) => player(`
+      const p = { x: args.at[args.key].x + 50, y: args.at[args.key].y + 50 }, known = new Set(game.messages.keys()), windowsRead = [];
+      const watch = setInterval(() => { for ( const d of document.querySelectorAll("dialog.application, .application.dialog") ) {
+        const b = d.querySelector('button[data-action="' + args.button + '"]'); if ( b ) { windowsRead.push(d.textContent); b.click(); } } }, 100);
+      const bars = new Set(), look = setInterval(() => { if ( document.body.innerText.includes("SECRET") ) bars.add(document.body.innerText.split("\\n").find(l => l.includes("SECRET"))); }, 100);
+      const menu = await press(p, args.token); if ( menu.portraits.length ) await pick(loc("PointTargets.Trap"));
+      const ran = await choose(args.label);
+      const seconds = Number(game.settings.get("darsh-loot", "disarmDuration")) || 0;
+      await wait(5000 + (1000 * seconds)); clearInterval(watch); clearInterval(look);
+      const said = game.messages.contents.filter(m => !known.has(m.id)).map(m => m.content);
+      return { ran, windowsRead, bars: [...bars], said, uses: loc("Mechanism.UseCard", { name: "DAS portrait hero", thing: loc("Mechanism.ThisLever") }), tries: loc("TrapZone.DisarmStart", { name: "DAS portrait hero", trap: loc("TrapZone.ThisTrap") }) };`, { key, label, button });
+    await put(s.token, "leverFound");
+    const pulled = await play("leverFound", words.useTrap, "open");
+    const spent = await gm(`return scene.regions.get(args.regions.leverFound).behaviors.contents[0].system.armed === false;`);
+    ctx.expect(pulled?.ran && spent && pulled.windowsRead.length === 1 && pulled.said.some(m => m.includes(pulled.uses)), `the spotted trapped lever pulled: asked first, it goes off, the table reads « ${pulled?.uses} » (${tell(pulled)})`);
+    await put(s.token, "trapFound");
+    const tried = await play("trapFound", words.disarm, "yes");
+    ctx.expect(tried?.ran && tried.windowsRead.length === 1 && tried.said.some(m => m.includes(tried.tries)) && tried.said.length >= 2, `the spotted trap disarmed: « ${tried?.tries} », then what came of it (${tell(tried)})`);
+    for ( const [what, r] of [["lever", pulled], ["trap", tried]] ) {
+      ctx.expect(!!r && !tell([r.windowsRead, r.bars, r.said]).includes("SECRET"), `${what}: the trap's own name is nowhere, windows, screen and chat (${tell(r?.bars)})`);
+    }
+
+    // 5. The real case, token vision on: a wall between the character and the chest, then the character on it.
+    await put(s.token, "empty");
+    await gm(`await scene.createEmbeddedDocuments("Wall", [{ c: [650, 0, 650, 1500] }]);
+      await scene.tokens.get(args.token).update({ sight: { enabled: true, range: 60 } }); await scene.update({ tokenVision: true }); await wait(1500); return true;`);
+    const far = await player(`scene.tokens.get(args.token).object.control({ releaseOthers: true }); await wait(800);
+      return { vision: canvas.visibility.tokenVision, chest: declared({ x: args.at.chest.x + 50, y: args.at.chest.y + 50 }, args.token) };`);
+    ctx.expect(far?.vision && !far.chest.length, `token vision on, a wall between: the chest is not declared (${tell(far)})`);
+    await put(s.token, "chest");
+    const near = await player(`scene.tokens.get(args.token).object.control({ releaseOthers: true }); await wait(800);
+      return declared({ x: args.at.chest.x + 50, y: args.at.chest.y + 50 }, args.token);`);
+    ctx.expect(near?.length === 1 && near[0].name === "SECRET-chest", `token vision on, standing on it: declared (${tell(near)})`);
   }
 };
