@@ -135,6 +135,45 @@ describe("« One Search »: the aim travels with the use", () => {
     expect([found(a), found(b)]).toEqual([false, true]);
   });
 
+  /** The engine as of 0.308.0: the use, the neighbours' waits, then the roll unless one said false. Resolves to whether it rolled. */
+  async function engineSearch(config, total, { postFirst=true }={}) {
+    const waits = [];
+    const before = () => call("dnd5e-combat.beforeSearch", { actor: token.actor, token, waits });
+    if ( postFirst ) { post(config); before(); } else { before(); post(config); }
+    if ( (await Promise.all(waits)).includes(false) ) return false;
+    await searched(total);
+    return true;
+  }
+
+  it.each([true, false])("the bar before the roll, the aim kept whatever the order of the listeners (%s)", async postFirst => {
+    const a = door("a", 100, trapped()), b = door("b", 200, trapped());
+    settings.searchDuration = 0.3;
+    await requestSearch(token, { aim: a });
+    const began = Date.now(), said = chat.length;
+    expect(await engineSearch(uses[0], 30, { postFirst })).toBe(true);
+    expect(Date.now() - began).toBeGreaterThanOrEqual(300);
+    expect([found(a), found(b)]).toEqual([true, false]);
+    expect(chat.slice(said).filter(m => m.content.includes("DLO.Hidden.SearchingTraps"))).toHaveLength(1);
+  });
+
+  it("moved during the bar: no roll, nothing tried, no delay", async () => {
+    const a = door("a", 100, trapped());
+    settings.searchDuration = 0.5;
+    setTimeout(() => { token._source.x = 0; }, 150);
+    expect(await engineSearch({}, 5)).toBe(false);
+    expect([tried(a), token.actor.getFlag("darsh-loot", "lastSearch")]).toEqual([[], undefined]);
+  });
+
+  it("an older engine rolls first: moving away once the total is known keeps the misses as tries", async () => {
+    const a = door("a", 100, trapped()), arcane = door("b", 200, trapped("arc"));
+    settings.searchDuration = 0.5;
+    setTimeout(() => { token._source.x = 3000; }, 150);
+    post({});
+    await searched(5); await tick(500);
+    expect([tried(a), tried(arcane)]).toEqual([["pj"], []]);
+    expect(token.actor.getFlag("darsh-loot", "lastSearch")).toBeTruthy();
+  });
+
   it("the object is gone meanwhile: nothing around is searched instead", async () => {
     const a = door("a", 100, trapped()), b = door("b", 200, trapped());
     await requestSearch(token, { aim: a });

@@ -150,9 +150,10 @@ async function onMoveToken(token, changes) {
  * « Fouiller les environs » pour ce token : chez le MJ, chaque objet caché à portée (rayon arrêté par les murs) est testé
  * avec sa compétence, jet caché au joueur ; le joueur ne reçoit que « Vous remarquez … » ou « Vous ne remarquez rien de
  * spécial ».
+ * `waited`: announced, and its bar run, before the engine's roll (`waitForSearchBar`).
  * TRP-114: `aim`, a container or a door — « Search for traps »: the same search for that one object.
  */
-export async function requestSearch(token, { perception=null, aim=null }={}) {
+export async function requestSearch(token, { perception=null, aim=null, waited=false }={}) {
   if ( !token ) { ui.notifications.warn(loc("Window.NoLooter")); return null; }
   // Core#327 ("One Search", runtime/search-merged.mjs): Loot's own entries use the engine's Search item, which comes back here with its total.
   if ( (perception === null) && setting("searchMerge") && engineSearchItem(token.actor) ) {
@@ -162,16 +163,24 @@ export async function requestSearch(token, { perception=null, aim=null }={}) {
   // token et, hors combat, la barre de la durée de la fouille — un déplacement l'interrompt.
   const refusal = (perception === null) ? searchRefusal(token) : null;
   if ( refusal ) { ui.notifications.warn(refusal); return null; }
-  await announceSearch(token, aim);
+  if ( !waited ) await announceSearch(token, aim);
   // The GM gets the search as it starts, waits for its whole duration, then rolls (OBJ-51, `search`). Moving interrupts it, on both sides.
-  const delayMs = searchDuration() * 1000;
+  const delayMs = waited ? 0 : searchDuration() * 1000;
   const [result, done] = await Promise.all([
     askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, delayMs, perception, aim: aim?.uuid ?? null }, { timeout: delayMs + 20000 }),
-    searchDelay(token)
+    waited || searchDelay(token)
   ]);
   if ( !done || result?.interrupted ) { ui.notifications.info(loc("Hidden.Interrupted", { name: token.name })); return null; }
   if ( result && !result.found ) ui.notifications.info(aim ? loc("Hidden.NothingOn", { name: foundry.utils.escapeHTML(aimName(aim)) }) : loc("Hidden.Nothing"));
   return result;
+}
+
+/** « One Search »: the announcement and the bar, before the engine rolls. False: the character moved, no roll, and its player is told. */
+export async function waitForSearchBar(token, aim=null) {
+  await announceSearch(token, aim);
+  if ( await searchDelay(token) ) return true;
+  ui.notifications.info(loc("Hidden.Interrupted", { name: token.name }));
+  return false;
 }
 
 /** La durée d'une fouille, en secondes réelles : le réglage hors combat, rien en combat (l'action suffit). */
@@ -278,8 +287,19 @@ async function judgeSilently(token, skill) {
   return total;
 }
 
+/**
+ * An engine older than 0.308.0 rolls before the bar: moving away once the total is known does not give the try back. What that total misses
+ * keeps its try, and the delay between two searches runs.
+ */
+async function keepMisses(actor, things, perception, inCombat) {
+  if ( !inCombat ) await actor.setFlag(MODULE_ID, "lastSearch", searchClock());
+  for ( const thing of things ) {
+    if ( (thing.hidden.skill === "prc") && (perception < thing.hidden.dc) ) await thing.doc.setFlag(MODULE_ID, thing.triedFlag, withTry(thing.tried, actor.id));
+  }
+}
+
 async function search(token, { delayMs=0, perception=null, aim=null }) {
-  const actor = token.actor;
+  const actor = token.actor, scene = token.parent;
   const merged = (setting("searchMerge") === true) && Number.isFinite(perception);   // Core#327: the engine spent the action, rolled Perception
   // En combat, la fouille est l'action Observation (PHB 2024) : le moteur dit si elle est possible et la décompte.
   const issues = merged ? [] : engineBudgetIssues(actor, "action");
@@ -295,17 +315,21 @@ async function search(token, { delayMs=0, perception=null, aim=null }) {
   const deadline = Date.now() + (duration ? duration + 250 : 0);
   const start = { x: token._source.x, y: token._source.y, elevation: token._source.elevation };
   const moved = () => !token.parent || (token._source.x !== start.x) || (token._source.y !== start.y) || (token._source.elevation !== start.elevation);
+  // Read now, not at the start: what was found, disarmed or put out of play meanwhile is no longer searched for.
+  const worldRadius = sceneSetting("searchRadius", token.parent);
+  // Aimed (TRP-114): that object's trap only. A try already used is not said: same roll, same « nothing ».
+  const within = () => hiddenThings(scene).filter(thing => (!aim || (thing.doc.uuid === aim)) && !alreadyTried(thing.tried, actor.id)
+    && reaches(token, thing, searchReach(inSceneUnits(thing.hidden, scene), worldRadius)));
+  const atStart = merged ? within() : [];
   // OBJ-51 (owner, 2026-12-22): the roll comes at the end of the duration, never before (it used to leave early so that the 3D dice
   // stopped with the bar). A move at any moment of it, even back to the start, means no roll at all.
   for ( let left; (left = deadline - Date.now()) > 0; ) {
     await new Promise(resolve => setTimeout(resolve, Math.min(100, left)));
-    if ( moved() ) return { interrupted: true, found: 0 };
+    if ( !moved() ) continue;
+    if ( merged ) await keepMisses(actor, atStart, perception, inCombat);
+    return { interrupted: true, found: 0 };
   }
-  // Read now, not at the start: what was found, disarmed or put out of play meanwhile is no longer searched for.
-  const worldRadius = sceneSetting("searchRadius", token.parent);
-  // Aimed (TRP-114): that object's trap only. A try already used is not said: same roll, same « nothing ».
-  const things = hiddenThings(token.parent).filter(thing => (!aim || (thing.doc.uuid === aim)) && !alreadyTried(thing.tried, actor.id)
-    && reaches(token, thing, searchReach(inSceneUnits(thing.hidden, token.parent), worldRadius)));
+  const things = within();
   // 2026-10-28 (retour de l'utilisateur) : **toujours** un jet — Perception, plus Investigation si un objet à portée se trouve ainsi —,
   // même quand rien n'est caché : ni l'absence de dés ni un verdict plus rapide ne trahissent qu'il n'y a rien. Un jet par compétence,
   // comparé au DD de chaque objet.

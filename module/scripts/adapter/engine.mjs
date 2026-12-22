@@ -73,6 +73,12 @@ export const DOOR_MENU_HOOK = `${ENGINE_ID}.doorMenu`;
 export const SEARCHED_HOOK = `${ENGINE_ID}.searched`;
 
 /**
+ * Core VIS-112 to VIS-114 (0.308.0): on the searcher's client, the Search action used, before its Perception roll: `({ actor, token,
+ * waits })`. A promise pushed into `waits`, at once, holds the roll; resolved to false, there is no roll and no `searched`.
+ */
+export const BEFORE_SEARCH_HOOK = `${ENGINE_ID}.beforeSearch`;
+
+/**
  * Core#327: the engine asks its neighbours for their reasons against a use, synchronously: `({ activity, actor, basicAction,
  * inCombat, reasons })`; translated strings pushed into `reasons` become forceable refusals of its legality window.
  */
