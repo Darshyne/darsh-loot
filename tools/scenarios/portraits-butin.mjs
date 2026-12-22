@@ -184,15 +184,16 @@ export default {
     // 4. A trapped lever pulled, a trap disarmed, by the player: what they read, and the chat of the whole table.
     await put(s.guard, "empty");
     const play = (key, label, button) => player(`
-      const p = { x: args.at[args.key].x + 50, y: args.at[args.key].y + 50 }, known = new Set(game.messages.keys()), windowsRead = [];
+      const p = { x: args.at[args.key].x + 50, y: args.at[args.key].y + 50 }, known = new Set(game.messages.keys()), asked = new Set();
       const watch = setInterval(() => { for ( const d of document.querySelectorAll("dialog.application, .application.dialog") ) {
-        const b = d.querySelector('button[data-action="' + args.button + '"]'); if ( b ) { windowsRead.push(d.textContent); b.click(); } } }, 100);
+        const b = d.querySelector('button[data-action="' + args.button + '"]'); if ( b ) { asked.add(d.textContent.replace(/\\s+/g, " ").trim()); b.click(); } } }, 100);
       const bars = new Set(), look = setInterval(() => { if ( document.body.innerText.includes("SECRET") ) bars.add(document.body.innerText.split("\\n").find(l => l.includes("SECRET"))); }, 100);
       const menu = await press(p, args.token); if ( menu.portraits.length ) await pick(loc("PointTargets.Trap"));
       const ran = await choose(args.label);
       const seconds = Number(game.settings.get("darsh-loot", "disarmDuration")) || 0;
       await wait(5000 + (1000 * seconds)); clearInterval(watch); clearInterval(look);
-      const said = game.messages.contents.filter(m => !known.has(m.id)).map(m => m.content);
+      // What this player reads: a whisper to the GMs is on every client, never shown.
+      const said = game.messages.contents.filter(m => !known.has(m.id) && m.visible).map(m => m.content), windowsRead = [...asked];
       return { ran, windowsRead, bars: [...bars], said, uses: loc("Mechanism.UseCard", { name: "DAS portrait hero", thing: loc("Mechanism.ThisLever") }), tries: loc("TrapZone.DisarmStart", { name: "DAS portrait hero", trap: loc("TrapZone.ThisTrap") }) };`, { key, label, button });
     await put(s.token, "leverFound");
     const pulled = await play("leverFound", words.useTrap, "open");
