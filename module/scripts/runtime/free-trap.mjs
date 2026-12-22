@@ -6,7 +6,7 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { askGM, freeReceiverFor, freePending } from "./take.mjs";
-import { springTrap, springNow, wentOff, trapArmed, fireTrap } from "./traps.mjs";
+import { springNow, fireNow, wentOff, trapArmed } from "./traps.mjs";
 import { trapPlaying } from "./trap-playing.mjs";
 import { trapHandle, anyKnown, trapMasked } from "../adapter/trapped.mjs";
 import { freeSource } from "../adapter/free-mode.mjs";
@@ -34,25 +34,29 @@ const wouldFire = (h, moment) => !!h && (h.kind !== "zone") && !trapMasked(h) &&
  * @returns {Promise<boolean|"pending">}  the lid stays closed (TRP-113): the trap goes off, or the GM is deciding
  */
 export async function springAfterLock(target, looter, moment) {
-  if ( !(looter instanceof Actor) ) return springNow(target, looter, moment);
+  const token = tokenFor(asHandle(target), looter);
+  if ( token ) return springNow(target, token, moment);
   springFor(target, looter, moment).catch(err => log.warn("free-mode trap after the lock:", err.message));
   return freePending.has(asHandle(target)?.doc?.uuid) ? "pending" : false;
 }
 
+/** The token that takes the trap: the opener itself, or a token of this character on the scene, linked or not. Null: none. */
+const tokenFor = (h, looter) => ((looter instanceof Actor) ? (h?.scene?.tokens.find(t => t.actorId === looter.id) ?? null) : looter);
+
 /**
  * At the GM: the trap of this container, opened (or failed to pick) by `looter`. A token: as for any opener. A character with no
  * linked token: a token of it on the scene (an unlinked one) takes the trap like any opener; with none at all (free mode), the GM is
- * asked and nothing goes off meanwhile — this waits for the answer. Returns true when the trap went off.
+ * asked and nothing goes off meanwhile — this waits for the answer. Returns true as soon as the trap goes off (TRP-113: not once it
+ * is played, and whatever happens while it is).
  * @param {RegionBehavior|object} target  The trapped container, or its handle.
  * @param {TokenDocument|Actor} looter
  * @param {"open"|"pick"} moment
  */
 export async function springFor(target, looter, moment) {
-  if ( !(looter instanceof Actor) ) return springTrap(target, looter, moment);
   const h = asHandle(target);
   if ( !h ) return false;
-  const token = h.scene?.tokens.find(t => t.actorId === looter.id) ?? null;
-  if ( token ) return springTrap(target, token, moment);
+  const token = tokenFor(h, looter);
+  if ( token ) return springNow(h, token, moment);
   if ( !wouldFire(h, moment) ) return false;
   return decideInTurn(h, looter, moment);
 }
@@ -112,7 +116,7 @@ async function askGMToDecide(h, actor, moment) {
     rejectClose: false
   });
   log.info(`trap ${h.name || h.kind}: opened in free mode by ${actor.name} with no token — the GM chose « ${choice ?? "hold"} »`);
-  return (choice === "fire") ? fireTrap(h, null, { gm: true }) : false;
+  return (choice === "fire") ? fireNow(h, null, { gm: true }) : false;
 }
 
 /** At the GM: a player opens this trapped container in free mode. The GM checks free mode, the container and the opener itself. */
@@ -121,7 +125,8 @@ async function handleFreeSpring({ target }, { user }) {
   if ( !source?.exists() || !freeSource(source, user) ) throw new Error(loc("Refus.Introuvable"));
   if ( source.locked() ) throw new Error(loc("Lock.Locked"));   // review 2, point 6: the lid of a locked container does not open
   if ( trapPlaying(asHandle(source.doc)) ) return { fired: false, playing: true };   // TRP-113
-  return { fired: await springFor(source.doc, freeReceiverFor(source, user), "open") };
+  const fired = await springFor(source.doc, freeReceiverFor(source, user), "open");
+  return { fired, playing: !fired && trapPlaying(asHandle(source.doc)) };   // another opener set it off meanwhile
 }
 
 /* -------------------------------------------- */

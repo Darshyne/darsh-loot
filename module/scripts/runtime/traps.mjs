@@ -337,10 +337,12 @@ export async function springTrap(target, looter, moment, { onFired=null }={}) {
   return fireTrap(h, looter, { onFired });
 }
 
-/** `springTrap`, answered as soon as the trap is sure to go off (or not): the opener does not wait for it to be played (TRP-113). */
-export const springNow = (target, looter, moment) => new Promise(resolve => {
-  springTrap(target, looter, moment, { onFired: () => resolve(true) }).then(resolve, err => { log.warn("trap:", err.message); resolve(false); });
+/** Answered as soon as the trap is sure to go off (or not): the opener does not wait for it to be played (TRP-113). */
+const answered = run => new Promise(resolve => {
+  run(() => resolve(true)).then(resolve, err => { log.warn("trap:", err.message); resolve(false); });
 });
+export const springNow = (target, looter, moment) => answered(onFired => springTrap(target, looter, moment, { onFired }));
+export const fireNow = (target, triggerer, options) => answered(onFired => fireTrap(target, triggerer, { ...options, onFired }));
 
 /** Did this chest's trap go off already? Whether it is still being played is known at the GM's only (`trapPlaying`). */
 export const wentOff = h => (h?.kind === "container") && Number.isFinite(h.trap.triggeredAt);
@@ -366,7 +368,9 @@ async function handleTrigger({ target, looter: looterUuid, moment }, { user }) {
   if ( !h || !looter?.actor ) throw new Error(loc("Refus.Introuvable"));
   if ( !looter.actor.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
   if ( (moment === "open") && (h.kind === "container") && trapPlaying(h) ) return { fired: false, playing: true };
-  return { fired: await springNow(h, looter, moment) };
+  const fired = await springNow(h, looter, moment);
+  // Two openers at once: the second one's answer is « still being played », not « nothing went off ».
+  return { fired, playing: !fired && (moment === "open") && (h.kind === "container") && trapPlaying(h) };
 }
 
 /**
