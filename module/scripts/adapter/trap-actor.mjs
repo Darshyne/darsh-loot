@@ -81,6 +81,7 @@ export function makeWorldCopy(actor) {
     const folder = await trapFolder();
     const data = game.actors.fromCompendium(actor);
     foundry.utils.mergeObject(data, { folder: folder?.id ?? null, flags: { [MODULE_ID]: { trapCopy: true } } });
+    data.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };   // whatever the compendium gave: never in the players' sidebar
     return Actor.implementation.create(data);
   })().finally(() => copying.delete(actor.uuid));
   copying.set(actor.uuid, promise);

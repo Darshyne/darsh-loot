@@ -10,7 +10,8 @@ const { trapActivity } = await import("../module/scripts/runtime/trap-ready.mjs"
 
 const activity = { id: "a", name: "Dart" };
 const item = { system: { activities: Object.assign(new Map([["a", activity]]), { contents: [activity] }) } };
-let actors, folders;
+let actors, folders, created;
+CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE = 0;
 const actor = ({ id, source=null, items=[item], copy=false, pack=null }) => ({ id, uuid: pack ? `Compendium.${pack}.Actor.${id}` : `Actor.${id}`, pack, items,
   _stats: { compendiumSource: source }, getFlag: (_m, key) => ((key === "trapCopy") ? copy : undefined) });
 const trap = uuid => ({ trap: { ...normalizeTrap({ enabled: true }), actor: uuid } });
@@ -21,12 +22,14 @@ beforeEach(() => {
   chat.length = 0;
   actors = [];
   folders = [];
-  game.actors = { filter: f => actors.filter(f), find: f => actors.find(f), fromCompendium: a => ({ from: a }) };
+  created = [];
+  game.actors = { filter: f => actors.filter(f), find: f => actors.find(f), fromCompendium: a => ({ from: a, ownership: { default: 2, someone: 3 } }) };
   game.folders = folders;
   game.users.activeGM = { isSelf: true };
   foundry.utils.mergeObject = Object.assign;
   globalThis.Folder = { create: async data => { await later(); const f = { id: `f${folders.length}`, ...data, getFlag: (_m, key) => data.flags["darsh-loot"][key] }; folders.push(f); return f; } };
   Actor.implementation = { create: async data => {
+    created.push(data);
     await later();
     const made = actor({ id: `copy${actors.length}`, source: data.from.uuid, items: data.from.items, copy: true });
     actors.push(made);
@@ -49,6 +52,11 @@ describe("a trap actor in a compendium", () => {
     expect(both.every(r => r.activity === activity)).toBe(true);
     await trapActivity(trap(dart.uuid));
     expect(actors).toHaveLength(1);
+  });
+
+  it("the copy gives the players no right, whatever the compendium's actor gave", async () => {
+    await trapActivity(trap(inPack("dart").uuid));
+    expect(created[0].ownership).toEqual({ default: 0 });
   });
 
   it("our copy emptied by the GM: said empty, no second copy", async () => {
