@@ -3,7 +3,7 @@
  * at the GM, with a player character (owned by a player) whose Arcana is set very high:
  *  1. the zones accept `hidden.skill: "arc"` and `disarmCheck: "arc"`; a trap written before lot 3e reads thieves' tools;
  *  2. passive: walking within 30 ft, passive Arcana finds the Arcana trap; a Perception trap with the same DC stays hidden;
- *  3. search: an Arcana trap with no passive detection is found by the search, which rolls Arcana;
+ *  3. search: an Arcana trap with no passive detection is found by the search, which rolls Arcana, told to the GM and not in the chat;
  *  4. disarm, Arcana trap: the roll is an Arcana check (dnd5e message `system.skill: "arc"`), the trap is disarmed;
  *  5. disarm, Arcana trap, Arcana now very low: an Arcana check, it fails, the trap stays armed (failure « nothing »);
  *  6. disarm, a trap left at the default: the roll is a thieves' tools check (`system.tool: "thief"`), as before.
@@ -87,9 +87,13 @@ export default {
       // 3. Search
       const search = await gm(`const known = new Set(game.messages.keys());
         const { requestSearch } = await import("/modules/darsh-loot/scripts/runtime/hidden.mjs");
-        await requestSearch(token); await wait(1500);
-        return { e: h(args.e).hidden.found, rolls: rollsSince(known) };`, s);
-      ctx.expect(search?.rolls?.some(r => r.skill === "arc"), `the search rolls Arcana (${JSON.stringify(search?.rolls)})`);
+        const told = [], info = ui.notifications.info;
+        ui.notifications.info = function(m, ...rest) { told.push(String(m)); return info.call(this, m, ...rest); };
+        try { await requestSearch(token); await wait(1500); } finally { ui.notifications.info = info; }
+        return { e: h(args.e).hidden.found, rolls: rollsSince(known), told, arcana: game.i18n.localize("DND5E.SkillArc") };`, s);
+      // No message for it: it would tell the players that something asks for Arcana. The GMs read the total.
+      ctx.expect(search?.told?.some(t => t.includes(`${search.arcana}: `) || t.includes(`${search.arcana} : `)), `the search rolls Arcana, told to the GM (${JSON.stringify(search?.told)})`);
+      ctx.expect(!search?.rolls?.some(r => r.skill === "arc"), `that roll is no chat message (${JSON.stringify(search?.rolls)})`);
       ctx.expect(search?.e === true, "the search finds the Arcana trap");
 
       // 4–6. Disarm
