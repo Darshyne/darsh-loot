@@ -10,6 +10,7 @@ const { convertToken, readTrapToken, askConvert } = await import("../module/scri
 const { TrapEditor } = await import("../module/scripts/apps/trap-editor.mjs");
 const { putTokenBack, repairConversions, combatGate, addedElements, askBack, askForget, cannotRestore } = await import("../module/scripts/runtime/trap-convert-back.mjs");
 const { copiesOf, orphanEntries, closeLostWindow } = await import("../module/scripts/runtime/trap-copies.mjs");
+const { dropPutBack } = await import("../module/scripts/runtime/trap-delete.mjs");
 const { trapBackups, removeTrapBackup, writeTrapBackup, trapReplacing } = await import("../module/scripts/adapter/trap-backup.mjs");
 const { allTraps, trapMasked } = await import("../module/scripts/adapter/trapped.mjs");
 const { syncTrapParts } = await import("../module/scripts/runtime/concealed-regions.mjs");
@@ -374,6 +375,23 @@ describe("a rollback that leaves something", () => {
     const part = await convertToken(scene.tokens.get("tok")).catch(err => err);
     expect([part.message, part.undone]).toEqual([expect.stringContaining("FailedPartly"), false]);
     expect(working(scene).map(h => h.kind)).toEqual(["token"]);
+  });
+});
+
+describe("« Restore the trap » on a converted trap deleted since", () => {
+  const snapshotOf = trap => ({ converted: [{ token: "tok", ids: [trap.id, null, null] }],
+    docs: [{ data: { _id: trap.id } }, { data: { _id: "zone", behaviors: [{ _id: trap.id }, { _id: "gate" }] } }] });
+  const left = snapshot => [snapshot.docs.map(d => d.data._id), snapshot.docs.at(-1).data.behaviors.map(b => b._id)];
+  it("restored when nothing took its place; not once its token is back, nor once that token was replaced again", async () => {
+    const scene = await world({ named: true });
+    const first = await convertToken(scene.tokens.get("tok"));
+    await first.delete();
+    const play = () => { const s = snapshotOf(first); dropPutBack(scene, s); return left(s); };
+    expect(play()).toEqual([[first.id, "zone"], [first.id, "gate"]]);
+    await putTokenBack(scene, first.id);
+    expect(play()).toEqual([["zone"], ["gate"]]);
+    await convertToken(scene.tokens.get("tok"));
+    expect(play()).toEqual([["zone"], ["gate"]]);
   });
 });
 

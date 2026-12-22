@@ -18,6 +18,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route, routeClaim } from "./router.mjs";
 import { deletionPlan, RESTORE_ORDER, RESTORE_MS } from "../core/trap-group.mjs";
 import { trapsOfElement, sceneTrapGroups, outsideUsers, sceneOf } from "../adapter/trap-group.mjs";
+import { rivalCopy } from "./trap-convert-writes.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { confirmTrapDelete } from "../apps/trap-delete-dialog.mjs";
 import { copiesOf, tellCopies } from "./trap-copies.mjs";
@@ -182,9 +183,9 @@ async function restoreMessage(id, snapshot) {
   });
 }
 
-/** Lot 5d: a deleted zone trap whose trap token was put back meanwhile is not restored beside it. */
-function dropPutBack(scene, snapshot) {
-  const ids = new Set((snapshot.converted ?? []).filter(c => scene.tokens.has(c.token)).flatMap(c => c.ids).filter(Boolean));
+/** Lot 5d: a deleted zone trap whose trap token was put back meanwhile, or replaced again since, is not restored beside it. */
+export function dropPutBack(scene, snapshot) {
+  const ids = new Set((snapshot.converted ?? []).filter(c => scene.tokens.has(c.token) || rivalCopy(scene, c.ids[0], c.token)).flatMap(c => c.ids).filter(Boolean));
   if ( !ids.size ) return;
   snapshot.docs = snapshot.docs.filter(d => !ids.has(d.data._id));
   for ( const { data } of snapshot.docs ) if ( data.behaviors ) data.behaviors = data.behaviors.filter(b => !ids.has(b._id));
