@@ -162,7 +162,7 @@ async function actuateHere(region, looter, { mechanisms, traps, via }) {
   }
   let fired = 0;
   for ( const h of armed ) if ( await fireTrap(h, looter) ) fired++;
-  log.info(`mechanism ${names.thing}: ${did ? "actuated" : "nothing happens"}${looter ? ` by ${looter.name}` : ""}`
+  log.info(`mechanism ${actuatedName(region, { gm: true })}: ${did ? "actuated" : "nothing happens"}${looter ? ` by ${looter.name}` : ""}`
     + (fired ? `, ${fired} trap(s) fired` : ""));
   Hooks.callAll(ACTUATED_HOOK, { region, mechanisms, traps: armed, looter, via });
   return { did, fired, macros };
