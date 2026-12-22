@@ -28,7 +28,7 @@ const TOOLS = `
     const labels = game.modules.get("dnd5e-combat").api.ui.groundMenu({ x: args.x, y: args.y }).map(e => e.label);
     return { chest: labels.includes(L("PlaceMenu.TrapChest")), floor: labels.includes(L("PlaceMenu.CreateTrap")),
       settings: labels.includes(L("TrapMenu.Configure")), labels }; };
-  const dialog = () => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered);
+  const dialog = () => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered && a.element.textContent.includes(L("TrapGesture.Title")));
   const attempt = async force => {
     const pending = createAndOpen({ carrier: pile(), force });
     const d = await until(dialog, 4000);
