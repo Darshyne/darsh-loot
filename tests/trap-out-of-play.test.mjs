@@ -1,12 +1,32 @@
 /** Third review of lot 5d: a trap out of play, by its own mark or by its region, does nothing at all — not even stop who walks in. */
 import { describe, it, expect } from "vitest";
-import { installFakeFoundry } from "./fake-foundry.mjs";
+import { installFakeFoundry, documents } from "./fake-foundry.mjs";
 import { put, square, world, DAS } from "./fake-trap-scene.mjs";
 
 installFakeFoundry();
 const { registerTrapsInit, trapArmed } = await import("../module/scripts/runtime/traps.mjs");
 const { TrapZoneType } = await import("../module/scripts/adapter/trap-behavior.mjs");
-const { trapHandle } = await import("../module/scripts/adapter/trapped.mjs");
+const { trapHandle, clickTrapsOn } = await import("../module/scripts/adapter/trapped.mjs");
+const { registerMechanismsInit, actuatedName } = await import("../module/scripts/runtime/mechanisms.mjs");
+
+CONFIG.RegionBehavior = { dataModels: {}, typeIcons: {}, typeLabels: {} };
+foundry.applications.apps = { DocumentSheetConfig: { registerSheet() {} } };
+
+describe("a player clicks a zone trap set to « click »", () => {
+  it.each([["in play", {}, 1], ["out of play by its own mark", { masked: true }, 0]])("%s", async (_, system, there) => {
+    const scene = await world();
+    const region = put(scene, "Region", { _id: "pit", name: "pit", shapes: square(100, 100),
+      behaviors: [{ _id: "trap", type: `${DAS}.trap`, name: "Pit", system: { armed: true, activation: "click", ...system } }] });
+    expect([clickTrapsOn(region, false).length, clickTrapsOn(region, true).length]).toEqual([there, 1]);
+    expect(actuatedName(region)).toBe(there ? "Pit" : "pit");
+    // The active GM's side of the click: nothing there for the player, no card nor name.
+    registerMechanismsInit();
+    documents.set("Looter", { documentName: "Token", uuid: "Looter", actor: { testUserPermission: () => true } });
+    const answer = CONFIG.queries[`${DAS}.actuate`]({ region: region.uuid, looter: "Looter" }, { user: { isGM: false } });
+    if ( there ) await answer.catch(() => {});
+    else await expect(answer).rejects.toThrow("Introuvable");
+  });
+});
 
 describe("a creature walks into a zone trap", () => {
   it.each([["in play", {}, false, 1], ["out of play by its own mark", { masked: true }, false, 0], ["out of play by its region", {}, true, 0]])("%s", async (_, system, hidden, stops) => {

@@ -47,7 +47,7 @@ export function clickable(region) {
 /** Le nom montré d'une région qu'on actionne : son mécanisme, son piège, sinon la région. */
 export function actuatedName(region) {
   const m = mechanismsOn(region, "click")[0] ?? mechanismsOn(region, "enter")[0];
-  return m?.system.displayName || clickTrapsOn(region)[0]?.name || region?.name || loc("Mechanism.ThisLever");
+  return m?.system.displayName || clickTrapsOn(region, false)[0]?.name || region?.name || loc("Mechanism.ThisLever");
 }
 
 /** Les pièges que les mécanismes de cette région feront partir à l'aller (action « piège »). */
@@ -109,7 +109,7 @@ async function handleActuate({ region: regionUuid, looter: looterUuid }, { user 
   if ( looter && !looter.actor?.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
   if ( !looter && !user.isGM ) throw new Error(loc("Refus.PasAToi"));
   const mechanisms = mechanismsOn(region, via).filter(b => user.isGM || !behaviorConcealed(b));
-  const traps = (via === "click") ? clickTrapsOn(region) : [];
+  const traps = (via === "click") ? clickTrapsOn(region, user.isGM) : [];
   if ( !mechanisms.length && !traps.length ) throw new Error(loc("Refus.Introuvable"));
   if ( !user.isGM ) {
     if ( region.hidden ) throw new Error(loc("Refus.Introuvable"));

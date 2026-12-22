@@ -161,10 +161,10 @@ function tokenHandle(token, prefix, trap, hidden) {
 export const enterActivated = h => (h?.kind === "token") || ((h?.kind === "zone") && activatesOn(h.trap.trigger, "enter"));
 export const clickActivated = h => (h?.kind === "zone") && activatesOn(h.trap.trigger, "click");
 
-/** Les pièges de zone qui partent d'un clic sur cette région (leur déclencheur). */
-export function clickTrapsOn(region) {
+/** The zone traps a click on this region sets off (their trigger). `byGM`: the GM's click; for a player, one out of play is not there. */
+export function clickTrapsOn(region, byGM=game.user.isGM) {
   if ( !region ) return [];
-  return sceneTraps(region.parent).map(trapHandle).filter(h => h && clickActivated(h) && (h.triggerRegion === region));
+  return sceneTraps(region.parent).map(trapHandle).filter(h => h && clickActivated(h) && (h.triggerRegion === region) && (byGM || !trapMasked(h)));
 }
 
 /** Le déclencheur repéré (trouvé, ou jamais caché) et pas désamorcé : il se montre en rouge et se désamorce. */
