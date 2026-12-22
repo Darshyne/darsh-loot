@@ -14,7 +14,7 @@ import { editOnScene, revertScene, stopSceneEdit } from "./trap-scene-edit.mjs";
 import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea } from "./trap-area.mjs";
 import { groupActions } from "./trap-editor-group.mjs";
 import { exportTrapFile, resolveImport, saveDraft } from "./trap-export.mjs";
-import { saveSimple } from "./trap-simple.mjs";
+import { dropBorn, saveSimple } from "./trap-simple.mjs";
 
 /**
  * Writes the window's changes on the carrier. Refused (false) without the right to; a failed write is undone and told to the GM.
@@ -71,10 +71,11 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
   if ( !game.user.isGM ) return null;
   const carrier = carrierOf(doc);
   if ( !carrier ) { log.warn("trap editor: not a trap carrier", doc?.uuid); return null; }
+  const born = [];   // TRP-117: the actors made by this window
   const actions = {
     ...groupActions(carrier),   // lot 4c: lock, out of play, trash, trap / hazard
     saveDraft: (initial, draft, options) => saveSimple(options.simple, draft,
-      final => saveDraft(carrier, initial, final, options, (changes, extra) => saveTrap(carrier, changes, extra))),
+      final => saveDraft(carrier, initial, final, options, (changes, extra) => saveTrap(carrier, changes, extra)), born),
     areaInfo: () => areaInfo(carrier),
     preview: (draft, area) => drawAreaPreview(carrier, draft, area),
     clearPreview: () => clearAreaPreview(),
@@ -85,7 +86,7 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
     exportFile: (draft, name, area) => exportTrapFile(carrier, draft, name, area),
     resolveImport,
     reset: async () => { await resetTrap(carrier.doc); return carrierOf(carrier.doc)?.draft ?? null; },
-    undoCreate: undo ? () => Promise.resolve(undo()).catch(err => log.warn("trap editor: cancelling the creation failed:", err.message)) : null,
+    undoCreate: undo ? () => Promise.resolve(undo()).then(() => dropBorn(born)).catch(err => log.warn("trap editor: cancelling the creation failed:", err.message)) : null,
     putInPlay
   };
   return TrapEditor.show(carrier, actions, { enabled, created: !!undo });

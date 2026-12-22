@@ -224,6 +224,29 @@ export default {
     ctx.expect(enriched?.plain && ["bonus", "rider", "filter", "magical"].every(k => !enriched[k].form && enriched[k].summary),
       `enriched in its sheet: the summary, never the form; put back, the form again (${JSON.stringify(enriched)})`);
 
+    const undone = await gm(FORM + `
+      const { createAndOpen } = await import(S + "runtime/trap-gesture.mjs");
+      const gesture = async (point, shared) => {
+        const before = { ...census(), regions: scene.regions.size, tiles: scene.tiles.size };
+        const born = await createAndOpen({ point }), app = await until(() => { const a = TrapEditor.open.get((born.behavior ?? born.carrier).uuid); return a?.rendered ? a : null; });
+        const el = s => app.element.querySelector(s), set = async (f, v) => { const e = el('[data-simple="' + f + '"]'); e.value = v; e.dispatchEvent(new Event("change", { bubbles: true })); await wait(300); };
+        el('input[name="dlo-which"][value="own"]').click(); await wait(400); el('[data-action="newSimple"]').click(); await wait(400);
+        await set("kind", "damage"); await set("formula", "4"); await set("type", "fire");
+        app.actions.putInPlay = async () => { throw new Error("test: not in play"); };
+        await app.submit(); await wait(600);
+        const made = game.actors.size - before.actors, uuid = app.draft.actor, open = app.rendered;
+        if ( shared ) await fromUuidSync(args.other).update({ "system.trap.actor": uuid });
+        await app.cancel(); await until(() => scene.regions.size === before.regions, 4000); await wait(600);
+        const after = { ...census(), regions: scene.regions.size, tiles: scene.tiles.size };
+        return { made, open, actors: after.actors - before.actors, places: after.regions === before.regions && after.tiles === before.tiles, left: !!fromUuidSync(uuid) };
+      };
+      const alone = await gesture({ x: 350, y: 850 }), shared = await gesture({ x: 650, y: 850 }, true);
+      await fromUuidSync(args.other).update({ "system.trap.actor": null });
+      return { alone, shared };`);
+    ctx.expect(undone?.alone.made === 1 && undone.alone.open && undone.alone.actors === 0 && undone.alone.places && !undone.alone.left,
+      `a new trap saved but not put in play, then cancelled: its actor goes with it (${JSON.stringify(undone?.alone)})`);
+    ctx.expect(undone?.shared.made === 1 && undone.shared.places && undone.shared.left, `its actor stays when another trap uses it (${JSON.stringify(undone?.shared)})`);
+
     // 3. Edited again.
     const READ = `
       const form = () => Object.fromEntries([...(editor()?.element.querySelectorAll("[data-simple]") ?? [])].map(el => [el.dataset.simple, el.type === "checkbox" ? el.checked : el.value]));

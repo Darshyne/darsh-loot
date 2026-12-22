@@ -89,7 +89,7 @@ describe("the item made", () => {
 
 describe("« Save »", async () => {
   installFakeFoundry();
-  const { saveSimple } = await import("../module/scripts/runtime/trap-simple.mjs");
+  const { dropBorn, saveSimple } = await import("../module/scripts/runtime/trap-simple.mjs");
   let made, deleted, told;
   const simple = { values: GAS, name: "Gas", made: uuid => told.push(uuid) };
   const draft = { kind: "zone", actor: null, activity: "old", label: "" };
@@ -120,6 +120,21 @@ describe("« Save »", async () => {
     await expect(saveSimple(simple, draft, async () => { throw new Error("server"); })).rejects.toThrow("server");
     expect(deleted).toHaveLength(2);
     expect(told).toHaveLength(0);
+  });
+  it("a creation cancelled later takes the actor of its window away", async () => {
+    const born = [];
+    await saveSimple(simple, draft, async () => false, born);
+    expect(born).toEqual([]);
+    await saveSimple(simple, draft, async () => true, born);
+    expect(born).toEqual(["Actor.new"]);
+    deleted = [];
+    const before = [globalThis.fromUuidSync, game.scenes];
+    globalThis.fromUuidSync = uuid => ({ uuid, id: "new", delete: async () => { deleted.push(uuid); } });
+    game.scenes = [];
+    await dropBorn(born);
+    expect(deleted).toEqual(["Actor.new"]);
+    expect(born).toEqual([]);
+    [globalThis.fromUuidSync, game.scenes] = before;
   });
   it("a player makes nothing", async () => {
     game.user.isGM = false;
