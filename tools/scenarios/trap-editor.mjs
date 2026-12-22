@@ -58,12 +58,12 @@ export default {
       const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
       const [zone, chest] = named(await scene.createEmbeddedDocuments("Region", [
         { name: "DAS test trap zone", shapes: square(200, 200, 300, 300), behaviors: [{ type: "darsh-loot.trap", system: {
-          label: "Darts", triggerRegion: slab.uuid, source: { uuid: tile.uuid, hidden: { enabled: true, dc: 12 } },
+          label: "Darts", actor: "Actor.dasTestNoActor00", triggerRegion: slab.uuid, source: { uuid: tile.uuid, hidden: { enabled: true, dc: 12 } },
           hidden: { enabled: true, dc: 15 }, disarmDc: 13, rearm: "never" } }] },
         { name: "DAS test chest", shapes: square(800, 300), behaviors: [{ type: "darsh-loot.container", system: { label: "Bishop's chest",
-          trap: { enabled: true } } }] }]),
+          trap: { enabled: true, actor: "Actor.dasTestNoActor00" } } }] }]),
         "DAS test trap zone", "DAS test chest");
-      const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [600, 700, 700, 700], door: 1, flags: { "darsh-loot": { trap: { enabled: true } } } }]);
+      const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [600, 700, 700, 700], door: 1, flags: { "darsh-loot": { trap: { enabled: true, actor: "Actor.dasTestNoActor00" } } } }]);
       const actor = await Actor.create({ name: "DAS trap window (test)", type: "npc", flags: TEST,
         prototypeToken: { flags: { "darsh-loot": { trap: { enabled: true } } } } });
       const [token] = await scene.createEmbeddedDocuments("Token", [{ name: "Chapel statue", actorId: actor.id, x: 1000, y: 600,
@@ -236,7 +236,7 @@ export default {
     const arc = await gm(`
       const zone = fromUuidSync(args.zone);
       const [b] = await zone.parent.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Glyph", system: {
-        label: "Glyph", disarmCheck: "arc", hidden: { enabled: true, skill: "arc" }, source: { uuid: args.tile, hidden: { enabled: true, skill: "arc" } } } }]);
+        label: "Glyph", actor: "Actor.dasTestNoActor00", disarmCheck: "arc", hidden: { enabled: true, skill: "arc" }, source: { uuid: args.tile, hidden: { enabled: true, skill: "arc" } } } }]);
       let app = await open(b);
       app.changeTab("advanced", "view");
       await new Promise(r => setTimeout(r, 300));
@@ -269,7 +269,7 @@ export default {
       const zone = fromUuidSync(args.zone);
       const hits = { turn: "c.1.2", ids: ["x"] };
       const [b] = await zone.parent.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Embers", system: {
-        label: "Embers", variant: "hazard", disarmable: true, hazardHits: hits, minSize: "tiny", hidden: { enabled: false, found: true } },
+        label: "Embers", actor: "Actor.dasTestNoActor00", variant: "hazard", disarmable: true, hazardHits: hits, minSize: "tiny", hidden: { enabled: false, found: true } },
         flags: { "darsh-loot": { beforeHazard: { hiddenEnabled: true, hiddenFound: false } } } }]);
       await new Promise(r => setTimeout(r, 500));
       const state = () => ({ variant: b.system.variant, disarmable: b.system.disarmable, hits: b.system.hazardHits, hidden: b.system.hidden.enabled,

@@ -26,6 +26,8 @@ const TOOLS = `
   const { openTrapEditor } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
   const until = async (test, ms=6000) => { for ( let i = 0; i < ms / 100; i++ ) { const r = await test(); if ( r ) return r; await new Promise(r => setTimeout(r, 100)); } return null; };
   const open = async doc => { const app = openTrapEditor(doc); await until(() => app?.rendered && app.element?.querySelector('[data-application-part="footer"]')); await new Promise(r => setTimeout(r, 300)); return app; };
+  // No trap chosen: « Save anyway » (TRP-111).
+  const saveAnyway = async app => { const p = app.submit(); (await until(() => document.querySelector('.application button[data-action="hold"]')))?.click(); return p; };
   const closed = app => until(() => !app.rendered, 4000);
   // foundry.utils is a read-only module namespace: the download is caught where saveDataToFile hands it to the browser.
   const exported = async app => {
@@ -191,7 +193,7 @@ export default {
       const dialog = await importText(door, JSON.stringify(crafted));
       const img = !!document.querySelector('img[src="x"]');
       const draftActor = door.draft.actor;
-      await door.submit();
+      await saveAnyway(door);
       await closed(door);
       const flag = wall.getFlag("darsh-loot", "trap");
       return { actor: json.actor, text: file.data, dialog: dialog.missing, img, evil: !!window.dasEvil, draftActor,
@@ -236,7 +238,7 @@ export default {
       const target = await open(z2.behaviors.contents[0]);
       const dialog = await importText(target, file?.data ?? "");
       const area = target.area;
-      await target.submit();
+      await saveAnyway(target);
       await closed(target);
       await new Promise(r => setTimeout(r, 500));
       const made = cones().filter(id => !before.includes(id));

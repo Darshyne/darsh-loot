@@ -28,7 +28,7 @@ const TOOLS = `
   const menu = () => { canvas.tokens.releaseAll(); const ui5 = game.modules.get("dnd5e-combat").api.ui;
     return (args.kind === "door") ? ui5.doorMenu(args.door) : ui5.groundMenu({ x: 1050, y: 350 }); };
   const offers = () => { const labels = menu().map(e => e.label);
-    return { create: labels.includes(L((args.kind === "door") ? "PlaceMenu.TrapDoor" : "PlaceMenu.TrapChest")), settings: labels.filter(l => l === L("TrapMenu.Configure")).length }; };
+    return { create: labels.includes(L((args.kind === "door") ? "PlaceMenu.TrapDoor" : "PlaceMenu.TrapChest")), settings: labels.filter(l => [L("TrapMenu.Configure"), L("TrapMenu.ConfigureNoTrap")].includes(l)).length }; };
   const dialog = () => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered && a.element.querySelector('button[data-action="open"]'));
   const closeEditors = async () => { for ( const app of [...TrapEditor.open.values()] ) { app.created = false; await app.close(); } };
   const erase = () => deleteTrapPlan(scene, planTrapDeletion(scene, { whole: [carrier().uuid] }));`;

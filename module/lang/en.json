@@ -1136,6 +1136,8 @@
       },
       "ThisDoor": "this door",
       "ThisContainer": "this container",
+      "StaysClosed": "{name}: its trap goes off, the container stays closed. Open it again once the trap is over.",
+      "StillPlaying": "{name}: its trap is not over yet. Open the container once it is.",
       "GateTitle": "Trap spotted",
       "GateText": "{name} is trapped. What do you do?",
       "GateDisarm": "Disarm",

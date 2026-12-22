@@ -90,6 +90,7 @@ export default {
           field.dispatchEvent(new Event("change", { bubbles: true }));
           await new Promise(r => setTimeout(r, 300));
         }
+        editor.draft = { ...editor.draft, actor: "Actor.dasTestNoActor00" };   // a trap chosen: « Save » asks nothing (TRP-111)
         await editor.submit();
         await until(() => !editor.rendered, 4000);
       }

@@ -6,7 +6,7 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { askGM, freeReceiverFor, freePending } from "./take.mjs";
-import { springTrap, trapArmed, fireTrap } from "./traps.mjs";
+import { springTrap, springNow, trapPlaying, wentOff, trapArmed, fireTrap } from "./traps.mjs";
 import { trapHandle, anyKnown, trapMasked } from "../adapter/trapped.mjs";
 import { freeSource } from "../adapter/free-mode.mjs";
 import { resolveSource } from "../adapter/sources.mjs";
@@ -30,11 +30,12 @@ const wouldFire = (h, moment) => !!h && (h.kind !== "zone") && !trapMasked(h) &&
  * At the GM, for handleUnlock (review 2, point 4): the trap of a lock opened or failed in free mode, without making the unlock's answer
  * wait for the GM's window. A token: as before, awaited. A character: the decision runs on; the container is marked as waiting
  * (`freePending`) at once, so nothing is taken from it meanwhile, and the player's open joins the same decision.
+ * @returns {Promise<boolean|"pending">}  the lid stays closed (TRP-113): the trap goes off, or the GM is deciding
  */
 export async function springAfterLock(target, looter, moment) {
-  if ( !(looter instanceof Actor) ) return springFor(target, looter, moment);
+  if ( !(looter instanceof Actor) ) return springNow(target, looter, moment);
   springFor(target, looter, moment).catch(err => log.warn("free-mode trap after the lock:", err.message));
-  return false;
+  return freePending.has(asHandle(target)?.doc?.uuid) ? "pending" : false;
 }
 
 /**
@@ -118,6 +119,7 @@ async function handleFreeSpring({ target }, { user }) {
   const source = resolveSource({ kind: "container", uuid: target });
   if ( !source?.exists() || !freeSource(source, user) ) throw new Error(loc("Refus.Introuvable"));
   if ( source.locked() ) throw new Error(loc("Lock.Locked"));   // review 2, point 6: the lid of a locked container does not open
+  if ( trapPlaying(asHandle(source.doc)) ) return { fired: false, playing: true };   // TRP-113
   return { fired: await springFor(source.doc, freeReceiverFor(source, user), "open") };
 }
 
@@ -131,8 +133,9 @@ async function handleFreeSpring({ target }, { user }) {
  */
 export async function requestFreeSpring(target) {
   const h = asHandle(target);
-  if ( !h || !wouldFire(h, "open") ) return null;
-  const notice = game.user.isGM ? null : ui.notifications.info(loc("FreeMode.TrapWait"), { permanent: true });
+  const fires = wouldFire(h, "open");
+  if ( !fires && !(wentOff(h) && game.users.activeGM) ) return null;
+  const notice = (game.user.isGM || !fires) ? null : ui.notifications.info(loc("FreeMode.TrapWait"), { permanent: true });
   try { return await askGM(FREE_SPRING_QUERY, handleFreeSpring, { target: h.doc?.uuid ?? h.uuid }, { timeout: DECISION_WAIT_MS }); }
   finally { if ( notice ) ui.notifications.remove?.(notice); }
 }

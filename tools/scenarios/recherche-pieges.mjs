@@ -8,6 +8,8 @@
  *  4. out of play: neither the search nor passive Perception finds it, no try is noted;
  *  5. the roll comes after the whole duration (bar full → roll → result), even when damage is taken; moving away, even to come straight
  *     back, stops the bar and there is no roll at all: no try noted, no delay before the next search.
+ *  6. the Core's own Search action (« Chercher »): with « One Search » off (the default) it finds no trap of any kind, while Loot's search
+ *     finds it on the same spot; with « One Search » on, the Core's Search finds them.
  * Everything is found by id. Restored: the settings, the viewed scene; the test scene, combat, actors and store are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -216,5 +218,26 @@ export default {
     ctx.expect(!!at("bar") && !!at("roll") && !!at("result") && (at("roll").at >= at("bar").full) && (at("result").at >= at("roll").at),
       `bar full → roll → result (${JSON.stringify(order?.events.map(e => [e.what, e.at - (order.events[0]?.at ?? 0), e.full ? e.full - order.events[0].at : null]))})`);
     ctx.expect(full?.result?.found === 1 && both(order), `damage taken during the search does not stop it: found (${JSON.stringify(full)})`);
+
+    // 6. The Core's Search action, as the player uses it from its bar.
+    await gm(`await game.settings.set("darsh-loot", "searchDuration", 0); await game.settings.set("darsh-loot", "searchCooldown", 0); return true;`, { doc });
+    const coreSearch = uuid => player(`
+      const item = scene.tokens.get(args.sharp).actor.items.find(i => i.flags?.["dnd5e-combat"]?.basicAction === "search");
+      if ( !item ) return { missing: true };
+      await item.use({}, { configure: false });
+      await wait(3500);
+      return { ...state(), known: handleKnown(h()) };`, { doc: uuid });
+    for ( const [kind, x] of Object.entries(KINDS) ) {
+      const uuid = s.docs[kind], out = {};
+      for ( const merged of [false, true] ) {
+        await reset(uuid);
+        await gm(`await game.settings.set("darsh-loot", "searchMerge", args.merged); await h().update({ "hidden.passive": 0, "source.hidden.passive": 0 }); return true;`, { doc: uuid, merged });
+        await place(s.sharp, x - 300, Y);
+        out[merged ? "on" : "off"] = await coreSearch(uuid);
+        if ( !merged ) out.loot = await search(uuid, s.sharp);
+      }
+      ctx.expect(none(out.off) && !out.off.known && both(out.loot), `${kind}, « One Search » off: the Core's Search finds nothing, Loot's search finds it (${JSON.stringify([out.off, out.loot])})`);
+      ctx.expect(both(out.on) && out.on.known, `${kind}, « One Search » on: the Core's Search finds it (${JSON.stringify(out.on)})`);
+    }
   }
 };

@@ -18,7 +18,7 @@ import { ShopWindow } from "../apps/shop-window.mjs";
 import { SHOP_ACTIONS } from "./shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
 import { sceneSetting, loc } from "../shared.mjs";
-import { playForAll, SOUNDS } from "./feedback.mjs";
+import { playForAll, SOUNDS, tellStaysClosed } from "./feedback.mjs";
 import { containerSounds } from "../adapter/container-behavior.mjs";
 import { freeSource, freeLooter } from "../adapter/free-mode.mjs";
 import { sceneOfSource } from "../adapter/party.mjs";
@@ -71,7 +71,8 @@ export async function prepareLoot(source, looter) {
       const free = !game.user.isGM && freeSource(source, game.user);
       const gate = game.user.isGM || ((looter instanceof Actor) ? freeTrapGate(source.doc, ["open"]) : trapGate(source.doc, looter, ["open"]));
       if ( !(await gate) ) return false;
-      await (free ? requestFreeSpring(source.doc) : requestSpring(source.doc, looter, "open"));
+      const trap = await (free ? requestFreeSpring(source.doc) : requestSpring(source.doc, looter, "open"));
+      if ( trap?.fired || trap?.playing ) { tellStaysClosed(source.name, trap); return false; }   // TRP-113
     }
     await ensureContainer(source.doc);
     // 2026-10-28 : le coffre s'ouvre avec le son choisi dans sa configuration (ceux des portes) ; verrouillé, la serrure parle à sa place.
@@ -120,7 +121,11 @@ export function registerWindows() {
   }
   route("updateToken", "search windows", doc => refreshForDoc(doc));
   route("deleteToken", "search windows", doc => refreshForDoc(doc));
-  route("updateRegionBehavior", "search windows", doc => refreshForDoc(doc));
+  route("updateRegionBehavior", "search windows", (doc, changes, options) => {
+    // TRP-113: unlocked, but its trap went off — the lid stays closed, the windows of those who search it with it.
+    if ( options?.dloTrapSprung ) for ( const app of LootWindow.open.values() ) if ( (app.source.doc === doc) && app.looter ) app.close();
+    refreshForDoc(doc);
+  });
   route("deleteRegionBehavior", "search windows", doc => refreshForDoc(doc));
   // Une région supprimée (un tas vidé) ne tire que son propre hook : fermer les fenêtres de ses conteneurs.
   route("deleteRegion", "search windows", region => {

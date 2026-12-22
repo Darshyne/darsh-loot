@@ -8,7 +8,7 @@
  *    du moteur est local, la carte le fait voir partout.
  */
 
-import { MODULE_ID } from "../shared.mjs";
+import { MODULE_ID, loc } from "../shared.mjs";
 import { engineNotice, engineTimer } from "../adapter/engine.mjs";
 import { route } from "./router.mjs";
 
@@ -113,4 +113,13 @@ function onCreateMessage(message) {
 
 export function registerFeedback() {
   route("createChatMessage", "action feedback: floating text", onCreateMessage);
+}
+
+/**
+ * TRP-113, at the opener's: the chest stays closed, its trap went off (or is still being played). The trap itself is seen and heard by all.
+ * @param {string} name
+ * @param {{ fired?: boolean }} answer
+ */
+export function tellStaysClosed(name, { fired=false }={}) {
+  ui.notifications.warn(loc(fired ? "TrappedTrap.StaysClosed" : "TrappedTrap.StillPlaying", { name: foundry.utils.escapeHTML(name ?? "") }));
 }

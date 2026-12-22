@@ -62,7 +62,7 @@ export default {
       const [slab] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test slab", shapes: square(600, 600) }]);
       const [zone] = await scene.createEmbeddedDocuments("Region", [
         { name: "DAS test trap zone", shapes: square(200, 200, 300, 300), behaviors: [{ type: "darsh-loot.trap", name: "Darts", system: {
-          label: "Darts", triggerRegion: slab.uuid, source: { uuid: tile.uuid, hidden: { enabled: true, dc: 12 } },
+          label: "Darts", actor: "Actor.dasTestNoActor00", triggerRegion: slab.uuid, source: { uuid: tile.uuid, hidden: { enabled: true, dc: 12 } },
           hidden: { enabled: true, dc: 15 }, minSize: "med" } }] }]);
       const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [900, 700, 1000, 700], door: 1, flags: { "darsh-loot": { trap: { enabled: true } } } }]);
       const actor = await Actor.create({ name: "DAS trap window 4c (test)", type: "npc", flags: TEST,

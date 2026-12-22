@@ -32,7 +32,8 @@ const TOOLS = `
   const rotate = async app => { app.element.querySelector('[data-action="areaRotate"]')?.click(); await wait(300); };
   const length = async (app, n) => { const el = app.element.querySelector('[data-area="length"]'); if ( !el ) return false;
     el.value = String(n); el.dispatchEvent(new Event("change", { bubbles: true })); await wait(300); return true; };
-  const save = async app => { await app.submit(); await until(() => !app.rendered, 4000); await wait(300); };
+  // A trap chosen (its actor need not exist here): « Save » asks nothing (TRP-111).
+  const save = async app => { app.draft = { ...app.draft, actor: "Actor.dasTestNoActor00" }; await app.submit(); await until(() => !app.rendered, 4000); await wait(300); };
   const drawings = () => canvas.interface.children.filter(c => (c instanceof PIXI.Graphics) && !c.destroyed).length;
   const pressed = app => app.element.querySelector('[data-action="areaLayout"][aria-pressed="true"]')?.dataset.layout ?? null;
   const shapesOf = uuid => (fromUuidSync(uuid, { strict: false })?.toObject().shapes ?? []).map(s => ({ type: s.type, x: s.x, y: s.y,

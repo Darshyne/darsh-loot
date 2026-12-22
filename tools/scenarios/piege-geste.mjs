@@ -42,6 +42,10 @@ const TOOLS = `
     await until(() => !d.rendered, 4000);
     return actions;
   };
+  /** A trap actor able to play, made once (deleted with the test's actors). */
+  const trapActor = async () => (game.actors.find(a => a.getFlag("darsh-loot", "testTrap")) ?? await Actor.create({ name: "DAS test dart trap", type: "npc",
+    flags: { "darsh-loot": { test: true, testTrap: true } }, items: [{ name: "Dart", type: "feat", system: { activities: { dasDart000000000: {
+      _id: "dasDart000000000", type: "damage", damage: { parts: [{ number: 1, denomination: 4, types: ["piercing"] }] } } } } }] })).uuid;
   const closed = app => (app ? until(() => !app.rendered, 4000) : null);
   /** JSON with sorted keys: two objects equal whatever order their keys were written in. */
   const canon = v => JSON.stringify(v, (k, x) => ((x && (typeof x === "object") && !Array.isArray(x)) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));`;
@@ -66,6 +70,7 @@ async function gestureBase(ctx, gm, setup) {
     // « Save », nothing changed: kept.
     made = await createAndOpen({ point: { x: 850, y: 450 } });
     app = await until(() => editorOf(made?.behavior?.uuid)?.rendered && editorOf(made.behavior.uuid));
+    if ( app ) app.draft.actor = await trapActor();   // a trap chosen: « Save » asks nothing (TRP-111)
     await app?.submit(); await closed(app);
     await new Promise(r => setTimeout(r, 1500));
     out.afterSave = count(); out.kept = !!scene.regions.get(made?.effect?.id) && !!scene.tiles.get(made?.origin?.id);
@@ -144,6 +149,7 @@ async function reviewCases(ctx, gm, setup) {
     const keptApp = await until(() => editorOf(kept?.behavior?.uuid)?.rendered && editorOf(kept.behavior.uuid));
     const el = keptApp?.element.querySelector('[data-draft="disarmDc"]');
     if ( el ) { el.value = "18"; el.dispatchEvent(new Event("change", { bubbles: true })); }
+    if ( keptApp ) keptApp.draft.actor = await trapActor();
     await keptApp?.submit(); await closed(keptApp);
     await new Promise(r => setTimeout(r, 1500));
     out.savedChange = { kept: !!scene.regions.get(kept?.effect?.id), disarmDc: kept?.behavior?.system?.disarmDc ?? null };
@@ -191,6 +197,7 @@ async function outOfPlayUntilSave(ctx, gm, setup) {
       `window open: the new trap is out of play, a token crossing its square sets off nothing (${JSON.stringify(before)})`);
     const saved = await run(`
       const app = editorOf(args.made);
+      if ( app ) app.draft.actor = await trapActor();
       await app?.submit(); await closed(app); await pause(1500);
       return { closed: !app?.rendered, ...state() };`);
     const after = await run(`
@@ -257,7 +264,7 @@ async function chestBackInPlay(ctx, gm, setup) {
       const ui5 = game.modules.get("dnd5e-combat").api.ui;
       canvas.tokens.releaseAll();
       const entries = ui5.groundMenu({ x: 1550, y: 350 });
-      const entry = entries.find(e => e.label === game.i18n.localize("DLO.TrapMenu.Configure"));
+      const entry = entries.find(e => e.label === game.i18n.localize("DLO.TrapMenu.ConfigureNoTrap"));
       await entry?.run(new Event("click"));
       const app = await until(() => editorOf(chest().uuid)?.rendered && editorOf(chest().uuid)?.element.querySelector('[data-apply="masked"]') && editorOf(chest().uuid));
       const box = app?.element.querySelector('[data-apply="masked"]');
@@ -274,6 +281,7 @@ async function chestBackInPlay(ctx, gm, setup) {
     ctx.expect(back?.after.field === false && !back.after.masked && !back.after.regionHidden,
       `unticked: the chest's trap is back in play, the chest untouched (${JSON.stringify(back?.after)})`);
     const fired = await run(`
+      await chest().update({ "system.trap.actor": await trapActor() });
       const ok = await fireTrap(chest(), null);
       await until(() => state().wentOff, 6000);
       return { ok, ...state() };`);

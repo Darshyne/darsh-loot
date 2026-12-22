@@ -40,6 +40,7 @@ import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass } from "../apps/trap-config.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
 import { trapActivity, tellNothingToPlay } from "./trap-ready.mjs";
+import { waitForTurn, turnPlayed, waitsForTurn, givePass, usePass } from "./trap-playing.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { trapTargets } from "../adapter/trap-targets.mjs";
 import { engineUsageConfig, engineGivenTargetsMessage, setEngineAvoid, engineCombatEvents, engineObjectToken,
@@ -108,9 +109,9 @@ const firing = new Set();
  * s'il ne se réarme jamais (core/traps.mjs `firedUpdate`) —, tout s'arrête. En mode simple, l'acteur piège utilise aussitôt son
  * activité sur les cibles, par le moteur. En mode avancé (0.17.0, réglage `advancedTraps`) : hors combat, pause, combat avec la
  * scène, le piège à son initiative ; en combat, la fenêtre du MJ tout de suite. Rend true si le piège est parti (ou attend son
- * tour).
+ * tour). `onFired` (TRP-113): called as soon as it is certain the trap goes off, before it is played.
  */
-export async function fireTrap(target, triggerer=null, { gm=false }={}) {
+export async function fireTrap(target, triggerer=null, { gm=false, onFired=null }={}) {
   const h = asHandle(target);
   if ( !h || firing.has(h.uuid) || (trapMasked(h) && !gm) ) return false;   // Lot 1a: masked, only the GM's own « Fire » sets it off.
   if ( isHazard(h.trap) ) return hazardStrike(h, triggerer, { gm });   // Lot 3d: no pause, no combat, only the creature (TRP-55)
@@ -124,6 +125,8 @@ export async function fireTrap(target, triggerer=null, { gm=false }={}) {
     if ( triggerer && ["zone", "token"].includes(h.kind) ) snapToCell(triggerer);
     const known = anyKnown(h);
     await h.update({ ...firedUpdate(h.trap, game.time.worldTime), "hidden.found": true, "source.hidden.found": true });
+    givePass(h, triggerer);
+    onFired?.();
     if ( setting("advancedTraps") && engineCombatEvents() ) return await springAdvanced(h, triggerer, { surprise: !known });
     return await resolveTrap(h, triggerer);
   } catch(err) {
@@ -207,6 +210,7 @@ async function springAdvanced(h, triggerer, { surprise }) {
   // 2026-10-28 (demande de l'utilisateur) : réglage `trapPause` éteint, pas de pause — les déplacements sont déjà arrêtés (`haltScene`).
   if ( setting("trapPause") && !game.paused ) game.togglePause(true, { broadcast: true });
   const combat = await foundry.documents.Combat.implementation.create({ scene: scene.id, active: true });
+  waitForTurn(h.uuid, combat);
   // 0.17.0 (retour de l'utilisateur) : seulement les personnages des joueurs présents sur la scène — pas les monstres d'autres salles,
   // ni les coffres, cercueils et autres trésors en token —, plus la créature qui l'a déclenché si ce n'en est pas un.
   const playerCharacter = t => (t.actor.type !== "group") && t.actor.hasPlayerOwner;
@@ -290,6 +294,7 @@ async function judgeTrap(h, triggerer, turn) {
     log.warn("trap:", err.message);
   } finally {
     judging.delete(h.uuid);
+    turnPlayed(h.uuid);
     if ( turn && !await endTrapCombatIfDone(turn.combat) ) await passTurn(turn.combat, turn.combatant);
   }
 }
@@ -326,18 +331,35 @@ function entered(h, event) {
  * Chez le MJ actif : un coffre ou une porte piégé vient d'être ouvert (`open`) ou sa serrure vient de résister (`pick`) par ce
  * token. Le piège part s'il est armé et réglé pour ce moment. Rend true s'il est parti.
  */
-export async function springTrap(target, looter, moment) {
+export async function springTrap(target, looter, moment, { onFired=null }={}) {
   const h = asHandle(target);
   if ( !h || (h.kind === "zone") || !armedNow(h) || !triggersOn(h.trap, moment) ) return false;
   // 0.17.0 : une créature trop petite (un familier Très petit qui soulève le couvercle) ne le fait pas partir.
   if ( looter && !heavyEnough(h, looter) ) return false;
-  return fireTrap(h, looter);
+  if ( (moment === "open") && usePass(h, looter) ) return false;   // TRP-113: a delay of 0, already set off by this opener
+  return fireTrap(h, looter, { onFired });
 }
 
-/** Demander au MJ de faire partir le piège de ce coffre ou de cette porte, ouvert par ce token. */
+/** `springTrap`, answered as soon as the trap is sure to go off (or not): the opener does not wait for it to be played (TRP-113). */
+export const springNow = (target, looter, moment) => new Promise(resolve => {
+  springTrap(target, looter, moment, { onFired: () => resolve(true) }).then(resolve, err => { log.warn("trap:", err.message); resolve(false); });
+});
+
+/** At the active GM: this trap went off and is not played to its end yet — being used, its window open, or waiting for its turn. */
+export const trapPlaying = h => !!h && (firing.has(h.uuid) || judging.has(h.uuid) || waitsForTurn(h.uuid));
+
+/** Did this chest's trap go off already? Whether it is still being played is known at the GM's only (`trapPlaying`). */
+export const wentOff = h => (h?.kind === "container") && Number.isFinite(h.trap.triggeredAt);
+
+/**
+ * Demander au MJ de faire partir le piège de ce coffre ou de cette porte, ouvert par ce token.
+ * @returns {Promise<{ fired: boolean, playing?: boolean }|null>}  `playing`: gone off a moment ago, not played to its end (TRP-113)
+ */
 export function requestSpring(target, looter, moment) {
   const h = asHandle(target);
-  if ( !h || !looter || !armedNow(h) || !triggersOn(h.trap, moment) || !heavyEnough(h, looter) ) return Promise.resolve(null);
+  if ( !h || !looter ) return Promise.resolve(null);
+  const again = (moment === "open") && wentOff(h) && !!game.users.activeGM;
+  if ( !again && (!armedNow(h) || !triggersOn(h.trap, moment) || !heavyEnough(h, looter)) ) return Promise.resolve(null);
   return askGM(TRIGGER_QUERY, handleTrigger, { target: h.uuid, looter: looter.uuid, moment }).catch(err => {
     log.warn("trap:", err.message);
     return null;
@@ -349,7 +371,8 @@ async function handleTrigger({ target, looter: looterUuid, moment }, { user }) {
   const looter = fromUuidSync(looterUuid, { strict: false });
   if ( !h || !looter?.actor ) throw new Error(loc("Refus.Introuvable"));
   if ( !looter.actor.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
-  return { fired: await springTrap(h, looter, moment) };
+  if ( (moment === "open") && (h.kind === "container") && trapPlaying(h) ) return { fired: false, playing: true };
+  return { fired: await springNow(h, looter, moment) };
 }
 
 /**

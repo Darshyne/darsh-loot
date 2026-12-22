@@ -1136,6 +1136,8 @@
       },
       "ThisDoor": "cette porte",
       "ThisContainer": "ce coffre",
+      "StaysClosed": "{name} : son piège se déclenche, le conteneur reste fermé. Ouvrez-le de nouveau quand le piège aura fini.",
+      "StillPlaying": "{name} : son piège n'a pas fini d'agir. Ouvrez le conteneur quand ce sera terminé.",
       "GateTitle": "Piège repéré",
       "GateText": "{name} est piégé. Que faire ?",
       "GateDisarm": "Désamorcer",

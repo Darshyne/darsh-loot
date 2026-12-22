@@ -12,7 +12,7 @@ import { rollContainer } from "../adapter/treasure.mjs";
 import { trapGate } from "./traps.mjs";
 import { springAfterLock, freeTrapGate } from "./free-trap.mjs";
 import { looterActor, freeSource, freeConcealed } from "../adapter/free-mode.mjs";
-import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
+import { feedbackCard, playForAll, SOUNDS, tellStaysClosed } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { createContainerFromToken, fillFromActor } from "../adapter/drop.mjs";
 import { TOKEN_MENU_HOOK } from "../adapter/engine.mjs";
@@ -181,6 +181,8 @@ export async function requestUnlock(source, looter, method) {
   }
   const result = await askGM(UNLOCK_QUERY, handleUnlock, payload);
   if ( result?.ok === false ) ui.notifications.info(loc("Lock.Failed"));
+  else if ( result?.fired === "pending" ) ui.notifications.info(loc("FreeMode.TrapWait"));
+  else if ( result?.fired ) tellStaysClosed(source.name, result);
   return result;
 }
 
@@ -203,11 +205,12 @@ async function handleUnlock(payload, { user }) {
     if ( (payload.method === "pick") && looter ) await springAfterLock(behavior, looter, "pick");
     return { ok: false };
   }
-  await behavior.update({ "system.locked": false });
   await unlockFeedback(looter, source, payload.method, true);
-  if ( looter ) await springAfterLock(behavior, looter, "open");
+  // TRP-113: the trap first — if it goes off, the chest is unlocked but its lid stays closed (runtime/open.mjs closes the windows).
+  const fired = looter ? await springAfterLock(behavior, looter, "open") : false;
+  await behavior.update({ "system.locked": false }, fired ? { dloTrapSprung: true } : {});
   await prepare(behavior);
-  return { ok: true };
+  return { ok: true, fired };
 }
 
 /**
