@@ -1,0 +1,81 @@
+/** TRP-118: a simple trap edited again — what is read back from its item, what is refused, and what a saved form writes. */
+import { describe, it, expect } from "vitest";
+import { emptySimple, readSimple, simpleChanges, simpleItem } from "../module/scripts/core/simple-trap.mjs";
+
+const ACT = "a".repeat(16), EFF = "e".repeat(16), NEW = "n".repeat(16);
+const values = v => ({ ...emptySimple(), name: "Trap", ...v });
+const DART = values({ kind: "attack", bonus: "8", formula: "2d10", type: "piercing" });
+const GAS = values({ kind: "save", ability: "con", dc: "13", condition: "poisoned" });
+const ROCK = values({ kind: "damage", formula: "1d6 + 2", type: "bludgeoning", condition: "prone" });
+const FIRE = values({ kind: "save", ability: "dex", dc: "15", half: true, formula: "4d6", type: "fire" });
+const itemOf = v => ({ _id: "i".repeat(16), ...structuredClone(simpleItem(v, { name: "Trap", img: "x", activity: ACT, effect: EFF, condition: { label: "C", img: "y" } })) });
+const read = item => readSimple("Trap", [item]);
+const act = item => item.system.activities[ACT];
+const changes = (from, to) => { const item = itemOf(from); return simpleChanges(read(item), { ...from, ...to }, act(item), NEW); };
+
+describe("read back", () => {
+  it("what the form made comes back as it was typed", () => {
+    for ( const v of [DART, GAS, ROCK, FIRE] ) expect(read(itemOf(v)).values).toEqual(v);
+    expect(read(itemOf(GAS)).ids).toEqual({ item: "i".repeat(16), activity: ACT, effect: EFF });
+  });
+  it("damage written in dnd5e's own fields (number, die, bonus)", () => {
+    const item = itemOf(DART);
+    act(item).damage.parts = [{ number: 3, denomination: 6, bonus: "2", types: ["fire"], custom: { enabled: false, formula: "" } }];
+    expect(read(item).values).toMatchObject({ formula: "3d6 + 2", type: "fire" });
+  });
+  it("anything the form would not show: not a simple trap any more", () => {
+    const cases = {
+      "another activity": i => { i.system.activities.b = { type: "damage" }; },
+      "another kind": i => { act(i).type = "heal"; },
+      "two damage parts": i => { act(i).damage.parts.push(act(i).damage.parts[0]); },
+      "two damage types": i => { act(i).damage.parts[0].types.push("cold"); },
+      "a formula with a value": i => { act(i).damage.parts[0].custom.formula = "2d6 + @mod"; },
+      "a computed DC": i => { act(i).save.dc.calculation = "con"; },
+      "two abilities": i => { act(i).save.ability.push("str"); },
+      "full damage on a success": i => { act(i).damage.onSave = "full"; },
+      "another effect": i => { i.effects.push({ _id: NEW, statuses: ["prone"] }); },
+      "an effect that is not applied": i => { act(i).effects = []; },
+      "a duration": i => { i.effects[0].duration = { value: 1, units: "minutes" }; },
+      "a change of a number": i => { i.effects[0].system = { changes: [{ key: "x" }] }; },
+      "a condition also on a success": i => { act(i).effects[0].onSave = true; },
+      "another item type": i => { i.type = "weapon"; }
+    };
+    for ( const [name, change] of Object.entries(cases) ) {
+      const item = itemOf({ ...FIRE, condition: "poisoned" });
+      expect(read(item), name).not.toBe(null);
+      change(item);
+      expect(read(item), name).toBe(null);
+    }
+    const dart = itemOf(DART);
+    act(dart).attack.flat = false;
+    expect(read(dart)).toBe(null);
+    expect(readSimple("Trap", [])).toBe(null);
+    expect(readSimple("Trap", [itemOf(DART), itemOf(DART)])).toBe(null);
+  });
+});
+
+describe("what is written", () => {
+  it("nothing changed, or written another way: nothing", () => {
+    expect(changes(DART, {})).toEqual({ fields: {}, replace: null, effect: "keep" });
+    expect(changes(DART, { bonus: "+8", formula: "2D10" })).toEqual({ fields: {}, replace: null, effect: "keep" });
+  });
+  it("only the field that changed", () => {
+    expect(changes(GAS, { dc: "15" })).toEqual({ fields: { "save.dc.formula": "15" }, replace: null, effect: "keep" });
+    expect(changes(FIRE, { half: false }).fields).toEqual({ "damage.onSave": "none" });
+    expect(Object.keys(changes(DART, { type: "fire" }).fields)).toEqual(["damage.parts"]);
+  });
+  it("another condition is another effect; none takes it away", () => {
+    expect(changes(GAS, { condition: "prone" })).toEqual({ fields: { effects: [{ _id: NEW }] }, replace: null, effect: "new" });
+    expect(changes(DART, { condition: "prone" }).effect).toBe("new");
+    expect(changes(ROCK, { condition: "" })).toEqual({ fields: { effects: [] }, replace: null, effect: "drop" });
+  });
+  it("another kind replaces the activity: same id, its condition and what the form does not hold kept, nothing left of the old kind", () => {
+    const item = itemOf(ROCK);
+    act(item).name = "Falling rock"; act(item).damage.critical = { allow: true };
+    const { replace, effect } = simpleChanges(read(item), { ...ROCK, kind: "save", ability: "dex", dc: "12" }, act(item), NEW);
+    expect(effect).toBe("keep");
+    expect(replace).toMatchObject({ _id: ACT, name: "Falling rock", type: "save", save: { ability: ["dex"], dc: { formula: "12" } }, effects: [{ _id: EFF }] });
+    expect(replace.damage.critical).toBe(undefined);
+    expect(replace.attack).toBe(undefined);
+  });
+});

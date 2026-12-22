@@ -21,7 +21,7 @@ export function simpleLists() {
 export const simpleIds = lists => Object.fromEntries(Object.entries(lists).map(([k, list]) => [k, Object.keys(list)]));
 
 /** A condition as dnd5e names and draws it, or null. */
-const conditionOf = id => {
+export const conditionOf = id => {
   const c = CONFIG.DND5E.conditionTypes[id];
   return c ? { label: game.i18n.localize(c.name), img: c.img } : null;
 };

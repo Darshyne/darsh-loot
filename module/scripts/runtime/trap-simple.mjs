@@ -1,14 +1,17 @@
 /**
- * TRP-117: « Save » of a trap window that holds a simple trap's form. The trap's actor is made here, never before: « Cancel » leaves
- * nothing. A « Save » that fails afterwards takes it away again.
+ * TRP-117, TRP-118: « Save » of a trap window that holds a simple trap's form. A new trap's actor is made here, never before: « Cancel »
+ * leaves nothing, and a « Save » that fails afterwards takes it away again. A simple trap edited again is written here too, undone the
+ * same way.
  */
-import { log } from "../shared.mjs";
+import { loc, log } from "../shared.mjs";
 import { setDraftValue } from "../core/trap-draft.mjs";
+import { operation } from "../adapter/ledger.mjs";
 import { createSimpleTrap } from "../adapter/simple-trap.mjs";
+import { updateSimpleTrap } from "../adapter/simple-trap-edit.mjs";
 
 /**
- * @param {object|null} simple   what the form asks (apps/trap-editor-simple.mjs `checkSimple`): `{ values, name, made }`, `made(uuid)`
- *   being told once everything is saved
+ * @param {object|null} simple   what the form asks (apps/trap-editor-simple.mjs `checkSimple`): `{ actor, values, name, made }`, `actor`
+ *   null for a new trap, `made(uuid)` being told once everything is saved
  * @param {object} draft
  * @param {(draft: object) => Promise<boolean>} save   the window's usual « Save »
  * @returns {Promise<boolean>}
@@ -16,6 +19,10 @@ import { createSimpleTrap } from "../adapter/simple-trap.mjs";
 export async function saveSimple(simple, draft, save) {
   if ( !simple ) return save(draft);
   if ( !game.user.isGM ) return false;
+  return simple.actor ? saveEdited(simple, draft, save) : saveNew(simple, draft, save);
+}
+
+async function saveNew(simple, draft, save) {
   const actor = await createSimpleTrap(simple.values, simple.name);
   if ( !actor ) return false;   // refused by another module's hook
   let saved = false;
@@ -23,4 +30,13 @@ export async function saveSimple(simple, draft, save) {
   finally { if ( !saved ) await actor.delete().catch(err => log.warn("simple trap: its actor stays:", err.message)); }
   if ( saved ) simple.made(actor.uuid);
   return saved;
+}
+
+async function saveEdited(simple, draft, save) {
+  await operation({ label: loc("SimpleTrap.EditLabel", { name: simple.actor.name }), journal: false }, async op => {
+    await updateSimpleTrap(simple.actor, simple.values, simple.name, op);
+    if ( !(await save(draft)) ) throw new Error("the trap's own settings were refused");
+  });
+  simple.made(simple.actor.uuid);
+  return true;
 }

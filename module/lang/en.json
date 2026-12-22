@@ -2308,6 +2308,12 @@
       "HeadHazard": "Simple hazard",
       "Drop": "Give up this creation",
       "NewHint": "Its actor is made when you save, in the folder “DAS · Traps”. “Cancel” leaves nothing.",
+      "SharedOne": "Another trap uses this actor: it will change too.",
+      "SharedMany": "{n} other traps use this actor: they will change too.",
+      "EditLabel": "Changes to the trap “{name}”",
+      "SummaryLine": "{name}: {what}",
+      "MoreEffect": "… and one more effect",
+      "MoreEffects": "… and {n} more effects",
       "Name": "Name",
       "KindLabel": "Kind of effect",
       "Kind": {

@@ -125,3 +125,76 @@ export function simpleItem(values, { name, img, activity, effect, condition }) {
     system: { identifier: SIMPLE_IDENTIFIER, activities: { [activity]: simpleActivity(values, { activity, effect }) } },
     effects: values.condition ? [simpleEffect(values.condition, { effect, ...condition })] : [] };
 }
+
+/* -------------------------------------------- */
+/*  Edited again (TRP-118)                      */
+/* -------------------------------------------- */
+
+const changesOf = effect => effect.system?.changes ?? effect.changes ?? [];
+/** Only « this condition, until the GM removes it »: anything more would be hidden by the form. */
+const plainEffect = e => (e.statuses?.length === 1) && !changesOf(e).length && !e.disabled && !e.transfer
+  && [e.duration?.value, e.duration?.seconds, e.duration?.rounds, e.duration?.turns, e.duration?.expiry].every(d => (d ?? null) === null);
+
+/** A damage part as the form writes it: `{ formula, type }`, or null when it says more. */
+function readPart(part) {
+  const formula = part.custom?.enabled ? part.custom.formula
+    : (part.number && part.denomination) ? `${part.number}d${part.denomination}${part.bonus ? `+${part.bonus}` : ""}`.replace(/\+([+-])/, "$1") : part.bonus;
+  const plain = plainFormula(formula);
+  return (plain && (part.types?.length === 1)) ? { formula: plain, type: part.types[0] } : null;
+}
+
+/** What only one kind has, or null when it is not as the form makes it. */
+const READ_KIND = {
+  attack: a => (a.attack?.flat && (a.attack.ability === "none")) ? { bonus: String(a.attack.bonus ?? "") } : null,
+  save: a => {
+    const { ability=[], dc={} } = a.save ?? {};
+    if ( (ability.length !== 1) || dc.calculation || !["half", "none"].includes(a.damage?.onSave) ) return null;
+    return { ability: ability[0], dc: String(dc.formula ?? ""), half: a.damage.onSave === "half" };
+  },
+  damage: () => ({})
+};
+
+/**
+ * The form's values read back from a trap actor's items: exactly one feature with one activity, holding nothing the form would not show.
+ * @param {string} name       the actor's name
+ * @param {object[]} items    its items, as stored
+ * @returns {{ values: object, ids: { item: string, activity: string, effect: string|null } }|null}  null: not a simple trap (any more)
+ */
+export function readSimple(name, items) {
+  const [item] = items;
+  const activities = Object.entries(item?.system?.activities ?? {});
+  if ( (items.length !== 1) || (item.type !== "feat") || (activities.length !== 1) ) return null;
+  const [id, activity] = activities[0];
+  if ( !SIMPLE_KINDS.includes(activity.type) ) return null;
+  const own = READ_KIND[activity.type](activity);
+  const parts = activity.damage?.parts ?? [], effects = item.effects ?? [], applied = activity.effects ?? [];
+  if ( !own || (parts.length > 1) || (effects.length > 1) || (applied.length !== effects.length) ) return null;
+  const damage = parts.length ? readPart(parts[0]) : { formula: "", type: "" };
+  if ( !damage ) return null;
+  const [effect] = effects;
+  if ( effect && (!plainEffect(effect) || (applied[0]._id !== effect._id) || applied[0].onSave) ) return null;
+  return { values: { ...emptySimple(), name, kind: activity.type, ...own, ...damage, condition: effect?.statuses[0] ?? "" },
+    ids: { item: item._id, activity: id, effect: effect?._id ?? null } };
+}
+
+/**
+ * What a saved form writes on the item it was read from: only the fields that changed; another kind replaces the activity, which keeps
+ * its id (the trap may name it) and what the form does not hold (its name, its range…).
+ * @param {{ values: object, ids: object }} read   `readSimple`
+ * @param {object} values     the form's
+ * @param {object} activity   the activity as stored
+ * @param {string} effect     an id for a new effect
+ * @returns {{ fields: object, replace: object|null, effect: "keep"|"new"|"drop" }}  `fields`: activity paths
+ */
+export function simpleChanges(read, values, activity, effect) {
+  // Another condition is another effect: under the same id, dnd5e would take it for the one a creature already has.
+  const change = (values.condition === read.values.condition) ? "keep" : values.condition ? "new" : "drop";
+  const id = (change === "keep") ? read.ids.effect : (change === "new") ? effect : null;
+  if ( values.kind !== read.values.kind ) {
+    const { attack, save, damage, effects, ...rest } = activity;
+    return { fields: {}, replace: { ...rest, ...simpleActivity(values, { activity: read.ids.activity, effect: id }) }, effect: change };
+  }
+  const was = activityFields(read.values, read.ids.effect);
+  const fields = Object.fromEntries(Object.entries(activityFields(values, id)).filter(([path, v]) => JSON.stringify(v) !== JSON.stringify(was[path])));
+  return { fields, replace: null, effect: change };
+}

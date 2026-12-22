@@ -7,6 +7,9 @@
  *     the dart (+8 to hit, 2d10 piercing) and the gas (DC 13 Constitution, Poisoned) are typed in, saved, then set off on a token: the
  *     attack's roll is 1d20 + 8 and nothing else, the damage falls only on a hit; the save's DC is 13, the condition stays on a failure
  *     only and has no duration; half damage, damage only.
+ *  3. Edited again (TRP-118): the form comes back filled; two traps on one actor are told; « Cancel » writes nothing; a DC, then another
+ *     condition, then another kind are written on the same actor, the same activity id, and played; an actor changed beyond the form shows
+ *     its summary; a « Save » refused puts the actor back; a hazard's window has the form too.
  * Everything is found by id. Restored: the settings, the viewed scene; the test scene, actors, pack and stores are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -148,7 +151,7 @@ export default {
       await own();
       const offered = !!$('[data-action="newSimple"]');
       await click('[data-action="newSimple"]');
-      const shown = { name: $('[data-simple="name"]')?.placeholder, power: !!$('[data-draft="activity"]'), notice: !!$(".dlo-trap-none"), raw: raw(), values: JSON.stringify(editor().simple?.values) };
+      const shown = { name: $('[data-simple="name"]')?.placeholder, power: !!$('[data-draft="activity"]'), notice: !!$(".dlo-trap-none"), raw: raw(), typed: Object.keys(editor().simple?.edits ?? { none: 1 }).length };
       const closed = await save();
       const problems = editor()?.element.querySelectorAll(".dlo-simple-problem").length;
       await change('[data-simple="kind"]', "save");
@@ -157,7 +160,7 @@ export default {
       const still = editor().element.querySelectorAll(".dlo-simple-problem").length;
       await click('[data-action="cancel"]'); await until(() => !editor());
       return { offered, shown, closed, problems, fields, still, before, after: census(), actor: chest().system.trap.actor };`);
-    ctx.expect(empty?.offered && !empty.shown.raw.length && !empty.shown.power && !empty.shown.notice && empty.shown.name.includes("Test chest"),
+    ctx.expect(empty?.offered && !empty.shown.raw.length && !empty.shown.power && !empty.shown.notice && empty.shown.typed === 0 && empty.shown.name.includes("Test chest"),
       `the form opens, empty, named after the trap (${JSON.stringify(empty?.shown)})`);
     ctx.expect(empty && !empty.closed && empty.problems === 2 && empty.still === 0, `an empty form is not saved, each field says why, until it is right (${JSON.stringify([empty?.closed, empty?.problems, empty?.still])})`);
     ctx.expect(empty && !empty.fields.bonus && empty.fields.dc && empty.fields.half && empty.fields.conditions.includes("poisoned") && !empty.fields.conditions.includes("burning"),
@@ -202,5 +205,67 @@ export default {
     const rock = await make({ kind: "damage", formula: "7", type: "bludgeoning", condition: "prone" });
     const fell = await gm(FIRE + "return fire();");
     ctx.expect(rock?.closed && fell?.lost === 7 && fell.statuses.includes("prone") && !fell.d20, `damage only: 7, Prone, no d20 (${JSON.stringify(fell)})`);
+
+    // 3. Edited again.
+    const READ = `
+      const form = () => Object.fromEntries([...(editor()?.element.querySelectorAll("[data-simple]") ?? [])].map(el => [el.dataset.simple, el.type === "checkbox" ? el.checked : el.value]));
+      const state = async uuid => { const a = await fromUuid(uuid), item = a.items.contents[0]; return { name: a.name, item: item.name, acts: item.system.activities.map(x => ({ id: x.id, type: x.type, bonus: x.attack?.bonus, dc: x.save?.dc.formula,
+        effects: x.effects.map(e => e._id), dmg: x.damage?.parts.map(p => p.custom.formula) })), effects: item.effects.map(e => ({ id: e.id, s: [...e.statuses] })) }; };`;
+    const again = await make({ kind: "save", ability: "con", dc: "13", condition: "poisoned", name: "DAS gas" });
+    s.simple = again?.uuid;
+    const filled = await gm(FORM + READ + `
+      const before = JSON.stringify(await state(args.simple));
+      await open(); const shown = form(), alone = !!$(".dlo-simple-shared"), clean = editor().unsaved; await editor().close();
+      await fromUuidSync(args.other).update({ "system.trap.actor": args.simple });
+      await open(); const shared = $(".dlo-simple-shared")?.textContent.trim(), edit = !!$('[data-action="editStrike"]:not(:disabled)');
+      await type({ dc: "20", condition: "prone" }); const unsaved = editor().unsaved;
+      await click('[data-action="cancel"]'); await until(() => !editor());
+      return { shown, alone, clean, shared, edit, unsaved, raw: before === JSON.stringify(await state(args.simple)), told: game.i18n.localize("DLO.SimpleTrap.SharedOne") };`);
+    ctx.expect(filled?.shown.name === "DAS gas" && filled.shown.kind === "save" && filled.shown.ability === "con" && filled.shown.dc === "13" && filled.shown.condition === "poisoned" && !filled.clean,
+      `the form comes back filled, nothing to save yet (${JSON.stringify(filled?.shown)})`);
+    ctx.expect(filled && !filled.alone && filled.shared === filled.told && filled.edit, `another trap on the same actor is told, only then; « Edit » is there too (${JSON.stringify([filled?.alone, filled?.shared, filled?.edit])})`);
+    ctx.expect(filled?.unsaved && filled.raw, "« Cancel » writes nothing on the actor");
+    const change = values => gm(FORM + READ + `
+      const actors = game.actors.size, was = await state(args.simple);
+      await open(); const typed = await type(args.values), closed = await save();
+      return { typed, closed, made: game.actors.size - actors, same: chest().system.trap.actor === args.simple, was, now: await state(args.simple) };`, { values });
+    const dc = await change({ dc: "40", name: "DAS thick gas" });
+    ctx.expect(dc?.closed && dc.made === 0 && dc.same && dc.now.name === "DAS thick gas" && dc.now.item === "DAS thick gas" && dc.now.acts[0].dc === "40" && dc.now.acts[0].id === dc.was.acts[0].id
+      && dc.now.effects[0].id === dc.was.effects[0].id, `the DC and the name written on the same actor, nothing else (${JSON.stringify(dc?.now)})`);
+    const cond = await change({ condition: "prone" });
+    ctx.expect(cond?.closed && cond.now.effects.length === 1 && cond.now.effects[0].s.join() === "prone" && cond.now.effects[0].id !== cond.was.effects[0].id
+      && cond.now.acts[0].effects.join() === cond.now.effects[0].id, `another condition: another effect, the old one gone (${JSON.stringify(cond?.now)})`);
+    const down = await gm(FIRE + "return fire();");
+    ctx.expect(down?.statuses.includes("prone") && !down.statuses.includes("poisoned") && down.lost === 0, `it plays with the new DC and condition (${JSON.stringify(down)})`);
+    const kind = await change({ kind: "attack", bonus: "8", formula: "2d10", type: "piercing", condition: "" });
+    ctx.expect(kind?.closed && kind.now.acts.length === 1 && kind.now.acts[0].type === "attack" && kind.now.acts[0].id === kind.was.acts[0].id && kind.now.acts[0].dc === undefined && !kind.now.effects.length
+      && !kind.now.acts[0].effects.length, `another kind: the same activity id, now an attack, no condition left (${JSON.stringify(kind?.now)})`);
+    const shot = await gm(FIRE + 'return fire({ "system.attributes.ac.override": 1 });');
+    ctx.expect(attackOk(shot) && ((shot.lost >= 2) || (shot.d20.die === 1)) && !shot.statuses.includes("prone"), `the gas become a dart plays as one (${JSON.stringify(shot)})`);
+    const refused = await gm(FORM + READ + `
+      const was = JSON.stringify(await state(args.simple));
+      await open(); await type({ kind: "damage", formula: "3", type: "fire", condition: "prone", name: "DAS never" });
+      const app = editor(); app.draft = { ...app.draft, disarmDc: 27 };
+      const c = chest(); c.update = async () => { throw new Error("test: refused"); };
+      const closed = await save(); delete c.update;
+      const out = { closed, back: JSON.stringify(await state(args.simple)) === was, now: await state(args.simple), was: JSON.parse(was), typed: form().name };
+      await editor()?.close(); return out;`);
+    ctx.expect(refused && !refused.closed && refused.back && refused.typed === "DAS never", `a « Save » that fails: the actor is put back, the window keeps what was typed (${JSON.stringify(refused)})`);
+    const beyond = await gm(FORM + READ + `
+      const item = (await fromUuid(args.simple)).items.contents[0], id = item.system.activities.contents[0].id;
+      await open(); const before = Object.keys(form()).length;
+      await item.update({ ["system.activities." + id + ".damage.parts"]: [{ custom: { enabled: true, formula: "1d4" }, types: ["fire"] }, { custom: { enabled: true, formula: "1d6" }, types: ["cold"] }] }); await wait(600);
+      const out = { before, after: Object.keys(form()).length, summary: [...editor().element.querySelectorAll(".dlo-strike-summary li")].map(l => l.textContent), edit: !!$('[data-action="editStrike"]:not(:disabled)'), raw: raw() };
+      await editor().close(); return out;`);
+    ctx.expect(beyond && beyond.before > 0 && beyond.after === 0 && beyond.summary.length === 1 && beyond.summary[0].includes("1d6") && beyond.edit && !beyond.raw.length,
+      `changed beyond the form in its sheet: a summary and « Edit » (${JSON.stringify(beyond)})`);
+    const hazard = await gm(`
+      const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "Test hazard", shapes: [{ type: "rectangle", x: 200, y: 700, width: 100, height: 100 }],
+        behaviors: [{ type: "darsh-loot.trap", name: "Test hazard", system: { variant: "hazard" } }] }]);
+      const b = region.behaviors.contents[0]; openTrapEditor(b);
+      const app = await until(() => { const a = TrapEditor.open.get(b.uuid); return a?.rendered && a.element.querySelector('[data-action="newSimple"]') ? a : null; });
+      app?.element.querySelector('[data-action="newSimple"]').click(); await wait(500);
+      const shown = !!app?.element.querySelector('[data-simple="kind"]'); await app?.close(); return { variant: app?.draft.variant, shown };`);
+    ctx.expect(hazard?.variant === "hazard" && hazard.shown, `a hazard's window has the form too (${JSON.stringify(hazard)})`);
   }
 };

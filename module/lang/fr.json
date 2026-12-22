@@ -2308,6 +2308,12 @@
       "HeadHazard": "Danger simple",
       "Drop": "Abandonner cette création",
       "NewHint": "Son acteur est créé à l'enregistrement, dans le dossier « DAS · Pièges ». « Annuler » ne laisse rien.",
+      "SharedOne": "Un autre piège utilise cet acteur : il changera aussi.",
+      "SharedMany": "{n} autres pièges utilisent cet acteur : ils changeront aussi.",
+      "EditLabel": "Modification du piège « {name} »",
+      "SummaryLine": "{name} : {what}",
+      "MoreEffect": "… et un autre effet",
+      "MoreEffects": "… et {n} autres effets",
       "Name": "Nom",
       "KindLabel": "Type d'effet",
       "Kind": {

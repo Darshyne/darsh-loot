@@ -14,6 +14,7 @@ import { groupContext } from "./trap-editor-group.mjs";
 import { fxContext } from "./trap-editor-fx.mjs";
 import { editStrikeContext, followActor } from "./trap-editor-strike.mjs";
 import { simpleContext } from "./trap-editor-simple.mjs";
+import { strikeSummary } from "../adapter/simple-trap-edit.mjs";
 
 /** Pictogram and label key of each carrier (the banner's first pill, the banner's image without an actor). */
 const CARRIER = {
@@ -85,6 +86,7 @@ async function strikeContext(app, actor) {
   const options = [{ value: "", label: loc("TrapEditor.Power.Auto") }, ...activities.map(a => ({ value: a.id, label: a.label }))];
   if ( d.activity && !activities.some(a => a.id === d.activity) ) options.push({ value: d.activity, label: loc("TrapSections.ActivityMissing", { id: d.activity }) });
   const band = autoBand(actor, app.carrier.scene);
+  const simple = simpleContext(app, d.label || defaultName(app.carrier));   // TRP-117, TRP-118
   return {
     fixed,
     actorName: actor?.name ?? "",
@@ -96,7 +98,8 @@ async function strikeContext(app, actor) {
     ownActor: (!fixed && d.actor && (hazard || !isDmgActor(d.actor))) ? (actor?.name ?? d.actor) : "",
     activities: options,
     edit: editStrikeContext(app, actor),   // TRP-116
-    simple: simpleContext(app, d.label || defaultName(app.carrier)),   // TRP-117
+    simple,
+    summary: (simple || fixed) ? [] : strikeSummary(actor),
     bandHint: band ? loc("TrapEditor.Power.Band", band) : ""
   };
 }

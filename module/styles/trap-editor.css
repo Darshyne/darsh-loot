@@ -28,4 +28,5 @@
 .dlo-trap-editor .dlo-simple-head { display: flex; align-items: center; justify-content: space-between; padding-bottom: 4px; border-bottom: 1px solid var(--dlo-edge); }
 .dlo-trap-editor .dlo-simple-head button.icon { width: 24px; height: 24px; flex: 0 0 auto; }
 .dlo-trap-editor .dlo-simple-trap { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
-.dlo-trap-editor .dlo-simple-problem { color: var(--dlo-warn); }
+.dlo-trap-editor .dlo-simple-problem, .dlo-trap-editor .dlo-simple-shared { color: var(--dlo-warn); }
+.dlo-trap-editor .dlo-strike-summary { margin: 4px 0 0; padding-left: 18px; }
