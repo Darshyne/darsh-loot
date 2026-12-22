@@ -8,7 +8,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
-import { worldCopyOf, makeWorldCopy } from "../adapter/trap-actor.mjs";
+import { worldCopyOf, makeWorldCopy, canPlay } from "../adapter/trap-actor.mjs";
 import { trapLevelOf } from "../adapter/dnd5e.mjs";
 import { pickTier, targetsLevel } from "../core/traps.mjs";
 
@@ -29,7 +29,7 @@ async function actorOf(uuid) {
 async function handleCopy({ uuid }, { user }) {
   if ( !user.isGM ) throw new Error(loc("TrapCreate.GmOnly"));
   const actor = await actorOf(uuid);
-  if ( !actor?.pack ) throw new Error(loc("TrapReady.gone"));
+  if ( !actor?.pack || !canPlay(actor) ) throw new Error(loc("TrapReady.gone"));
   return { uuid: (await makeWorldCopy(actor)).uuid };
 }
 
@@ -39,6 +39,7 @@ async function playable(uuid) {
   if ( !actor?.pack ) return actor;
   const copy = worldCopyOf(uuid);
   if ( copy ) return copy;
+  if ( !canPlay(actor) ) return actor;   // nothing to play: said so (« empty »), not copied
   const made = await askGM(COPY_QUERY, handleCopy, { uuid });
   return made ? actorOf(made.uuid) : null;
 }

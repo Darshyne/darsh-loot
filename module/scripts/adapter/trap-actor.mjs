@@ -50,10 +50,18 @@ async function findOrMake(item) {
   });
 }
 
-/** The world actor already made from this compendium entry and able to play, or null: matched on its source, never on its name. */
+/** Does this actor have an activity to play? */
+export const canPlay = actor => !!actor?.items.some(i => i.system.activities?.size);
+
+/**
+ * The world actor already made from this compendium entry, or null: matched on its source, never on its name. One able to play first,
+ * our own copy before one imported by hand; else our own copy even with nothing left to play — a second one is never made.
+ */
 export function worldCopyOf(uuid) {
-  const copies = game.actors.filter(a => (a._stats?.compendiumSource === uuid) && a.items.some(i => i.system.activities?.size));
-  return copies.find(a => a.getFlag(MODULE_ID, "trapCopy")) ?? copies[0] ?? null;
+  const copies = game.actors.filter(a => a._stats?.compendiumSource === uuid);
+  const ours = list => list.find(a => a.getFlag(MODULE_ID, "trapCopy"));
+  const able = copies.filter(canPlay);
+  return ours(able) ?? able[0] ?? ours(copies) ?? null;
 }
 
 /** The copies being made, by compendium UUID. */
