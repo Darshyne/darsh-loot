@@ -242,7 +242,7 @@ export default {
 
     // 7. A pit no one has found: a tile and a core behavior held back, no trap actor (a trap the GM narrates).
     Object.assign(s, await gm(`
-      const [tile] = await scene.createEmbeddedDocuments("Tile", [{ x: 600, y: 200, width: 100, height: 100, texture: { src: "icons/svg/pit.svg" } }]);
+      const [tile] = await scene.createEmbeddedDocuments("Tile", [{ x: 600, y: 200, width: 100, height: 100, texture: { src: "icons/svg/mystery-man.svg" } }]);
       const [r] = await scene.createEmbeddedDocuments("Region", [{ name: "Test pit", shapes: [{ type: "rectangle", x: 600, y: 200, width: 100, height: 100 }],
         behaviors: [{ type: "pauseGame", name: "Test core behavior", system: { once: true } },
           { type: "darsh-loot.trap", name: "Test pit", system: { label: "Test pit", rearm: "never", hidden: { enabled: true, passive: 0, dc: 30 } } }] }]);
@@ -265,12 +265,14 @@ export default {
     const narrated = await gm(PIT + `
       const { resetTrap, fireTrap } = await import(S + "runtime/traps.mjs");
       await game.settings.set("darsh-loot", "advancedTraps", true);
+      const pause = game.settings.get("darsh-loot", "trapPause"); await game.settings.set("darsh-loot", "trapPause", true);
       await zone().update({ "system.initiative": 40 });
       await resetTrap(zone());
       await scene.tokens.get(args.token).update({ x: 600, y: 200 }, { animate: false, teleport: true }); await wait(1000);
       if ( zone().system.armed ) await fireTrap(zone(), scene.tokens.get(args.token));
       const dialog = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.classList.contains("dlo-trap-window"));
-      const paused = game.paused, combat = await until(() => game.combats.find(c => c.started && (c.scene?.id === scene.id)), 8000);
+      const combat = await until(() => game.combats.find(c => c.started && (c.scene?.id === scene.id)), 8000), paused = game.paused;
+      await game.settings.set("darsh-loot", "trapPause", pause);
       for ( let i = 0; i < 4 && !(await until(dialog, 2000)); i++ ) await combat?.nextTurn();
       const d = dialog(); d?.element.querySelector('button[data-action="fire"]')?.click();
       await wait(1000);

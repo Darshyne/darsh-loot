@@ -215,8 +215,9 @@ export default {
     // 5b. Set off, opened again by the same character who keeps the window; a second opener sets it off, at the same world time.
     await reset({ rearm: "time", delay: 0 });
     const setOff = await open();
-    const keeps = await player(`await openSource(source(), scene.tokens.get(args.token)); await wait(1000); return { shown: opened(), at: trap().triggeredAt };`);
-    const second = await gm(`await openSource(source(), scene.tokens.get(args.second)); await wait(1500); const r = { shown: opened(), at: trap().triggeredAt }; await closeAll(); return r;`);
+    const answer = `const watch = setInterval(() => document.querySelector('.application.dialog button[data-action="open"]')?.click(), 100); `;   // it is spotted by now: « open anyway »
+    const keeps = await player(answer + `await openSource(source(), scene.tokens.get(args.token)); await wait(1000); clearInterval(watch); return { shown: opened(), at: trap().triggeredAt };`);
+    const second = await gm(answer + `await Promise.race([openSource(source(), scene.tokens.get(args.second)), wait(12000)]); await wait(1500); clearInterval(watch); const r = { shown: opened(), at: trap().triggeredAt }; await closeAll(); return r;`);
     const kept = await player(`const r = opened(); await closeAll(); return r;`);
     ctx.expect(shut(setOff) && keeps?.shown && !second?.shown && second?.at === keeps.at && kept === false, `set off twice at the same world time: the window kept open closes (${tell([setOff, keeps, second, kept])})`);
 
