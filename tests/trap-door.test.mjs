@@ -77,6 +77,13 @@ describe("opening a trapped door", () => {
     expect([wall.ds, trap().armed, said.length, chat.length - before]).toEqual([1, true, 1, 0]);
   });
 
+  it("a locked door of a scene imported meanwhile, opened past the hooks, is locked again", async () => {
+    door({}, 2);
+    call("createScene", wall.parent);
+    await wall.update({ ds: 1 }, { noHook: true }); await settle();
+    expect(wall.ds).toBe(2);
+  });
+
   it("a walk that clicks it three times in a row: one trap, one reason, still closed", async () => {
     door();
     const said = [], warn = ui.notifications.warn;

@@ -251,7 +251,9 @@ export function registerTrapDoors() {
   routeClaim("preUpdateWall", "trapped door", onPreUpdateWall);
   route("updateWall", "trapped door", onUpdateWall);
   route("createWall", "trapped door", noteLock);
-  for ( const scene of game.scenes ) for ( const wall of scene.walls ) noteLock(wall);   // called at "ready": the scenes are there
+  const noteLocks = scene => { for ( const wall of scene.walls ) noteLock(wall); };
+  route("createScene", "trapped door", noteLocks);   // imported or duplicated: no `createWall` for its walls
+  for ( const scene of game.scenes ) noteLocks(scene);   // called at "ready": the scenes are there
   route(NOISE_HOOK, "trapped door: who forces it", onNoise);
   route(LOCK_ATTEMPT_HOOK, "trapped door", onLockAttempt);
 }
