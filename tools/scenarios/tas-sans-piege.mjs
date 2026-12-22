@@ -62,7 +62,7 @@ export default {
       await scene.delete();
       await Actor.deleteDocuments(stores);
       await game.items.get(args.itemId)?.delete();
-      await ChatMessage.deleteDocuments(game.messages.filter(m => args.restoreId && (m.getFlag("darsh-loot", "trapRestore")?.id === args.restoreId)).map(m => m.id));
+      await ChatMessage.deleteDocuments(game.messages.filter(m => args.restoreId && (m.getFlag("darsh-loot", "deletion")?.id === args.restoreId)).map(m => m.id));
       return true;`));
     const drop = (await ctx.call("call-module-api", { moduleId: "darsh-loot", fn: "groundDrop", args: { itemUuid: s.itemUuid, x: 650, y: 450 }, waitMs: 8000 }))?.result;
     if ( !ctx.expect(!!drop?.region, `a pile on the ground (${JSON.stringify(drop)})`) ) return;

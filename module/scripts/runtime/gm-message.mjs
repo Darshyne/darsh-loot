@@ -5,10 +5,16 @@
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 
+/** The flag keys of the two messages, and the ones they had before 0.28.0, still read. */
+export const KEPT = "keptCopy";
+export const DELETED = "deletion";
+const FORMER = { [KEPT]: "trapCopy", [DELETED]: "trapRestore" };
+export const messageInfo = (message, key) => message.getFlag?.(MODULE_ID, key) ?? message.getFlag?.(MODULE_ID, FORMER[key]);
+
 /** What every client receives: neither a name nor that it was a trap. */
 export const bareContent = () => `<p>${foundry.utils.escapeHTML(loc("TrapDelete.MessageBare"))}</p>`;
 
-/** To this GM alone. `flags`: this module's flags on the message, ids only. */
+/** To this GM alone. `flags`: this module's flags on the message, ids only, under a key that does not say « trap » (`KEPT`, `DELETED`). */
 export const sendBare = flags => ChatMessage.implementation.create({
   whisper: [game.user.id], speaker: { alias: loc("TrapDelete.Speaker") }, flags: { [MODULE_ID]: flags }, content: bareContent()
 });

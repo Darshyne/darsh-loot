@@ -70,10 +70,14 @@ describe("a message with buttons, filled on the GM's screen", () => {
 describe("the kept copy of a converted trap", () => {
   it("stored without its name; drawn with it and its two buttons", async () => {
     await tellCopies(game.scenes.get("crypt"), [{ id: "z1", name: copy.name }]);
-    expect(JSON.stringify(chat)).not.toContain("SECRET");
+    expect(JSON.stringify(chat)).not.toMatch(/SECRET|trap(?!Delete)/i);
     const html = draw(chat[0].flags[DAS]);
     expect(html.box.innerHTML).toContain("SECRET darts");
     expect(html.querySelectorAll("button.dlo-trap-copy").map(b => [b.dataset.do, b.disabled])).toEqual([["back", false], ["forget", false]]);
+  });
+  it("written by an earlier version, under its former key: its buttons work", () => {
+    const html = draw({ trapCopy: { scene: "crypt", id: "z1" } }, drawn('<p>A</p><button type="button" class="dlo-trap-copy" data-do="back">'));
+    expect(html.querySelectorAll("button.dlo-trap-copy").map(b => b.disabled)).toEqual([false]);
   });
   it("the copy gone since: no dead button, the reason; not a GM: nothing written", async () => {
     await tellCopies(game.scenes.get("crypt"), [{ id: "z1" }]);
@@ -88,7 +92,7 @@ describe("the kept copy of a converted trap", () => {
 });
 
 describe("a deletion that could be restored, after a reload", () => {
-  const flags = { trapRestore: { id: "1-1", until: Date.now() + 60000 } };
+  const flags = { deletion: { id: "1-1", until: Date.now() + 60000 } };
   it("named, and said to be past restoring: no dead button", () => {
     store.set(`${DAS}.deleted.1-1`, JSON.stringify(["SECRET pit"]));
     const html = draw(flags);

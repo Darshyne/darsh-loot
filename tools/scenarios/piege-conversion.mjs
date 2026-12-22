@@ -145,7 +145,7 @@ export default {
         const L = key => game.i18n.localize("DLO.TrapConvert." + key);
         return { gm: game.user.isGM, there: canvas.scene?.id === args.scene, hidden: tile?.hidden, visible: tile?.object?.visible ?? false,
           entries: (entries ?? []).map(e => e.label).filter(l => ["Menu", "BackMenu", "ForgetMenu"].some(k => l === L(k))),
-          messages: game.messages.filter(m => m.getFlag("darsh-loot", "trapCopy")).filter(m => m.visible).length };`, { scene: setup.scene, tile: done?.tile.id });
+          messages: game.messages.filter(m => m.getFlag("darsh-loot", "keptCopy")).filter(m => m.visible).length };`, { scene: setup.scene, tile: done?.tile.id });
       ctx.log(`player: ${JSON.stringify(p)}`);
       ctx.expect(p && !p.gm && p.there && p.hidden && !p.visible && !p.entries.length && !p.messages, `a player sees no image, no entry, no message`);
     } else ctx.log("no player client: player side not checked");
@@ -294,14 +294,14 @@ export default {
       const text = await answer("yes");
       await run; await wait(1200);
       const mine = key => game.messages.contents.filter(m => m.getFlag("darsh-loot", key) && (m.timestamp >= start - 1000));
-      const copy = mine("trapCopy")[0], restore = mine("trapRestore")[0]?.getFlag("darsh-loot", "trapRestore");
+      const copy = mine("keptCopy")[0], restore = mine("deletion")[0]?.getFlag("darsh-loot", "deletion");
       const data = { name: args.names.alone };
       const menu = [];
       Hooks.callAll("dnd5e-combat.groundMenu", menu, { token: null, point: { x: 450, y: 350 } });
       const elsewhere = [];
       Hooks.callAll("dnd5e-combat.groundMenu", elsewhere, { token: null, point: { x: 950, y: 350 } });
       const out = { text, live: live("alone"), menu: [!!entry(menu, "TrapConvert.BackMenuOf", data), !!entry(menu, "TrapConvert.ForgetMenuOf", data)],
-        elsewhere: !!entry(elsewhere, "TrapConvert.BackMenuOf", data), message: !!copy && !JSON.stringify([copy, ...mine("trapRestore")].map(m => m.toObject())).includes(data.name) };
+        elsewhere: !!entry(elsewhere, "TrapConvert.BackMenuOf", data), message: !!copy && !JSON.stringify([copy, ...mine("deletion")].map(m => m.toObject())).includes(data.name) };
       const html = copy ? await copy.renderHTML() : null;
       out.shown = !!html?.textContent.includes(data.name);
       html?.querySelector('button[data-do="back"]')?.click();
@@ -310,7 +310,7 @@ export default {
       Object.assign(out, { back: live("alone"), same: state() === before, differ: differ(before, state()) });
       await restoreTrap(restore?.id); await wait(1000);
       out.restored = live("alone");
-      for ( const m of [...mine("trapCopy"), ...mine("trapRestore")] ) await m.delete();
+      for ( const m of [...mine("keptCopy"), ...mine("deletion")] ) await m.delete();
       return out;`, setup);
     ctx.log(`orphan: ${JSON.stringify(orphan)}`);
     ctx.expect(orphan?.live.length === 0 && orphan.text?.includes("DAS trap alone") && orphan.message, `deleted: its window and a private message say the token's copy is kept`);

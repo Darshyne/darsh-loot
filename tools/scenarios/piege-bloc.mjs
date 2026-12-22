@@ -88,7 +88,7 @@ export default {
       await game.scenes.get(args.scene)?.delete();
       const left = game.actors.filter(a => a.getFlag("darsh-loot", "test") || (a.getFlag("darsh-loot", "containerOf") ?? "").includes(args.scene));
       if ( left.length ) await Actor.implementation.deleteDocuments(left.map(a => a.id));
-      const cards = game.messages.filter(m => (m.timestamp >= args.since) && m.getFlag("darsh-loot", "trapRestore")).map(m => m.id);
+      const cards = game.messages.filter(m => (m.timestamp >= args.since) && m.getFlag("darsh-loot", "deletion")).map(m => m.id);
       if ( cards.length ) await ChatMessage.implementation.deleteDocuments(cards);
       return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
     if ( !ctx.expect(setup?.viewed && setup.actor, `scene ready, the chest has its store (${JSON.stringify(setup)})`) ) return;
@@ -118,7 +118,7 @@ export default {
     const deleted = await gm(`
       await scene.deleteEmbeddedDocuments("Region", [args.areaA]);
       const dialog = await answer(true);
-      const card = await until(() => game.messages.find(m => (m.timestamp >= args.since) && m.getFlag("darsh-loot", "trapRestore")));
+      const card = await until(() => game.messages.find(m => (m.timestamp >= args.since) && m.getFlag("darsh-loot", "deletion")));
       return { dialog: dialog.open, area: has("Region", args.areaA), tile: has("Tile", args.tile), slab: has("Region", args.slab),
         trapB: trapOf(args.trapB), slabUuid: scene.regions.get(args.slab)?.uuid, card: card ? { bare: !/Trap A|Trap B|slab/.test(JSON.stringify(card.toObject())), shown: /Trap A/.test((await card.renderHTML()).textContent), whisper: card.whisper, gm: card.whisper.every(id => game.users.get(id)?.isGM) } : null };`, setup);
     ctx.expect(deleted?.dialog === 1 && !deleted.area && !deleted.tile, `« Delete the trap »: its area and its origin tile are gone (${JSON.stringify(deleted)})`);
@@ -128,7 +128,7 @@ export default {
 
     // 4. Restore.
     const restored = await gm(`
-      const card = game.messages.find(m => (m.timestamp >= args.since) && m.getFlag("darsh-loot", "trapRestore"));
+      const card = game.messages.find(m => (m.timestamp >= args.since) && m.getFlag("darsh-loot", "deletion"));
       const html = await card.renderHTML();
       document.body.append(html);
       const button = html.querySelector("button.dlo-trap-restore");

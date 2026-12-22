@@ -6,10 +6,10 @@
  * that message: runtime/gm-message.mjs.
  * A copy that cannot be read (damaged, or written by a later version) can only be forgotten: its entry is offered in the same places.
  */
-import { MODULE_ID, loc, log } from "../shared.mjs";
+import { loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { readTrapBackup, trapCopies, trapCopy } from "../adapter/trap-backup.mjs";
-import { sendBare, fillMessage, noButton } from "./gm-message.mjs";
+import { sendBare, fillMessage, noButton, messageInfo, KEPT } from "./gm-message.mjs";
 import { TrapEditor } from "../apps/trap-editor.mjs";
 import { askBack, askForget } from "./trap-convert-back.mjs";
 
@@ -68,11 +68,11 @@ export function closeLostWindow(doc, options, userId) {
 
 /** After their deletion: a private message with the two buttons for each copy. */
 export async function tellCopies(scene, copies) {
-  for ( const { id } of copies ) await sendBare({ trapCopy: { scene: scene.id, id } });
+  for ( const { id } of copies ) await sendBare({ [KEPT]: { scene: scene.id, id } });
 }
 
 function onRenderMessage(message, html) {
-  const info = message.getFlag?.(MODULE_ID, "trapCopy");
+  const info = messageInfo(message, KEPT);
   if ( !info || !game.user.isGM ) return;
   const scene = game.scenes.get(info.scene);
   const kept = scene ? trapCopy(scene, info.id) : null;

@@ -65,7 +65,7 @@ export default {
       if ( args.previous.viewed ) await game.scenes.get(args.previous.viewed)?.view();
       await scene.delete();
       await Actor.deleteDocuments(actors);
-      const notes = game.messages.filter(m => (args.messages ?? []).includes(m.getFlag("darsh-loot", "trapRestore")?.id)).map(m => m.id);
+      const notes = game.messages.filter(m => (args.messages ?? []).includes(m.getFlag("darsh-loot", "deletion")?.id)).map(m => m.id);
       await ChatMessage.deleteDocuments(notes);
       return { actors: actors.length, notes: notes.length };`, setup));
     setup.messages = [];

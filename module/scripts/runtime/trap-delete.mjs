@@ -23,7 +23,7 @@ import { rivalCopy } from "./trap-convert-writes.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { confirmTrapDelete } from "../apps/trap-delete-dialog.mjs";
 import { copiesOf, tellCopies } from "./trap-copies.mjs";
-import { sendBare, fillMessage, noButton } from "./gm-message.mjs";
+import { sendBare, fillMessage, noButton, messageInfo, DELETED } from "./gm-message.mjs";
 
 /** What our own writes carry: a fresh object per write, since the core writes into the options it is given. */
 const options = () => ({ dloTrapDelete: true, dloNoFollow: true });
@@ -185,7 +185,7 @@ function storedNames(id) {
 async function restoreMessage(id, snapshot) {
   try { sessionStorage.setItem(namesKey(id), JSON.stringify(snapshot.names)); }
   catch(err) { log.info("names of a deleted trap not kept:", err.message); }   // refused by the browser: the bare sentence after a reload
-  return sendBare({ trapRestore: { id, until: snapshot.until } });
+  return sendBare({ [DELETED]: { id, until: snapshot.until } });
 }
 
 /** Lot 5d: a deleted zone trap whose trap token was put back meanwhile, or replaced again since, is not restored beside it. */
@@ -231,7 +231,7 @@ export async function restoreTrap(id) {
 
 /** The button of the private message: works for 10 minutes, on the client that deleted. */
 function onRenderMessage(message, html) {
-  const info = message.getFlag?.(MODULE_ID, "trapRestore");
+  const info = messageInfo(message, DELETED);
   if ( !info || !game.user.isGM ) return;
   const live = () => snapshots.has(info.id) && (Date.now() <= info.until);
   const names = snapshots.get(info.id)?.names ?? storedNames(info.id), escape = foundry.utils.escapeHTML;

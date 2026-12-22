@@ -78,7 +78,7 @@ export default {
       if ( p?.viewed ) await game.scenes.get(p.viewed)?.view(p.level ? { level: p.level } : {});
       await scene?.delete();
       for ( const a of game.actors.filter(a => a.getFlag("darsh-loot", "test")) ) await a.delete();
-      for ( const m of [...messages("trapCopy"), ...messages("forced"), ...messages("operation")] ) if ( m.timestamp > Date.now() - 300000 ) await m.delete();
+      for ( const m of [...messages("keptCopy"), ...messages("forced"), ...messages("operation")] ) if ( m.timestamp > Date.now() - 300000 ) await m.delete();
       if ( p ) await game.settings.set("darsh-loot", "advancedTraps", p.advanced);
       if ( p && (game.paused !== p.paused) ) await game.togglePause(p.paused, { broadcast: true });
       return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
@@ -204,7 +204,7 @@ export default {
       const labels = () => orphanEntries(scene, { x: 450, y: 350 }).map(e => e.label);
       const out = { menu: labels() };
       await b.parent.delete(); await wait(1200);
-      const m = messages("trapCopy").filter(m => m.getFlag("darsh-loot", "trapCopy").id === args.turn.id);
+      const m = messages("keptCopy").filter(m => m.getFlag("darsh-loot", "keptCopy").id === args.turn.id);
       Object.assign(out, { told: m.length, orphan: labels() });
       return out;`, { ...setup, turn });
     ctx.expect(off?.menu.length === 2 && off.orphan.length === 2, `switched off in Foundry's window, its square offers « Back » and « Forget » (${off?.menu})`);
