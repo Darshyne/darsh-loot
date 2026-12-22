@@ -113,6 +113,13 @@ function tellOwners(token, { fired=false }) {
   return users.length > 0;
 }
 
+/** For the whole table: the engine has just announced a door bursting open, and this one stays closed. */
+function sayDoorHolds(token) {
+  const ChatMessage = foundry.documents.ChatMessage.implementation;
+  ChatMessage.create({ speaker: ChatMessage.getSpeaker({ token }), content: `<p>${foundry.utils.escapeHTML(loc("TrappedTrap.Door.Holds", { name: token?.name ?? "" }))}</p>` })
+    .catch(err => log.warn("trapped door: not said:", err.message));
+}
+
 /** Ask (a spotted trap: the player first), then open or say why not. Resolves to the GM's answer, null when given up. */
 async function tryOpening(wall, h, { sound, [DOOR_FOR]: other=null }={}) {
   const opener = openerOf(wall, game.user);
@@ -168,6 +175,7 @@ async function onLockAttempt({ door, token, method, outcome }={}) {
   const answer = await heldClosed(wall);
   if ( !answer || (wall.ds !== states().LOCKED) ) return;
   await wall.update({ ds: states().CLOSED });
+  sayDoorHolds(token?.document ?? token);
   tellOwners(token?.document ?? token, answer);
 }
 

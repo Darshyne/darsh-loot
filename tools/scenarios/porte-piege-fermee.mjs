@@ -133,6 +133,8 @@ export default {
     ctx.expect(failed?.outcome === "failure" && failed.lost === 5 && failed.ds === LOCKED, `a failed pick sets off a trap set for it, the door stays locked (${tell(failed)})`);
     await reset(LOCKED);
     const forced = await player(LOCK, { method: "force", total: 30 });
+    const publicLine = await gm(`return game.messages.contents.slice(-8).filter(m => m.content.includes(game.i18n.format("DLO.TrappedTrap.Door.Holds", { name: "DAS door opener" })) && !m.whisper.length).length;`);
+    ctx.expect(publicLine === 1, `forced: the table reads once that the door still holds (${publicLine})`);
     const pushed = await click();
     ctx.expect(forced?.outcome === "success" && forced.ds === CLOSED && forced.lost === 5 && forced.told, `forced: the trap goes off, the door unlocked but closed, its player told (${tell(forced)})`);
     ctx.expect(pushed?.ds === OPEN && !pushed.lost, `forced: the next try opens it (${tell(pushed)})`);

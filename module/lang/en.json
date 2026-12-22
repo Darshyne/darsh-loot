@@ -1148,6 +1148,7 @@
       "Door": {
         "StaysClosed": "The door's trap goes off: it stays closed. Open it again once the trap is over.",
         "StillPlaying": "The door's trap is not over yet. Open it once it is.",
+        "Holds": "{name} has broken the lock, but the door itself still holds: it stays closed for now.",
         "ReleaseText": "The door stays closed until its trap is over. You can open it anyway: it will then open for everyone. The trap itself goes on.",
         "ReleaseWhat": "let a trapped door open",
         "Released": "The door can be opened again."
