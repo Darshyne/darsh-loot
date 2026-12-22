@@ -13,10 +13,11 @@ const { registerTrapDoors, heldClosed, DOOR_FOR } = await import("../module/scri
 const { startRun, releaseTrap } = await import("../module/scripts/runtime/trap-playing.mjs");
 registerTrapDoors();
 
-const UUID = "Scene.s.Wall.w";
+let UUID, count = 0;   // another door in each test
 let wall, token, near;
 const call = (name, ...args) => (hooks[name] ?? []).map(fn => fn(...args));
 const settle = () => tick(250);   // wide enough for a loaded machine
+const later = () => tick(1300);   // past the moment a held door ignores the same gesture
 
 /** Foundry's update, hooks included; `noHook`: as a module that turns them off. */
 async function update(changes, options={}) {
@@ -41,6 +42,7 @@ function door(trap={}, ds=0) {
 const trap = () => wall.flags["darsh-loot"].trap;
 
 beforeEach(() => {
+  UUID = `Scene.s.Wall.w${++count}`;
   documents.clear();
   near = true;
   game.combats = new Map();
@@ -59,8 +61,19 @@ describe("opening a trapped door", () => {
     await wall.update({ ds: 1 }); await settle();
     expect(wall.ds).toBe(0);
     expect(trap().armed).toBe(false);
+    await later();
     await wall.update({ ds: 1 }); await settle();
     expect(wall.ds).toBe(1);
+  });
+
+  it("a walk that clicks it three times in a row: one trap, one reason, still closed", async () => {
+    door();
+    const said = [], warn = ui.notifications.warn;
+    ui.notifications.warn = m => said.push(m);
+    for ( let i = 0; i < 3; i++ ) { await wall.update({ ds: 1 }); await tick(30); }
+    await settle();
+    ui.notifications.warn = warn;
+    expect([wall.ds, trap().armed, said]).toEqual([0, false, ["DLO.TrappedTrap.Door.StaysClosed"]]);
   });
 
   it("locked and opened directly: stays locked", async () => {
@@ -94,7 +107,7 @@ describe("opening a trapped door", () => {
     const end = startRun("fire", UUID);
     await wall.update({ ds: 1 }, { [DOOR_FOR]: token.uuid }); await settle();   // for a lever's user: no question to the GM
     expect(wall.ds).toBe(0);
-    releaseTrap(UUID);
+    releaseTrap(UUID); await later();
     await wall.update({ ds: 1 }); await settle();
     expect(wall.ds).toBe(1);
     end();
@@ -111,7 +124,7 @@ describe("opening a trapped door", () => {
     door();
     await wall.update({ ds: 1 });
     expect(await heldClosed(wall)).toEqual({ fired: true });
-    await settle();
+    await later();
     await wall.update({ ds: 1 });
     expect(await heldClosed(wall)).toBe(null);
   });

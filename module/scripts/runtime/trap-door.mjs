@@ -35,6 +35,21 @@ function takeGrant(wall) {
   return until >= Date.now();
 }
 
+/**
+ * On this client: the doors whose opening is being asked, or was refused a moment ago (wall UUID → the answer to come). The engine's walk
+ * clicks a door again as soon as it finds it still closed, three times in a row: one gesture, so one question and one reason.
+ */
+const asking = new Map();
+const SAME_GESTURE_MS = 1000;
+
+function askOnce(wall, h, options) {
+  const uuid = wall.uuid;
+  const answer = tryOpening(wall, h, options).catch(err => { log.warn("trapped door:", err.message); return null; });
+  asking.set(uuid, answer);
+  answer.then(a => { if ( a?.open ) asking.delete(uuid); else setTimeout(() => asking.delete(uuid), SAME_GESTURE_MS); });
+  return answer;
+}
+
 /** At the active GM: the last held opening of each door, for the forced lock or the lever that made it. */
 const held = new Map();
 
@@ -77,8 +92,9 @@ function onPreUpdateWall(wall, changes, options) {
   if ( (changes.ds !== states().OPEN) || (wall.ds === states().OPEN) || options[OPEN_OK] || !isDoorWall(wall) ) return;
   held.delete(wall.uuid);
   const h = trapHandle(wall);
-  if ( !h || !mustAsk(h) ) return;
-  const answer = tryOpening(wall, h, options).catch(err => { log.warn("trapped door:", err.message); return null; });
+  const same = asking.get(wall.uuid);   // the same gesture again: held back too, without a word
+  if ( !same && !(h && mustAsk(h)) ) return;
+  const answer = same ?? askOnce(wall, h, options);
   if ( isActiveGM() ) held.set(wall.uuid, answer);
   if ( Object.keys(changes).every(key => ["ds", "_id"].includes(key)) ) return false;
   delete changes.ds;
