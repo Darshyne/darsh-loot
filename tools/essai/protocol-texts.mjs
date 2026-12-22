@@ -15,6 +15,8 @@ Pour chaque étape : faites le geste, comparez avec le résultat attendu, cochez
 
 **Le joueur.** Ouvrez un second navigateur (par exemple Edge, si Foundry est dans l'application ou dans Chrome). Allez à \`http://localhost:30000\` et connectez-vous avec le compte joueur choisi. Mettez les deux fenêtres côte à côte.
 
+Si cette adresse ne répond pas, prenez l'adresse affichée dans la barre de votre navigateur MJ. Le compte joueur n'a pas besoin de changer de mot de passe : connectez-vous comme d'habitude.
+
 **Changer de scène.** Le MJ fait un clic droit sur la scène dans la barre du haut, puis « Activer » (« Activate »). Le joueur suit tout seul.
 
 **Se repérer.** Les étiquettes sur la carte portent le numéro des étapes. Le livre en haut à gauche de chaque scène rappelle les étapes. Le MJ est seul à le voir.
