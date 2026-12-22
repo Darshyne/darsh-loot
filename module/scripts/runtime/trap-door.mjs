@@ -10,7 +10,7 @@ import { askGM } from "./take.mjs";
 import { armedNow, trapGate, springNow, springTrap } from "./traps.mjs";
 import { trapPlaying, usePass } from "./trap-playing.mjs";
 import { gmOpensAnyway } from "./trap-release.mjs";
-import { tellDoorStaysClosed } from "./feedback.mjs";
+import { tellDoorStaysClosed, tellGMs } from "./feedback.mjs";
 import { trapHandle, isDoorWall, handleDistance } from "../adapter/trapped.mjs";
 import { heavyEnough } from "../adapter/trap-reach.mjs";
 import { triggersOn } from "../core/traps.mjs";
@@ -156,13 +156,14 @@ async function handleOpen({ wall: uuid, by=null, force=false }, { user }) {
   return force ? grant(wall) : judge(wall, user, (user.isGM && by) ? fromUuidSync(by, { strict: false }) : null);
 }
 
-/** A GM opens a trapped door with nobody near who could set the trap off: the GMs know why nothing happened. */
-function whisperNotSetOff(wall) {
+/**
+ * A GM opens a trapped door with nobody near who could set the trap off: the GMs know why nothing happened. Not in the chat: every client
+ * receives a whisper, and this one says that the door is trapped.
+ */
+function tellNotSetOff(wall) {
   log.info(`trapped door ${wall.id}: opened by a GM with nobody near, the trap stays armed`);
   const distance = `${sceneSetting("reach", wall.parent) * 2} ${wall.parent.grid.units ?? ""}`.trim();
-  foundry.documents.ChatMessage.implementation.create({ whisper: game.users.filter(u => u.isGM).map(u => u.id),
-    content: `<p>${foundry.utils.escapeHTML(loc("TrappedTrap.Door.NotSetOff", { distance }))}</p>` })
-    .catch(err => log.warn("trapped door: GMs not told:", err.message));
+  tellGMs(loc("TrappedTrap.Door.NotSetOff", { distance }));
 }
 
 async function judge(wall, user, by=null) {
@@ -173,7 +174,7 @@ async function judge(wall, user, by=null) {
   const { token, reason } = openerOf(h, user, by);
   const free = user.isGM && !by;   // a GM's own gesture: never refused
   if ( !token && !free ) return { [reason]: true };
-  if ( !token ) whisperNotSetOff(wall);
+  if ( !token ) tellNotSetOff(wall);
   else if ( usePass(h, token) ) return grant(wall);   // a delay of 0, already set off by this opener
   else if ( await springNow(h, token, "open") ) return { fired: true };
   if ( trapPlaying(h) ) return { playing: true };   // two openers at once: the second one finds it being played

@@ -21,7 +21,7 @@ import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engi
 import { concealedTraps } from "../adapter/trapped.mjs";
 import { aimable, aimScene, aimDistance, aimName } from "./search-aim.mjs";
 import { isDasZone, syncRegion, syncTrapParts } from "./concealed-regions.mjs";
-import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
+import { feedbackCard, playForAll, SOUNDS, tellGMs } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 
 /** 0.17.2 : le bruit d'une fouille en cours (le froissement d'un objet posé), entendu de tous. */
@@ -30,7 +30,7 @@ const RUMMAGE_SOUND = SOUNDS.rummage;
 /** Tout ce qui est encore caché sur une scène : zones et murs cachés, et pièges de coffre ou de porte (0.16.0). */
 const hiddenThings = scene => [...concealedThings(scene), ...concealedTraps(scene)];
 
-const SEARCH_QUERY = `${MODULE_ID}.search`, HALT_QUERY = `${MODULE_ID}.halt`, TELL_QUERY = `${MODULE_ID}.searchTold`;
+const SEARCH_QUERY = `${MODULE_ID}.search`, HALT_QUERY = `${MODULE_ID}.halt`;
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
@@ -275,23 +275,14 @@ async function handleSearch(payload, { user }) {
 }
 
 /**
- * TRP-114: another roll in the chat would say that the object aimed at hides something, even whispered: every client receives every message.
- * That skill is rolled without any message, and the GMs read the total in a notification.
+ * Any skill but Perception: its roll in the chat would say that something hidden asks for it, even whispered (every client receives every
+ * message). Rolled without any message; the GMs read the total in a notification.
  */
 async function judgeSilently(token, skill) {
   const rolls = await token.actor.rollSkill({ skill }, { configure: false }, { create: false });
   const total = rolls?.[0]?.total ?? -Infinity;
-  const text = loc("Hidden.SilentRoll", { name: token.name, skill: game.i18n.localize(HIDDEN_SKILLS[skill]), total });
-  for ( const user of game.users.filter(u => u.active && u.isGM) ) {
-    if ( user.isSelf ) tellGM({ text }, { user });
-    else user.query(TELL_QUERY, { text }, { timeout: 5000 }).catch(err => log.warn("silent roll: a GM was not told:", err.message));
-  }
+  tellGMs(loc("Hidden.SilentRoll", { name: token.name, skill: game.i18n.localize(HIDDEN_SKILLS[skill]), total }));
   return total;
-}
-
-function tellGM({ text }, { user }) {
-  if ( user.isGM && game.user.isGM ) ui.notifications.info(foundry.utils.escapeHTML(String(text)));
-  return true;
 }
 
 /**
@@ -346,7 +337,7 @@ async function search(token, { delayMs=0, perception=null, aim=null }) {
   // (dice/basic-roll.mjs:271), le cœur ne le reconnaît pas et le jet devenait public (vu le 2026-10-06).
   const totals = merged ? { prc: perception } : {}, messages = [];
   for ( const skill of skills ) {
-    if ( aim && (skill !== "prc") ) { totals[skill] = await judgeSilently(token, skill); continue; }
+    if ( skill !== "prc" ) { totals[skill] = await judgeSilently(token, skill); continue; }
     const known = new Set(game.messages.keys());
     const rolls = await actor.rollSkill({ skill }, { configure: false }, { rollMode: "gm" });
     totals[skill] = rolls?.[0]?.total ?? -Infinity;
@@ -468,7 +459,6 @@ function onRenderWallConfig(app, html) {
 export function registerHiddenInit() {
   CONFIG.queries[SEARCH_QUERY] = handleSearch;
   CONFIG.queries[HALT_QUERY] = handleHalt;
-  CONFIG.queries[TELL_QUERY] = tellGM;
 }
 
 export function registerHidden() {

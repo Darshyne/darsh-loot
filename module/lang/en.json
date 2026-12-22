@@ -748,7 +748,7 @@
       "SearchTraps": "Search for traps",
       "SearchingTraps": "{name} searches {object} for traps.",
       "NothingOn": "You notice nothing unusual on {name}.",
-      "SilentRoll": "{name} searches for traps, {skill}: {total}. The players do not see this roll.",
+      "SilentRoll": "{name} searches, {skill}: {total}. The players do not see this roll.",
       "Interrupted": "{name} moved: search interrupted.",
       "Nothing": "You notice nothing special.",
       "Found": {

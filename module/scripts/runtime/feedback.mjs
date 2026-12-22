@@ -8,7 +8,7 @@
  *    du moteur est local, la carte le fait voir partout.
  */
 
-import { MODULE_ID, loc } from "../shared.mjs";
+import { MODULE_ID, loc, log } from "../shared.mjs";
 import { engineNotice, engineTimer } from "../adapter/engine.mjs";
 import { route } from "./router.mjs";
 
@@ -111,7 +111,26 @@ function onCreateMessage(message) {
   for ( const o of f.also ?? [] ) engineNotice(o.token, o.text, o.kind);
 }
 
+const NOTE_QUERY = `${MODULE_ID}.gmNote`;
+
+/**
+ * Tell the connected GMs something the players must not learn, in a notification: a whispered chat message is received by every client,
+ * only not shown.
+ */
+export function tellGMs(text) {
+  for ( const user of game.users.filter(u => u.active && u.isGM) ) {
+    if ( user.isSelf ) noteHere({ text }, { user });
+    else user.query(NOTE_QUERY, { text }, { timeout: 5000 }).catch(err => log.warn("a GM was not told:", err.message));
+  }
+}
+
+function noteHere({ text }, { user }) {
+  if ( user.isGM && game.user.isGM ) ui.notifications.info(foundry.utils.escapeHTML(String(text)));
+  return true;
+}
+
 export function registerFeedback() {
+  CONFIG.queries[NOTE_QUERY] = noteHere;
   route("createChatMessage", "action feedback: floating text", onCreateMessage);
 }
 

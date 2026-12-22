@@ -170,6 +170,12 @@ export default {
       const arcanaState = await at("trapped");
       ctx.expect(tell(arcana) === tell(plain) && arcanaState?.tried === 1, `${mode}: a trap asking for Arcana, missed: nothing more is seen by the player (${tell([arcana, arcanaState])})`);
 
+      // The surroundings, that trap within reach: nothing in what the player receives says that Arcana was rolled.
+      await reset("-30", "arc");
+      const wide = await player(`return around();`);
+      const wideState = await at("trapped");
+      ctx.expect(wideState?.tried === 1 && wide.data.filter(d => !d.includes('"rolls":[]')).length === 1 && !wide.data.some(d => d.includes('"skill":"arc"')),
+        `${mode}: « Search the surroundings » near a trap asking for Arcana: one roll received, Perception (${tell([wide?.data?.map(d => d.slice(0, 60)), wideState])})`);
     }
     await gm(`await game.settings.set("darsh-loot", "searchMerge", false); return true;`);
 

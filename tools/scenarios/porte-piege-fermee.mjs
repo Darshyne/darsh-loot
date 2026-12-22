@@ -187,10 +187,14 @@ export default {
 
     // 5. Nobody near; a door already open.
     await reset();
+    const known = await player(`return [...game.messages.keys()];`);
+    const told = await gm(`const list = [], own = ui.notifications.info; ui.notifications.info = function(m, ...rest) { list.push(m); return own.call(this, m, ...rest); };
+      globalThis.dloNotes = { list, own }; return true;`);
     const alone = await gm(`await scene.tokens.get(args.token).update({ x: 1300, y: 800 }, { animate: false, teleport: true }); await wait(500); return click();`);
     ctx.expect(alone?.ds === OPEN && alone.armed, `nobody near: the GM opens it, the trap stays armed (${tell(alone)})`);
-    const why = await gm(`return game.messages.contents.slice(-4).filter(m => m.whisper.length && m.whisper.every(id => game.users.get(id)?.isGM) && m.content.includes("10 ft")).length;`);
-    ctx.expect(why === 1, `the GMs read why the trap did not go off (${why})`);
+    const why = await gm(`const { list, own } = globalThis.dloNotes; ui.notifications.info = own; delete globalThis.dloNotes; return list.filter(m => m.includes("10 ft")).length;`);
+    const received = await player(`return game.messages.filter(m => !args.known.includes(m.id)).length;`, { known });
+    ctx.expect(told && why === 1 && received === 0, `the GM is told why the trap did not go off, the player's client receives no message (${why}, ${received})`);
     const shut = await gm(`await scene.tokens.get(args.token).update({ x: 400, y: 400 }, { animate: false, teleport: true }); await wait(1000); const ds = door().ds; return { ds, ...(await click().then(r => ({ after: r.ds, armed: r.armed }))) };`);
     ctx.expect(shut?.ds === OPEN && shut.after === CLOSED && shut.armed, `an open trapped door stays open, and closing it sets nothing off (${tell(shut)})`);
 

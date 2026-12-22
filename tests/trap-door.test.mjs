@@ -3,7 +3,7 @@
  * off, the door opens on the next try. The fake wall calls the module's hooks as Foundry does (`preUpdateWall` may cancel).
  */
 import { describe, it, expect, beforeEach, afterEach } from "vitest";
-import { installFakeFoundry, documents, tick } from "./fake-foundry.mjs";
+import { installFakeFoundry, documents, tick, chat } from "./fake-foundry.mjs";
 
 installFakeFoundry();
 const hooks = {};
@@ -65,6 +65,16 @@ describe("opening a trapped door", () => {
     await later();
     await wall.update({ ds: 1 }); await settle();
     expect(wall.ds).toBe(1);
+  });
+
+  it("nobody near: it opens for the GM, who is told outside the chat", async () => {
+    near = false; door();
+    const said = [], info = ui.notifications.info, before = chat.length;
+    if ( !game.users.includes(game.user) ) game.users.push(game.user);
+    ui.notifications.info = m => said.push(m);
+    await wall.update({ ds: 1 }); await settle();
+    ui.notifications.info = info;
+    expect([wall.ds, trap().armed, said.length, chat.length - before]).toEqual([1, true, 1, 0]);
   });
 
   it("a walk that clicks it three times in a row: one trap, one reason, still closed", async () => {
