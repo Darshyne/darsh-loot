@@ -18,6 +18,7 @@ import { trapHandle, anyKnown, isTrapToken, clickTrapsOn } from "../adapter/trap
 import { trapPlaceAt, disarmEntry, trapGroundEntries } from "./trap-ground-menu.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
+import { aimedSearchEntries } from "./aimed-search.mjs";
 import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting } from "../adapter/engine.mjs";
 import { sceneContainers } from "../adapter/container-behavior.mjs";
 import { sceneZones, MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
@@ -398,8 +399,9 @@ function onGroundMenu(entries, { token, point }) {
   if ( !behavior ) return;
   // The GM's own entries on a container or a pile (hide, show, lock, settings), in combat too.
   const gmEntries = gmContainerEntries(behavior);
+  const aimed = aimedSearchEntries(behavior, token);   // TRP-114, in combat too, trapped or not
   if ( closedInCombat("container") ) {
-    entries.push(...gmEntries);
+    entries.push(...aimed, ...gmEntries);
     return;
   }
   // 0.16.0 : un coffre au piège repéré se désamorce d'ici (on y va d'abord).
@@ -414,7 +416,7 @@ function onGroundMenu(entries, { token, point }) {
   if ( trap ) entries.push(...gmTrapEntries(trap));   // 0.17.0
   entries.push({ group: "container", icon: "fa-solid fa-box-open", label: loc("Window.SearchContainer"),
     run: () => visitSource(containerSource(behavior), token) });
-  entries.push(...gmEntries);
+  entries.push(...aimed, ...gmEntries);
 }
 
 /** Les leviers et mécanismes d'une case : « Actionner » pour le personnage en main, et pour le MJ réinitialiser et régler. */

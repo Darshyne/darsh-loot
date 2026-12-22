@@ -11,6 +11,7 @@
 import { MODULE_ID, loc, log, setting } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { requestSearch } from "./hidden.mjs";
+import { takeAim } from "./search-aim.mjs";
 import { searchWait } from "../core/hidden.mjs";
 import { mergedCooldownMinutes, judgesAfterSearch } from "../core/search-merged.mjs";
 import { SEARCHED_HOOK, USE_ISSUES_HOOK } from "../adapter/engine.mjs";
@@ -19,9 +20,10 @@ const enabled = () => setting("searchMerge") === true;
 
 /** The engine's Search was rolled on this client: judge the surroundings with its total. */
 function onSearched({ actor, token, total }={}) {
+  const aim = token ? takeAim(token) : null;   // TRP-114: « Search for traps » went through the engine's Search
   if ( !judgesAfterSearch({ enabled: enabled(), total, hasToken: !!token?.parent, isOwner: !!actor?.isOwner }) ) return;
   log.info(`one search: ${token.name} judges the surroundings with Perception ${total}`);
-  return requestSearch(token, { perception: total });
+  return requestSearch(token, { perception: total, aim });
 }
 
 /** The delay between two searches, out of combat, as a reason against the engine's Search (forceable, the GM told). */

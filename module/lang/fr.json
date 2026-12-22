@@ -745,6 +745,10 @@
       "Search": "Fouiller les environs",
       "Searching": "{name} fouille les environs.",
       "SearchingBar": "{name} fouille les environs…",
+      "SearchTraps": "Chercher des pièges",
+      "SearchingTraps": "{name} cherche des pièges : {object}.",
+      "NothingOn": "Vous ne remarquez rien de spécial sur {name}.",
+      "SilentRoll": "{name} cherche des pièges, {skill} : {total}. Les joueurs ne voient pas ce jet.",
       "Interrupted": "{name} a bougé : fouille interrompue.",
       "Nothing": "Vous ne remarquez rien de spécial.",
       "Found": {

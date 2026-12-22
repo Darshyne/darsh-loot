@@ -19,6 +19,7 @@ import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWal
 import { concealedThings, reaches, passiveScore, playerToken, wallHidden, readersOf } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch } from "../adapter/engine.mjs";
 import { concealedTraps } from "../adapter/trapped.mjs";
+import { aimable, aimScene, aimDistance, aimName, keepAim } from "./search-aim.mjs";
 import { isDasZone, syncRegion, syncTrapParts } from "./concealed-regions.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
@@ -149,24 +150,30 @@ async function onMoveToken(token, changes) {
  * « Fouiller les environs » pour ce token : chez le MJ, chaque objet caché à portée (rayon arrêté par les murs) est testé
  * avec sa compétence, jet caché au joueur ; le joueur ne reçoit que « Vous remarquez … » ou « Vous ne remarquez rien de
  * spécial ».
+ * TRP-114: `aim`, a container or a door — « Search for traps »: the same search for that one object.
  */
-export async function requestSearch(token, { perception=null }={}) {
+export async function requestSearch(token, { perception=null, aim=null }={}) {
   if ( !token ) { ui.notifications.warn(loc("Window.NoLooter")); return null; }
   // Core#327 ("One Search", runtime/search-merged.mjs): Loot's own entries use the engine's Search item, which comes back here with its total.
-  if ( (perception === null) && setting("searchMerge") && engineSearchItem(token.actor) ) return engineUseSearch(engineSearchItem(token.actor));
+  if ( (perception === null) && setting("searchMerge") && engineSearchItem(token.actor) ) {
+    keepAim(token, aim);
+    const used = await engineUseSearch(engineSearchItem(token.actor));
+    if ( !used ) keepAim(token, null);   // refused or given up: the next search is not aimed
+    return used;
+  }
   // 0.14.5 : ce qui refuserait la fouille se dit avant d'attendre (le MJ revérifie tout ensuite) ; puis le chat, le ping autour du
   // token et, hors combat, la barre de la durée de la fouille — un déplacement l'interrompt.
   const refusal = (perception === null) ? searchRefusal(token) : null;
   if ( refusal ) { ui.notifications.warn(refusal); return null; }
-  await announceSearch(token);
+  await announceSearch(token, aim);
   // The GM gets the search as it starts, waits for its whole duration, then rolls (OBJ-51, `search`). Moving interrupts it, on both sides.
   const delayMs = searchDuration() * 1000;
   const [result, done] = await Promise.all([
-    askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, delayMs, perception }, { timeout: delayMs + 20000 }),
+    askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, delayMs, perception, aim: aim?.uuid ?? null }, { timeout: delayMs + 20000 }),
     searchDelay(token)
   ]);
   if ( !done || result?.interrupted ) { ui.notifications.info(loc("Hidden.Interrupted", { name: token.name })); return null; }
-  if ( result && !result.found ) ui.notifications.info(loc("Hidden.Nothing"));
+  if ( result && !result.found ) ui.notifications.info(aim ? loc("Hidden.NothingOn", { name: foundry.utils.escapeHTML(aimName(aim)) }) : loc("Hidden.Nothing"));
   return result;
 }
 
@@ -188,10 +195,11 @@ function searchRefusal(token) {
 }
 
 /** Le message public « X fouille les environs », et un ping de la taille du rayon de fouille autour du token (vu de tous). */
-async function announceSearch(token) {
+async function announceSearch(token, aim=null) {
+  const text = aim ? loc("Hidden.SearchingTraps", { name: token.name, object: aimName(aim) }) : loc("Hidden.Searching", { name: token.name });
   await ChatMessage.implementation.create({
     speaker: ChatMessage.implementation.getSpeaker({ token, actor: token.actor }),
-    content: `<p><i class="fa-solid fa-magnifying-glass"></i> ${foundry.utils.escapeHTML(loc("Hidden.Searching", { name: token.name }))}</p>`
+    content: `<p><i class="fa-solid fa-magnifying-glass"></i> ${foundry.utils.escapeHTML(text)}</p>`
   });
   pingAround(token);
 }
@@ -248,6 +256,11 @@ async function handleSearch(payload, { user }) {
   const token = fromUuidSync(payload.token, { strict: false });
   if ( !token?.actor ) throw new Error(loc("Refus.Introuvable"));
   if ( !token.actor.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
+  if ( payload.aim ) {
+    const doc = fromUuidSync(payload.aim, { strict: false });
+    if ( !aimable(doc) || (aimScene(doc) !== token.parent) ) throw new Error(loc("Refus.Introuvable"));
+    if ( aimDistance(doc, token) > sceneSetting("reach", token.parent) ) throw new Error(loc("Refus.Loin"));
+  }
   const key = token.actor.uuid;
   if ( searching.has(key) ) throw new Error(loc("Hidden.Searching", { name: token.name }));
   searching.add(key);
@@ -255,7 +268,20 @@ async function handleSearch(payload, { user }) {
   finally { searching.delete(key); }
 }
 
-async function search(token, { delayMs=0, perception=null }) {
+/**
+ * TRP-114: a second roll in the chat, even a private one (players see that a die was thrown), would say that the object aimed at hides
+ * something. That skill is rolled with no roll message; the GMs read the total in a whisper.
+ */
+async function judgeSilently(token, skill) {
+  const rolls = await token.actor.rollSkill({ skill }, { configure: false }, { create: false });
+  const total = rolls?.[0]?.total ?? -Infinity;
+  const ChatMessage = foundry.documents.ChatMessage.implementation;
+  await ChatMessage.create({ speaker: ChatMessage.getSpeaker({ token }), whisper: ChatMessage.getWhisperRecipients("GM").map(u => u.id),
+    content: `<p>${foundry.utils.escapeHTML(loc("Hidden.SilentRoll", { name: token.name, skill: game.i18n.localize(HIDDEN_SKILLS[skill]), total }))}</p>` });
+  return total;
+}
+
+async function search(token, { delayMs=0, perception=null, aim=null }) {
   const actor = token.actor;
   const merged = (setting("searchMerge") === true) && Number.isFinite(perception);   // Core#327: the engine spent the action, rolled Perception
   // En combat, la fouille est l'action Observation (PHB 2024) : le moteur dit si elle est possible et la décompte.
@@ -280,7 +306,8 @@ async function search(token, { delayMs=0, perception=null }) {
   }
   // Read now, not at the start: what was found, disarmed or put out of play meanwhile is no longer searched for.
   const worldRadius = sceneSetting("searchRadius", token.parent);
-  const things = hiddenThings(token.parent).filter(thing => !alreadyTried(thing.tried, actor.id)
+  // Aimed (TRP-114): that object's trap only. A try already used is not said: same roll, same « nothing ».
+  const things = hiddenThings(token.parent).filter(thing => (!aim || (thing.doc.uuid === aim)) && !alreadyTried(thing.tried, actor.id)
     && reaches(token, thing, searchReach(inSceneUnits(thing.hidden, token.parent), worldRadius)));
   // 2026-10-28 (retour de l'utilisateur) : **toujours** un jet — Perception, plus Investigation si un objet à portée se trouve ainsi —,
   // même quand rien n'est caché : ni l'absence de dés ni un verdict plus rapide ne trahissent qu'il n'y a rien. Un jet par compétence,
@@ -291,6 +318,7 @@ async function search(token, { delayMs=0, perception=null }) {
   // (dice/basic-roll.mjs:271), le cœur ne le reconnaît pas et le jet devenait public (vu le 2026-10-06).
   const totals = merged ? { prc: perception } : {}, messages = [];
   for ( const skill of skills ) {
+    if ( aim && (skill !== "prc") ) { totals[skill] = await judgeSilently(token, skill); continue; }
     const known = new Set(game.messages.keys());
     const rolls = await actor.rollSkill({ skill }, { configure: false }, { rollMode: "gm" });
     totals[skill] = rolls?.[0]?.total ?? -Infinity;
