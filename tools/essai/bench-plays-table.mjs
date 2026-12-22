@@ -1,4 +1,6 @@
 /** Bench only: scenes 4 to 7 as played by the scenario `scenes-essai`. The number is the protocol's step. */
+import { part, word } from "./words.mjs";
+
 const heard = (r, words) => [...(r?.said ?? []), ...(r?.chat ?? [])].some(s => s.includes(words));
 
 async function trapWindow({ gm, say, id, fr, shoot, reload }) {
@@ -7,30 +9,30 @@ async function trapWindow({ gm, say, id, fr, shoot, reload }) {
   const act = (col, row, label, then="", ms=1500) => gm(`return told(async () => { const m = await right(cell(args.col, args.row)); if ( !(await choose(args.label)) ) return m.labels; ${then} }, args.ms);`, { col, row, label, ms });
   const EDITOR = "const w = await until(() => windows().find(a => a.element.querySelector('.dlo-trap-editor') || /^Piège/.test(a.title)));";
   const button = text => `[...w.element.querySelectorAll("button, a")].find(b => b.textContent.trim() === "${text}")`;
-  let r = await act(2, 2, "Piéger ce coffre", `${EDITOR} return w ? [w.title, w.element.textContent.includes("Quel piège ?")] : null;`); say(1, r.result?.[1] === true, r.result); await shoot("etape-1");
-  const save = "w.element.querySelector('button[data-action=save], button[type=submit]') ?? " + button("Enregistrer");
+  let r = await act(2, 2, word("PlaceMenu.TrapChest"), `${EDITOR} return w ? [w.title, w.element.textContent.includes(${JSON.stringify(word("TrapEditor.Which.Legend"))})] : null;`); say(1, r.result?.[1] === true, r.result); await shoot("etape-1");
+  const save = "w.element.querySelector('button[data-action=save], button[type=submit]') ?? " + button(word("TrapEditor.Save"));
   r = await gm(`return told(async () => { ${EDITOR} w.element.querySelector('input[name="dlo-which"][value="own"]').click(); await wait(700); w.element.querySelector('[data-action="newSimple"]').click(); await wait(700);
     const fill = async (key, value) => { const e = w.element.querySelector('[data-simple="' + key + '"]'); e.value = value; e.dispatchEvent(new Event("input", { bubbles: true })); e.dispatchEvent(new Event("change", { bubbles: true })); await wait(400); };
     await fill("name", "Aiguille"); await fill("kind", "save"); await fill("ability", "dex"); await fill("dc", "12"); await fill("formula", "1d4 + 1"); await fill("type", "poison"); await fill("condition", "poisoned"); });`); await shoot("etape-2");
-  r = await gm(`return told(async () => { ${EDITOR} (${save}).click(); }, 2500);`); say(2, heard(r, "Piège enregistré."), r);
-  r = await menu(2, 2); say(3, !r.includes("Piéger ce coffre") && r.some(l => l.startsWith("Réglages du piège")), r);
-  r = await act(2, 2, "Réglages du piège", `${EDITOR} return { values: [...w.element.querySelectorAll("[data-simple]")].map(e => e.value), edit: await (async () => { const had = new Set(windows()); w.element.querySelector('[data-action="editStrike"]').click(); const sheet = await until(() => windows().find(a => !had.has(a)), 4000), title = sheet?.title; await sheet?.close(); return title ?? null; })() };`); await shoot("etape-4"); say(4, ["Aiguille", "12", "1d4 + 1", "poisoned"].every(v => r.result?.values?.includes(v)) && !!r.result.edit, r.result);
+  r = await gm(`return told(async () => { ${EDITOR} (${save}).click(); }, 2500);`); say(2, heard(r, word("TrapEditor.Saved")), r);
+  r = await menu(2, 2); say(3, !r.includes(word("PlaceMenu.TrapChest")) && r.some(l => l.startsWith(word("TrapMenu.Configure"))), r);
+  r = await act(2, 2, word("TrapMenu.Configure"), `${EDITOR} return { values: [...w.element.querySelectorAll("[data-simple]")].map(e => e.value), edit: await (async () => { const had = new Set(windows()); w.element.querySelector('[data-action="editStrike"]').click(); const sheet = await until(() => windows().find(a => !had.has(a)), 4000), title = sheet?.title; await sheet?.close(); return title ?? null; })() };`); await shoot("etape-4"); say(4, ["Aiguille", "12", "1d4 + 1", "poisoned"].every(v => r.result?.values?.includes(v)) && !!r.result.edit, r.result);
   r = await gm(`const save = foundry.utils.saveDataToFile; let file = null; const click = HTMLAnchorElement.prototype.click, make = URL.createObjectURL; HTMLAnchorElement.prototype.click = function() {}; HTMLAnchorElement.prototype.dispatchEvent = function() { return true; }; URL.createObjectURL = b => { file = b; return make.call(URL, b); };
-    const out = await told(async () => { ${EDITOR} ${button("Exporter")}.click(); await wait(1200); }); HTMLAnchorElement.prototype.click = click; delete HTMLAnchorElement.prototype.dispatchEvent; URL.createObjectURL = make; void save;
-    const text = await file?.text(); const back = await told(async () => { ${EDITOR} ${button("Importer")}.click(); await wait(800); const d = dialog(), input = d.element.querySelector("input[type=file]"), data = new DataTransfer(); data.items.add(new File([text ?? ""], "piege.json", { type: "application/json" })); input.files = data.files; input.dispatchEvent(new Event("change", { bubbles: true })); await wait(1000);
+    const out = await told(async () => { ${EDITOR} ${button(word("TrapExport.Export"))}.click(); await wait(1200); }); HTMLAnchorElement.prototype.click = click; delete HTMLAnchorElement.prototype.dispatchEvent; URL.createObjectURL = make; void save;
+    const text = await file?.text(); const back = await told(async () => { ${EDITOR} ${button(word("TrapExport.Import"))}.click(); await wait(800); const d = dialog(), input = d.element.querySelector("input[type=file]"), data = new DataTransfer(); data.items.add(new File([text ?? ""], "piege.json", { type: "application/json" })); input.files = data.files; input.dispatchEvent(new Event("change", { bubbles: true })); await wait(1000);
       const t = d.element.textContent.replace(/\\s+/g, " "), buttons = [...d.element.querySelectorAll("button")].map(b => b.textContent.trim()); await d.close(); return { title: d.title, t, buttons }; });
-    return { said: out.said, chat: [], file: text?.length ?? 0, back: back.result };`); say(5, heard(r, "exporté.") && r.back?.title === "Importer un piège", r);
-  await gm(`${EDITOR} ${button("Annuler")}?.click(); await wait(800); await closeAll(); return true;`);
-  r = await gm(`const w0 = canvas.scene.walls.get(args.id); const m = await right(center(w0)); const c = await choose("Piéger cette porte"); ${EDITOR} const title = w?.title; ${button("Annuler")}?.click(); await wait(1200); await closeAll(); return { labels: m.labels, c, title, trap: canvas.scene.walls.get(args.id).getFlag("darsh-loot", "trap")?.enabled ?? false };`, { id: id("wall", "door") }); say(6, r.c && !!r.title && !r.trap, r);
+    return { said: out.said, chat: [], file: text?.length ?? 0, back: back.result };`); say(5, heard(r, part("TrapExport.Done")) && r.back?.title === word("TrapExport.ImportTitle"), r);
+  await gm(`${EDITOR} ${button(word("TrapEditor.Cancel"))}?.click(); await wait(800); await closeAll(); return true;`);
+  r = await gm(`const w0 = canvas.scene.walls.get(args.id); const m = await right(center(w0)); const c = await choose(${JSON.stringify(word("PlaceMenu.TrapDoor"))}); ${EDITOR} const title = w?.title; ${button(word("TrapEditor.Cancel"))}?.click(); await wait(1200); await closeAll(); return { labels: m.labels, c, title, trap: canvas.scene.walls.get(args.id).getFlag("darsh-loot", "trap")?.enabled ?? false };`, { id: id("wall", "door") }); say(6, r.c && !!r.title && !r.trap, r);
   r = await menu(9.75, 1.75); say(7, r.length > 0 && !r.some(l => /pi[ée]g/i.test(l)), r);
-  r = await act(2, 6, "Remplacer ce token par un piège en zone…", "await press('yes');", 3000); say(8, heard(r, "est maintenant un piège en zone."), r);
-  r = await act(2, 6, "Revenir au token piège", "await press('yes');", 3000); say(9, heard(r, "Le token piège « Piège à fléchettes » est de retour."), r);
-  r = await act(10, 6, "Supprimer le piège", "await press('yes');", 2500); say(10, heard(r, "Piège supprimé (1). Un message privé permet de le restaurer."), r);
-  r = await gm("return told(async () => { const b = [...document.querySelectorAll('button.dlo-trap-restore')].filter(b => !b.disabled).at(-1); b?.click(); return !!b; }, 3000);"); say(11, r.result && heard(r, "Le piège est revenu."), r);
-  await act(10, 6, "Supprimer le piège", "await press('yes');", 2500); const back = await reload();
-  r = await gm("await until(() => canvas.ready && document.querySelector('.message'), 20000); await wait(1500); const m = [...document.querySelectorAll('.message')].filter(e => /restauré ici/.test(e.textContent)).at(-1); return { text: m?.textContent.replace(/\\s+/g, ' ').trim(), buttons: m?.querySelectorAll('button.dlo-trap-restore').length };");
-  say(12, back && !r.buttons && /Ce piège ne peut plus être restauré ici \(10 minutes sont passées, ou la page a été rechargée\)\./.test(r.text ?? ""), r);
-  r = await act(13, 6, "Déclencher le piège", "", 2500); say(13, heard(r, "Piège sans effet : le piège s'est déclenché, mais il n'a rien à lancer. Aucun jet n'a été fait."), r);
+  r = await act(2, 6, word("TrapConvert.Menu"), "await press('yes');", 3000); say(8, heard(r, word("TrapConvert.Done", { name: "Piège à fléchettes" })), r);
+  r = await act(2, 6, word("TrapConvert.BackMenu"), "await press('yes');", 3000); say(9, heard(r, word("TrapConvert.BackDone", { name: "Piège à fléchettes" })), r);
+  r = await act(10, 6, word("TrapDelete.Menu"), "await press('yes');", 2500); say(10, heard(r, word("TrapDelete.Done", { count: 1 })), r);
+  r = await gm("return told(async () => { const b = [...document.querySelectorAll('button.dlo-trap-restore')].filter(b => !b.disabled).at(-1); b?.click(); return !!b; }, 3000);"); say(11, r.result && heard(r, word("TrapDelete.Restored")), r);
+  await act(10, 6, word("TrapDelete.Menu"), "await press('yes');", 2500); const back = await reload();
+  r = await gm("await until(() => canvas.ready && document.querySelector('.message'), 20000); await wait(1500); const m = [...document.querySelectorAll('.message')].filter(e => e.textContent.includes(args.gone) || e.querySelector('button.dlo-trap-restore')).at(-1); return { text: m?.textContent.replace(/\\s+/g, ' ').trim(), buttons: m?.querySelectorAll('button.dlo-trap-restore').length };", { gone: word("TrapDelete.Expired") });
+  say(12, back && !r.buttons && (r.text ?? "").includes(word("TrapDelete.Expired")), r);
+  r = await act(13, 6, word("TrapMenu.Fire"), "", 2500); say(13, heard(r, word("TrapReady.Title", { name: "Piège sans effet" })), r);
   await gm("await Actor.implementation.deleteDocuments(game.actors.filter(a => (a.name === 'Aiguille') && (Date.now() - a._stats.createdTime < 600000)).map(a => a.id)); return true;");   // step 2's own actor: the owner's to delete, says the protocol
 }
 
@@ -51,7 +53,7 @@ async function menus({ gm, player, set, say, id, put, fr, shoot }) {
   r = await at(6, 6, hero); await shoot("etape-10", "player"); say(10, !r.text.includes("Espionne") && (!fr || r.portraits.includes("Créature")), r);
   const empty = await gm("return right(cell(14, 5));"), on = await gm(`closeMenu(); return told(async () => { const b = document.querySelector('[data-tool="das-create"]'); b?.click(); return !!b; }, 1500);`);
   say(11, !empty.labels.some(l => /^Créer|^Create/.test(l)) && on.result && (!fr || heard(on, "Créer sur la scène activé")), { empty: empty.labels, on });
-  r = await gm("const r = await right(cell(14, 5)); closeMenu(); await game.settings.set('dnd5e-combat', 'createOnCanvas', false); return r.labels;"); say(12, !fr || ["Créer un piège ici", "Créer un coffre ici"].every(l => r.some(x => x.startsWith(l))), r);
+  r = await gm("const r = await right(cell(14, 5)); closeMenu(); await game.settings.set('dnd5e-combat', 'createOnCanvas', false); return r.labels;"); say(12, !fr || [word("PlaceMenu.CreateTrap"), word("PlaceMenu.CreateChest")].every(l => r.some(x => x.startsWith(l))), r);
   await player("closeMenu(); return true;");
 }
 
@@ -60,15 +62,15 @@ async function lootWalk({ gm, player, say, id, put, fr, shoot }) {
   const SEEN = "const t = token(args.hero); const out = { x: t._source.x, y: t._source.y, held: t.object.controlled, windows: windows().map(a => a.title) }; await closeAll(); return out;";
   let r = await player(`canvas.tokens.releaseAll(); await left(cell(2, 2)); await wait(1500); ${SEEN}`, { hero }); say(1, r.held && !r.windows.length, r);
   r = await player(`await drag(cell(2, 2), cell(4, 2)); ${SEEN}`, { hero }); say(2, (r.x === 400) && !r.windows.length, r);
-  r = await player(`token(args.hero).object.control(); await left(cell(2, 2)); await until(() => windows().length, 6000); ${SEEN}`, { hero }); say(3, fr ? r.windows.includes("Fouille : Garde mort") : r.windows.length === 1, r);
+  r = await player(`token(args.hero).object.control(); await left(cell(2, 2)); await until(() => windows().length, 6000); ${SEEN}`, { hero }); say(3, fr ? r.windows.includes(word("Window.Title", { name: "Garde mort" })) : r.windows.length === 1, r);
   r = await player(`const p = center(token(args.hero)); await drag(p, cell(6, 2)); ${SEEN}`, { hero }); say(4, (r.x === 600) && (r.y === 200), r);
-  await put("hero", 8, 2); r = await player("return right(cell(9, 2), args.hero);", { hero }); await shoot("etape-5", "player"); say(5, !r.text.includes("secret") && (!fr || r.labels.some(l => l.startsWith("Désamorcer le piège"))), r);
-  r = await player("return told(async () => { const c = await choose(args.label); const d = await until(dialog, 4000); const b = [...(d?.element.querySelectorAll('button') ?? [])].find(b => /Tenter|Attempt|Try/.test(b.textContent)); b?.click(); return [c, !!b]; }, 9000);", { label: fr ? "Désamorcer le piège" : "Disarm" });
-  say(6, !r.chat.some(c => c.includes("secret")) && (!fr || heard(r, "Aventurière désamorce ce piège.")), r);
+  await put("hero", 8, 2); r = await player("return right(cell(9, 2), args.hero);", { hero }); await shoot("etape-5", "player"); say(5, !r.text.includes("secret") && (!fr || r.labels.some(l => l.startsWith(word("TrappedTrap.Disarm")))), r);
+  r = await player("return told(async () => { const c = await choose(args.label); const d = await until(dialog, 4000); const b = [...(d?.element.querySelectorAll('button') ?? [])].find(b => b.textContent.includes(args.go) || /Attempt|Try/.test(b.textContent)); b?.click(); return [c, !!b]; }, 9000);", { label: fr ? word("TrappedTrap.Disarm") : "Disarm", go: word("TrapZone.ConfirmYes") });
+  say(6, !r.chat.some(c => c.includes("secret")) && (!fr || heard(r, word("TrapZone.DisarmCard", { name: "Aventurière", trap: "@TrapZone.ThisTrap" }))), r);
   const life = () => gm("return hp(args.id);", { id: id("token", "small") }), full = await life();
-  r = await player("await token(args.id).update({ x: 700 }, { animate: false, teleport: true }); return told(() => token(args.id).update({ x: 900 }), 4000);", { id: id("token", "small") }); say(7, (full - (await life()) === 5) && (!fr || heard(r, "Halfelin est pris par Flammes.")), { lost: full - (await life()), ...r });
+  r = await player("await token(args.id).update({ x: 700 }, { animate: false, teleport: true }); return told(() => token(args.id).update({ x: 900 }), 4000);", { id: id("token", "small") }); say(7, (full - (await life()) === 5) && (!fr || heard(r, word("Hazard.HitCard", { name: "Halfelin", hazard: "Flammes" }))), { lost: full - (await life()), ...r });
   await put("small", 2, 6); await put("hero", 11, 6);
-  r = await player("return told(async () => { const m = await right(cell(12, 6), args.hero); return [m.labels, await choose(args.label)]; }, 3000);", { hero, label: fr ? "Actionner : Vieux levier" : "Use" }); const ds = await gm("return canvas.scene.walls.get(args.id).ds;", { id: id("wall", "gate") }); say(8, ds === 1, { ds, ...r });
+  r = await player("return told(async () => { const m = await right(cell(12, 6), args.hero); return [m.labels, await choose(args.label)]; }, 3000);", { hero, label: fr ? word("Mechanism.Use", { name: "Vieux levier" }) : "Use" }); const ds = await gm("return canvas.scene.walls.get(args.id).ds;", { id: id("wall", "gate") }); say(8, ds === 1, { ds, ...r });
   await player("await game.settings.set('darsh-loot', 'clickToLoot', args.was); return true;", { was });
 }
 

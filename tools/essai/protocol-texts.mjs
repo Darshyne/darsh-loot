@@ -25,7 +25,7 @@ Si cette adresse ne répond pas, prenez l'adresse affichée dans la barre de vot
 
 **Poser un token.** Quand une étape dit « posez », le MJ fait glisser le token. Pour passer à travers les murs, le MJ allume d'abord l'icône de fantôme, dans les outils de tokens à gauche (« Toggle Unconstrained Movement »).
 
-**Les réglages.** Ils sont dans Configurer les réglages, puis « DAS · Réglages » (DAS · Core) ou « DAS · Loot & Trade — réglages ». Chaque étape donne l'onglet et le nom exact.
+**Les réglages.** Ils sont dans Configurer les réglages, puis « DAS · Réglages » (DAS · Core) ou « {{SettingsWindow.Title}} ». Chaque étape donne l'onglet et le nom exact.
 
 **Recommencer une scène.** Relancez la macro et cliquez « Créer » : tout est refait à neuf.
 
@@ -36,7 +36,7 @@ export const OUTRO = `## Après l'essai
 
 1. Remettez les réglages que vous avez changés.
 2. Relancez la macro et cliquez « Supprimer ». Les scènes, les fiches, les journaux et les dossiers de l'essai disparaissent. Le reste du monde n'est pas touché.
-3. Les pièges que vous avez créés vous-même à la scène 4 restent dans le dossier d'acteurs « DAS · Pièges ». Supprimez-les à la main.
+3. Les pièges que vous avez créés vous-même à la scène 4 restent dans le dossier d'acteurs « {{TrapActor.Folder}} ». Supprimez-les à la main.
 
 ## Ce qui n'est pas couvert
 

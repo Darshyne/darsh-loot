@@ -4,6 +4,8 @@ import { LAYOUTS, STEPS } from "../tools/essai/build.mjs";
 import { bundle } from "../tools/essai/bundle.mjs";
 import { protocol } from "../tools/essai/protocol.mjs";
 import { refusal } from "../tools/essai/entry.mjs";
+import { readFileSync } from "node:fs";
+import { fill, inSource, part, word } from "../tools/essai/words.mjs";
 
 /** « 3 · 6–8 » → [3, 6, 7, 8] */
 const numbers = steps => steps.split("·").flatMap(part => { const [a, b = a] = part.trim().split("–").map(Number); return Array.from({ length: b - a + 1 }, (_, i) => a + i); });
@@ -42,6 +44,27 @@ describe("test scenes for the owner's eye check", () => {
   it("the texts: French as the owner asked", () => {
     const all = JSON.stringify([STEPS, protocol()]);
     for ( const word of [/(?<!\p{L})(on|tu|ton|ta|tes)(?!\p{L})/iu, /plateau/i, /piège-image/i] ) expect(all).not.toMatch(word);
+  });
+
+  it("the module's sentences are read by their key, never copied: a reworded one follows by itself", () => {
+    const own = [], walk = o => { for ( const v of Object.values(o) ) typeof v === "string" ? own.push(v.replace(/<[^>]+>/g, "")) : walk(v); };
+    walk(JSON.parse(readFileSync("module/lang/fr.json", "utf8")).DLO);
+    const shapes = own.filter(v => v.replace(/\{\w+\}/g, "").length > 14).map(v => new RegExp(`^${v.split(/\{\w+\}/).map(p => p.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")).join(".+")}$`));
+    const copied = [];
+    for ( const file of ["steps-doors", "steps-table", "protocol-texts", "bench-plays-doors", "bench-plays-table", "bench-plays-after"] ) {
+      const text = readFileSync(`tools/essai/${file}.mjs`, "utf8");
+      for ( const [, a, b] of text.matchAll(/« ([^«»{}]+) »|"([^"\n]+)"/g) ) if ( shapes.some(s => s.test(a ?? b)) ) copied.push(`${file}: ${a ?? b}`);
+    }
+    expect(copied).toEqual([]);
+    expect(protocol() + bundle()).not.toMatch(/\{\{[A-Z]\w*[.|]/);
+  });
+
+  it("a sentence by its key: blanks filled, a missing key or blank is an error", () => {
+    expect(fill("« {{Hidden.SearchingTraps|name=Léa|object=@TrappedTrap.ThisDoor}} »")).toBe(`« ${word("Hidden.SearchingTraps", { name: "Léa", object: word("TrappedTrap.ThisDoor") })} »`);
+    expect(word("Hidden.Interrupted", { name: "Léa" })).toContain(part("Hidden.Interrupted"));
+    expect(() => word("Hidden.Interrupted")).toThrow(/name/);
+    expect(() => word("No.Such")).toThrow(/No\.Such/);
+    expect(inSource('a "b" `c` ${d}')).toBe('a \\"b\\" \\`c\\` \\${d}');
   });
 
   it("the macro refuses the production world, The Forge, a player and a second GM", () => {
