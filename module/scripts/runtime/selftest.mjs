@@ -60,7 +60,7 @@ function bench(scene, origin) {
     pt: (i, j) => ({ x: origin.x + (i * G), y: origin.y + (j * G) }),
     center: (i, j) => ({ x: origin.x + ((i + 0.5) * G), y: origin.y + ((j + 0.5) * G) }),
     async actor(data) {
-      const a = await Actor.implementation.create(foundry.utils.mergeObject({ flags: TEST }, data));
+      const a = await Actor.implementation.create(foundry.utils.mergeObject({ flags: foundry.utils.deepClone(TEST) }, data));
       created.actors.push(a.id);
       return a;
     },
@@ -72,13 +72,13 @@ function bench(scene, origin) {
       return t;
     },
     async region(data) {
-      const [r] = await scene.createEmbeddedDocuments("Region", [foundry.utils.mergeObject({ flags: TEST }, data)]);
+      const [r] = await scene.createEmbeddedDocuments("Region", [foundry.utils.mergeObject({ flags: foundry.utils.deepClone(TEST) }, data)]);
       created.Region.push(r.id);
       await sleep(400);
       return r;
     },
     async wall(data) {
-      const [w] = await scene.createEmbeddedDocuments("Wall", [foundry.utils.mergeObject({ flags: TEST }, data)]);
+      const [w] = await scene.createEmbeddedDocuments("Wall", [foundry.utils.mergeObject({ flags: foundry.utils.deepClone(TEST) }, data)]);
       created.Wall.push(w.id);
       await sleep(200);
       return w;
