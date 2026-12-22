@@ -9,13 +9,14 @@
  *
  *   LANGUE=fr npm run banc:passe -- --banc auto --sans-rejeu --module darsh-loot "<worktree>" "<this file's full path>"
  */
-import { mkdirSync } from "node:fs";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { LAYOUTS, STEPS } from "../essai/build.mjs";
 import { bundle } from "../essai/bundle.mjs";
 import { idOf } from "../essai/kit.mjs";
+import { OURS, listen, report } from "../essai/bench-console.mjs";
 import { PAGE } from "../essai/bench-page.mjs";
 import { AFTER } from "../essai/bench-plays-after.mjs";
 import { PLAYS } from "../essai/bench-plays.mjs";
@@ -23,14 +24,15 @@ import { PLAYS } from "../essai/bench-plays.mjs";
 const tell = r => JSON.stringify(r);
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-/** Pictures of both clients, through the bench's own debugging ports. Outside the bench: none. */
-async function camera(log) {
+/** Pictures and consoles of both clients, through the bench's own debugging ports. Outside the bench: none. */
+async function witness(log) {
   const driver = process.env.BANC_JOUEUR;
-  if ( !driver ) return async () => {};
+  if ( !driver ) return { shoot: async () => {}, ear: null };
   const { BANC } = await import(pathToFileURL(join(dirname(driver), "..", "config.mjs")).href);
   const puppeteer = createRequire(driver)("puppeteer-core"), folder = join(dirname(driver), "..", "preuves", "scenes-essai");
   mkdirSync(folder, { recursive: true });
-  return async (name, who="gm") => {
+  const ear = await listen(puppeteer, { GM: BANC.debugPort, player: BANC.debugPortJoueur });
+  const shoot = async (name, who="gm") => {
     let browser = null;
     try {
       browser = await puppeteer.connect({ browserURL: `http://127.0.0.1:${who === "gm" ? BANC.debugPort : BANC.debugPortJoueur}`, defaultViewport: null });
@@ -41,6 +43,7 @@ async function camera(log) {
     } catch(err) { log(`no picture ${name}: ${err.message}`); }
     finally { await browser?.disconnect(); }
   };
+  return { shoot, ear, folder };
 }
 
 const COUNT = `const list = c => c.filter(d => d.getFlag("darsh-loot", "essai") === true).map(d => d.id).sort();
@@ -56,13 +59,21 @@ export default {
   async run(ctx) {
     const gm = async (code, args={}) => (await ctx.call("run-script", { code: PAGE + code, args, waitMs: 30000 }))?.result;
     const player = (code, args={}) => ctx.asPlayer(PAGE + code, args);
-    const shoot = await camera(ctx.log);
     const start = await gm(`const u = game.users.find(u => u.name === "claude player");
       return { player: u?.id ?? null, lang: game.i18n.lang, view: canvas.scene?.id, active: game.scenes.active?.id ?? null, paused: game.paused,
         settings: args.list.map(([m, k]) => [m, k, game.settings.get(m, k)]) };`, { list: SETTINGS });
     if ( !start?.player ) { ctx.log("no user « claude player »: not applicable"); return; }
+    const { shoot, ear, folder } = await witness(ctx.log), heard = (step, quiet) => ear?.mark(step, quiet);
+    ctx.restore(() => ear?.close());
     const before = await gm(COUNT);
     const set = (module, key, value) => gm("await game.settings.set(args.module, args.key, args.value); return true;", { module, key, value });
+
+    // The witness for the consoles: a plain scene on both clients, no step played.
+    const plain = await gm("const s = await Scene.implementation.create({ name: 'DAS · plain witness', width: 1000, height: 1000, padding: 0, tokenVision: false }); await s.activate(); await onScene(s.id); await wait(3000); return s.id;");
+    await player("return onScene(args.id);", { id: plain });
+    heard("plain scene, no step", true);
+    await gm("if ( args.back ) await game.scenes.get(args.back)?.view(); await game.scenes.get(args.id)?.delete(); await wait(1500); return true;", { id: plain, back: start.view });
+    heard("back from the plain scene", true);
 
     // The macro's text, kept in the page: its functions, and `runEssai`, what the owner's click does.
     const text = bundle("globalThis.dasEssai = { buildEssai, removeEssai, runEssai, refusal, settingsToTell }; return refusal();");
@@ -110,8 +121,21 @@ export default {
     const errs = (await ctx.call("get-client-errors", {}).catch(() => null))?.entries ?? [];
     ctx.log(`client errors: ${tell(errs.filter(e => e.level !== "log").map(e => e.text)).slice(0, 2500)}`);
 
-    // 2. Scene by scene.
+    heard("macro, « Créer »");
+
     const only = process.env.ESSAI_SCENES?.split(",");
+    /** Every red and yellow line of both consoles; one red line of ours fails the run. */
+    const listened = () => {
+      if ( !ear ) return;
+      heard("end");
+      const rows = report(ear.entries), ours = rows.filter(r => (r.level === "error") && OURS.includes(r.source)), file = join(folder, `console${process.env.ESSAI_APRES ? "-apres" : ""}${only ? `-${only.join("-")}` : ""}.json`);
+      writeFileSync(file, JSON.stringify(rows, null, 2));
+      for ( const r of rows ) ctx.log(`console ${r.who} ${r.level} [${r.source}] ${r.step}${r.plain ? " (also on a plain scene)" : ""} ×${r.times}: ${r.text.split("\n")[0].slice(0, 220)}`);
+      ctx.log(`consoles: ${file}`);
+      ctx.expect(!ours.length, `no console error from ${OURS.join(" or ")} on either client (${rows.length} line(s) listed, ${ours.length} of ours in red)`);
+    };
+
+    // 2. Scene by scene.
     for ( const [i, layout] of LAYOUTS.entries() ) {
       if ( only && !only.includes(layout.key) ) continue;
       const id = idOf(`scene ${layout.key}`), title = STEPS[i].title;
@@ -128,7 +152,8 @@ export default {
       await shoot(`${i + 1}-${layout.key}-mj`);
       if ( there ) await shoot(`${i + 1}-${layout.key}-joueur`, "player");
 
-      const say = (step, ok, detail) => ctx.expect(ok, `${title} ${step}: ${tell(detail)}`);
+      heard(`${title}, opened`);
+      const say = (step, ok, detail) => (heard(`${title} ${step}`), ctx.expect(ok, `${title} ${step}: ${tell(detail)}`));
       const tools = { gm, player, set, reload, say, pause, shoot: (n, who) => shoot(`${i + 1}-${layout.key}-${n}`, who), fr: start.lang === "fr", scene: id,
         id: (kind, key) => idOf(kind === "token" ? `token ${layout.key} ${key}` : `${kind} ${key}`),
         put: (key, col, row) => gm("await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y }, { animate: false, teleport: true }); await wait(500); return true;", { id: idOf(`token ${layout.key} ${key}`), x: col * 100, y: row * 100 }) };
@@ -137,7 +162,7 @@ export default {
     }
 
     // 3. Again, then removed.
-    if ( only ) return;
+    if ( only ) return listened();
     const again = await long(`return globalThis.dasEssai.buildEssai({ playerId: "${start.player}" });`);
     const twice = await gm(COUNT);
     ctx.expect(!again.error && (tell({ ...twice, all: 0, fights: 0 }) === tell({ ...built, all: 0, fights: 0 })) && (twice.fights === built.fights), `built again: the same documents, no duplicate (${again.error ?? "ok"})`);
@@ -145,5 +170,7 @@ export default {
     const removed = await long("return globalThis.dasEssai.removeEssai();"), after = await gm(COUNT);
     ctx.expect(!removed.error && !after.scenes.length && !after.actors.length && !after.items.length && !after.journals.length && !after.folders.length && (after.fights === before.fights), `removed: nothing left (${tell(removed)})`);
     ctx.expect(["scenes", "actors", "items", "journals"].every(k => after.all[k] === before.all[k]), `and the world has as many documents as before (${tell(before.all)} → ${tell(after.all)})`);
+    heard("built again, then removed");
+    listened();
   }
 };

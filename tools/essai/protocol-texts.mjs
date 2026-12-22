@@ -17,6 +17,8 @@ Pour chaque étape : faites le geste, comparez avec le résultat attendu, cochez
 
 Si cette adresse ne répond pas, prenez l'adresse affichée dans la barre de votre navigateur MJ. Le compte joueur n'a pas besoin de changer de mot de passe : connectez-vous comme d'habitude.
 
+**La console.** Dans les deux navigateurs, appuyez sur F12 et gardez l'onglet « Console » ouvert. Si une ligne rouge apparaît, notez-la dans « Remarque ».
+
 **Changer de scène.** Le MJ fait un clic droit sur la scène dans la barre du haut, puis « Activer » (« Activate »). Le joueur suit tout seul.
 
 **Se repérer.** Les étiquettes sur la carte portent le numéro des étapes. Le livre en haut à gauche de chaque scène rappelle les étapes. Le MJ est seul à le voir.
