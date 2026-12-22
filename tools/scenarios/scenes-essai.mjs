@@ -130,7 +130,7 @@ export default {
       heard("end");
       const rows = report(ear.entries), ours = rows.filter(r => (r.level === "error") && OURS.includes(r.source)), file = join(folder, `console${process.env.ESSAI_APRES ? "-apres" : ""}${only ? `-${only.join("-")}` : ""}.json`);
       writeFileSync(file, JSON.stringify(rows, null, 2));
-      for ( const r of rows ) ctx.log(`console ${r.who} ${r.level} [${r.source}] ${r.step}${r.plain ? " (also on a plain scene)" : ""} ×${r.times}: ${r.text.split("\n")[0].slice(0, 220)}`);
+      for ( const r of rows ) ctx.log(`console ${r.who} ${r.level} [${r.source}] ${r.step}${r.plain ? " (also on a plain scene)" : ""} ×${r.times}: ${r.text.split("\n")[0].slice(0, 220)}${r.through.length ? ` <- ${r.through.join(" <- ")}` : ""}`);
       ctx.log(`consoles: ${file}`);
       ctx.expect(!ours.length, `no console error from ${OURS.join(" or ")} on either client (${rows.length} line(s) listed, ${ours.length} of ours in red)`);
     };
