@@ -50,6 +50,7 @@ import { engineUsageConfig, engineGivenTargetsMessage, setEngineAvoid, engineCom
   DOOR_MENU_HOOK, EVENT_TURN_HOOK } from "../adapter/engine.mjs";
 
 const DISARM_QUERY = `${MODULE_ID}.disarm`;
+const FIRE_QUERY = `${MODULE_ID}.trapFire`;
 const TRIGGER_QUERY = `${MODULE_ID}.trapTrigger`;
 /** Émis chez le MJ actif quand un piège part : `{ behavior, region (déclencheur), effectRegion, source (0.17.0), actor, activity, triggerer, targets, kind, wall }`. */
 const TRAP_FIRED_HOOK = `${MODULE_ID}.trapFired`;
@@ -685,7 +686,7 @@ export function gmTrapEntries(target) {
   if ( !h || !game.user.isGM ) return [];
   const entries = [
     ...releaseEntries(h),   // TRP-113: its chest is held closed
-    { icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), run: () => fireTrap(h, null, { gm: true }) },
+    { icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), run: () => gmFire(h) },
     { icon: "fa-solid fa-rotate-left", label: loc("TrapMenu.Reset"), run: () => resetTrap(h) }
   ];
   if ( !h.trap.disarmed ) entries.push({ icon: "fa-solid fa-screwdriver-wrench", label: loc("TrapMenu.GmDisarm"),
@@ -698,6 +699,25 @@ export function gmTrapEntries(target) {
   entries.push({ icon: "fa-solid fa-gear", label: loc(idle ? "TrapMenu.ConfigureNoTrap" : "TrapMenu.Configure"), run: () => openTrapEditor(h.doc) });   // lot 4: the single trap window
   entries.push(...trapGroupEntries(h));   // lot 3a: mask the group, delete the whole trap (runtime/trap-mask.mjs)
   return entries;
+}
+
+/**
+ * A GM's own « Set off ». A chest's is played by the active GM, who answers for it being held closed (TRP-113); any other trap here, on
+ * the scene this GM is looking at.
+ */
+export async function gmFire(target) {
+  const h = asHandle(target);
+  if ( !h || !game.user.isGM ) return false;
+  if ( (h.kind !== "container") || isActiveGM() ) return fireTrap(h, null, { gm: true });
+  return (await askGM(FIRE_QUERY, handleFire, { target: h.uuid }))?.fired === true;
+}
+
+/** At the active GM. Answered as soon as the trap goes off: the other GM does not wait for it to be played. */
+async function handleFire({ target }, { user }) {
+  if ( !user.isGM ) throw new Error(loc("TrapCreate.GmOnly"));
+  const h = trapHandle(fromUuidSync(target, { strict: false }));
+  if ( h?.kind !== "container" ) throw new Error(loc("Refus.Introuvable"));
+  return { fired: await fireNow(h, null, { gm: true }) };
 }
 
 /** Remettre un piège en état : armé, pas désamorcé, déclencheur et source de nouveau cachés. */
@@ -734,6 +754,7 @@ export function registerTrapsInit() {
   game.settings.register(MODULE_ID, "trapsVersion", { scope: "world", config: false, type: Number, default: 1 });
   CONFIG.queries[DISARM_QUERY] = handleDisarm;
   CONFIG.queries[TRIGGER_QUERY] = handleTrigger;
+  CONFIG.queries[FIRE_QUERY] = handleFire;
 }
 
 export function registerTraps() {
