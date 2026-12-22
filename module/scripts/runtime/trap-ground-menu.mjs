@@ -10,17 +10,19 @@ import { pointSeen, regionFloor } from "../adapter/sight.mjs";
 import { knownTrapPlaces, requestDisarm, gmTrapEntries } from "./traps.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
 
-/** The spotted place of a trap under this point (a region of the viewed level, or a visible tile or token), or null. */
-export function trapPlaceAt(point) {
-  for ( const entry of knownTrapPlaces(canvas.scene) ) {
-    const place = entry.place;
-    if ( ["Tile", "Token"].includes(place.documentName) ) {
-      if ( place.object?.visible && place.object.bounds.contains(point.x, point.y)
-        && pointSeen(point, place.elevation ?? 0) ) return entry;
-    } else if ( place.viewed && place.polygonTree.testPoint(point) && pointSeen(point, regionFloor(place)) ) return entry;
+/** Is this spotted place (a region of the viewed level, or a visible tile or token) under this point, and seen? */
+function placeUnder({ place }, point) {
+  if ( ["Tile", "Token"].includes(place.documentName) ) {
+    return !!place.object?.visible && place.object.bounds.contains(point.x, point.y) && pointSeen(point, place.elevation ?? 0);
   }
-  return null;
+  return place.viewed && place.polygonTree.testPoint(point) && pointSeen(point, regionFloor(place));
 }
+
+/** The spotted place of a trap under this point, or null. */
+export const trapPlaceAt = point => knownTrapPlaces(canvas.scene).find(entry => placeUnder(entry, point)) ?? null;
+
+/** Every spotted place of a trap under this point. */
+export const trapPlacesAt = point => knownTrapPlaces(canvas.scene).filter(entry => placeUnder(entry, point));
 
 /** « Disarm the trap »: the character walks there first when out of reach (Core), then the thieves' tools check. */
 export function disarmEntry(h, looter) {

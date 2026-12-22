@@ -2382,6 +2382,9 @@
       "Title": "Créer un piège (DAS)",
       "Prompt": "Cliquez une case pour y créer un piège (clic droit ou Échap : renoncer)."
     },
+    "PointTargets": {
+      "Trap": "Piège"
+    },
     "PlaceMenu": {
       "CreateTrap": "Créer un piège ici",
       "CreateChest": "Créer un coffre ici",

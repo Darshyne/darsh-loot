@@ -2382,6 +2382,9 @@
       "Title": "Create a trap (DAS)",
       "Prompt": "Click a square to create a trap there (right click or Escape: give up)."
     },
+    "PointTargets": {
+      "Trap": "Trap"
+    },
     "PlaceMenu": {
       "CreateTrap": "Create a trap here",
       "CreateChest": "Create a chest here",

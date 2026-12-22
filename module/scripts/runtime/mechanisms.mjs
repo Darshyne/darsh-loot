@@ -45,10 +45,16 @@ export function clickable(region) {
   return !!region && (mechanismsOn(region, "click").length > 0 || clickTrapsOn(region).length > 0);
 }
 
-/** Le nom montré d'une région qu'on actionne : son mécanisme, son piège, sinon la région. */
+/**
+ * The name shown for a region one uses: its mechanism's, its trap's, otherwise the region's. A player never reads there the name of a
+ * trap they have not spotted (nor the region's then: the module names it after the trap), nor that of a mechanism still to be found.
+ */
 export function actuatedName(region) {
-  const m = mechanismsOn(region, "click")[0] ?? mechanismsOn(region, "enter")[0];
-  return m?.system.displayName || clickTrapsOn(region, false)[0]?.name || region?.name || loc("Mechanism.ThisLever");
+  const m = [...mechanismsOn(region, "click"), ...mechanismsOn(region, "enter")].find(b => game.user.isGM || !behaviorConcealed(b));
+  if ( m?.system.displayName ) return m.system.displayName;
+  const traps = clickTrapsOn(region, false);
+  if ( !game.user.isGM && traps.length && !traps.some(anyKnown) ) return loc("Mechanism.ThisLever");
+  return traps[0]?.name || region?.name || loc("Mechanism.ThisLever");
 }
 
 /** Les pièges que les mécanismes de cette région feront partir à l'aller (action « piège »). */

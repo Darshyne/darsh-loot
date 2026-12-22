@@ -12,12 +12,12 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { GROUND_MENU_HOOK, DOOR_MENU_HOOK } from "../adapter/engine.mjs";
 import { trapsUnder, containerUnder, occupiedAt } from "../adapter/trap-place.mjs";
-import { trapHandle, isDoorWall } from "../adapter/trapped.mjs";
+import { isDoorWall } from "../adapter/trapped.mjs";
 import { carriesTrap, newTrapRefusal } from "../core/trap-carrier.mjs";
 import { createPlacedContainer, isPileRegion } from "../adapter/drop.mjs";
 import { levelBase } from "../adapter/sight.mjs";
 import { gmTrapEntries } from "./traps.mjs";
-import { gmContainerEntries } from "./container-menu.mjs";
+import { containerEntries } from "./thing-entries.mjs";
 import { createAndOpen } from "./trap-gesture.mjs";
 import { orphanEntries } from "./trap-copies.mjs";
 
@@ -38,12 +38,15 @@ async function createChest(point) {
   return region;
 }
 
+/** « Trap this chest », for the GM, on a container that carries no trap (never a ground pile). */
+export function trapChestEntries(chest) {
+  if ( !game.user.isGM || newTrapRefusal({ trap: chest._source.system?.trap, pile: isPileRegion(chest.region) }) ) return [];
+  return [{ group: "trap", icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapChest"), run: () => createAndOpen({ carrier: chest }) }];
+}
+
 /** The entries that make something on this square, or trap its container (with or without a token in hand). */
 function createEntries(point, chest) {
-  if ( chest ) {
-    return newTrapRefusal({ trap: chest._source.system?.trap, pile: isPileRegion(chest.region) }) ? []
-      : [{ group: "trap", icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapChest"), run: () => createAndOpen({ carrier: chest }) }];
-  }
+  if ( chest ) return trapChestEntries(chest);
   if ( occupiedAt(point) ) return [];
   return [
     { group: "create", icon: "fa-solid fa-burst", label: loc("PlaceMenu.CreateTrap"), run: () => createAndOpen({ point, level: canvas.level?.id ?? null, force: true }) },
@@ -57,11 +60,7 @@ function onPlaceMenu(entries, { token, point }={}) {
   const chest = containerUnder(point);
   if ( !token ) {
     for ( const h of trapsUnder(point) ) entries.push(...gmTrapEntries(h));
-    if ( chest ) {
-      const trap = trapHandle(chest);
-      if ( trap ) entries.push(...gmTrapEntries(trap));
-      entries.push(...gmContainerEntries(chest));
-    }
+    if ( chest ) entries.push(...containerEntries(chest, null));
   }
   entries.push(...orphanEntries(canvas.scene, point));   // lot 5d: the copy of a trap token whose converted trap was deleted
   entries.push(...createEntries(point, chest));

@@ -34,6 +34,12 @@ export const TOKEN_MENU_HOOK = `${ENGINE_ID}.tokenMenu`;
 export const GROUND_MENU_HOOK = `${ENGINE_ID}.groundMenu`;
 
 /**
+ * What lies under the pointer besides tokens and doors, for the portraits of the Core's menu (its spec MNU-130, 0.308.0): `(targets,
+ * { token, point })`, push `{ id, name, img | icon, entries(), bounds? }`. An older Core never calls it.
+ */
+export const POINT_TARGETS_HOOK = `${ENGINE_ID}.pointTargets`;
+
+/**
  * Le hook par lequel le moteur propose de poser au sol ce qu'une créature lâche (Injonction « Lâche », son SPEC §40.3,
  * 0.146.0) : `(takers, { token, items })`, chez le MJ actif ; pousser dans `takers` une fonction `async () => boolean`
  * (vrai : les objets ont quitté la fiche et sont au sol).

@@ -22,6 +22,7 @@ import { registerRewardsInit, registerRewards, rewardsApi } from "./runtime/rewa
 import { registerEndLootInit, endLootApi } from "./runtime/end-loot.mjs";
 import { registerPointer } from "./runtime/pointer.mjs";
 import { registerPlaceMenu } from "./runtime/place-menu.mjs";
+import { registerPointTargets } from "./runtime/point-targets.mjs";
 import { registerZonesInit, runZone } from "./runtime/zones.mjs";
 import { registerMechanismsInit, actuate, resetMechanism } from "./runtime/mechanisms.mjs";
 import { registerTileZone, tileToZone } from "./runtime/tile-zone.mjs";
@@ -121,6 +122,7 @@ Hooks.once("ready", () => {
   registerContainers();
   registerPointer();
   registerPlaceMenu();   // lot 5b: the GM's square and door menus (create a trap or a chest, reopen with no token in hand)
+  registerPointTargets();   // OBJ-54: the portraits of what lies under a token
   registerTileZone();
   registerMasked();
   registerPileConvert();

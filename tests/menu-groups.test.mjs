@@ -16,8 +16,8 @@ describe("the category of an entry", () => {
   it.each([
     ["place-menu.mjs", "PlaceMenu.CreateTrap", "create"], ["place-menu.mjs", "PlaceMenu.CreateChest", "create"],
     ["place-menu.mjs", "PlaceMenu.TrapChest", "trap"], ["place-menu.mjs", "PlaceMenu.TrapDoor", "trap"],
-    ["pointer.mjs", "TrappedTrap.Disarm", "trap"], ["trap-ground-menu.mjs", "TrappedTrap.Disarm", "trap"],
-    ["traps.mjs", "TrappedTrap.Disarm", "trap"], ["aimed-search.mjs", "Hidden.SearchTraps", "trap"], ["pointer.mjs", "Window.SearchContainer", "container"]
+    ["thing-entries.mjs", "TrappedTrap.Disarm", "trap"], ["trap-ground-menu.mjs", "TrappedTrap.Disarm", "trap"],
+    ["traps.mjs", "TrappedTrap.Disarm", "trap"], ["aimed-search.mjs", "Hidden.SearchTraps", "trap"], ["thing-entries.mjs", "Window.SearchContainer", "container"]
   ])("%s, %s: %s", (name, key, group) => expect(groupOf(name, key)).toBe(group));
 
   it("« create » is on the two creation entries only", () => {

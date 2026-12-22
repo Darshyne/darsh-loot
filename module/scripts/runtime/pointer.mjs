@@ -14,28 +14,24 @@ import { searchableCorpse, actingToken, lootView } from "../adapter/dnd5e.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { corpseSource, containerSource, merchantSource, zoneSource, trapSource, leverSource } from "../adapter/sources.mjs";
 import { requestDisarm, gmTrapEntries } from "./traps.mjs";
+import { closedInCombat, containerEntries, mechanismEntries } from "./thing-entries.mjs";
 import { trapHandle, anyKnown, isTrapToken, clickTrapsOn } from "../adapter/trapped.mjs";
 import { trapPlaceAt, disarmEntry, trapGroundEntries } from "./trap-ground-menu.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
-import { aimedSearchEntries } from "./aimed-search.mjs";
 import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting } from "../adapter/engine.mjs";
 import { sceneContainers } from "../adapter/container-behavior.mjs";
 import { sceneZones, MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
-import { behaviorConcealed } from "../adapter/hidden.mjs";
 import { activatesOn } from "../core/mechanisms.mjs";
 import { throttleLatest } from "../core/pace.mjs";
 import { runZone } from "./zones.mjs";
-import { actuate, mechanismsOn, actuatedName, gmMechanismEntries } from "./mechanisms.mjs";
-import { gmContainerEntries } from "./container-menu.mjs";
+import { actuate } from "./mechanisms.mjs";
 import { setHover } from "./highlight.mjs";
 import { pointSeen, regionFloor } from "../adapter/sight.mjs";
-import { combatLootMode, lootableInCombat } from "../core/combat-loot.mjs";
+import { combatLootMode } from "../core/combat-loot.mjs";
 import { freeHere } from "../adapter/free-mode.mjs";
 
 const inCombat = () => game.combat?.started === true;
-/** 0.25.0: during a combat, only the kinds `combatLoot` opens (corpses, containers) — none when it is off. */
-const closedInCombat = kind => inCombat() && !lootableInCombat(setting("combatLoot"), kind);
 const onBoard = event => !!canvas.ready && (event.target === canvas.app?.view);
 const plain = event => !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
 /** Le MJ n'ouvre un conteneur que depuis la couche des tokens : les outils d'édition gardent leurs clics. */
@@ -400,43 +396,12 @@ function onGroundMenu(entries, { token, point }) {
   // Étape 13 : « Actionner » un levier, un bouton (en combat aussi : l'action Utiliser), et les gestes du MJ sur ses mécanismes.
   mechanismGroundEntries(entries, token, point);
   const behavior = containerAt(point);
-  if ( !behavior ) return;
-  // The GM's own entries on a container or a pile (hide, show, lock, settings), in combat too.
-  const gmEntries = gmContainerEntries(behavior);
-  const aimed = aimedSearchEntries(behavior, token);   // TRP-114, in combat too, trapped or not
-  if ( closedInCombat("container") ) {
-    entries.push(...aimed, ...gmEntries);
-    return;
-  }
-  // 0.16.0 : un coffre au piège repéré se désamorce d'ici (on y va d'abord).
-  const trap = trapHandle(behavior);
-  if ( trap && anyKnown(trap) ) entries.push({ group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"),
-    run: async () => {
-      const source = containerSource(behavior);
-      const looter = token.document ?? token;
-      if ( canApproach() && (source.distance(looter) > sceneSetting("reach", looter.parent)) ) await approachSource(source, looter);
-      await requestDisarm(trap, looter);
-    } });
-  if ( trap ) entries.push(...gmTrapEntries(trap));   // 0.17.0
-  entries.push({ group: "container", icon: "fa-solid fa-box-open", label: loc("Window.SearchContainer"),
-    run: () => visitSource(containerSource(behavior), token) });
-  entries.push(...aimed, ...gmEntries);
+  if ( behavior ) entries.push(...containerEntries(behavior, token));   // the GM's own entries too, in combat as well
 }
 
-/** Les leviers et mécanismes d'une case : « Actionner » pour le personnage en main, et pour le MJ réinitialiser et régler. */
+/** The levers and mechanisms of a square: « Use » for the character in hand; reset and settings for the GM. */
 function mechanismGroundEntries(entries, token, point) {
-  const looter = token.document ?? token;
-  for ( const region of canvas.scene?.regions ?? [] ) {
-    if ( !region.viewed || !region.polygonTree.testPoint(point) ) continue;
-    if ( !game.user.isGM && (region.hidden || !pointSeen(point, regionFloor(region))) ) continue;
-    const usable = mechanismsOn(region, "click").some(b => game.user.isGM || !behaviorConcealed(b)) || (clickTrapsOn(region).length > 0);
-    if ( usable ) entries.push({ icon: "fa-solid fa-hand", label: loc("Mechanism.Use", { name: actuatedName(region) }), run: async () => {
-      const source = leverSource(region);
-      if ( canApproach() && (source.distance(looter) > sceneSetting("reach", looter.parent)) && !(await approachSource(source, looter)) ) return;
-      await actuate(region, looter);
-    } });
-    entries.push(...gmMechanismEntries(region));
-  }
+  for ( const region of canvas.scene?.regions ?? [] ) entries.push(...mechanismEntries(region, token, point));
 }
 
 export function registerPointer() {
