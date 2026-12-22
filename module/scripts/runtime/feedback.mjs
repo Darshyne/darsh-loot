@@ -115,17 +115,30 @@ const NOTE_QUERY = `${MODULE_ID}.gmNote`;
 
 /**
  * Tell the connected GMs something the players must not learn, in a notification: a whispered chat message is received by every client,
- * only not shown. `permanent`: it stays until closed.
+ * only not shown. `permanent`: it stays until closed. `group`: added to the notice of that name if it is still on screen (Foundry
+ * shows five notices at most: permanent ones would hold back all the others).
  */
-export function tellGMs(text, { permanent=false }={}) {
+export function tellGMs(text, { permanent=false, group=null }={}) {
   for ( const user of game.users.filter(u => u.active && u.isGM) ) {
-    if ( user.isSelf ) noteHere({ text, permanent }, { user });
-    else user.query(NOTE_QUERY, { text, permanent }, { timeout: 5000 }).catch(err => log.warn("a GM was not told:", err.message));
+    if ( user.isSelf ) noteHere({ text, permanent, group }, { user });
+    else user.query(NOTE_QUERY, { text, permanent, group }, { timeout: 5000 }).catch(err => log.warn("a GM was not told:", err.message));
   }
 }
 
-function noteHere({ text, permanent }, { user }) {
-  if ( user.isGM && game.user.isGM ) ui.notifications.info(foundry.utils.escapeHTML(String(text)), { permanent: permanent === true });
+/** The grouped notices of this client: name → the notification and its lines. */
+const groups = new Map();
+
+function noteHere({ text, permanent, group }, { user }) {
+  if ( !user.isGM || !game.user.isGM ) return true;
+  const line = foundry.utils.escapeHTML(String(text)), open = group ? groups.get(group) : null;
+  if ( open?.note && ui.notifications.has(open.note) ) {
+    if ( open.lines.includes(line) ) return true;
+    open.lines.push(line);
+    ui.notifications.update(open.note, { message: open.lines.join("<br>") });
+    return true;
+  }
+  const note = ui.notifications.info(line, { permanent: permanent === true });
+  if ( group ) groups.set(group, { note, lines: [line] });
   return true;
 }
 

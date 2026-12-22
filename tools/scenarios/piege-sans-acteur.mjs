@@ -217,13 +217,31 @@ export default {
         behaviors: [{ type: "darsh-loot.trap", name: "Test mould", system: { label: "Test mould", variant: "hazard", hidden: { enabled: false } } }] }]);
       const known = game.messages.contents.map(m => m.id);
       const { fireTrap } = await import(S + "runtime/traps.mjs");
-      const notes = [], info = ui.notifications.info; ui.notifications.info = function(m, ...rest) { notes.push(m); return info.call(this, m, ...rest); };
       const b = r.behaviors.contents[0]; await fireTrap(b, scene.tokens.get(args.token));
-      await wait(500); ui.notifications.info = info;
+      await wait(500);
+      const notes = [...document.querySelectorAll("#notifications .notification")].map(n => n.textContent);
       const fresh = game.messages.contents.filter(m => !known.includes(m.id));
       const text = game.i18n.format("DLO.Hazard.HitCard", { name: scene.tokens.get(args.token).name, hazard: "Test mould" });
       return { cards: fresh.filter(m => !m.whisper.length).length, said: fresh.some(m => m.content.includes(text)), told: notes.filter(n => n.includes(game.i18n.format("DLO.TrapReady.Title", { name: "Test mould" }))).length };`);
     ctx.expect(hazard?.cards === 1 && hazard.said && hazard.told === 1, `a hazard with nothing to launch: its card (« caught by »), the GMs told (${JSON.stringify(hazard)})`);
+
+    // 5b. Five more, one after the other: one notice with them all, and the later notices still come (Foundry shows five at most).
+    const five = await gm(`
+      const { tellNothingToPlay } = await import(S + "runtime/trap-ready.mjs");
+      ui.notifications.clear();   // this scenario's own « reset » notices take the other places for a few seconds
+      const names = [1, 2, 3, 4, 5].map(i => "Test empty " + i);
+      for ( const name of names ) tellNothingToPlay({ uuid: "test." + foundry.utils.randomID(), name }, "none");
+      ui.notifications.info("Test later notice"); await wait(300);
+      const shown = [...document.querySelectorAll("#notifications .notification")], mine = shown.filter(n => n.textContent.includes("Test empty"));
+      const out = { notices: mine.length, named: names.filter(n => mine[0]?.textContent.includes(n)).length,
+        lines: mine[0]?.querySelectorAll("br").length, later: shown.some(n => n.textContent.includes("Test later notice")) };
+      for ( const n of mine ) n.click(); await wait(200);
+      tellNothingToPlay({ uuid: "test." + foundry.utils.randomID(), name: "Test empty 6" }, "none"); await wait(200);
+      const next = [...document.querySelectorAll("#notifications .notification")].filter(n => n.textContent.includes("Test empty"));
+      out.afterClose = next.map(n => n.textContent.includes("Test empty 1")); for ( const n of next ) n.click();
+      return out;`);
+    ctx.expect(five?.notices === 1 && five.named === 5 && five.lines === 4 && five.later && JSON.stringify(five.afterClose) === "[false]",
+      `five more traps with nothing to launch: one notice names them all, a later one still shows, once closed it starts afresh (${JSON.stringify(five)})`);
 
     // 6. A trap the GM took out of play: saved with no trap chosen, then with one, it stays out.
     const kept = await gm(ask + `

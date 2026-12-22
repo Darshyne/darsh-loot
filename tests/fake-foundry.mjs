@@ -215,7 +215,7 @@ export function installFakeFoundry() {
       callAll(name, ...args) { for ( const fn of hooks[name] ?? [] ) fn(...args); return true; }
     },
     canvas: {},
-    ui: { notifications: { info() {}, warn() {}, error() {} } },
+    ui: { notifications: { info() {}, warn() {}, error() {}, update() {}, has: () => false } },
     CONFIG: { queries: {}, Item: { documentClass: FakeItem5e }, DND5E: { currencies: { gp: { conversion: 1 } } } },
     CONST: { TOKEN_DISPLAY_MODES: {}, REGION_EVENTS: {}, DOCUMENT_OWNERSHIP_LEVELS: {}, WALL_DOOR_STATES: {},
       TOKEN_DISPOSITIONS: {}, REGION_VISIBILITY: { LAYER: 0, LAYER_UNLOCKED: 1, GAMEMASTER: 2, OBSERVER: 3, ALWAYS: 4 } },

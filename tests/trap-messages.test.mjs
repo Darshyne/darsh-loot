@@ -8,7 +8,7 @@ import { installFakeFoundry, FakeCollection, chat } from "./fake-foundry.mjs";
 
 installFakeFoundry();
 const DAS = "darsh-loot", store = new Map();
-globalThis.sessionStorage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => { store.set(key, value); } };
+globalThis.sessionStorage = { getItem: key => store.get(key) ?? null, setItem: (key, value) => { store.set(key, value); }, removeItem: key => { store.delete(key); } };
 const hooks = {};
 Hooks.on = (name, fn) => { (hooks[name] ??= []).push(fn); };
 const { fillMessage, sendBare } = await import("../module/scripts/runtime/gm-message.mjs");
@@ -64,6 +64,32 @@ describe("a message with buttons, filled on the GM's screen", () => {
     const main = readFileSync(new URL("../module/scripts/darsh-loot.mjs", import.meta.url), "utf8");
     const init = main.slice(main.indexOf('Hooks.once("init"'), main.indexOf('Hooks.once("setup"'));
     expect([init.includes("registerTrapDeleteInit();"), init.includes("registerTrapCopiesInit();")]).toEqual([true, true]);
+  });
+});
+
+describe("the other hook of a drawn message", () => {
+  it("an ambience image card enlarges from \"init\" on too", () => {
+    const main = readFileSync(new URL("../module/scripts/runtime/handout.mjs", import.meta.url), "utf8");
+    const init = main.slice(main.indexOf("function registerHandoutInit"), main.indexOf("export function registerHandout("));
+    expect(init).toContain('route("renderChatMessageHTML"');
+  });
+});
+
+describe("notices of one group (feedback.mjs tellGMs)", () => {
+  it("added to the one still shown, once each; a closed one is not reopened; without a group, one each", async () => {
+    const { tellGMs } = await import("../module/scripts/runtime/feedback.mjs");
+    const was = ui.notifications, shown = [];
+    ui.notifications = { info: (text, options) => { const n = { text, options }; shown.push(n); return n; }, has: n => shown.includes(n), update: (n, { message }) => { n.text = message; } };
+    Object.assign(game.user, { isSelf: true, active: true });
+    if ( !game.users.includes(game.user) ) game.users.push(game.user);
+    try {
+      for ( const text of ["A", "B", "A"] ) tellGMs(text, { permanent: true, group: "x" });
+      expect(shown.map(n => n.text)).toEqual(["A<br>B"]);
+      shown.length = 0;
+      tellGMs("C", { permanent: true, group: "x" });
+      tellGMs("D", { permanent: true });
+      expect(shown).toEqual([{ text: "C", options: { permanent: true } }, { text: "D", options: { permanent: true } }]);
+    } finally { ui.notifications = was; }
   });
 });
 
