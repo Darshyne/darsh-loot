@@ -503,6 +503,25 @@ describe("a trap token out of play", () => {
   });
 });
 
+describe("a zone trap put in play and found, whose token was neither, its origin in its area", () => {
+  it("goes back as it was; put in play, its image stays hidden, and shows once found", async () => {
+    const scene = await world({ named: true, masked: true, inside: true });
+    const before = state(scene);
+    const { id } = await convertToken(scene.tokens.get("tok"));
+    await since(scene, id, { played: true });
+    const statue = scene.tiles.get("statue");
+    expect([statue.hidden, scene.regions.get("hall").hidden]).toEqual([false, false]);
+    await putTokenBack(scene, id);
+    await settle();
+    expect(state(scene)).toEqual(before);
+    await maskTrapGroup(working(scene)[0], false);
+    expect(statue.hidden).toBe(true);
+    await scene.tokens.get("tok").update({ [`flags.${DAS}.trap`]: { hidden: { enabled: true, found: true }, source: { hidden: { enabled: true, found: true } } } });
+    await syncTrapParts(scene);
+    expect(statue.hidden).toBe(false);
+  });
+});
+
 describe("the copies and what still names the token", () => {
   const labels = (scene, x=350) => orphanEntries(scene, { x, y: 350 }).map(e => e.label);
   it("an initiative turn to come finds the zone trap", async () => {

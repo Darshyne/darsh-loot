@@ -9,6 +9,9 @@ installFakeFoundry();
 const { allTraps } = await import("../module/scripts/adapter/trapped.mjs");
 const { syncTrapParts, syncing } = await import("../module/scripts/runtime/concealed-regions.mjs");
 const { clearTrapGroups } = await import("../module/scripts/adapter/trap-group.mjs");
+const { maskTrapGroup } = await import("../module/scripts/runtime/trap-mask.mjs");
+const { registerMasked } = await import("../module/scripts/runtime/masked.mjs");
+registerMasked();   // heard in the worlds that set `server.told`
 const { MECHANISM_ZONE } = await import("../module/scripts/adapter/zone-behaviors.mjs");
 const { running } = await import("../module/scripts/runtime/trap-convert-writes.mjs");
 export const DAS = "darsh-loot";
@@ -57,6 +60,7 @@ async function write(what, apply, hook=null) {
   const done = () => { const r = apply(); clearTrapGroups(); note(what); if ( hook && server.told ) server.told(...told(...hook)); return r; };
   const mode = (server.n === server.at) ? server.mode : ((server.again && (server.n === server.at + server.again)) ? server.then : null);
   if ( mode ) {
+    server.late ||= !!server.scene?.tokens.has("tok") && /^updates |concealed/.test(what);   // the token back, a write of the sync that follows
     if ( mode === "fail" ) throw new Error(`write ${server.n} refused (${what})`);
     if ( mode === "veto" ) return [];
     if ( ["lost", "ghost"].includes(mode) ) done();
@@ -152,13 +156,13 @@ export const square = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 
 /**
  * A trap token `tok` with its own region, a lever that sets it off, and a second trap token `other` nobody touches.
  * `named`: its trigger (with an image and a core behavior in it), area and origin are elsewhere; `masked`: out of play, « mark »: by the
- * token's own mark alone; `seen`: found by the players; `given`: a region with a teleporter and an image are there, for `since`.
+ * token's own mark alone; `inside`: its origin is in its area; `seen`: found by the players; `given`: a region with a teleporter and an image are there, for `since`.
  */
-export async function world({ named=false, masked=false, seen=false, given=false }={}) {
+export async function world({ named=false, masked=false, seen=false, given=false, inside=false }={}) {
   const regionHidden = masked === true;
   documents.clear();
   chat.length = 0;
-  Object.assign(server, { scene: null, watch: null, told: null, found: seen });
+  Object.assign(server, { scene: null, watch: null, told: null, found: seen, late: false });
   const scene = fakeScene();
   documents.set("Actor.npc", { documentName: "Actor", uuid: "Actor.npc", id: "npc", type: "npc", items: new FakeCollection() });
   const texture = { src: "darts.webp", anchorX: 0.5, anchorY: 0.5, fit: "contain", scaleX: 1, scaleY: 1, tint: "#ffffff", alphaThreshold: 0.75 };
@@ -177,7 +181,7 @@ export async function world({ named=false, masked=false, seen=false, given=false
       behaviors: [{ _id: "gate", type: "teleportToken", name: "gate", system: {} }] });
     put(scene, "Tile", { _id: "carving", x: 150, y: 150, texture: { src: "carving.webp" } });
     put(scene, "Region", { _id: "hall", name: "hall", shapes: square(500, 500), hidden: regionHidden, behaviors: [] });
-    put(scene, "Tile", { _id: "statue", x: 700, y: 700, texture: { src: "statue.webp" } });
+    put(scene, "Tile", { _id: "statue", x: inside ? 550 : 700, y: inside ? 550 : 700, texture: { src: "statue.webp" } });
   }
   if ( given ) {
     put(scene, "Region", { _id: "plate", name: "plate", shapes: square(1200, 1200), behaviors: [{ _id: "way", type: "teleportToken", name: "way", system: {} }] });
@@ -195,14 +199,22 @@ export async function world({ named=false, masked=false, seen=false, given=false
   return scene;
 }
 
-/** What became of the zone trap since: `given` another trigger and another image, or `deleted` with its regions and image. */
-export async function since(scene, id, { given=false, deleted=false }) {
+/**
+ * What became of the zone trap since: `given` another trigger and another image, `deleted` with its regions and image, or `played`, put in
+ * play and found by the players — the tiles of the regions then follow their « Hidden » box, as at the table (runtime/masked.mjs).
+ */
+export async function since(scene, id, { given=false, deleted=false, played=false }) {
   const trap = scene.regions.contents.map(r => r.behaviors.get(id)).find(Boolean);
   if ( given ) await trap.update({ "system.triggerRegion": scene.regions.get("plate").uuid, "system.source.uuid": scene.tiles.get("vase").uuid });
   if ( deleted ) {
     const [h] = working(scene);
     for ( const r of new Set([h.region, h.triggerRegion]) ) await r.delete();
     await h.source.doc.delete();
+  }
+  if ( played ) {
+    server.told = (name, ...args) => (name === "updateRegion") && Hooks.callAll(name, ...args);
+    await maskTrapGroup(working(scene)[0], false);
+    await trap.update({ "system.hidden": { enabled: true, found: true }, "system.source.hidden": { enabled: true, found: true } });
   }
   await syncTrapParts(scene);
   // What was seen before the replacement may be seen again; not what the zone trap was given and hides since.

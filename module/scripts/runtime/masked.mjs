@@ -13,6 +13,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { tileOrigin, tileHidden } from "../core/hidden.mjs";
 import { trapSourceTiles, objectImages, carriesObject } from "../adapter/trap-origin.mjs";
+import { swapElements } from "../adapter/trap-backup.mjs";
 
 export { carriesObject };
 
@@ -53,6 +54,8 @@ const queues = new Map();
 
 function onUpdateRegion(region, changes) {
   if ( !isActiveGM() || !("hidden" in changes) || !region.parent || !carriesObject(region) ) return;
+  // Hidden by a way back to a trap token (lot 5d), while no trap works: it is put back as it was, and the trap going is its only object.
+  if ( region.hidden && swapElements(region.parent).has(region.id) ) return;
   const id = region.uuid;
   const next = (queues.get(id) ?? Promise.resolve())
     .then(() => syncMaskedTiles(region))
