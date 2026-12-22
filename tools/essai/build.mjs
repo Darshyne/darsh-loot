@@ -64,7 +64,7 @@ export async function removeEssai() {
 export const whoText = who => (who === "J") ? "Joueur" : "MJ";
 
 function journalHtml(sheet) {
-  const esc = foundry.utils.escapeHTML, line = s => `<li><p><strong>${whoText(s.who)}.</strong> ${s.after ? "<em>(après la dernière fusion du Core)</em> " : ""}`
+  const esc = foundry.utils.escapeHTML, line = s => `<li><p><strong>${whoText(s.who)}.</strong> `
     + `${s.set ? `<em>Réglage — ${esc(s.set)}</em> ` : ""}${esc(s.do)}</p><p>→ ${esc(s.see)}</p></li>`;
   return `<p>${esc(sheet.checks)}</p><p>${esc(sheet.need)}</p>${sheet.before ? `<p><strong>Avant de commencer.</strong> ${esc(sheet.before)}</p>` : ""}<ol>${sheet.steps.map(line).join("")}</ol>`;
 }

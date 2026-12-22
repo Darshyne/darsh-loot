@@ -41,9 +41,9 @@ async function menus({ gm, player, set, say, id, put, fr, shoot }) {
   const hero = id("token", "hero"), at = (col, row, hold=null) => player("const r = await right(cell(args.col, args.row), args.hold); return r;", { col, row, hold });
   let r = await gm("return right(cell(2, 2));"); await shoot("etape-1"); say(1, (r.portraits.length === 2) && ["Garde", "Volante"].every(n => r.portraits.includes(n)), r);
   const other = await gm("return { ...(await portrait('Garde')), held: canvas.tokens.controlled.length };"); say(2, other.labels.length > 0 && !other.held, other);
-  say(3, !fr || ((other.lines > 1) && /^HUD du token/.test(other.labels.at(-2) ?? "") && /^Rapport de bug/.test(other.labels.at(-1) ?? "")), { lines: other.lines, end: other.labels.slice(-3) });
+  say(3, !fr || ((other.lines > 1) && (other.labels.at(-2) ?? "").startsWith(word("core:Menu.Hud")) && (other.labels.at(-1) ?? "").startsWith(word("core:Debogueur.Menu"))), { lines: other.lines, end: other.labels.slice(-3) });
   await set("dnd5e-combat", "actorMenuGesture", "hud"); r = await gm("await right(cell(2, 2), null, 1); const on = !!canvas.hud.token?.rendered; await canvas.hud.token?.close(); return on;"); await set("dnd5e-combat", "actorMenuGesture", "right"); say(4, r, { hud: r });
-  await set("dnd5e-combat", "tokenHudMenu", false); r = await gm("return right(cell(2, 2));"); await set("dnd5e-combat", "tokenHudMenu", true); say(5, !r.labels.some(l => /^(HUD du token|Token HUD)/.test(l)), r.labels.slice(-3));
+  await set("dnd5e-combat", "tokenHudMenu", false); r = await gm("return right(cell(2, 2));"); await set("dnd5e-combat", "tokenHudMenu", true); say(5, !r.labels.some(l => l.startsWith(fr ? word("core:Menu.Hud") : "Token HUD")), r.labels.slice(-3));
   r = await at(6, 2, hero); const chest = r.portraits.length === 2 ? await player("return portrait(args.name);", { name: "Coffre du menu" }) : null; await shoot("etape-6", "player"); say(6, chest?.labels.some(l => /^(Fouiller|Search)/.test(l)), { portraits: r.portraits, chest: chest?.labels });
   const seven = {};
   for ( const [name, col] of [["trap", 9], ["lever", 12], ["pile", 15]] ) { await put("hero", col, 2); r = name === "pile" ? await at(col - 0.25, 1.75, hero) : await at(col, 2, hero); seven[name] = [r.portraits, r.text.includes("secret")]; }
@@ -51,9 +51,9 @@ async function menus({ gm, player, set, say, id, put, fr, shoot }) {
   await put("hero", 14, 7);
   r = await at(9, 6, id("token", "small")); const gmSide = await gm("return right(cell(9, 6));"); say(8, !r.portraits.length && !/coffre|chest/i.test(r.text) && gmSide.portraits.length === 2, { player: r, gm: gmSide.portraits });
   r = await at(12, 6, hero); say(9, !r.portraits.length && !/coffre|chest/i.test(r.text), r.labels);
-  r = await at(6, 6, hero); await shoot("etape-10", "player"); say(10, !r.text.includes("Espionne") && (!fr || r.portraits.includes("Créature")), r);
+  r = await at(6, 6, hero); await shoot("etape-10", "player"); say(10, !r.text.includes("Espionne") && (!fr || r.portraits.includes(word("core:Menu.Creature"))), r);
   const empty = await gm("return right(cell(14, 5));"), on = await gm(`closeMenu(); return told(async () => { const b = document.querySelector('[data-tool="das-create"]'); b?.click(); return !!b; }, 1500);`);
-  say(11, !empty.labels.some(l => /^Créer|^Create/.test(l)) && on.result && (!fr || heard(on, "Créer sur la scène activé")), { empty: empty.labels, on });
+  say(11, !empty.labels.some(l => /^Créer|^Create/.test(l)) && on.result && (!fr || heard(on, word("core:CreerScene.Actif"))), { empty: empty.labels, on });
   r = await gm("const r = await right(cell(14, 5)); closeMenu(); await game.settings.set('dnd5e-combat', 'createOnCanvas', false); return r.labels;"); say(12, !fr || [word("PlaceMenu.CreateTrap"), word("PlaceMenu.CreateChest")].every(l => r.some(x => x.startsWith(l))), r);
   await player("closeMenu(); return true;");
 }
@@ -86,7 +86,7 @@ async function fight({ gm, player, set, say, id, fr, shoot, pause }) {
     for ( let i = 0; (i < 3) && ((await gm(`${FIGHT} return c.combatant?.token.name;`)) !== name); i++ ) { await gm(`${FIGHT} await c.nextTurn(); await wait(1200); return true;`); }
     const at = await gm(`${FIGHT} return c.combatant?.token.name;`), got = await gm(`${FIGHT} const t = c.combatant.token; const r = await told(() => c.nextTurn(), 2500); return { prone: t.actor.statuses.has("prone"), ...r };`);
     const line = got.chat.some(l => l.includes("À terre") || /Prone/.test(l));
-    say(step, (at === name) && (got.prone === falls) && (line === falls) && (!falls || !fr || heard(got, `${name} termine son tour dans l'espace d'une autre créature et tombe À terre.`)), { at, ...got });
+    say(step, (at === name) && (got.prone === falls) && (line === falls) && (!falls || !fr || heard(got, word("core:EspacePartage.ATerre", { name }))), { at, ...got });
   };
   await end(3, "Garde A", true); await shoot("etape-3");
   for ( const [step, name] of [[4, "Rat"], [5, "Ogre"], [6, "Garde D"], [7, "Volante"], [8, "Garde F"], [9, "Garde G"]] ) await end(step, name, false);

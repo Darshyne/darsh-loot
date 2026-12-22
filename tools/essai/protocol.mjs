@@ -5,7 +5,7 @@ import { PREFIX } from "./kit.mjs";
 import { fill } from "./words.mjs";
 
 const cell = s => fill(s).replaceAll("|", "\\|");
-const row = (s, i) => `| ${i + 1} | ${whoText(s.who)} | ${s.after ? "*(après la dernière fusion du Core)* " : ""}${s.set ? `**Réglage — ${cell(s.set)}**<br>` : ""}${cell(s.do)} | ${cell(s.see)} | ☐ | |`;
+const row = (s, i) => `| ${i + 1} | ${whoText(s.who)} | ${s.set ? `**Réglage — ${cell(s.set)}**<br>` : ""}${cell(s.do)} | ${cell(s.see)} | ☐ | |`;
 
 export function protocol() {
   const scenes = STEPS.map((sheet, i) => [`## Scène ${i + 1} — ${sheet.title}`, "", `Scène à ouvrir : « ${PREFIX}${sheet.title} ».`, "", `**Ce qu'elle vérifie.** ${sheet.checks}`, "", `**Qui.** ${sheet.need}`, "",

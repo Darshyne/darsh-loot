@@ -72,7 +72,8 @@ export default {
     const plain = await gm("const s = await Scene.implementation.create({ name: 'DAS · plain witness', width: 1000, height: 1000, padding: 0, tokenVision: false }); await s.activate(); await onScene(s.id); await wait(3000); return s.id;");
     await player("return onScene(args.id);", { id: plain });
     heard("plain scene, no step", true);
-    await gm("if ( args.back ) await game.scenes.get(args.back)?.view(); await game.scenes.get(args.id)?.delete(); await wait(1500); return true;", { id: plain, back: start.view });
+    // the active scene put back first: without one, Foundry makes the next scene created active, and « activate » then opens nothing
+    await gm("if ( args.active ) await game.scenes.get(args.active)?.activate(); if ( args.back ) { await game.scenes.get(args.back)?.view(); await onScene(args.back); } await game.scenes.get(args.id)?.delete(); await wait(1500); return true;", { id: plain, back: start.view, active: start.active });
     heard("back from the plain scene", true);
 
     // The macro's text, kept in the page: its functions, and `runEssai`, what the owner's click does.
@@ -125,10 +126,12 @@ export default {
 
     const only = process.env.ESSAI_SCENES?.split(",");
     /** Every red and yellow line of both consoles; one red line of ours fails the run. */
+    let printed = false;
     const listened = () => {
-      if ( !ear ) return;
+      if ( !ear || printed ) return;
+      printed = true;
       heard("end");
-      const rows = report(ear.entries), ours = rows.filter(r => (r.level === "error") && OURS.includes(r.source)), file = join(folder, `console${process.env.ESSAI_APRES ? "-apres" : ""}${only ? `-${only.join("-")}` : ""}.json`);
+      const rows = report(ear.entries), ours = rows.filter(r => (r.level === "error") && OURS.includes(r.source)), file = join(folder, `console${only ? `-${only.join("-")}` : ""}.json`);
       writeFileSync(file, JSON.stringify(rows, null, 2));
       for ( const r of rows ) ctx.log(`console ${r.who} ${r.level} [${r.source}] ${r.step}${r.plain ? " (also on a plain scene)" : ""} ×${r.times}: ${r.text.split("\n")[0].slice(0, 220)}${r.through.length ? ` <- ${r.through.join(" <- ")}` : ""}`);
       ctx.log(`consoles: ${file}`);
@@ -137,11 +140,24 @@ export default {
       ctx.expect(!alarms.length, `« DAS a relevé une erreur » is never shown (${alarms.join(", ") || "none"})`);
     };
 
+    /** The GM's page on that scene, asked in short calls; what holds it is told when it does not come. */
+    const opens = async id => {
+      let at = null;
+      for ( let i = 0; i < 40; i++ ) {
+        at = await gm("return { scene: canvas.scene?.id ?? null, ready: canvas.ready, loading: canvas.loading, active: game.scenes.active?.id ?? null, tab: document.visibilityState, focus: document.hasFocus(), windows: windows().map(a => a.title) };").catch(err => ({ error: err.message }));
+        if ( (at.scene === id) && at.ready ) { await pause(1200); return true; }
+        await pause(1000);
+      }
+      ctx.log(`the GM's page does not open ${id}: ${tell(at)}`);
+      return false;
+    };
+
     // 2. Scene by scene.
+    ctx.restore(listened);   // interrupted: what the consoles held is still written
     for ( const [i, layout] of LAYOUTS.entries() ) {
       if ( only && !only.includes(layout.key) ) continue;
       const id = idOf(`scene ${layout.key}`), title = STEPS[i].title;
-      const errors = await gm("globalThis.dasEssaiErrors = []; globalThis.dasEssaiHook ??= Hooks.on('error', (where, err) => globalThis.dasEssaiErrors.push(where + ': ' + err?.message)); await game.scenes.get(args.id).activate(); return onScene(args.id);", { id });
+      const errors = await gm("globalThis.dasEssaiErrors = []; globalThis.dasEssaiHook ??= Hooks.on('error', (where, err) => globalThis.dasEssaiErrors.push(where + ': ' + err?.message)); game.scenes.get(args.id).activate(); return true;", { id }) && (await opens(id));
       const there = await player("return onScene(args.id);", { id });
       ctx.expect(errors && (there || !STEPS[i].steps.some(s => s.who === "J")), `${title}: opens on both clients`);
       const state = await gm(`const s = game.scenes.get(args.id); return { walls: s.walls.size, tokens: s.tokens.size, dead: s.tokens.filter(t => t.actor.statuses.has("dead")).length, regions: s.regions.contents.map(r => r.name), notes: s.notes.size, drawings: s.drawings.size,
@@ -159,7 +175,7 @@ export default {
       const tools = { gm, player, set, reload, say, pause, shoot: (n, who) => shoot(`${i + 1}-${layout.key}-${n}`, who), fr: start.lang === "fr", scene: id,
         id: (kind, key) => idOf(kind === "token" ? `token ${layout.key} ${key}` : `${kind} ${key}`),
         put: (key, col, row) => gm("await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y }, { animate: false, teleport: true }); await wait(500); return true;", { id: idOf(`token ${layout.key} ${key}`), x: col * 100, y: row * 100 }) };
-      try { await PLAYS[layout.key](tools); if ( process.env.ESSAI_APRES ) await AFTER[layout.key]?.(tools); }
+      try { await PLAYS[layout.key](tools); await AFTER[layout.key]?.(tools); }
       catch(err) { ctx.expect(false, `${title}: played to the end (${err.message})`); }
     }
 

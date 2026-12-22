@@ -25,15 +25,15 @@ const MENU = {
   steps: [
     { who: "MJ", do: "Clic droit sur le Garde et la Volante, au point « 1–5 ».", see: "À gauche du menu, deux portraits : le Garde et la Volante." },
     { who: "MJ", do: "Cliquez le portrait de l'autre créature.", see: "Le menu devient le sien. Aucun token n'est sélectionné à votre place." },
-    { who: "MJ", do: "Lisez ce menu de haut en bas.", see: "Des lignes séparent les groupes. « HUD du token » et « Rapport de bug… » sont tout en bas, ensemble." },
-    { who: "MJ", set: "DAS · Core, onglet « Menu contextuel » : « Ouverture du menu DAS » sur « Clic droit, et clic du milieu pour le HUD de token ».", do: "Cliquez le Garde avec le bouton du milieu de la souris.", see: "Le HUD de Foundry s'ouvre autour du token. Remettez ensuite « Clic droit »." },
-    { who: "MJ", set: "DAS · Core, onglet « Menu contextuel » : décochez « HUD du token : entrée du menu contextuel ».", do: "Refaites un clic droit sur le Garde.", see: "« HUD du token » n'est plus dans le menu. Recochez le réglage." },
+    { who: "MJ", do: "Lisez ce menu de haut en bas.", see: "Des lignes séparent les groupes. « {{core:Menu.Hud}} » et « {{core:Debogueur.Menu}} » sont tout en bas, ensemble." },
+    { who: "MJ", set: "DAS · Core, onglet « {{core:Reglages.Onglet.menu}} » : « {{core:Reglage.actorMenuGesture.Nom}} » sur « {{core:Reglage.actorMenuGesture.Choix.hud}} ».", do: "Cliquez le Garde avec le bouton du milieu de la souris.", see: "Le HUD de Foundry s'ouvre autour du token. Remettez ensuite « {{core:Reglage.actorMenuGesture.Choix.right}} »." },
+    { who: "MJ", set: "DAS · Core, onglet « {{core:Reglages.Onglet.menu}} » : décochez « {{core:Reglage.tokenHudMenu.Nom}} ».", do: "Refaites un clic droit sur le Garde.", see: "« {{core:Menu.Hud}} » n'est plus dans le menu. Recochez le réglage." },
     { who: "J", do: "Clic droit sur l'Aventurière, posée sur le coffre « 6 ». Cliquez le portrait du coffre.", see: "Deux portraits. Le menu du coffre propose « {{Window.SearchContainer}} »." },
     { who: "MJ", do: "Posez l'Aventurière sur chaque point « 7 » : le piège, le levier, le tas. Chaque fois, côté joueur, faites un clic droit sur elle.", see: "Un second portrait chaque fois. (Pour le tas, visez le coin en haut à gauche de la case : la corde est là.) Celui du piège s'appelle « Piège ». Son vrai nom, « Nom secret du piège », n'est jamais écrit." },
     { who: "J", do: "Clic droit sur le Halfelin, au point « 8 ». Un coffre secret est sous lui.", see: "Aucun portrait de coffre, aucune entrée de coffre. Côté MJ, le même clic droit montre le coffre." },
     { who: "J", do: "Clic droit sur la case « 9 ». Un coffre hors jeu y est caché.", see: "Le menu d'une case vide. Rien ne parle d'un coffre." },
-    { who: "J", do: "Clic droit sur le Familier, au point « 10 ». Il est posé sur une créature sans nom. Survolez le second portrait.", see: "« Créature ». Son vrai nom, « Espionne masquée », n'est écrit nulle part." },
-    { who: "MJ", do: "Clic droit sur la case vide « 11–12 ». Fermez le menu. Puis cliquez le bouton « Créer sur la scène », en bas des outils de tokens.", see: "D'abord aucune entrée de création. Après le bouton : « Créer sur la scène activé… »." },
+    { who: "J", do: "Clic droit sur le Familier, au point « 10 ». Il est posé sur une créature sans nom. Survolez le second portrait.", see: "« {{core:Menu.Creature}} ». Son vrai nom, « Espionne masquée », n'est écrit nulle part." },
+    { who: "MJ", do: "Clic droit sur la case vide « 11–12 ». Fermez le menu. Puis cliquez le bouton « Créer sur la scène », en bas des outils de tokens.", see: "D'abord aucune entrée de création. Après le bouton : « {{core:CreerScene.Actif}} »" },
     { who: "MJ", do: "Refaites un clic droit sur la même case vide. Puis coupez le bouton.", see: "Le menu propose « {{PlaceMenu.CreateTrap}} » et « {{PlaceMenu.CreateChest}} »." }
   ]
 };
@@ -62,18 +62,18 @@ const FIGHT = {
   steps: [
     { who: "J", do: "C'est le tour de l'Aventurière. Faites-la glisser dans le couloir, par-dessus les deux corps, 5 cases à droite. Ne lâchez pas encore.", see: "Le trajet affiche « 25 ft » (ou « 25 pi ») au bout : les cases des corps ne coûtent rien de plus." },
     { who: "J", do: "Lâchez le bouton de la souris.", see: "Elle passe sur les corps et arrive au bout. Il lui reste 5 pieds." },
-    { who: "MJ", do: "Cliquez « tour suivant » : c'est au Garde A. Cliquez encore : son tour finit.", see: "« Garde A termine son tour dans l'espace d'une autre créature et tombe À terre. » L'autre garde reste debout." },
+    { who: "MJ", do: "Cliquez « tour suivant » : c'est au Garde A. Cliquez encore : son tour finit.", see: "« {{core:EspacePartage.ATerre|name=Garde A}} » L'autre garde reste debout." },
     { who: "MJ", do: "Finissez le tour du Rat (Très petit).", see: NOBODY_FALLS },
     { who: "MJ", do: "Finissez le tour de l'Ogre (Grand, sur un Garde plus petit).", see: NOBODY_FALLS },
     { who: "MJ", do: "Finissez le tour du Garde D. Il est sur un corps.", see: NOBODY_FALLS },
     { who: "MJ", do: "Finissez le tour de la Volante. Elle est à 10 pieds au-dessus d'un Garde.", see: NOBODY_FALLS },
     { who: "MJ", do: "Finissez le tour du Garde F. Sous lui, un Garde que le MJ a caché.", see: NOBODY_FALLS },
     { who: "MJ", do: "Finissez le tour du Garde G. Sous lui, l'objet d'un sort.", see: NOBODY_FALLS },
-    { who: "MJ", set: "DAS · Core, cochez « Avancé » en haut, onglet « Déplacement » : décochez « À terre dans l'espace d'une autre créature ».", do: "Finissez le tour du Garde H, posé sur un autre Garde.", see: `${NOBODY_FALLS} Recochez le réglage.` },
-    { who: "MJ", after: true, do: "C'est au Mage. Avec sa feuille, lisez le parchemin de sphère de feu (il n'y en a qu'un). Posez la sphère à trois cases de lui.", see: "La sphère apparaît. Le parchemin disparaît de la feuille." },
-    { who: "MJ", after: true, do: "Passez les tours jusqu'au tour suivant du Mage. Sélectionnez la sphère et faites un clic droit dessus. Puis déplacez-la de 4 cases.", see: "Le menu propose « Renvoyer Sphère de feu ». La déplacer coûte l'Action Bonus du Mage. Si le tour de la sphère s'affiche un instant, il est passé tout seul." },
-    { who: "MJ", after: true, do: "Cliquez « Renvoyer Sphère de feu ». Attendez le tour suivant du Mage. Dans la barre du Mage, clic droit sur le sort de sphère de feu, puis « Lancer sans DAS ». Posez-la.", see: "La sphère apparaît, posée par dnd5e seul." },
-    { who: "MJ", after: true, do: "Sélectionnez cette nouvelle sphère, clic droit dessus, puis déplacez-la.", see: "Le menu ne propose pas « Renvoyer ». La déplacer ne coûte rien au Mage : DAS n'y touche pas." }
+    { who: "MJ", set: "DAS · Core, cochez « {{core:Reglages.Vue.Avance}} » en haut, onglet « {{core:Reglages.Onglet.movement}} » : décochez « {{core:Reglage.sharedSpaceProne.Nom}} ».", do: "Finissez le tour du Garde H, posé sur un autre Garde.", see: `${NOBODY_FALLS} Recochez le réglage.` },
+    { who: "MJ", do: "C'est au Mage. Avec sa feuille, lisez le parchemin de sphère de feu (il n'y en a qu'un). Posez la sphère à trois cases de lui.", see: "La sphère apparaît. Le parchemin disparaît de la feuille." },
+    { who: "MJ", do: "Passez les tours jusqu'au tour suivant du Mage. Sélectionnez la sphère et faites un clic droit dessus. Puis déplacez-la de 4 cases.", see: "Le menu propose « {{core:Menu.Renvoyer|name=Sphère de feu}} ». La déplacer coûte l'Action Bonus du Mage. La sphère n'a pas de tour à elle : si le sien s'affiche, il passe tout seul. S'il reste affiché, notez-le, puis cliquez « tour suivant »." },
+    { who: "MJ", do: "Cliquez « {{core:Menu.Renvoyer|name=Sphère de feu}} ». Attendez le tour suivant du Mage. Dans la barre du Mage, clic droit sur le sort de sphère de feu, puis « {{core:SansDAS.Menu}} ». Posez-la.", see: "La sphère apparaît, posée par dnd5e seul. C'est un token ordinaire." },
+    { who: "MJ", do: "Sélectionnez cette nouvelle sphère, clic droit dessus, puis déplacez-la.", see: "Le menu ne propose pas « {{core:Menu.Renvoyer|name=Sphère de feu}} ». La déplacer ne coûte rien au Mage : DAS n'y touche pas. Si le Mage perd sa concentration, elle reste sur la carte : supprimez-la à la main." }
   ]
 };
 

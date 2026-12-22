@@ -1,6 +1,6 @@
 /**
  * Test scenes 1 to 3: the steps, in French, as the owner reads them. One source for the GM's journal in the world and for the protocol file
- * (protocol.mjs). `who`: J (the player's browser) or MJ. `do`: one gesture; `see`: what the screen shows. `after`: needs the Core's coming merge.
+ * (protocol.mjs). `who`: J (the player's browser) or MJ. `do`: one gesture; `see`: what the screen shows.
  */
 const TRAP_CLOSED = "« {{TrappedTrap.Door.StaysClosed}} »";
 
@@ -10,16 +10,16 @@ const DOORS = {
   steps: [
     { who: "J", do: "Cliquez l'icône de la porte « 1–2 ». L'Aventurière est à une case.", see: "La porte s'ouvre. Vous entendez la porte." },
     { who: "J", do: "Cliquez de nouveau la même icône.", see: "La porte se ferme. Vous l'entendez." },
-    { who: "J", do: "Cliquez l'icône de la porte « 3 », loin à droite.", see: "« Trop loin pour ouvrir cette porte. » La porte ne bouge pas. Aucun bruit de porte." },
-    { who: "J", do: "Cliquez l'icône de la porte « 4–5 ». Elle est verrouillée, et loin.", see: "La même phrase : « Trop loin pour ouvrir cette porte. » Aucun bruit. Rien ne dit qu'elle est verrouillée." },
-    { who: "J", do: "Faites un clic droit sur l'icône de la même porte « 4–5 ».", see: "Le menu propose « Ouvrir ». Il ne montre ni « Crocheter » ni « Forcer ». Fermez-le avec Échap." },
+    { who: "J", do: "Cliquez l'icône de la porte « 3 », loin à droite.", see: "« {{core:Porte.TropLoin}} » La porte ne bouge pas. Aucun bruit de porte." },
+    { who: "J", do: "Cliquez l'icône de la porte « 4–5 ». Elle est verrouillée, et loin.", see: "La même phrase : « {{core:Porte.TropLoin}} » Aucun bruit. Rien ne dit qu'elle est verrouillée." },
+    { who: "J", do: "Faites un clic droit sur l'icône de la même porte « 4–5 ».", see: "Le menu propose « {{core:Menu.Ouvrir}} ». Il ne montre ni « Crocheter » ni « Forcer ». Fermez-le avec Échap." },
     { who: "MJ", do: "Posez le Familier juste devant la porte « 6 ». Puis, côté joueur, cliquez l'icône de cette porte.", see: "La porte s'ouvre, même si l'Aventurière est loin : un seul token du joueur suffit." },
     { who: "MJ", do: "Posez l'Aventurière juste devant la porte « 7 ». Puis, côté joueur, cliquez l'icône de cette porte.", see: "Vous entendez la poignée. La porte reste fermée. Aucun « Trop loin… »." },
-    { who: "J", do: "Faites un clic droit sur la même icône. Lisez le menu, puis choisissez « Ouvrir ».", see: "Le menu montre maintenant « Crocheter (Dextérité, outils de voleur) » et « Forcer (Force, Athlétisme) ». Après « Ouvrir » : « Cette porte est verrouillée. »" },
+    { who: "J", do: "Faites un clic droit sur la même icône. Lisez le menu, puis choisissez « {{core:Menu.Ouvrir}} ».", see: "Le menu montre maintenant « {{core:Menu.Crocheter}} » et « {{core:Menu.Forcer}} ». Après « {{core:Menu.Ouvrir}} » : « {{core:Porte.Verrouillee}} »" },
     { who: "MJ", do: "Cliquez l'icône de la porte « 9 » pour la fermer. Ne sélectionnez aucun token.", see: "La porte se ferme aussitôt. Aucun refus : le MJ peut tout, de partout." },
     { who: "J", do: "Regardez le mur au point « 10 ».", see: "Aucune icône de porte. Côté MJ, la même place montre une porte secrète." },
-    { who: "MJ", set: "DAS · Core, onglet « Déplacement » : décochez « Portes : seulement de près ». Reculez l'Aventurière et le Familier.", do: "Côté joueur, cliquez l'icône de la porte « 11 ».", see: "La porte s'ouvre de loin. Recochez ensuite le réglage." },
-    { who: "J", after: true, do: "Sélectionnez l'Aventurière, loin de la porte « 12 » mais sans mur entre elles. Clic droit sur la case derrière la porte, puis « Se déplacer ici ».", see: "Elle marche jusqu'à la porte et s'arrête devant. « Cette porte est verrouillée. » Vous entendez la poignée." }
+    { who: "MJ", set: "DAS · Core, onglet « {{core:Reglages.Onglet.movement}} » : décochez « {{core:Reglage.doorReach.Nom}} ». Reculez l'Aventurière et le Familier.", do: "Côté joueur, cliquez l'icône de la porte « 11 ».", see: "La porte s'ouvre de loin. Recochez ensuite le réglage." },
+    { who: "J", do: "Sélectionnez l'Aventurière, loin de la porte « 12 » mais sans mur entre elles. Clic droit sur la case derrière la porte, puis « {{core:Menu.SeDeplacer}} ».", see: "Elle marche jusqu'à la porte et s'arrête devant. « {{core:Porte.Verrouillee}} » Vous entendez la poignée." }
   ]
 };
 
@@ -31,7 +31,7 @@ const TRAPPED = {
     { who: "J", do: "Cliquez l'icône de la porte « 1–2 ». L'Aventurière est devant.", see: `L'Aventurière perd 5 points de vie. ${TRAP_CLOSED} La porte est toujours fermée.` },
     { who: "J", do: "Attendez deux secondes, puis cliquez de nouveau la même icône.", see: "La porte s'ouvre. Aucun nouveau dégât." },
     { who: "MJ", do: "Posez l'Aventurière juste devant la porte « 3–4 ». Puis, côté joueur, cliquez l'icône de cette porte.", see: "Le joueur voit la fenêtre « {{TrappedTrap.GateTitle}} », avec « {{TrappedTrap.GateDisarm}} » et « {{TrappedTrap.GateOpen}} ». Laissez-la ouverte." },
-    { who: "MJ", do: "Éloignez l'Aventurière de plusieurs cases. Puis, côté joueur, cliquez « {{TrappedTrap.GateOpen}} ».", see: "« Trop loin pour ouvrir cette porte. » La porte reste fermée. Aucun dégât." },
+    { who: "MJ", do: "Éloignez l'Aventurière de plusieurs cases. Puis, côté joueur, cliquez « {{TrappedTrap.GateOpen}} ».", see: "« {{core:Porte.TropLoin}} » La porte reste fermée. Aucun dégât." },
     { who: "MJ", do: "Posez le Familier (Très petit) juste devant la porte « 5 ». Éloignez l'Aventurière et le Halfelin. Puis, côté joueur, cliquez l'icône.", see: "Le Familier perd 5 points de vie. La porte reste fermée. Pour une porte, la taille ne compte pas." },
     { who: "J", do: "Faites marcher le Familier sur la dalle « 6–7 ».", see: "Rien ne se passe : il est trop petit pour cette dalle." },
     { who: "J", do: "Faites marcher le Halfelin (Petit) sur la même dalle.", see: "La dalle se déclenche : le Halfelin perd 5 points de vie." },
@@ -39,7 +39,7 @@ const TRAPPED = {
     { who: "J", do: "Clic droit sur le coffre, puis « {{Window.SearchContainer}} », encore une fois.", see: "La fenêtre « {{Window.Title|name=Coffre ancien}} » s'ouvre. Elle montre une lanterne." },
     { who: "MJ", do: "Posez l'Aventurière juste devant la porte « 10–11 ». Son piège se réarme tout seul. Puis, côté joueur, cliquez l'icône.", see: "Elle perd 5 points de vie. La porte reste fermée." },
     { who: "J", do: "Attendez deux secondes, cliquez de nouveau l'icône, puis « {{TrappedTrap.GateOpen}} ».", see: "Le piège est maintenant connu : la fenêtre « {{TrappedTrap.GateTitle}} » s'affiche. La porte s'ouvre, sans dégât. Fermez-la et recommencez : le piège repart, car il s'est réarmé." },
-    { who: "MJ", set: "DAS · Core, onglet « Déplacement » : décochez « Portes : seulement de près ». Éloignez tous les tokens de la porte « 12 ».", do: "Côté joueur, cliquez l'icône de la porte « 12 ».", see: "La porte reste fermée. Le MJ reçoit : « {{TrappedTrap.Door.SetOffFromAfar|user=claude player}} » (avec le nom de votre joueur). Recochez ensuite le réglage." },
+    { who: "MJ", set: "DAS · Core, onglet « {{core:Reglages.Onglet.movement}} » : décochez « {{core:Reglage.doorReach.Nom}} ». Éloignez tous les tokens de la porte « 12 ».", do: "Côté joueur, cliquez l'icône de la porte « 12 ».", see: "La porte reste fermée. Le MJ reçoit : « {{TrappedTrap.Door.SetOffFromAfar|user=claude player}} » (avec le nom de votre joueur). Recochez ensuite le réglage." },
     { who: "MJ", set: "DAS · Loot & Trade, onglet « {{SettingsWindow.Tab.traps}} » : cochez « {{Settings.AdvancedTraps.Name}} ». Posez l'Aventurière devant la porte « 13 ».", do: "Côté joueur, cliquez l'icône de la porte.", see: "Un combat commence. La fenêtre « {{TrapWindow.Title|name=Fléchette}} » s'ouvre chez le MJ, avec « {{TrapWindow.Fire}} ». Laissez-la ouverte. La porte reste fermée." },
     { who: "MJ", do: "Sans lancer le piège, cliquez l'icône de la même porte, puis « {{TrappedTrap.GateOpen}} ».", see: "La fenêtre « {{TrappedTrap.ReleaseTitle}} » s'affiche. Après « {{TrappedTrap.GateOpen}} », la porte s'ouvre. Fermez les fenêtres, supprimez le combat, enlevez la pause s'il y en a une, et décochez « {{Settings.AdvancedTraps.Name}} »." }
   ]

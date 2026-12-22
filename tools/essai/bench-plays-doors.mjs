@@ -1,7 +1,7 @@
 /** Bench only: scenes 1 to 3 as played by the scenario `scenes-essai`. The number is the protocol's step. */
 import { part, word } from "./words.mjs";
 
-const TOO_FAR = "Trop loin pour ouvrir cette porte.";
+const TOO_FAR = word("core:Porte.TropLoin");
 const CLOSED = word("TrappedTrap.Door.StaysClosed");
 const heard = (r, words) => [...(r?.said ?? []), ...(r?.chat ?? [])].some(s => s.includes(words));
 
@@ -16,8 +16,8 @@ async function doors({ gm, player, set, say, id, put, fr, shoot }) {
   r = await menu("locked"); say(5, r.labels.some(l => /^(Ouvrir|Open)/.test(l)) && !r.labels.some(l => /Crocheter|Forcer|Pick|Force/.test(l)), r.labels);
   await put("tiny", 11, 2); r = await click("far"); say(6, r.ds === 1, r);
   await put("hero", 11, 6); r = await click("locked"); say(7, (r.ds === 2) && r.sounds.includes("test") && !r.said.length, r);
-  r = await menu("locked"); say(8, !fr || (r.labels.some(l => l.startsWith("Crocheter (Dextérité, outils de voleur)")) && r.labels.some(l => l.startsWith("Forcer (Force, Athlétisme)"))), r.labels);
-  r = await player("return told(async () => { await right(center(canvas.scene.walls.get(args.id)), args.hold); return choose(args.label); }, 2500);", { id: id("wall", "locked"), hold: id("token", "hero"), label: fr ? "Ouvrir" : "Open" }); say("8 (« Ouvrir »)", r.result && (!fr || heard(r, "Cette porte est verrouillée.")), r);
+  r = await menu("locked"); say(8, !fr || (r.labels.some(l => l.startsWith(word("core:Menu.Crocheter"))) && r.labels.some(l => l.startsWith(word("core:Menu.Forcer")))), r.labels);
+  r = await player("return told(async () => { await right(center(canvas.scene.walls.get(args.id)), args.hold); return choose(args.label); }, 2500);", { id: id("wall", "locked"), hold: id("token", "hero"), label: fr ? word("core:Menu.Ouvrir") : "Open" }); say("8 (« Ouvrir »)", r.result && (!fr || heard(r, word("core:Porte.Verrouillee"))), r);
   r = await gm("canvas.tokens.releaseAll(); return door(args.id);", { id: id("wall", "far") }); say(9, (r.ds === 0) && !r.said.length, r);
   const seen = await player("return !!canvas.walls.get(args.id).doorControl?.visible;", { id: id("wall", "secret") }), gmSees = await gm("return !!canvas.walls.get(args.id).doorControl?.visible;", { id: id("wall", "secret") });
   say(10, !seen && gmSees, { player: seen, gm: gmSees });

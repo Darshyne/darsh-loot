@@ -25,11 +25,9 @@ Si cette adresse ne répond pas, prenez l'adresse affichée dans la barre de vot
 
 **Poser un token.** Quand une étape dit « posez », le MJ fait glisser le token. Pour passer à travers les murs, le MJ allume d'abord l'icône de fantôme, dans les outils de tokens à gauche (« Toggle Unconstrained Movement »).
 
-**Les réglages.** Ils sont dans Configurer les réglages, puis « DAS · Réglages » (DAS · Core) ou « {{SettingsWindow.Title}} ». Chaque étape donne l'onglet et le nom exact.
+**Les réglages.** Ils sont dans Configurer les réglages, puis « {{core:Reglages.Titre}} » (DAS · Core) ou « {{SettingsWindow.Title}} ». Chaque étape donne l'onglet et le nom exact.
 
 **Recommencer une scène.** Relancez la macro et cliquez « Créer » : tout est refait à neuf.
-
-Les étapes marquées *(après la dernière fusion du Core)* attendent une branche du Core pas encore fusionnée. Sautez-les si elle ne l'est pas.
 `;
 
 export const OUTRO = `## Après l'essai
