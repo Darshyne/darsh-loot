@@ -65,6 +65,8 @@ const CLEAN = `
   if ( game.paused ) await game.togglePause(false, { broadcast: true });`;
 
 const VIEW = `
+  // A client that has just joined may receive the new scene a moment later.
+  for ( let i = 0; (i < 100) && !game.scenes.has(args.scene); i++ ) await new Promise(r => setTimeout(r, 100));
   const scene = game.scenes.get(args.scene); await scene.view();
   for ( const end = Date.now() + 20000; ((canvas.scene?.id !== scene.id) || !canvas.ready) && (Date.now() < end); ) await new Promise(r => setTimeout(r, 200));
   return { gm: game.user.isGM, on: canvas.scene?.id === scene.id };`;
