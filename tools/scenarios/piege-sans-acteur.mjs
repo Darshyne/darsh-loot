@@ -66,7 +66,9 @@ const CLEAN = `
   if ( game.paused ) await game.togglePause(false, { broadcast: true });`;
 
 const VIEW = `
-  const scene = game.scenes.get(args.scene); await scene.view();
+  let scene = null;   // just made by the GM: it may not have reached this client yet
+  for ( let i = 0; i < 60 && !(scene = game.scenes.get(args.scene)); i++ ) await new Promise(r => setTimeout(r, 250));
+  await scene.view();
   for ( const end = Date.now() + 20000; ((canvas.scene?.id !== scene.id) || !canvas.ready) && (Date.now() < end); ) await new Promise(r => setTimeout(r, 200));
   return { gm: game.user.isGM, on: canvas.scene?.id === scene.id };`;
 
