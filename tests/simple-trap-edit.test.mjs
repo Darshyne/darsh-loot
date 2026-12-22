@@ -67,6 +67,16 @@ describe("read back", () => {
   });
 });
 
+it("a duration is read in its V14 fields only: the old ones warn in the console, and the GM is shown an error notice", () => {
+  const old = duration => Object.defineProperties(duration, Object.fromEntries(["seconds", "rounds", "turns"].map(k => [k, {
+    get: () => { throw new Error(`deprecated: duration.${k}`); } }])));
+  const item = itemOf(GAS);
+  item.effects[0].duration = old({ value: null, units: "seconds", expiry: null, expired: false });
+  expect(read(item).values).toEqual(GAS);
+  item.effects[0].duration = old({ value: 3, units: "rounds", expiry: "turnStart", expired: false });
+  expect(read(item)).toBe(null);
+});
+
 it("dnd5e's own empty values are nothing added", () => {
   const item = itemOf({ ...FIRE, condition: "poisoned" });
   item.effects[0].system = { changes: [], conditions: "{}", magical: false, rider: { statuses: [] } };

@@ -133,10 +133,13 @@ export function simpleItem(values, { name, img, activity, effect, condition }) {
 const changesOf = effect => effect.system?.changes ?? effect.changes ?? [];
 /** dnd5e's filters are kept as JSON text (`"{}"`: none). */
 const filtered = text => { try { return Object.keys(JSON.parse(text || "{}") ?? {}).length > 0; } catch { return false; } };
-/** Only « this condition, until the GM removes it »: anything more would be hidden by the form, and lost with another condition. */
+/**
+ * Only « this condition, until the GM removes it »: anything more would be hidden by the form, and lost with another condition. A duration
+ * is `value` + `units` since V14; the old `seconds`, `rounds` and `turns` are turned into them by Foundry when the effect is loaded.
+ */
 const plainEffect = e => (e.statuses?.length === 1) && !changesOf(e).length && !e.disabled && !e.transfer
   && !e.system?.rider?.statuses?.length && !e.system?.magical && !filtered(e.system?.conditions)
-  && [e.duration?.value, e.duration?.seconds, e.duration?.rounds, e.duration?.turns, e.duration?.expiry].every(d => (d ?? null) === null);
+  && [e.duration?.value, e.duration?.expiry].every(d => (d ?? null) === null);
 
 /** A damage part as the form writes it: `{ formula, type }`, or null when it says more. */
 function readPart(part) {
