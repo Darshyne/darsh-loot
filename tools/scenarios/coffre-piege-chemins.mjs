@@ -6,6 +6,7 @@
  *  2. two unlocks at once: both find it closed, then it opens;
  *  3. a content window open on another client closes when the trap goes off;
  *  4. an activity that never ends: the GM's right-click entry frees the chest;
+ *     (4b) the trap taken out of play meanwhile frees it too;
  *  5. rearming at once: the GM's reset ends the pass;
  *  6. free mode, an unlinked token of the assigned character: it takes the trap, the chest stays closed, a take is refused;
  *  7. the GM's page reloaded while the trap waits: the chest opens.
@@ -181,6 +182,11 @@ export default {
       const e = game.modules.get("dnd5e-combat").api.ui.groundMenu({ x: 550, y: 450 }).find(e => e.label === game.i18n.localize("DLO.TrapMenu.Release"));
       await e?.run(); await wait(300); return !!e;`);
     const c = await open();
+    await reset();
+    const heldAgain = [await open(), await open()];
+    await gm(`const { maskTrapGroup } = await import(S + "runtime/trap-mask.mjs"); await maskTrapGroup(trapHandle(chest()), true); await wait(500); return true;`);
+    const outOfPlay = await open();
+    ctx.expect(heldAgain.every(shut) && outOfPlay?.shown && !outOfPlay.lost, `taken out of play while it is being played: the chest opens (${tell([heldAgain, outOfPlay])})`);
     await play("real");
     ctx.expect(shut(a) && shut(b) && entry && c?.shown, `an activity that never ends: closed, until the GM's right-click entry frees the chest (${tell([a, b, entry, c])})`);
 

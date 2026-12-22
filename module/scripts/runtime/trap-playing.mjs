@@ -3,7 +3,7 @@
  * forgets it, so a chest can never stay locked out. A leaf file: taking, sharing and depositing ask it too.
  */
 import { loc } from "../shared.mjs";
-import { trapHandle } from "../adapter/trapped.mjs";
+import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 
 /** What is being done with a trap now: `fire` (it goes off, its activity is being used), `judge` (the GM's window). */
 const runs = new Map();
@@ -21,8 +21,11 @@ export function startRun(what, uuid) {
   return () => { if ( runs.get(key) === run ) runs.delete(key); };
 }
 
-/** At the active GM: this trap went off and is not played to its end yet — being used, its window open, or waiting for its turn. */
-export const trapPlaying = h => !!h && (runs.has(`fire|${h.uuid}`) || runs.has(`judge|${h.uuid}`) || waitsForTurn(h.uuid));
+/**
+ * At the active GM: this trap went off and is not played to its end yet — being used, its window open, or waiting for its turn. Taken out
+ * of play meanwhile, it holds nothing closed any more (lot 5d: a trap out of play does nothing at all).
+ */
+export const trapPlaying = h => !!h && !trapMasked(h) && (runs.has(`fire|${h.uuid}`) || runs.has(`judge|${h.uuid}`) || waitsForTurn(h.uuid));
 
 /**
  * At the active GM: the chest opens again, whatever its trap is still doing (reset, or a GM's « Open anyway »): an activity may wait for

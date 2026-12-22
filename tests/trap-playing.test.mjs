@@ -23,6 +23,13 @@ describe("a trap being played", () => {
     expect(trapPlaying(handle())).toBe(false);
   });
 
+  it("taken out of play meanwhile, it holds nothing closed any more", () => {
+    const end = startRun("judge", UUID);
+    expect(trapPlaying(handle())).toBe(true);
+    expect(trapPlaying(handle({ masked: true }))).toBe(false);
+    end();
+  });
+
   it("given up, then played again: the first run's late end does not end the second", () => {
     const first = startRun("fire", UUID);
     releaseTrap(UUID);
