@@ -51,17 +51,17 @@ function onDelete(scene, ids, options, userId) {
 }
 
 /**
- * A trap window open here on a token another GM has just replaced (or deleted): it could not be saved any more. Closed, and what was
- * not saved is said lost. Nothing goes back on the scene: its regions are the zone trap's now, as that GM took them. So no snapshot to
+ * A trap window open here on a token or a zone trap another GM has just replaced, put back or deleted: it could not be saved any more. Closed, and what was
+ * not saved is said lost. Nothing goes back on the scene: its regions are the other trap's now, as that GM left them. So no snapshot to
  * put back, and no creation to undo.
  */
-export function closeLostWindow(token, options, userId) {
-  const app = (userId === game.user.id) ? null : TrapEditor.open.get(token.uuid);
+export function closeLostWindow(doc, options, userId) {
+  const app = (userId === game.user.id) ? null : TrapEditor.open.get(doc.uuid);
   if ( !app ) return;
-  if ( app.unsaved ) ui.notifications.warn(loc("TrapConvert.WindowLost", { name: foundry.utils.escapeHTML(token.name) }));
+  if ( app.unsaved ) ui.notifications.warn(loc("TrapConvert.WindowLost", { name: foundry.utils.escapeHTML(doc.name ?? "") }));
   app.created = false;
   app.sceneSnapshots.clear();
-  Promise.resolve(app.close()).catch(err => log.warn("trap window of a token that is gone:", err.message));
+  Promise.resolve(app.close()).catch(err => log.warn("trap window of a trap that is gone:", err.message));
 }
 
 /** After their deletion: a private message with the two buttons for each copy. */
@@ -99,6 +99,10 @@ function onRenderMessage(message, html) {
 
 export function registerTrapCopies() {
   route("deleteToken", "trap: the window of a token another GM replaced", closeLostWindow);
+  route("deleteRegionBehavior", "trap: the window of a zone trap another GM removed", closeLostWindow);
+  route("deleteRegion", "trap: the window of a zone trap another GM removed", (region, options, userId) => {
+    for ( const b of region.behaviors ) closeLostWindow(b, options, userId);
+  });
   route("deleteRegionBehavior", "trap: the copy kept of a converted token",
     (behavior, options, userId) => onDelete(behavior.parent?.parent, [behavior.id], options, userId));
   route("deleteRegion", "trap: the copy kept of a converted token",

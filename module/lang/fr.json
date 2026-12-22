@@ -1271,7 +1271,7 @@
       "LosesTurn": "Si ce piège attend encore son tour dans l’initiative, ce tour sera perdu.",
       "WindowOpen": "Ce piège vient d’être créé et sa fenêtre est encore ouverte. Enregistrez-le ou annulez d’abord.",
       "Unsaved": "Sa fenêtre de réglages contient des changements non enregistrés : ils seront perdus. Pour les garder, annulez, enregistrez, puis recommencez.",
-      "WindowLost": "Un autre MJ a retiré ou remplacé le token piège « {name} ». Sa fenêtre de réglages a été fermée : vos changements non enregistrés sont perdus.",
+      "WindowLost": "Un autre MJ a retiré ou remplacé le piège « {name} ». Sa fenêtre de réglages a été fermée : vos changements non enregistrés sont perdus.",
       "BoxLegend": "Piège en zone",
       "BoxHint": "Le token est retiré et un piège en zone prend sa place, avec les mêmes réglages. Une question vous est posée avant ; vous pourrez revenir au token.",
       "NotATrap": "Ce token n’est pas un piège.",

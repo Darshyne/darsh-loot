@@ -1271,7 +1271,7 @@
       "LosesTurn": "If this trap is still waiting for its turn in the initiative, that turn will be lost.",
       "WindowOpen": "This trap was just created and its window is still open. Save it or cancel it first.",
       "Unsaved": "Its settings window holds changes that are not saved: they will be lost. To keep them, cancel, save, then try again.",
-      "WindowLost": "Another GM removed or replaced the trap token « {name} ». Its settings window was closed: the changes you had not saved are lost.",
+      "WindowLost": "Another GM removed or replaced the trap « {name} ». Its settings window was closed: the changes you had not saved are lost.",
       "BoxLegend": "Zone trap",
       "BoxHint": "The token is removed and a zone trap takes its place, with the same settings. You are asked first, and you can go back to the token.",
       "NotATrap": "This token is not a trap.",

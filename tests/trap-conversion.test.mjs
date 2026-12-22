@@ -9,7 +9,7 @@ import { server, arm, watchLive, since, put, square, world, state, working, leve
 const { convertToken, readTrapToken, askConvert } = await import("../module/scripts/runtime/trap-convert.mjs");
 const { TrapEditor } = await import("../module/scripts/apps/trap-editor.mjs");
 const { putTokenBack, repairConversions, combatGate, addedElements, askBack, askForget, cannotRestore } = await import("../module/scripts/runtime/trap-convert-back.mjs");
-const { copiesOf, orphanEntries, closeLostWindow } = await import("../module/scripts/runtime/trap-copies.mjs");
+const { copiesOf, orphanEntries, closeLostWindow, registerTrapCopies } = await import("../module/scripts/runtime/trap-copies.mjs");
 const { dropPutBack } = await import("../module/scripts/runtime/trap-delete.mjs");
 const { trapBackups, removeTrapBackup, writeTrapBackup, trapReplacing } = await import("../module/scripts/adapter/trap-backup.mjs");
 const { allTraps, trapMasked } = await import("../module/scripts/adapter/trapped.mjs");
@@ -670,6 +670,18 @@ describe("replacing a token whose settings window is open", () => {
     ui.notifications.warn = warn;
     expect([closed, said.length]).toEqual([1, warned]);
     TrapEditor.open.clear();
+  });
+  it("open at another GM's on the zone trap: closed the same way when that trap, or its region, goes", async () => {
+    registerTrapCopies();
+    for ( const gone of ["behavior", "region"] ) {
+      const scene = await world({ named: true });
+      const trap = await convertToken(scene.tokens.get("tok"));
+      let closed = 0;
+      open(trap, { sceneSnapshots: new Map([["r", {}]]), cancel: () => { throw new Error("reverted"); }, close: async function() { closed += this.sceneSnapshots.size ? 100 : 1; } });
+      Hooks.callAll(...((gone === "behavior") ? ["deleteRegionBehavior", trap] : ["deleteRegion", trap.parent]), {}, "gm2");
+      expect(closed).toBe(1);
+      TrapEditor.open.clear();
+    }
   });
   it("a trap just created, not saved: refused, its window brought forward, nothing asked nor written", async () => {
     const scene = await world();
