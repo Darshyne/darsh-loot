@@ -2,7 +2,7 @@
  * Trapped doors (TRP-22, runtime/trap-door.mjs) at the active GM's client: the update that opens the door is held back, the trap goes
  * off, the door opens on the next try. The fake wall calls the module's hooks as Foundry does (`preUpdateWall` may cancel).
  */
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { installFakeFoundry, documents, tick } from "./fake-foundry.mjs";
 
 installFakeFoundry();
@@ -149,6 +149,86 @@ describe("opening a trapped door", () => {
     door({}, 1);
     await wall.update({ ds: 0 }); await settle();
     expect([wall.ds, trap().armed]).toEqual([0, true]);
+  });
+});
+
+describe("a player opens it: never open before its trap has gone off", () => {
+  /** This client is a player's; the GM's side answers through the module's own query. */
+  let said, gm;
+  const warn = ui.notifications.warn;
+  beforeEach(() => {
+    said = [];
+    ui.notifications.warn = m => said.push(m);
+    const me = game.user;
+    gm = { id: "gm2", isGM: true, isSelf: false, active: true, query: async (name, payload) => {
+      const self = [game.user, me.isGM];
+      me.isGM = true; gm.isSelf = true;
+      try { return await CONFIG.queries[name](payload, { user: { isGM: false, id: "p", can: () => true } }); }
+      finally { me.isGM = self[1]; gm.isSelf = false; }
+    } };
+    game.users.activeGM = gm;
+    me.isGM = false;
+  });
+  afterEach(() => { game.user.isGM = true; ui.notifications.warn = warn; });
+
+  it("from afar: refused, spotted or not, with the same words; once disarmed, it opens", async () => {
+    near = false;
+    for ( const hidden of [{ enabled: true, found: false }, { enabled: true, found: true }] ) {
+      door({ hidden });
+      await wall.update({ ds: 1 }); await settle();
+      expect([wall.ds, trap().armed]).toEqual([0, true]);
+      await later();
+    }
+    expect(said).toEqual(["DLO.TrappedTrap.Door.TooFar", "DLO.TrappedTrap.Door.TooFar"]);
+    door({ armed: false, disarmed: true });
+    await wall.update({ ds: 1 }); await settle();
+    expect(wall.ds).toBe(1);
+  });
+
+  it("no GM connected: refused, the trap stays armed", async () => {
+    door();
+    game.users.activeGM = null;
+    await wall.update({ ds: 1 }); await settle();
+    expect([wall.ds, trap().armed, said]).toEqual([0, true, ["DLO.TrappedTrap.Door.NoGM"]]);
+  });
+
+  it("only a creature too small for the trap is near: refused", async () => {
+    door({ minSize: "lg" });
+    await wall.update({ ds: 1 }); await settle();
+    expect([wall.ds, trap().armed, said]).toEqual([0, true, ["DLO.TrappedTrap.Door.TooSmall"]]);
+  });
+
+  it("near: the trap goes off, the door stays closed", async () => {
+    door();
+    await wall.update({ ds: 1 }); await settle();
+    expect([wall.ds, trap().armed, said]).toEqual([0, false, ["DLO.TrappedTrap.Door.StaysClosed"]]);
+  });
+
+  it("the GM's side refuses it too, whatever the player's client sends", async () => {
+    near = false; door();
+    const ask = payload => gm.query("darsh-loot.trapDoor", { wall: UUID, ...payload });
+    expect(await ask({})).toEqual({ far: true });
+    expect(await ask({ by: token.uuid })).toEqual({ far: true });   // only a GM's client says who pulls a lever
+  });
+});
+
+describe("made by the GM's client for a character far from the door", () => {
+  const far = () => { near = false; door({}, 2); };
+
+  it("a lever: its trap goes off, the door stays locked", async () => {
+    far();
+    await wall.update({ ds: 1 }, { [DOOR_FOR]: token.uuid });
+    expect(await heldClosed(wall)).toEqual({ fired: true });
+    await settle();
+    expect([wall.ds, trap().armed]).toEqual([2, false]);
+  });
+
+  it("a forced lock: the same, unlocked", async () => {
+    far();
+    call("dnd5e-combat.noise", { token, wall, cause: "forceDoor" });
+    await wall.update({ ds: 1, tries: null });
+    call("dnd5e-combat.lockAttempt", { door: wall, token, method: "force", outcome: "success" }); await settle();
+    expect([wall.ds, trap().armed]).toEqual([0, false]);
   });
 });
 

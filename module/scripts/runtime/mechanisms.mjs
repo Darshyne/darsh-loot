@@ -206,7 +206,7 @@ async function tryHeldDoors(plans, looter) {
       if ( action.type !== "door" ) continue;
       const wall = fromUuidSync(action.target, { strict: false });
       const mode = actionMode(action, plan.reverse);
-      if ( (wall?.documentName !== "Wall") || (doorChange(mode, wall.ds, CONST.WALL_DOOR_STATES)?.ds !== CONST.WALL_DOOR_STATES.OPEN) || !doorHolds(wall) ) continue;
+      if ( (wall?.documentName !== "Wall") || (doorChange(mode, wall.ds, CONST.WALL_DOOR_STATES)?.ds !== CONST.WALL_DOOR_STATES.OPEN) || !doorHolds(wall, looter) ) continue;
       if ( (await runAction(action, mode, looter, {}))?.held ) held = true;
       else opened.add(action.target);
     }

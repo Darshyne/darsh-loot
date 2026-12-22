@@ -67,6 +67,12 @@ export const LOCK_ATTEMPT_HOOK = `${ENGINE_ID}.lockAttempt`;
 export const DOOR_MENU_HOOK = `${ENGINE_ID}.doorMenu`;
 
 /**
+ * The engine announces a noise at the active GM's: `({ token, point, scene, cause, wall })`; `cause: "forceDoor"` comes right before it judges
+ * a forced lock and opens the door, which is how a trapped door knows who forces it.
+ */
+export const NOISE_HOOK = `${ENGINE_ID}.noise`;
+
+/**
  * Core#327: the engine's Search action was used, on the searcher's client, after its Perception roll: `({ actor, token, roll,
  * total, found })`. With "One Search" on, the surroundings are judged with that same total.
  */

@@ -8,12 +8,13 @@ import { MODULE_ID, loc, log, sceneSetting } from "../shared.mjs";
 import { route, routeClaim } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { armedNow, trapGate, springNow, springTrap } from "./traps.mjs";
-import { trapPlaying } from "./trap-playing.mjs";
+import { trapPlaying, usePass } from "./trap-playing.mjs";
 import { gmOpensAnyway } from "./trap-release.mjs";
 import { tellDoorStaysClosed } from "./feedback.mjs";
 import { trapHandle, isDoorWall, handleDistance } from "../adapter/trapped.mjs";
+import { heavyEnough } from "../adapter/trap-reach.mjs";
 import { triggersOn } from "../core/traps.mjs";
-import { LOCK_ATTEMPT_HOOK } from "../adapter/engine.mjs";
+import { LOCK_ATTEMPT_HOOK, NOISE_HOOK } from "../adapter/engine.mjs";
 
 const OPEN_QUERY = `${MODULE_ID}.trapDoor`, TELL_QUERY = `${MODULE_ID}.trapDoorClosed`;
 /** On the update that opens the door once the GM said yes: not held back again. */
@@ -55,35 +56,35 @@ const held = new Map();
 
 /** At the active GM, right after its own update of this door: the answer if its trap keeps it closed, null if it opens. */
 export async function heldClosed(wall) {
+  if ( !held.has(wall.uuid) ) return null;
   const answer = await held.get(wall.uuid);
   held.delete(wall.uuid);
-  return (answer?.fired || answer?.playing) ? answer : null;
+  return answer?.open ? null : (answer ?? {});
 }
 
+/** At the active GM: who is forcing this door's lock, said by the engine right before it opens the door. */
+const forcing = new Map();
+
 /**
- * Celui qui ouvre une porte : le token le plus proche de la porte, à deux fois la portée, parmi ceux de cet utilisateur. Pour le MJ :
- * un personnage de joueur d'abord, sinon n'importe quelle créature (un PNJ qu'il fait passer, une table sans joueur). Null si
- * personne n'est près (le MJ qui ouvre une porte en préparant la carte).
+ * Who opens a door: the nearest token within twice the reach, among this user's; for the GM, a player's character first, else any creature
+ * (an NPC they walk through, a table without players). One too small to set the trap off (its smallest size, as set) does not count.
+ * `by`: the token that pulls the lever or forces the lock, from wherever it is. Without anyone, `reason`: `far` or `small`.
  */
-function openerOf(wall, user) {
-  const reach = sceneSetting("reach", wall.parent) * 2;
-  const nearest = tokens => {
-    let best = null, bestDistance = Infinity;
-    for ( const token of tokens ) {
-      const d = handleDistance(token, { wall });
-      if ( (d <= reach) && (d < bestDistance) ) { best = token; bestDistance = d; }
-    }
-    return best;
-  };
+function openerOf(h, user, by=null) {
+  const wall = h.doc, reach = sceneSetting("reach", wall.parent) * 2;
+  const near = tokens => tokens.map(token => ({ token, d: handleDistance(token, { wall }) })).filter(n => n.d <= reach).sort((m, n) => m.d - n.d).map(n => n.token);
   const withActor = wall.parent.tokens.filter(t => t.actor);
-  if ( !user.isGM ) return nearest(withActor.filter(t => t.actor.testUserPermission(user, "OWNER")));
-  return nearest(withActor.filter(t => t.actor.hasPlayerOwner)) ?? nearest(withActor);
+  const mine = user.isGM ? [...near(withActor.filter(t => t.actor.hasPlayerOwner)), ...near(withActor.filter(t => !t.actor.hasPlayerOwner))]
+    : near(withActor.filter(t => t.actor.testUserPermission(user, "OWNER")));
+  if ( by ) mine.push(by);
+  const token = mine.find(t => heavyEnough(h, t)) ?? null;
+  return { token, reason: token ? null : mine.length ? "small" : "far" };
 }
 
 /** At the active GM: would opening this door now be held back by its trap? A lever asks before it does anything (runtime/mechanisms.mjs). */
-export function doorHolds(wall, user=game.user) {
+export function doorHolds(wall, by=null) {
   const h = trapHandle(wall);
-  return !!h && (asking.has(wall.uuid) || trapPlaying(h) || (goesOff(h) && !!openerOf(wall, user)));
+  return !!h && (asking.has(wall.uuid) || trapPlaying(h) || (goesOff(h) && (!!by || !!openerOf(h, game.user).token)));
 }
 
 /** On the client that opens the door: is the active GM to be asked first? Only that GM knows whether the trap is still being played. */
@@ -100,16 +101,17 @@ function onPreUpdateWall(wall, changes, options) {
   const h = trapHandle(wall);
   const same = asking.get(wall.uuid);   // the same gesture again: held back too, without a word
   if ( !same && !(h && mustAsk(h)) ) return;
-  const answer = same ?? askOnce(wall, h, options);
+  const by = options[DOOR_FOR] ?? (isActiveGM() ? forcing.get(wall.uuid) : null) ?? null;
+  const answer = same ?? askOnce(wall, h, { ...options, by });
   if ( isActiveGM() ) held.set(wall.uuid, answer);
   if ( Object.keys(changes).every(key => ["ds", "_id"].includes(key)) ) return false;
   delete changes.ds;
 }
 
 /** At the GM's: tell the players who own this token why the door stays closed. False: there is none to tell. */
-function tellOwners(token, { fired=false }) {
+function tellOwners(token, answer) {
   const users = game.users.filter(u => u.active && !u.isGM && token?.actor?.testUserPermission(u, "OWNER"));
-  for ( const user of users ) user.query(TELL_QUERY, { fired }, { timeout: 5000 }).catch(err => log.warn("trapped door: not told:", err.message));
+  for ( const user of users ) user.query(TELL_QUERY, answer, { timeout: 5000 }).catch(err => log.warn("trapped door: not told:", err.message));
   return users.length > 0;
 }
 
@@ -120,46 +122,62 @@ function sayDoorHolds(token) {
     .catch(err => log.warn("trapped door: not said:", err.message));
 }
 
-/** Ask (a spotted trap: the player first), then open or say why not. Resolves to the GM's answer, null when given up. */
-async function tryOpening(wall, h, { sound, [DOOR_FOR]: other=null }={}) {
-  const opener = openerOf(wall, game.user);
-  if ( !game.user.isGM && goesOff(h) && !(await trapGate(h, opener, ["open"])) ) return null;
-  let answer = game.users.activeGM ? await askGM(OPEN_QUERY, handleOpen, { wall: wall.uuid }) : { open: true };
+/**
+ * Ask (a spotted trap: the player first), then open or say why not. Resolves to the GM's answer, null when given up. A player's armed door
+ * never opens before its trap has gone off (owner, 2026-12-22): nobody of theirs near it, or no GM to play the trap, it stays closed, and the
+ * reason given would suit any door.
+ */
+async function tryOpening(wall, h, { sound, by=null, [DOOR_FOR]: other=null }={}) {
+  if ( !game.user.isGM && goesOff(h) ) {
+    const { token, reason } = openerOf(h, game.user);
+    const refusal = !token ? { [reason]: true } : !game.users.activeGM ? { noGM: true } : null;
+    if ( refusal ) { tellDoorStaysClosed(refusal); return refusal; }
+    if ( !(await trapGate(h, token, ["open"])) ) return null;
+  }
+  let answer = game.users.activeGM ? await askGM(OPEN_QUERY, handleOpen, { wall: wall.uuid, by }) : { open: true };
   if ( answer?.playing && game.user.isGM && !other && (await gmOpensAnyway({ doc: wall })) ) {
     answer = await askGM(OPEN_QUERY, handleOpen, { wall: wall.uuid, force: true });
   }
-  if ( (answer?.fired || answer?.playing) && !(other && tellOwners(fromUuidSync(other, { strict: false }), answer)) ) tellDoorStaysClosed(answer);
+  if ( answer && !answer.open && !(other && tellOwners(fromUuidSync(other, { strict: false }), answer)) ) tellDoorStaysClosed(answer);
   if ( answer?.open && (wall.ds !== states().OPEN) ) {
     await wall.update({ ds: states().OPEN }, { [OPEN_OK]: true, ...((sound === undefined) ? {} : { sound }) });
   }
   return answer;
 }
 
-/** At the active GM: may this user open this door now? `{ open }`, or its trap goes off (`fired`) or is still being played (`playing`). */
-async function handleOpen({ wall: uuid, force=false }, { user }) {
+/**
+ * At the active GM: may this user open this door now? `{ open }`, or why it stays closed: its trap goes off (`fired`), is still being played
+ * (`playing`), or nobody could set it off (`far`, `small`; a player only).
+ */
+async function handleOpen({ wall: uuid, by=null, force=false }, { user }) {
   const wall = fromUuidSync(uuid, { strict: false });
   if ( !isDoorWall(wall) ) throw new Error(loc("Refus.Introuvable"));
   if ( !user.isGM && (force || !user.can("WALL_DOORS")) ) throw new Error(loc("Refus.PasAToi"));
-  return force ? grant(wall) : judge(wall, user);
+  return force ? grant(wall) : judge(wall, user, (user.isGM && by) ? fromUuidSync(by, { strict: false }) : null);
 }
 
-/** A trapped door opened with no creature near enough to set the trap off: the GMs know why nothing happened. */
-function whisperNotSetOff(wall, user) {
-  log.info(`trapped door ${wall.id}: opened with nobody near, the trap stays armed`);
-  const grid = wall.parent.grid;
-  const text = loc(user.isGM ? "TrappedTrap.Door.NotSetOffGM" : "TrappedTrap.Door.NotSetOff", { user: user.name, distance: `${sceneSetting("reach", wall.parent) * 2} ${grid.units ?? ""}`.trim() });
-  foundry.documents.ChatMessage.implementation.create({ whisper: game.users.filter(u => u.isGM).map(u => u.id), content: `<p>${foundry.utils.escapeHTML(text)}</p>` })
+/** A GM opens a trapped door with nobody near who could set the trap off: the GMs know why nothing happened. */
+function whisperNotSetOff(wall) {
+  log.info(`trapped door ${wall.id}: opened by a GM with nobody near, the trap stays armed`);
+  const distance = `${sceneSetting("reach", wall.parent) * 2} ${wall.parent.grid.units ?? ""}`.trim();
+  foundry.documents.ChatMessage.implementation.create({ whisper: game.users.filter(u => u.isGM).map(u => u.id),
+    content: `<p>${foundry.utils.escapeHTML(loc("TrappedTrap.Door.NotSetOff", { distance }))}</p>` })
     .catch(err => log.warn("trapped door: GMs not told:", err.message));
 }
 
-async function judge(wall, user) {
+async function judge(wall, user, by=null) {
   const h = trapHandle(wall);
   if ( !h ) return grant(wall);
   if ( trapPlaying(h) ) return { playing: true };
-  const opener = goesOff(h) ? openerOf(wall, user) : null;
-  if ( goesOff(h) && !opener ) whisperNotSetOff(wall, user);
-  if ( opener && (await springNow(h, opener, "open")) ) return { fired: true };
-  return trapPlaying(h) ? { playing: true } : grant(wall);   // two openers at once: the second one finds it being played
+  if ( !goesOff(h) ) return grant(wall);
+  const { token, reason } = openerOf(h, user, by);
+  const free = user.isGM && !by;   // a GM's own gesture: never refused
+  if ( !token && !free ) return { [reason]: true };
+  if ( !token ) whisperNotSetOff(wall);
+  else if ( usePass(h, token) ) return grant(wall);   // a delay of 0, already set off by this opener
+  else if ( await springNow(h, token, "open") ) return { fired: true };
+  if ( trapPlaying(h) ) return { playing: true };   // two openers at once: the second one finds it being played
+  return (free || !goesOff(h)) ? grant(wall) : { failed: true };   // its trap could not be set off (a write refused): still closed
 }
 
 /** The doors that are locked, as last seen: an update that went past the hooks does not say what the door was before. */
@@ -179,13 +197,17 @@ async function onUpdateWall(wall, changes, options, userId) {
   if ( !h || !(trapPlaying(h) ? !user.isGM : goesOff(h)) ) return;
   const answer = await judge(wall, user);
   if ( answer.open ) granted.delete(wall.uuid);
-  else await wall.update({ ds: wasLocked ? states().LOCKED : states().CLOSED });
+  else {
+    await wall.update({ ds: wasLocked ? states().LOCKED : states().CLOSED });
+    if ( user.active && !user.isGM ) user.query(TELL_QUERY, answer, { timeout: 5000 }).catch(err => log.warn("trapped door: not told:", err.message));
+  }
 }
 
 /** At the active GM: a failed pick sets off a trap set for it; a forced lock whose door is held closed gives way all the same. */
 async function onLockAttempt({ door, token, method, outcome }={}) {
   if ( !isActiveGM() ) return;
   const wall = door?.document ?? door;
+  forcing.delete(wall?.uuid);
   const h = trapHandle(wall);
   if ( !h ) return;
   if ( (method === "pick") && (outcome === "failure") ) return void springTrap(h, token?.document ?? token, "pick");
@@ -197,6 +219,12 @@ async function onLockAttempt({ door, token, method, outcome }={}) {
   tellOwners(token?.document ?? token, answer);
 }
 
+/** At the active GM, before the engine judges a forced lock: whose door it is about to open. */
+function onNoise({ token, cause, wall }={}) {
+  const doc = wall?.document ?? wall;
+  if ( isActiveGM() && (cause === "forceDoor") && doc ) forcing.set(doc.uuid, (token?.document ?? token)?.uuid ?? null);
+}
+
 export function registerTrapDoors() {
   CONFIG.queries[OPEN_QUERY] = handleOpen;
   CONFIG.queries[TELL_QUERY] = (answer, { user }) => { if ( user.isGM ) tellDoorStaysClosed(answer); return true; };
@@ -204,5 +232,6 @@ export function registerTrapDoors() {
   route("updateWall", "trapped door", onUpdateWall);
   route("createWall", "trapped door", noteLock);
   for ( const scene of game.scenes ) for ( const wall of scene.walls ) noteLock(wall);   // called at "ready": the scenes are there
+  route(NOISE_HOOK, "trapped door: who forces it", onNoise);
   route(LOCK_ATTEMPT_HOOK, "trapped door", onLockAttempt);
 }

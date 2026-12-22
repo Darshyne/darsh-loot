@@ -6,7 +6,8 @@
  *  3. a single-use lever, the door locked: the trap goes off on its user, the door stays locked, the lever springs back; then it opens;
  *  4. a GM's click with a character near: it goes off, closed; still being played: the GM is asked, « Open anyway »; the player then opens
  *     it; the GM's right-click entry does the same;
- *  5. nobody near: a GM opens it, the trap stays armed; a door already open keeps its state;
+ *  5. nobody near: a GM opens it, the trap stays armed; a player is refused, spotted or not in the same words, but opens it once disarmed; a
+ *     lever pulled far from the door sets the trap off; a door already open keeps its state;
  *  6. a trap with nothing to launch: closed that time, open the next;
  *  7. a write that passes the hooks: the trap goes off, the door closes again;
  *  8. a revealed secret door; the GM's page reloaded while the trap waits for its turn: the door opens.
@@ -193,6 +194,31 @@ export default {
     const shut = await gm(`await scene.tokens.get(args.token).update({ x: 400, y: 400 }, { animate: false, teleport: true }); await wait(1000); const ds = door().ds; return { ds, ...(await click().then(r => ({ after: r.ds, armed: r.armed }))) };`);
     ctx.expect(shut?.ds === OPEN && shut.after === CLOSED && shut.armed, `an open trapped door stays open, and closing it sets nothing off (${tell(shut)})`);
 
+    // A player far from it: refused, in words that would suit any door; the same door disarmed opens as Foundry's do.
+    const FAR = `const said = [], warn = ui.notifications.warn; ui.notifications.warn = function(m, ...rest) { said.push(m); return warn.call(this, m, ...rest); };
+      try { door().object.doorControl._onMouseDown({ button: 0, stopPropagation() {} }); await wait(2000); } finally { ui.notifications.warn = warn; }
+      return { ds: door().ds, armed: trap().armed, said, windows: document.querySelectorAll(".application.dialog").length };`;
+    const away = () => gm(`await scene.tokens.get(args.token).update({ x: 1300, y: 800 }, { animate: false, teleport: true }); await wait(500); return true;`);
+    const afar = [];
+    for ( const found of [false, true] ) {
+      await reset();
+      await gm(`await door().update({ "flags.darsh-loot.trap.hidden.found": args.found }); return true;`, { found });
+      await away();
+      afar.push(await player(FAR));
+    }
+    ctx.expect(afar.every(r => r?.ds === CLOSED && r.armed && r.said.length === 1 && !r.windows) && tell(afar[0]) === tell(afar[1]), `a player far from it, spotted or not: refused in the same words, the trap still armed (${tell(afar)})`);
+    await reset(CLOSED, { armed: false, disarmed: true });
+    await away();
+    const harmless = await player(FAR);
+    ctx.expect(harmless?.ds === OPEN && !harmless.said.length, `the same door, its trap disarmed: opens from afar as before (${tell(harmless)})`);
+    // A lever pulled far from the door: the trap goes off all the same.
+    await reset(LOCKED);
+    await gm(`await scene.regions.get(args.lever).behaviors.contents[0].update({ "system.reach": false }); return true;`);
+    await away();
+    const remote = await player(PULL);
+    ctx.expect(remote?.ds === LOCKED && remote.lost === 5 && !remote.used, `a lever far from the door: the trap goes off, the door stays locked (${tell(remote)})`);
+    await gm(`await scene.regions.get(args.lever).behaviors.contents[0].update({ "system.reach": true }); return true;`);
+
     // 6. Nothing to launch.
     await reset(CLOSED, { actor: null });
     const none = [await click(), await click()];
@@ -204,7 +230,8 @@ export default {
     ctx.expect(past?.ds === CLOSED && past.armed === false && past.lost === 5, `opened past the hooks: the trap goes off, the door closes again (${tell(past)})`);
 
     await reset(LOCKED);
-    const relocked = await player(`await door().update({ ds: 1 }, { noHook: true }); await wait(2500); return { ds: door().ds, armed: trap().armed };`);
+    // Foundry refuses that write to a player on a locked door: only a GM's macro can do it.
+    const relocked = await gm(`await door().update({ ds: 1 }, { noHook: true }); await wait(2500); return { ds: door().ds, armed: trap().armed };`);
     ctx.expect(relocked?.ds === LOCKED && relocked.armed === false, `the same on a locked door: locked again (${tell(relocked)})`);
 
     // 8. A secret door; the GM's page reloaded while the trap waits for its turn.
