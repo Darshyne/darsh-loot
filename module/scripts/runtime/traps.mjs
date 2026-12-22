@@ -39,7 +39,7 @@ import { isHazard, disarmRefused, hazardStrike, refuseHazardDisarm, disarmableHa
 import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass } from "../apps/trap-config.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
-import { trapActivity, tellNothingToPlay } from "./trap-ready.mjs";
+import { trapActivity, tellNothingToPlay, readyToPlay } from "./trap-ready.mjs";
 import { waitForTurn, turnPlayed, waitsForTurn, givePass, usePass } from "./trap-playing.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { trapTargets } from "../adapter/trap-targets.mjs";
@@ -118,8 +118,7 @@ export async function fireTrap(target, triggerer=null, { gm=false, onFired=null 
   firing.add(h.uuid);
   try {
     // TRP-111: nothing to play (no trap chosen, actor gone): the GMs are told, the trap keeps its state and nothing goes off.
-    const { activity, reason } = await trapActivity(h);
-    if ( !activity ) { await tellNothingToPlay(h, reason); return false; }
+    if ( !(await readyToPlay(h)) ) return false;
     haltScene(h.scene);
     // Une zone : le déclencheur y a mis le pied, on le recale sur sa case. Un coffre, une porte : il est déjà arrêté devant.
     if ( triggerer && ["zone", "token"].includes(h.kind) ) snapToCell(triggerer);
@@ -560,9 +559,7 @@ async function handleDisarm({ behavior: uuid, looter: looterUuid, total }, { use
     return { ok: true };
   }
   // TRP-111: a trap with nothing to play does not go off; the table is not told it does.
-  const ready = ((h.trap.failure === "trigger") && armedNow(h)) ? await trapActivity(h) : null;
-  if ( ready && !ready.activity ) await tellNothingToPlay(h, ready.reason);
-  else if ( ready ) {
+  if ( (h.trap.failure === "trigger") && armedNow(h) && (await readyToPlay(h)) ) {
     await feedbackCard(looter, loc("TrapZone.DisarmFireCard", names), { kind: "refused", sound: SOUNDS.failure, float: loc("TrapZone.FloatFired") });
     await fireTrap(h, looter);
     return { ok: false, fired: true };

@@ -64,6 +64,13 @@ export async function trapActivity(h, targets=[]) {
   return { activity: null, reason: "empty" };
 }
 
+/** Has this trap something to play? If not, the GMs are told why (TRP-111) and nothing must go off. */
+export async function readyToPlay(h, targets=[]) {
+  const { activity, reason } = await trapActivity(h, targets);
+  if ( !activity ) await tellNothingToPlay(h, reason);
+  return !!activity;
+}
+
 /** Tell the GMs, privately, that this trap had nothing to play and why (TRP-111). */
 export async function tellNothingToPlay(h, reason) {
   log.info(`trap ${h.name || h.uuid}: nothing to play (${reason})`);
