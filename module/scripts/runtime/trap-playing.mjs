@@ -20,12 +20,20 @@ export function waitsForTurn(uuid) {
 /** Chests whose trap rearms at once (a delay of 0): trap UUID → who set it off, and opens on the next try. */
 const passes = new Map();
 
+const rearmsAtOnce = h => (h.kind === "container") && (h.trap.rearm === "time") && !(h.trap.delay > 0);
+
+/** The trap goes off: a pass for whoever set it off, in place of any earlier one. */
 export function givePass(h, looter) {
-  if ( looter && (h.kind === "container") && (h.trap.rearm === "time") && !(h.trap.delay > 0) ) passes.set(h.uuid, looter.uuid);
+  if ( looter && rearmsAtOnce(h) ) passes.set(h.uuid, looter.uuid);
+  else passes.delete(h.uuid);
 }
 
-/** Uses up the pass of this opener, if there is one. */
+/**
+ * Uses up the pass of this opener, if there is one. It is worth nothing, and is forgotten, once the GM reset the trap (no more
+ * `triggeredAt`) or changed how it rearms.
+ */
 export function usePass(h, looter) {
-  if ( (h.kind !== "container") || !looter || (passes.get(h.uuid) !== looter.uuid) ) return false;
+  if ( !rearmsAtOnce(h) || !Number.isFinite(h.trap.triggeredAt) ) { passes.delete(h.uuid); return false; }
+  if ( !looter || (passes.get(h.uuid) !== looter.uuid) ) return false;
   return passes.delete(h.uuid);
 }
