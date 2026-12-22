@@ -249,8 +249,11 @@ export default {
     if ( refused === undefined ) { ctx.log("no player client: step 5 not applicable"); return; }
     ctx.expect(String(refused).startsWith("refused") && !/DLO\./.test(String(refused)), `box unticked: the disarm is refused (${refused})`);
     await gm(`await game.modules.get("darsh-loot").api.setHazard(hazard(), { disarmable: true }); return true;`, setup);
+    const known = await gm(`return game.messages.contents.map(m => m.id);`, setup);
     const accepted = await forge();
-    const after = await gm(`return { disarmed: hazard().system.disarmed };`, setup);
+    const after = await gm(`await wait(500); const card = game.i18n.format("DLO.TrapZone.DisarmCard", { name: fromUuidSync(args.pc).name, trap: hazard().system.displayName });
+      return { disarmed: hazard().system.disarmed, named: game.messages.contents.some(m => !args.known.includes(m.id) && m.content.includes(foundry.utils.escapeHTML(card))) };`, { ...setup, pc: pc.pc, known });
+    ctx.expect(after?.named, `the disarm card names the hazard, seen by all (${JSON.stringify(after)})`);
     ctx.expect(String(accepted).startsWith("accepted") && after?.disarmed === true, `box ticked: the disarm goes through (${accepted}, ${JSON.stringify(after)})`);
   }
 };

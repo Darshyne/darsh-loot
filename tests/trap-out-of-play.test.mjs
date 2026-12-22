@@ -75,6 +75,11 @@ describe("a trap's name is the GM's (TRP-119)", () => {
     expect(publicTrapName({ kind: "door", name: "" })).toBe("DLO.TrapZone.ThisTrap");
     expect(publicTrapName({ kind: "container", name: "Old chest" })).toBe("Old chest");
   });
+
+  it("a hazard, seen by all, keeps its name", () => {
+    expect(publicTrapName({ kind: "zone", name: "Brown mould", trap: { variant: "hazard" } })).toBe("Brown mould");
+    expect(publicTrapName({ kind: "zone", name: "", trap: { variant: "hazard" } })).toBe("DLO.TrapZone.ThisTrap");
+  });
 });
 
 describe("a creature walks into a zone trap", () => {

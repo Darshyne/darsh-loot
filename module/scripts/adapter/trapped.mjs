@@ -12,6 +12,7 @@
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { normalizeTrap, isTrapCreatureType } from "../core/traps.mjs";
+import { isHazard } from "../core/hazards.mjs";
 import { activatesOn } from "../core/mechanisms.mjs";
 import { normalizeHidden, concealed, pointSegmentDistance, closestOnSegment, stepToward } from "../core/hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, sceneTraps } from "./trap-behavior.mjs";
@@ -169,9 +170,10 @@ export function clickTrapsOn(region, byGM=game.user.isGM) {
 
 /**
  * What a player may read of a trap, in a window or in the chat: never its own name, which tells what it does (TRP-119, owner 2026-12-22).
- * A trapped container is called by the container's name; anything else is « this trap ».
+ * A trapped container is called by the container's name; anything else is « this trap ». A hazard is seen by all from the start: it keeps its
+ * name (TRP-53, owner 2026-12-22).
  */
-export const publicTrapName = h => ((h.kind === "container") && h.name) || loc("TrapZone.ThisTrap");
+export const publicTrapName = h => (((h.kind === "container") || isHazard(h.trap)) && h.name) || loc("TrapZone.ThisTrap");
 
 /** Le déclencheur repéré (trouvé, ou jamais caché) et pas désamorcé : il se montre en rouge et se désamorce. */
 export const handleKnown = h => !!h && !concealed(h.hidden) && !h.trap.disarmed;
