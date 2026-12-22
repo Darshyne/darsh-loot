@@ -208,7 +208,7 @@ export default {
       const [area] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test far area",
         shapes: [{ type: "rectangle", x: 200, y: 1200, width: 200, height: 200 }] }]);
       await area.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trap", name: "Far trap",
-        system: { label: "Far trap", triggerRegion: slab.uuid } }]);
+        system: { label: "Far trap", triggerRegion: slab.uuid, actor: fromUuidSync(args.hazard).system.actor } }]);
       await pause(1500);
       return { slab: slab.uuid, area: area.id };`);
     const asHazard = await step("made a hazard", FAR + `await api.setHazard(b()); await pause(1500);
@@ -216,7 +216,7 @@ export default {
     const onOld = await step("on the old trigger", `const n = await walk(1250, 250); await walk(1700, 250); return n;`);
     const asTrap = await step("a trap again", FAR + `await api.setHazard(b(), { hazard: false }); await pause(1500);
       return b().system.triggerRegion;`, far);
-    // A trap (no actor here) shows it went off by its own state: no longer armed, found (runtime/traps.mjs fireTrap); advanced mode
+    // A trap (the mould's actor: one with nothing to play would not go off, TRP-111) shows it went off by its own state: no longer armed, found (runtime/traps.mjs fireTrap); advanced mode
     // may open its combat — ended right after.
     const onTrigger = await step("on the trigger", FAR + `const before = fired(); await walk(1250, 250);
       const went = { armed: b().system.armed, found: b().system.hidden.found };

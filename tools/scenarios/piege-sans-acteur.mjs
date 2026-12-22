@@ -133,6 +133,12 @@ export default {
       await new Promise(r => setTimeout(r, 30500));
     }
 
+    // 2b. Disarming it fails: a failure, not « it goes off ».
+    const failed = await player(`return game.users.activeGM.query("darsh-loot.disarm", { behavior: args.chest, looter: scene.tokens.get(args.token).uuid, total: 0 }, { timeout: 15000 });`,
+      { ready: await gm(`await chest().update({ "system.trap.failure": "trigger", "system.trap.hidden.found": true, "system.trap.disarmDc": 10 }); await wait(500); return true;`) });
+    const still = await gm(`return trap().armed;`);
+    ctx.expect(failed?.fired === false && still === true, `a failed disarm of a trap with nothing to play: failed, it does not go off (${JSON.stringify([failed, still])})`);
+
     // 3. A compendium trap actor.
     Object.assign(s, await gm(`
       const pack = await foundry.documents.collections.CompendiumCollection.createCompendium({ label: "DAS test traps", type: "Actor" });

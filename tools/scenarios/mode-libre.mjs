@@ -57,7 +57,10 @@ export default {
         behaviors: [{ type: "darsh-loot.container", name, system: { displayName: name, ...system } }] });
       const table = await RollTable.implementation.create({ name: "DAS free test table", formula: "1d1", replacement: true, flags: TEST,
         results: [{ type: "text", range: [1, 1], weight: 1, name: "DAS free trinket", description: "DAS free trinket" }] });
-      const trap = { enabled: true, armed: true, trigger: "open", rearm: "never", hidden: { enabled: true, dc: 30, passive: 0 } };
+      // A trap with nothing to play would not go off (TRP-111).
+      const dart = await Actor.implementation.create({ name: "DAS free trap", type: "npc", flags: TEST, items: [{ name: "Dart", type: "feat", system: { activities: {
+        dasDart000000000: { _id: "dasDart000000000", type: "damage", damage: { parts: [{ custom: { enabled: true, formula: "1" }, types: ["piercing"] }] } } } } }] });
+      const trap = { enabled: true, actor: dart.uuid, armed: true, trigger: "open", rearm: "never", hidden: { enabled: true, dc: 30, passive: 0 } };
       // Foundry does not always give documents created in one call back in the order asked: found back by name.
       const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
       const regions = named(await scene.createEmbeddedDocuments("Region", [
@@ -88,7 +91,7 @@ export default {
       const texts = Object.fromEntries(["Lock.Locked", "Refus.Introuvable", "Refus.Loin", "FreeMode.NoCharacter", "FreeMode.TrapTitle", "FreeMode.TrapWait",
         "FreeMode.TrapPending", "FreeMode.TrapFireNote", "FreeMode.TrapTextPick", "Share.Alone"]
         .map(k => [k, game.i18n.localize("DLO." + k)]));
-      return { previous, table: table.id, player: player.id, actor: actor.id, scene: scene.id, gridded: gridded.id, merchant: merchant.id, stall: stall.id,
+      return { previous, dart: dart.id, table: table.id, player: player.id, actor: actor.id, scene: scene.id, gridded: gridded.id, merchant: merchant.id, stall: stall.id,
         tokenB: token.uuid, chests: Object.fromEntries(regions.map(r => [r.name.split(" ")[1], r.behaviors.contents[0].uuid])),
         centres: Object.fromEntries(regions.map(r => [r.name.split(" ")[1], centre(r)])), far: far.behaviors.contents[0].uuid, farCentre: centre(far),
         stallCentre: { x: 1050, y: 350 }, texts };`);
@@ -102,7 +105,7 @@ export default {
       else if ( args.previous.viewed ) await game.scenes.get(args.previous.viewed)?.view();
       for ( const id of [args.scene, args.gridded] ) await game.scenes.get(id)?.delete();
       for ( const uuid of stores ) { const a = fromUuidSync(uuid, { strict: false }); if ( a?.documentName === "Actor" ) await a.delete(); }
-      await game.actors.get(args.merchant)?.delete();
+      for ( const id of [args.merchant, args.dart] ) await game.actors.get(id)?.delete();
       await game.tables.get(args.table)?.delete();
       const actor = game.actors.get(args.actor);
       const left = actor?.items.filter(i => i.getFlag("darsh-loot", "test") || i.name.startsWith("DAS test rope") || (i.name === "DAS free trinket")).map(i => i.id) ?? [];
@@ -241,7 +244,7 @@ export default {
     ctx.expect(gmT?.armed === true && !gmT?.disarmed, "TRP-58: nothing went off by itself, and « Do not set it off » leaves the trap armed");
     ctx.expect(afterHold?.opened, "TRP-58: once the GM answered, the trapped chest opens for the player");
 
-    // 4b. Again: the GM sets the trap off (no target, the character has no token), then the chest opens.
+    // 4b. Again: the GM sets the trap off (no target, the character has no token): the chest stays closed, the next try opens it (TRP-113).
     await asPlayer(`await click(args.centres.T); return true;`);
     const fired = await gm(`
       let dialog = null;
@@ -251,9 +254,11 @@ export default {
       const trap = fromUuidSync(args.chests.T).system.trap;
       return { dialog: !!dialog, armed: trap.armed, disarmed: trap.disarmed };`, setup);
     const afterFire = await asPlayer(openedT);
-    ctx.log(`« Set off the trap »: GM ${JSON.stringify(fired)}, then ${JSON.stringify(afterFire)}`);
+    const nextTry = await asPlayer(`await click(args.centres.T); ${openedT}`);
+    ctx.log(`« Set off the trap »: GM ${JSON.stringify(fired)}, then ${JSON.stringify([afterFire, nextTry])}`);
     ctx.expect(fired?.dialog && (fired?.armed === false), `TRP-58: « Set off the trap » sets it off (armed no more) (${JSON.stringify(fired)})`);
-    ctx.expect(afterFire?.opened, "TRP-58: after the trap went off, the chest opens for the player");
+    ctx.expect(afterFire?.opened === false, "TRP-113: the trap went off, the chest stays closed");
+    ctx.expect(nextTry?.opened, "TRP-113: the player's next try opens the chest, the GM is not asked again");
 
     // 4c. Chest LT, locked and trapped (lock and lid): a repeated or locked request opens no window; a failed pick and a picked lock
     //     answer the player at once while the GM's window is up; the failed pick has its own text (review 2, points 4, 5, 6).

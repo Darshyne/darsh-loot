@@ -559,7 +559,10 @@ async function handleDisarm({ behavior: uuid, looter: looterUuid, total }, { use
     await feedbackCard(looter, loc("TrapZone.DisarmCard", names), { kind: "gain", sound: SOUNDS.success, float: loc("TrapZone.FloatDisarmed") });
     return { ok: true };
   }
-  if ( (h.trap.failure === "trigger") && armedNow(h) ) {
+  // TRP-111: a trap with nothing to play does not go off; the table is not told it does.
+  const ready = ((h.trap.failure === "trigger") && armedNow(h)) ? await trapActivity(h) : null;
+  if ( ready && !ready.activity ) await tellNothingToPlay(h, ready.reason);
+  else if ( ready ) {
     await feedbackCard(looter, loc("TrapZone.DisarmFireCard", names), { kind: "refused", sound: SOUNDS.failure, float: loc("TrapZone.FloatFired") });
     await fireTrap(h, looter);
     return { ok: false, fired: true };
