@@ -31,7 +31,8 @@ export default {
       const errors = [], onError = e => errors.push(String(e.message ?? e.reason?.message ?? e.reason));
       addEventListener("error", onError); addEventListener("unhandledrejection", onError);
       const added = [], layer = canvas.interface, add = layer.addChild;
-      const watch = l => { l.addChild = function(...c) { added.push({ scene: canvas.scene?.id, c: c[0] }); return add.apply(this, c); }; };
+      // The thrown item alone, a bare centred sprite: a scene being drawn adds its own layers here.
+      const watch = l => { l.addChild = function(...c) { if ( (c[0]?.constructor === PIXI.Sprite) && (c[0].anchor.x === 0.5) ) added.push({ scene: canvas.scene?.id, c: c[0] }); return add.apply(this, c); }; };
       watch(layer);
       try {
         const lastDrop = { from: { x: 200, y: 200 }, to: { x: 900, y: 700 }, img: "icons/svg/sword.svg", sound: "metal", at: Date.now() };
