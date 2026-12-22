@@ -1,16 +1,17 @@
 /**
  * Lot 5d (review of 2026-12-21), in a real Foundry: what must not go wrong when a trap token is replaced with a zone trap, or put back.
  * 1. The scene's own writes vetoed by another module (the copy, then its last mark): the token stays, nothing left over.
- * 2. « Always visible » regions attached to the hidden token, its effect area among them: the core deletes them with it, and wakes a region
- *    detached from a hidden token. Kept, never awake nor drawn for a player, then attached again on the way back.
+ * 2. A region attached to the token: refused by its name, nothing written; once the GM has detached it (it wakes, as the text says), done.
  * 3. An effect area hidden by the GM and « always visible » otherwise: its copy is not drawn for the players.
  * 4. Two replacements of the same token at once, and one while another GM's is under way: one trap.
  * 5. « Back » refused, with the reason and nothing written, once the token's level, then its actor, is deleted.
  * 6. In a combat: the token's initiative turn goes to its zone trap.
  * 7. A converted trap switched off in Foundry's own window: its square still offers the copy; its region deleted, the GM is told.
- * 8. A token out of play by its own mark, whose trigger another trap uses: that trap stays in play.
+ * 8. A trigger another trap uses: refused, named. Alone on it, a token out of play gives a zone trap out of play by its own mark, which
+ *    another trap put back in play through the same trigger leaves there; and « Back » is refused while that other trap uses it.
  * 9. A trigger and an image given to the zone trap since: after « Back », what it hid stays hidden, what it switched off stays off.
- * 10. « Forget » on a replacement cut short by a GM who left: its zone trap is switched on first.
+ * 10. « Forget » on a replacement cut short by a GM who left: its zone trap is switched on first; on a way back cut short from a trap already
+ *    deleted, the token is put back first.
  *
  * Run on the bench: `npm run banc:passe -- --module darsh-loot "<worktree>" "<this path>"`.
  */
@@ -19,6 +20,7 @@ import { TOOLS } from "./piege-conversion.mjs";
 const MORE = `
   const { writeTrapBackup, removeTrapBackup } = await import("/modules/darsh-loot/scripts/adapter/trap-backup.mjs");
   const { askBack, askForget } = await import("/modules/darsh-loot/scripts/runtime/trap-convert-back.mjs");
+  const { maskTrapGroup } = await import("/modules/darsh-loot/scripts/runtime/trap-mask.mjs");
   const { orphanEntries } = await import("/modules/darsh-loot/scripts/runtime/trap-copies.mjs");
   const tried = async run => { try { await run(); return null; } catch(err) { return err.message; } };
   const messages = key => game.messages.contents.filter(m => m.getFlag("darsh-loot", key));`;
@@ -108,36 +110,23 @@ export default {
       ctx.expect(r?.error && r.live.join() === "token" && r.same && r.copies === 0, `${text}: refused, the token is the one trap, nothing left over (${r?.error})`);
     }
 
-    // 2. Attached regions. What a player is shown of them, and whether they are awake, at that player's.
-    const seen = async () => ((typeof ctx.asPlayer === "function") ? ctx.asPlayer(`
-      for ( let i = 0; i < 100 && !(canvas.ready && canvas.scene?.id === args.scene); i++ ) await new Promise(r => setTimeout(r, 100));
-      return { gm: game.user.isGM, regions: args.ids.map(id => canvas.scene.regions.get(id)).map(r => (r ? [r.active, r.object?.isVisible] : "gone")) };`,
-      { scene: setup.scene, ids: [setup.area, setup.aura] }) : null);
-    const asleep = p => !p || (!p.gm && p.regions.every(r => Array.isArray(r) && !r[0] && !r[1]));
-    const start = await gm(`return { hidden: token("held").hidden, awake: [args.area, args.aura].map(id => scene.regions.get(id).active) };`, setup);
-    const player = [await seen()];
-    ctx.expect(start?.hidden && !start.awake.some(Boolean) && asleep(player[0]), `the regions attached to the hidden token are asleep, and not drawn for a player (${JSON.stringify([start, player[0]])})`);
-    const kept = await gm(`
-      const before = state(), woke = [];
-      const id = Hooks.on("updateRegion", r => { if ( [args.area, args.aura].includes(r.id) && r.active ) woke.push(r.name); });
-      const b = await convertToken(token("held"));
-      await wait(1500);
-      Hooks.off("updateRegion", id);
-      return { before, woke, id: b.id };`, setup);
-    player.push(await seen());
-    ctx.expect(kept && !kept.woke.length && asleep(player[1]), `detached: never awake, still not drawn for the player (${JSON.stringify([kept?.woke, player[1]])})`);
+    // 2. Attached regions.
     const held = await gm(`
-      const { before } = args.kept;
-      const b = convertedTrap(scene, args.kept.id);
-      const at = id => scene.regions.get(id)?._source.attachment.token ?? null;
-      const out = { live: live("held"), there: [scene.regions.has(args.area), scene.regions.has(args.aura)], attached: [at(args.area), at(args.aura)], hidden: [args.area, args.aura].map(id => scene.regions.get(id).hidden), copied: ![args.area, args.aura].includes(b.parent.id) && !b.parent.hidden };
-      await putTokenBack(scene, b.id); await wait(1500);
-      Object.assign(out, { back: live("held"), same: state() === before, differ: differ(before, state()), linked: token("held").attachments.regions.size, awake: [args.area, args.aura].map(id => scene.regions.get(id).active) });
-      return out;`, { ...setup, kept });
-    player.push(await seen());
+      const before = state(), regions = [args.area, args.aura].map(id => scene.regions.get(id));
+      const out = { linked: token("held").attachments.regions.size, error: await tried(() => convertToken(token("held"))) };
+      await wait(500);
+      Object.assign(out, { live: live("held"), same: state() === before, copies: trapBackups(scene).length, asleep: regions.map(r => r.active) });
+      for ( const r of regions ) await r.update({ attachment: { token: null } });
+      out.awake = regions.map(r => r.active);
+      const alone = state();
+      const b = await convertToken(token("held")); await wait(800);
+      Object.assign(out, { then: live("held"), region: b.parent.id === args.area });
+      await putTokenBack(scene, b.id); await wait(1000);
+      return { ...out, back: state() === alone, differ: differ(alone, state()) };`, setup);
     ctx.log(`attached: ${JSON.stringify(held)}`);
-    ctx.expect(held?.live.join() === "zone" && held.there.every(Boolean) && held.hidden.every(Boolean) && held.copied && !held.attached.some(Boolean), `the regions attached to the token stay, hidden; a copy of its area carries the zone trap (${JSON.stringify(held)})`);
-    ctx.expect(held?.back.join() === "token" && held.same && held.linked === 2 && !held.awake.some(Boolean) && asleep(player[2]), `back: attached to the token again, the scene as before (${JSON.stringify(held?.differ)})`);
+    ctx.expect(held?.linked === 2 && /DAS test (area|aura)/.test(held.error ?? "") && held?.live?.join() === "token" && held.same && !held.copies, `regions attached to the token: refused with the name, nothing written (${held?.error})`);
+    ctx.expect(held && !held?.asleep?.some(Boolean) && held?.awake?.every(Boolean), `detached by the GM from the hidden token, they wake, as the text says (${JSON.stringify([held?.asleep, held?.awake])})`);
+    ctx.expect(held?.then?.join() === "zone" && held.region && held.back, `then replaced, and put back as before (${JSON.stringify(held?.differ)})`);
 
     // 3. The veiled area.
     const veil = await gm(`
@@ -221,18 +210,34 @@ export default {
     ctx.expect(off?.menu.length === 2 && off.orphan.length === 2, `switched off in Foundry's window, its square offers « Back » and « Forget » (${off?.menu})`);
     ctx.expect(off?.told === 1, `its region deleted: the GM is told a copy is kept`);
 
-    // 8. Out of play by its own mark, its trigger shared.
+    // 8. A shared trigger; out of play by its own mark.
     const marked = await gm(`
-      const before = state();
-      const masked = () => ["marked", "mate"].map(k => allTraps(scene).filter(h => live(k).length && ((h.uuid === args.uuids[k]) || ((h.kind === "zone") && (h.doc.name === args.names[k])))).map(h => trapMasked(h)).join());
-      const out = { first: masked() };
-      const b = await convertToken(token("marked")); await wait(1200);
-      Object.assign(out, { then: masked(), slab: scene.regions.get(args.slab).hidden, kinds: live("marked") });
+      const slab = scene.regions.get(args.slab), mate = token("mate"), before = state();
+      const share = uuid => mate.update({ "flags.darsh-loot.trap.triggerRegion": uuid });
+      const out = { error: await tried(() => convertToken(token("marked"))) };
+      Object.assign(out, { live: live("marked"), same: state() === before });
+      await share(null); await wait(1000);
+      const alone = state();
+      const b = await convertToken(token("marked")); await wait(1000);
+      const mine = () => trapMasked(trapHandle(b));
+      out.masked = [mine(), b.system.masked, slab.hidden];
+      await share(slab.uuid); await wait(1000);
+      await maskTrapGroup(trapHandle(mate), true); await wait(800);
+      await maskTrapGroup(trapHandle(mate), false); await wait(800);
+      out.still = [mine(), slab.hidden, trapMasked(trapHandle(mate))];
+      const given = state(), said = [], warn = ui.notifications.warn;
+      ui.notifications.warn = function(m, ...rest) { said.push(m); return warn.call(this, m, ...rest); };
+      out.back = await askBack(scene, b.id);
+      ui.notifications.warn = warn;
+      Object.assign(out, { said, asked: dialogs().length, untouched: state() === given });
+      await share(null); await wait(1000);
       await putTokenBack(scene, b.id); await wait(1200);
-      return { ...out, back: masked(), same: state() === before, differ: differ(before, state()) };`, setup);
-    const inPlay = r => JSON.stringify(r) === JSON.stringify(["true", "false"]);
-    ctx.expect(marked && [marked.first, marked.then, marked.back].every(inPlay) && !marked.slab && marked.kinds.join() === "zone" && marked.same,
-      `out of play by its own mark: it stays so, the trap that shares its trigger stays in play (${JSON.stringify(marked)})`);
+      return { ...out, kinds: live("marked"), end: state() === alone, differ: differ(alone, state()) };`, setup);
+    ctx.log(`shared: ${JSON.stringify(marked)}`);
+    ctx.expect(marked?.error?.includes("DAS trap mate") && marked?.live?.join() === "token" && marked.same, `a trigger another trap uses: refused with the names, nothing written (${marked?.error})`);
+    ctx.expect(marked?.masked?.join() === "true,true,false" && marked?.still?.join() === "true,false,false", `out of play by its own mark, and still so once the trap that shares its trigger is back in play (${JSON.stringify([marked?.masked, marked?.still])})`);
+    ctx.expect(marked?.back === false && marked?.said?.length === 1 && marked?.said?.[0]?.includes("DAS trap mate") && !marked.asked && marked.untouched, `« Back » while another trap uses the trigger: refused with the reason, nothing asked nor changed (${marked?.said})`);
+    ctx.expect(marked?.kinds?.join() === "token" && marked.end, `the trigger free again: put back as before (${JSON.stringify(marked?.differ)})`);
 
     // 9. Elements given to the zone trap since.
     const given = await gm(`
@@ -257,6 +262,17 @@ export default {
       const done = askForget(scene, b.id);
       const text = await answer("yes");
       return { ...out, done: await done, text, after: live("cut"), copies: trapBackups(scene).filter(c => c.id === b.id).length };`, setup);
-    ctx.expect(cut?.done && !cut.before.length && cut.after.join() === "zone" && !cut.copies, `« Forget » on a replacement cut short: its zone trap works, then the copy goes (${JSON.stringify(cut)})`);
+    ctx.expect(cut?.done && !cut.before.length && cut?.after?.join() === "zone" && !cut.copies, `« Forget » on a replacement cut short: its zone trap works, then the copy goes (${JSON.stringify(cut)})`);
+    const neither = await gm(`
+      const before = state();
+      const b = await convertToken(token("given")); await wait(500);
+      await b.parent.delete({ dloTrapDelete: true }); await wait(500);
+      await markTrapBackup(scene, b.id, "aGmWhoLeft000000");
+      const out = { before: live("given") };
+      const done = askForget(scene, b.id);
+      await answer("yes");
+      out.done = await done; await wait(1000);
+      return { ...out, after: live("given"), copies: trapBackups(scene).filter(c => c.id === b.id).length, same: state() === before, differ: differ(before, state()) };`, setup);
+    ctx.expect(neither?.done && !neither?.before?.length && neither?.after?.join() === "token" && !neither.copies && neither.same, `« Forget » when neither the token nor the zone trap is there: the token is put back first (${JSON.stringify(neither)})`);
   }
 };
