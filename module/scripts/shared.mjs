@@ -17,6 +17,9 @@ export function loc(key, data) {
   return data ? game.i18n.format(full, data) : game.i18n.localize(full);
 }
 
+/** A sentence that starts with what it is about ("this door: …"): its first letter, a capital. */
+export const sentence = text => text.charAt(0).toUpperCase() + text.slice(1);
+
 export function setting(key) {
   return game.settings.get(MODULE_ID, key);
 }

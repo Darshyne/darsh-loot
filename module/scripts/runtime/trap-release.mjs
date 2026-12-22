@@ -3,7 +3,7 @@
  * answers. A GM who opens such a chest is told why and may open it anyway; the chest's right-click menu has the same gesture. The
  * chest then opens for everyone. The trap itself is not stopped: what it is doing goes on. A trapped door is the same (TRP-22).
  */
-import { MODULE_ID, loc, log } from "../shared.mjs";
+import { MODULE_ID, loc, log, sentence } from "../shared.mjs";
 import { askGM } from "./take.mjs";
 import { tellForced } from "./force.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
@@ -46,7 +46,7 @@ export async function gmOpensAnyway(source) {
 export function releaseEntries(h) {
   if ( !holdsClosed(h) || !trapPlaying(h) ) return [];
   return [{ icon: h.wall ? "fa-solid fa-door-open" : "fa-solid fa-box-open", label: loc(h.wall ? "TrapMenu.ReleaseDoor" : "TrapMenu.Release"), run: async () => {
-    if ( (await requestRelease(h.uuid))?.ok ) ui.notifications.info(h.wall ? loc("TrappedTrap.Door.Released") : loc("TrappedTrap.Released", { name: h.name || loc("TrappedTrap.ThisContainer") }));
+    if ( (await requestRelease(h.uuid))?.ok ) ui.notifications.info(h.wall ? loc("TrappedTrap.Door.Released") : sentence(loc("TrappedTrap.Released", { name: h.name || loc("TrappedTrap.ThisContainer") })));
   } }];
 }
 

@@ -11,7 +11,7 @@
  *   déverrouiller), lumière (allumer, éteindre, basculer), tuile (montrer, cacher, basculer), son (joué pour tous), piège (le faire
  *   partir), macro (chez le MJ, ou chez celui qui actionne). À bascule, le retour inverse chaque action ; un piège ne repart pas.
  */
-import { MODULE_ID, loc, log, sceneSetting } from "../shared.mjs";
+import { MODULE_ID, loc, log, sceneSetting, sentence } from "../shared.mjs";
 import { askGM } from "./take.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { fireTrap, trapGate, trapArmed } from "./traps.mjs";
@@ -352,7 +352,7 @@ function onEnter(behavior, event) {
 export async function resetMechanism(behavior) {
   await behavior.update({ "system.active": false, "system.used": false });
   await showLever(behavior, false);
-  ui.notifications.info(loc("Mechanism.ResetDone", { name: behavior.system.displayName || loc("Mechanism.ThisLever") }));
+  ui.notifications.info(sentence(loc("Mechanism.ResetDone", { name: behavior.system.displayName || loc("Mechanism.ThisLever") })));
 }
 
 /** Les entrées du MJ sur les mécanismes d'une région : réinitialiser, réglages. */

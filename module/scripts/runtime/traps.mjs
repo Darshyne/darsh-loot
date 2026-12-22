@@ -18,7 +18,7 @@
  * ou le moteur) et / ou **au crochetage raté**. Sans zone d'effet, il ne touche que celui qui ouvre. Repéré, ouvrir demande d'abord :
  * désamorcer, ouvrir quand même ou renoncer.
  */
-import { MODULE_ID, loc, log, setting, sceneSetting } from "../shared.mjs";
+import { MODULE_ID, loc, log, setting, sceneSetting, sentence } from "../shared.mjs";
 import { perScene } from "./coalesce.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
@@ -666,7 +666,7 @@ export async function resetTrap(target) {
   await h.update({ armed: true, disarmed: false, triggeredAt: null, "hidden.found": false, "source.hidden.found": false });
   if ( holdsClosed(h) ) await requestRelease(h.uuid, { reset: true });   // TRP-113: nothing holds it closed any more
   log.info(`trap ${h.name || h.kind}: reset by the GM`);
-  ui.notifications.info(loc("TrapMenu.ResetDone", { name: h.name || loc("TrapZone.ThisTrap") }));
+  ui.notifications.info(sentence(loc("TrapMenu.ResetDone", { name: h.name || loc("TrapZone.ThisTrap") })));
 }
 
 /** Le menu de la porte du moteur (hook public `doorMenu`) : « Désamorcer le piège » sur une porte au piège repéré. */

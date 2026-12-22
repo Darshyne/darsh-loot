@@ -8,7 +8,7 @@
  *
  * A GM gesture with nothing for the players to see: a notification to the GM, no sound.
  */
-import { loc, log } from "../shared.mjs";
+import { loc, log, sentence } from "../shared.mjs";
 import { trapLinked } from "../core/traps.mjs";
 
 /** The lock entry of a trap handle (adapter/trapped.mjs). */
@@ -32,6 +32,6 @@ export async function setTrapLinked(h, linked) {
   }
   const name = h.name || loc("TrapZone.ThisTrap");
   log.info(`trap ${name}: ${linked ? "locked" : "unlocked"} by the GM`);
-  ui.notifications.info(loc(linked ? "TrapMenu.LockDone" : "TrapMenu.UnlockDone", { name }));
+  ui.notifications.info(sentence(loc(linked ? "TrapMenu.LockDone" : "TrapMenu.UnlockDone", { name })));
   return true;
 }

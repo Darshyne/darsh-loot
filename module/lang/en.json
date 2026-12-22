@@ -1157,7 +1157,7 @@
       "ReleaseWhy": "its trap was not over yet",
       "Released": "{name} can be opened again.",
       "GateTitle": "Trap spotted",
-      "GateText": "{name} is trapped. What do you do?",
+      "GateText": "You have spotted a trap on {name}. What do you do?",
       "GateDisarm": "Disarm",
       "GateOpen": "Open anyway",
       "Disarm": "Disarm the trap",

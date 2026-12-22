@@ -482,7 +482,7 @@
       "ChatEarned": "Reçoit {price}.",
       "Show": "Montrer aux joueurs",
       "Shown": "{name} : boutique montrée à {count} joueur(s).",
-      "Stuck": "{name} ne peut pas être vendu : il n'est pas marqué comme équipement sur la fiche du marchand. Rien n'a été payé.",
+      "Stuck": "{name} n'est pas à vendre : cet objet n'est pas marqué comme équipement sur la fiche du marchand. Rien n'a été payé.",
       "StuckNote": "Invendable : pas marqué comme équipement (propriété « Équipement » de l'objet).",
       "NotShown": "Cette boutique ne vous est pas ouverte pour l'instant : allez voir le marchand, ou demandez au MJ de montrer la boutique.",
       "FloatPaid": "−{price}",
@@ -786,7 +786,7 @@
     },
     "Hazard": {
       "ThisHazard": "ce danger",
-      "HitCard": "{name} est pris par {hazard}.",
+      "HitCard": "{name} se fait prendre par {hazard}.",
       "FloatHit": "Danger !",
       "NotDisarmable": "{hazard} ne peut pas être désamorcé."
     },
@@ -1135,11 +1135,11 @@
         "Both": "Les deux"
       },
       "ThisDoor": "cette porte",
-      "ThisContainer": "ce coffre",
+      "ThisContainer": "ce conteneur",
       "StaysClosed": "{name} : son piège se déclenche, le conteneur reste fermé. Ouvrez-le de nouveau quand le piège aura fini.",
       "StillPlaying": "{name} : son piège n'a pas fini d'agir. Ouvrez le conteneur quand ce sera terminé.",
       "ReleaseTitle": "Le piège agit encore",
-      "ReleaseText": "<strong>{name}</strong> reste fermé tant que son piège n'a pas fini d'agir. Vous pouvez l'ouvrir quand même : il s'ouvrira alors pour tout le monde. Le piège, lui, continue.",
+      "ReleaseText": "<strong>{name}</strong> : ce conteneur reste fermé tant que son piège n'a pas fini d'agir. Vous pouvez l'ouvrir quand même : il s'ouvrira alors pour tout le monde. Le piège, lui, continue.",
       "ReleaseNo": "Le laisser fermé",
       "Door": {
         "StaysClosed": "Le piège de la porte se déclenche : elle reste fermée. Ouvrez-la de nouveau quand le piège aura fini.",
@@ -1157,7 +1157,7 @@
       "ReleaseWhy": "son piège n'avait pas fini d'agir",
       "Released": "{name} peut de nouveau s'ouvrir.",
       "GateTitle": "Piège repéré",
-      "GateText": "{name} est piégé. Que faire ?",
+      "GateText": "Vous avez repéré un piège sur {name}. Que faites-vous ?",
       "GateDisarm": "Désamorcer",
       "GateOpen": "Ouvrir quand même",
       "Disarm": "Désamorcer le piège",
@@ -1188,9 +1188,9 @@
       "NoSheet": "{name} : sa fiche n'a pas pu s'ouvrir.",
       "Configure": "Réglages du conteneur",
       "Region": "Réglages de la région",
-      "HiddenDone": "{name} : désactivé (hors jeu), invisible aux joueurs.",
-      "ShownDone": "{name} : remis en jeu.",
-      "LockedDone": "{name} : verrouillé."
+      "HiddenDone": "{name} : c'est désactivé (hors jeu), les joueurs ne le voient plus.",
+      "ShownDone": "{name} : c'est remis en jeu.",
+      "LockedDone": "{name} : c'est verrouillé."
     },
     "PileConvert": {
       "Make": "En faire un conteneur",
@@ -1217,7 +1217,7 @@
     "TrapMenu": {
       "Fire": "Déclencher le piège",
       "Reset": "Réinitialiser le piège",
-      "ResetDone": "{name} : réinitialisé (armé, de nouveau caché).",
+      "ResetDone": "{name} : piège réinitialisé (armé, de nouveau caché).",
       "GmDisarm": "Désamorcer (MJ, sans jet)",
       "Reveal": "Marquer le piège comme trouvé",
       "Conceal": "Cacher le piège (il reste actif)",
@@ -1227,8 +1227,8 @@
       "ReleaseDoor": "Son piège a fini : laisser ouvrir la porte",
       "Lock": "Verrouiller le piège",
       "Unlock": "Déverrouiller le piège",
-      "LockDone": "{name} : verrouillé — ses éléments (déclencheur, zone d’effet, origine) se déplacent ensemble.",
-      "UnlockDone": "{name} : déverrouillé — chaque élément se déplace seul."
+      "LockDone": "{name} : piège verrouillé — ses éléments (déclencheur, zone d’effet, origine) se déplacent ensemble.",
+      "UnlockDone": "{name} : piège déverrouillé — chaque élément se déplace seul."
     },
     "TrapDelete": {
       "Menu": "Supprimer le piège",
@@ -1538,7 +1538,7 @@
       "Use": "Actionner : {name}",
       "Reset": "Réinitialiser : {name}",
       "Configure": "Réglages : {name}",
-      "ResetDone": "{name} est revenu dans sa première position."
+      "ResetDone": "{name} : de retour dans sa première position."
     },
     "Op": {
       "Failed": "Butin et commerce — cette opération a échoué : {label}",
@@ -2379,8 +2379,8 @@
       "Name": "Piège — {name}",
       "Mark": "Marquer comme piège (DAS)",
       "Unmark": "Retirer la marque de piège (DAS)",
-      "Marked": "« {name} » est marqué comme piège : glissé sur la scène par le MJ, il crée un piège.",
-      "Unmarked": "« {name} » n’est plus marqué comme piège : glissé sur la scène, il tombe au sol comme butin."
+      "Marked": "L'acteur « {name} » est marqué comme piège : glissé sur la scène par le MJ, il crée un piège.",
+      "Unmarked": "L'acteur « {name} » n’est plus marqué comme piège : glissé sur la scène, il tombe au sol comme butin."
     },
     "TrapTool": {
       "Title": "Créer un piège (DAS)",

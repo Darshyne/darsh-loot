@@ -13,7 +13,7 @@
  * Our writes carry `dloTrapMask`, so a group is switched once and a slab shared with another trap does not spread further: the other
  * trap is out of play through its trigger all the same (`trapMasked`), and the GM is told which.
  */
-import { MODULE_ID, loc, log } from "../shared.mjs";
+import { MODULE_ID, loc, log, sentence } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { trapHandle, trapMasked, maskingRegions } from "../adapter/trapped.mjs";
 import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
@@ -108,7 +108,7 @@ export function maskTrapEntries(h) {
     run: async () => {
       try {
         const others = await maskTrapGroup(h, !masked);
-        ui.notifications.info(loc(masked ? "ContainerMenu.ShownDone" : "ContainerMenu.HiddenDone", { name }));
+        ui.notifications.info(sentence(loc(masked ? "ContainerMenu.ShownDone" : "ContainerMenu.HiddenDone", { name })));
         tellOthers(others);
       } catch(err) {
         log.warn("trap mask:", err.message);

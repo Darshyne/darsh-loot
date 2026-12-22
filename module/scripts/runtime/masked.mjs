@@ -9,7 +9,7 @@
  * rule with « to discover » (core/hidden.mjs `tileOrigin`, `tileHidden`), so the two never undo each other. A region masked
  * before this version keeps its tiles as they are until the GM switches it again.
  */
-import { MODULE_ID, loc, log } from "../shared.mjs";
+import { MODULE_ID, loc, log, sentence } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { tileOrigin, tileHidden } from "../core/hidden.mjs";
 import { trapSourceTiles, objectImages, carriesObject } from "../adapter/trap-origin.mjs";
@@ -72,7 +72,7 @@ export async function setMasked(region, masked, name) {
   if ( !game.user.isGM || !region ) return;
   await region.update({ hidden: masked });
   log.info(`${name}: ${masked ? "masked from" : "shown to"} the players by the GM`);
-  ui.notifications.info(loc(masked ? "ContainerMenu.HiddenDone" : "ContainerMenu.ShownDone", { name }));
+  ui.notifications.info(sentence(loc(masked ? "ContainerMenu.HiddenDone" : "ContainerMenu.ShownDone", { name })));
 }
 
 export function registerMasked() {

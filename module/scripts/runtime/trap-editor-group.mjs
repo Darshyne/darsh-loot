@@ -11,7 +11,7 @@
  *   on the scene; the former image goes back to the window, whose « Cancel » puts it back (runtime/trap-scene-edit.mjs).
  * GM gestures: a notification to the GM, no sound (lot 4 study §H).
  */
-import { MODULE_ID, loc, log } from "../shared.mjs";
+import { MODULE_ID, loc, log, sentence } from "../shared.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { carrierOf } from "../adapter/trap-carrier.mjs";
 import { setTrapLinked } from "./trap-menu.mjs";
@@ -45,7 +45,7 @@ async function outOfPlay(carrier, masked) {
   if ( carrier.kind === "container" ) return containerBackInPlay(carrier.doc, h, masked, name);
   try {
     const others = await maskTrapGroup(h, masked);
-    ui.notifications.info(loc(masked ? "ContainerMenu.HiddenDone" : "ContainerMenu.ShownDone", { name }));
+    ui.notifications.info(sentence(loc(masked ? "ContainerMenu.HiddenDone" : "ContainerMenu.ShownDone", { name })));
     if ( others.length ) ui.notifications.warn(loc("TrapMask.AlsoOut", { names: others.join(", ") }));
     return true;
   } catch(err) { return refused("out of play", err); }
@@ -61,7 +61,7 @@ async function containerBackInPlay(doc, h, masked, name) {
   try {
     await doc.update({ "system.trap.masked": masked });
     if ( !masked && doc.getFlag(MODULE_ID, "noTrapOut") ) await doc.unsetFlag(MODULE_ID, "noTrapOut");
-    ui.notifications.info(loc(masked ? "ContainerMenu.HiddenDone" : "ContainerMenu.ShownDone", { name }));
+    ui.notifications.info(sentence(loc(masked ? "ContainerMenu.HiddenDone" : "ContainerMenu.ShownDone", { name })));
     return true;
   } catch(err) { return refused("out of play", err); }
 }
@@ -104,7 +104,7 @@ async function setVariant(carrier, { hazard }) {
   try {
     if ( !(await setHazard(carrier.doc, { hazard, disarmable: false })) ) return null;
   } catch(err) { refused("trap / hazard", err); return null; }
-  ui.notifications.info(loc(hazard ? "TrapEditor.Kind.HazardDone" : "TrapEditor.Kind.TrapDone", { name }));
+  ui.notifications.info(sentence(loc(hazard ? "TrapEditor.Kind.HazardDone" : "TrapEditor.Kind.TrapDone", { name })));
   return carrierOf(carrier.doc)?.draft ?? null;
 }
 
@@ -119,7 +119,7 @@ async function setDisarmable(carrier, disarmable) {
   try { await doc.update({ "system.disarmable": disarmable }); }
   catch(err) { return refused("disarmable", err); }
   const name = doc.system.label || doc.name || loc("TrapZone.ThisTrap");
-  ui.notifications.info(loc(disarmable ? "TrapEditor.Kind.DisarmableOn" : "TrapEditor.Kind.DisarmableOff", { name }));
+  ui.notifications.info(sentence(loc(disarmable ? "TrapEditor.Kind.DisarmableOn" : "TrapEditor.Kind.DisarmableOff", { name })));
   return true;
 }
 
