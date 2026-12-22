@@ -2,7 +2,7 @@
  * TRP-113, at the active GM: what a chest's opening must know of its trap beyond its written state. In memory on purpose: a reload
  * forgets it, so a chest can never stay locked out. A leaf file: taking, sharing and depositing ask it too.
  */
-import { MODULE_ID, loc } from "../shared.mjs";
+import { loc } from "../shared.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 
 /** What is being done with a trap now: `fire` (it goes off, its activity is being used), `judge` (the GM's window). */

@@ -42,6 +42,15 @@ beforeEach(() => {
 });
 
 describe("a hazard strikes", () => {
+  it("with nothing to play (TRP-111): no card, no memory, nobody struck", async () => {
+    const strike = async (h, triggerer, choice) => { struck.push({ kind: h.kind, triggerer, targets: choice?.targets }); return true; };
+    registerHazards(strike, async () => false);
+    const h = hazard();
+    expect(await fireTrap(h, token())).toBe(false);
+    expect([struck, chat, h.updates]).toEqual([[], [], []]);
+    registerHazards(strike, async () => true);
+  });
+
   it("out of combat: the creature alone, no pause and nothing « fired » written (TRP-54, TRP-55, TRP-87)", async () => {
     const h = hazard();
     const t = token();

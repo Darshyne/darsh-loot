@@ -6,6 +6,8 @@
  *     opens, the trap keeps its state, the GMs get one private message whose button opens the settings, no warning in the console;
  *  3. a compendium trap actor: played by one world copy, made in the trap actors' folder; the player's token is damaged; two traps at
  *     once share it; an actor imported by hand from the same entry, under another name, is reused.
+ *  4. an empty compendium actor set off three times: no copy; two different ones at once: one folder;
+ *  5. a hazard with nothing to play: no card, no memory;  6. a trap out of play by the GM's own choice stays out.
  * Everything is found by id. Restored: the setting, the viewed scene; the test scene, actors, stores and combats are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -166,5 +168,55 @@ export default {
       const r = await fire([args.chest]);
       return { ...r, copies: copies().map(a => a.name), same: copies()[0]?.id === mine.id };`);
     ctx.expect(byHand?.same && byHand.copies.length === 1 && byHand.lost > 0, `an actor already imported from the same entry is reused, whatever its name (${JSON.stringify(byHand)})`);
+
+    // 4. An EMPTY compendium actor set off three times: no copy. Two different ones at once, no folder yet: one folder.
+    const rest = await gm(COPIES + `
+      const make = (name, items) => Actor.create({ name, type: "npc", flags: { "darsh-loot": { test: true } }, items }, { pack: args.pack });
+      const [empty, one, two] = [await make("DAS pack empty", []), await make("DAS pack one", [args.DART]), await make("DAS pack two", [args.DART])];
+      const of = a => game.actors.filter(x => x._stats.compendiumSource === a.uuid).length;
+      const use = (uuid, a) => fromUuidSync(uuid).update({ "system.trap.actor": a.uuid });
+      await use(args.chest, empty);
+      const none = []; for ( let i = 0; i < 3; i++ ) none.push(...(await fire([args.chest])).fired);
+      const copied = of(empty);
+      // The folder there is (the owner's perhaps) steps aside for the time of the check.
+      const isOurs = f => (f.type === "Actor") && f.getFlag("darsh-loot", "trapActors");
+      const old = game.folders.filter(isOurs);
+      for ( const f of old ) await f.unsetFlag("darsh-loot", "trapActors");
+      await use(args.chest, one); await use(args.second, two);
+      const both = await fire([args.chest, args.second]);
+      const fresh = game.folders.filter(isOurs);
+      await wait(1000);
+      const copies2 = [of(one), of(two)];
+      await Actor.deleteDocuments(game.actors.filter(a => [one.uuid, two.uuid].includes(a._stats.compendiumSource)).map(a => a.id));
+      for ( const f of fresh ) await f.delete();
+      for ( const f of old ) await f.setFlag("darsh-loot", "trapActors", true);
+      return { none, copied, both: both.fired, folders: fresh.length, copies: copies2 };`, { DART });
+    ctx.expect(rest?.copied === 0 && rest.none.every(f => f === false), `an empty compendium actor set off three times: nothing goes off, no copy (${JSON.stringify(rest)})`);
+    ctx.expect(rest?.folders === 1 && rest.copies.join() === "1,1" && rest.both.every(Boolean), `two different compendium actors at once: one folder, one copy each (${JSON.stringify(rest)})`);
+
+    // 5. A hazard with nothing to play: no public card, no memory.
+    const hazard = await gm(`
+      const [r] = await scene.createEmbeddedDocuments("Region", [{ name: "Test mould", shapes: [{ type: "rectangle", x: 900, y: 700, width: 100, height: 100 }],
+        behaviors: [{ type: "darsh-loot.trap", name: "Test mould", system: { label: "Test mould", variant: "hazard", hidden: { enabled: false } } }] }]);
+      const known = game.messages.contents.map(m => m.id);
+      const { fireTrap } = await import(S + "runtime/traps.mjs");
+      const b = r.behaviors.contents[0], fired = await fireTrap(b, scene.tokens.get(args.token));
+      await wait(500);
+      const fresh = game.messages.contents.filter(m => !known.includes(m.id));
+      return { fired, cards: fresh.filter(m => !m.whisper.length).length, told: fresh.filter(m => m.getFlag("darsh-loot", "trapSettings")).length };`);
+    ctx.expect(hazard?.fired === false && !hazard.cards && hazard.told === 1, `a hazard with nothing to play: no card for the table, the GMs told (${JSON.stringify(hazard)})`);
+
+    // 6. A trap the GM took out of play: saved with no trap chosen, then with one, it stays out.
+    const kept = await gm(ask + `
+      await chest().update({ "system.trap": { actor: null, masked: true } });
+      await chest().unsetFlag("darsh-loot", "noTrapOut");
+      openTrapEditor(chest()); await until(() => editor()?.rendered); await wait(300);
+      await save("hold");
+      const held = look();
+      openTrapEditor(chest()); await until(() => editor()?.rendered); await wait(300);
+      editor().draft = { ...editor().draft, actor: args.good };
+      await editor().submit(); await wait(500);
+      return { held, chosen: look() };`);
+    ctx.expect(kept?.held.masked && !kept.held.flag && kept.chosen.masked === true && kept.chosen.actor === s.good, `out of play by the GM's choice: it stays out once a trap is chosen (${JSON.stringify(kept)})`);
   }
 };
