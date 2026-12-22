@@ -310,15 +310,15 @@ async function playerSide(ctx) {
   if ( typeof ctx.asPlayer !== "function" ) { ctx.log("no player client: player side not checked"); return; }
   const p = await ctx.asPlayer(`
     const L = key => game.i18n.localize("DLO." + key);
-    const trap = game.actors.find(a => a.type === "npc") ?? null;
+    const trap = game.actors.find(a => a.getFlag("darsh-loot", "test") && a.name === "DAS test own trap") ?? null;
     const vetoed = trap ? (Hooks.call("dropCanvasData", canvas, { type: "Actor", uuid: trap.uuid, x: 150, y: 150 }) === false) : null;
     const entries = canvas.ready ? game.modules.get("dnd5e-combat").api.ui.groundMenu({ x: 150, y: 150 }) : [];
     const mine = [L("PlaceMenu.CreateTrap"), L("PlaceMenu.CreateChest"), L("PlaceMenu.TrapChest"), L("PlaceMenu.TrapDoor")];
-    return { gm: game.user.isGM, vetoed, lot5: entries.map(e => e.label).filter(l => mine.includes(l)),
+    return { gm: game.user.isGM, trap: !!trap, vetoed, lot5: entries.map(e => e.label).filter(l => mine.includes(l)),
       tool: !!ui.controls.controls?.regions?.tools?.["das-create-trap"] };`);
   ctx.log(`player: ${JSON.stringify(p)}`);
-  ctx.expect(p && !p.gm && p.vetoed !== true && !p.lot5?.length && !p.tool,
-    `a player: a dropped actor is not vetoed, nothing of lot 5 in the square menu, no regions tool (${JSON.stringify(p)})`);
+  ctx.expect(p && !p.gm && p.trap && p.vetoed === false && !p.lot5?.length && !p.tool,
+    `a player: a dropped trap actor is not vetoed, nothing of lot 5 in the square menu, no regions tool (${JSON.stringify(p)})`);
 }
 
 /** 5a-2: dropping a trap actor makes an image trap and opens its window; an ordinary NPC and a DMG hazard are left to Foundry. */
@@ -524,7 +524,7 @@ async function placeMenu(ctx, gm, setup) {
   ctx.expect(r?.onChest?.includes(L.trapChest) && !r.onChest.includes(L.create), `a chest with no trap: « Trap this chest » (${r?.onChest})`);
   ctx.expect(r?.chestTrapped && r.chestBack === false, `trapped (its trap out of play, the chest itself shown), then its window closed without « Save »: the chest is as it was`);
   ctx.expect(r?.door?.includes(L.configure) && !r.door.includes(L.trapDoor), `a door with a live trap: its entries, no « Trap this door » (${r?.door})`);
-  if ( r?.withToken ) ctx.expect(r.withToken.includes(L.create), `with a token in hand: the same creation entries (${r.withToken})`);
+  ctx.expect(r?.withToken?.includes(L.create), `with a token in hand: the same creation entries (${r?.withToken})`);
 }
 
 export default {

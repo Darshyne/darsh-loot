@@ -266,7 +266,7 @@ export default {
       await until(() => !scene.tiles.get(idol.id).hidden, 4000);
       await new Promise(r => setTimeout(r, 800));
       // 12. A shown trap token.
-      const npc = game.actors.find(a => a.getFlag("darsh-loot", "test"));
+      const npc = game.actors.find(a => a.getFlag("darsh-loot", "test") && a.name === "DAS test hand");
       const [statue] = await scene.createEmbeddedDocuments("Token", [{ name: "DAS test statue", actorId: npc.id, x: 1600, y: 1600,
         flags: { "darsh-loot": { trap: { enabled: true, hidden: shownTrap } } } }]);
       await new Promise(r => setTimeout(r, 1200));

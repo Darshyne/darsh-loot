@@ -69,7 +69,7 @@ export default {
           { type: "darsh-loot.container", system: { label: "Crate" } }] }]),
         "DAS test hazard", "DAS test shared");
       return { previous, scene: scene.id, zone: zone.behaviors.contents[0].uuid, region: zone.uuid, chest: chest.behaviors.contents[0].uuid,
-        door: door.uuid, slab: slab.uuid, hazard: hazard.behaviors.contents[0].uuid, hazardRegion: hazard.uuid,
+        door: door.uuid, slab: slab.uuid, hazard: hazard.behaviors.find(b => b.type === "darsh-loot.trap").uuid, hazardRegion: hazard.uuid,
         sharedZone: shared.behaviors.find(b => b.type === "darsh-loot.trap").uuid, shared: shared.uuid, chestRegion: chest.uuid };`);
     if ( !ctx.expect(setup?.zone, `scene with a zone, a chest and a door (${JSON.stringify(setup)})`) ) return;
     ctx.restore(() => gm(`
