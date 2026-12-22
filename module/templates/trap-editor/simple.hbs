@@ -2,6 +2,9 @@
 
   <fieldset class="dlo-trap-which-box">
     <legend>{{#if strike.hazard}}{{localize "DLO.TrapEditor.Which.LegendHazard"}}{{else}}{{localize "DLO.TrapEditor.Which.Legend"}}{{/if}}</legend>
+    {{#if group.noTrap}}
+    <p class="hint dlo-trap-none"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if group.masked}}{{localize "DLO.TrapEditor.NoTrap.HintOut"}}{{else}}{{localize "DLO.TrapEditor.NoTrap.Hint"}}{{/if}}</p>
+    {{/if}}
     {{#if strike.fixed}}
       <div class="form-group">
         <label>{{localize "DLO.TrapEditor.Strike.Actor"}}</label>

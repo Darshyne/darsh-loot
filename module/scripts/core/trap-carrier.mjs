@@ -33,5 +33,5 @@ export function carrierTrapFields(actor) {
   };
 }
 
-/** The marks of an earlier trap's failed searches, cleared with it (flag keys of this module). */
-export const CARRIER_TRAP_MARKS = Object.freeze(["trapTried", "sourceTried"]);
+/** The marks of an earlier trap, cleared with it (flag keys of this module): failed searches, « out of play, no trap chosen » (TRP-111). */
+export const CARRIER_TRAP_MARKS = Object.freeze(["trapTried", "sourceTried", "noTrapOut"]);

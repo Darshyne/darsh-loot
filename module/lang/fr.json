@@ -1188,6 +1188,12 @@
     "TrapMask": {
       "AlsoOut": "Aussi désactivé (hors jeu), par un élément partagé : {names}."
     },
+    "TrapReady": {
+      "Title": "{name} : le piège n'a rien à jouer, il n'est pas parti.",
+      "none": "Aucun piège n'est choisi. Ouvrez ses réglages et répondez à « Quel piège ? ».",
+      "gone": "L'acteur piège choisi n'existe plus (acteur supprimé ou module désactivé). Choisissez-en un autre dans ses réglages.",
+      "empty": "L'acteur piège choisi n'a pas l'activité demandée. Vérifiez sa fiche, ou choisissez un autre piège dans ses réglages."
+    },
     "TrapMenu": {
       "Fire": "Déclencher le piège",
       "Reset": "Réinitialiser le piège",
@@ -1196,6 +1202,7 @@
       "Reveal": "Marquer le piège comme trouvé",
       "Conceal": "Cacher le piège (il reste actif)",
       "Configure": "Réglages du piège",
+      "ConfigureNoTrap": "Réglages du piège (hors jeu : aucun piège choisi)",
       "Lock": "Verrouiller le piège",
       "Unlock": "Déverrouiller le piège",
       "LockDone": "{name} : verrouillé — ses éléments (déclencheur, zone d’effet, origine) se déplacent ensemble.",
@@ -1947,6 +1954,14 @@
       "TextsTitle": "Textes repris du fichier (relisez-les)"
     },
     "TrapEditor": {
+      "NoTrap": {
+        "Title": "Aucun piège n'est choisi",
+        "Text": "Sans réponse à « Quel piège ? », rien ne peut partir. Enregistré ainsi, le piège reste hors jeu : les joueurs ne peuvent ni le trouver ni le déclencher. Il entrera en jeu quand vous aurez choisi un piège et enregistré.",
+        "Back": "Choisir un piège",
+        "Save": "Enregistrer quand même",
+        "Hint": "Aucun piège n'est choisi : rien ne peut partir.",
+        "HintOut": "Hors jeu : aucun piège n'est choisi. Choisissez-en un, puis enregistrez."
+      },
       "Title": "Piège — {name}",
       "TitleBare": "Piège",
       "Name": "Nom du piège",

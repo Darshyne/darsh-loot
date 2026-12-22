@@ -10,10 +10,15 @@ import { firedUpdate, armedAt, normalizeTrap } from "../module/scripts/core/trap
 installFakeFoundry();
 const { fireTrap } = await import("../module/scripts/runtime/traps.mjs");
 
-/** Une poignée de piège de coffre, sans acteur (rien n'est joué) : seules ses écritures comptent ici. */
+// TRP-111: a trap with nothing to play does not go off, so these have an actor with one activity; only their own writes count here.
+const activity = { id: "a", name: "Dart", type: "damage", item: { name: "Dart" }, use: async () => null };
+globalThis.fromUuid = async uuid => ((uuid === "Actor.trap")
+  ? { items: [{ system: { activities: Object.assign(new Map([["a", activity]]), { contents: [activity] }) } }] } : null);
+
+/** A chest trap's handle, noting its writes. */
 function handle(rearm) {
   const h = { kind: "container", doc: {}, uuid: `Scene.s.Region.r.RegionBehavior.${rearm}`, name: "Essai", scene: { tokens: [] },
-    trap: normalizeTrap({ enabled: true, rearm }), hidden: { enabled: true, found: true }, source: { doc: null, hidden: {} },
+    trap: { ...normalizeTrap({ enabled: true, rearm }), actor: "Actor.trap" }, hidden: { enabled: true, found: true }, source: { doc: null, hidden: {} },
     updates: [], async update(changes) { this.updates.push(changes); } };
   return h;
 }

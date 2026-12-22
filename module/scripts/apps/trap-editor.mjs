@@ -10,7 +10,7 @@ import { setDraftValue, setSpotDc, numberProblem } from "../core/trap-draft.mjs"
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
 import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, exportedArea, importedArea } from "./trap-editor-area.mjs";
-import { GROUP_ACTIONS, addTrashButton, applyNow } from "./trap-editor-group.mjs";
+import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
 import { importTrapDialog, missingText } from "./trap-import-dialog.mjs";
 
@@ -313,6 +313,8 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       ui.notifications.warn(loc("TrapEditor.Invalid.Save"));
       return;
     }
+    const check = await checkNoTrap(this);   // TRP-111
+    if ( !check ) return;
     let saved = false;
     try {
       saved = await this.actions.saveDraft(this.initial, this.draft,
@@ -321,9 +323,13 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     catch(err) { log.warn("trap editor: save failed:", err.message); }
     // « Save » keeps a trap just created, even unchanged (lot 5, TRP-42): it must not be removed on closing, and it goes in play —
     // unless the GM ticked « out of play » in this window. A failed « Save » leaves it out of play, its window open.
-    if ( saved && this.created && !this.createdMasked ) {
-      try { await this.actions.putInPlay?.(); }
-      catch(err) { log.warn("trap editor: putting the new trap in play failed:", err.message); saved = false; }
+    if ( saved ) {
+      try {
+        if ( check === "hold" ) await this.actions.holdNoTrap?.();
+        else if ( !this.created ) await this.actions.releaseWithTrap?.();
+        else if ( !this.createdMasked ) await this.actions.putInPlay?.();
+      }
+      catch(err) { log.warn("trap editor: in or out of play failed:", err.message); saved = false; }
     }
     if ( saved ) { this.#forgetImport(); this.sceneSnapshots.clear(); this.created = false; return this.close(); }
     ui.notifications.warn(loc("TrapEditor.SaveFailed"));

@@ -3,6 +3,7 @@
  * casts nothing: its activities must belong to an actor. At its first drop, an NPC « Trap — <name> » of creature type « Trap » is made
  * once, holding a copy of the item, in a folder « DAS · Traps »; it is found again by `flags.darsh-loot.fromItem` afterwards.
  * A cancelled creation keeps this actor and its folder on purpose: they are the item's carrier, reused by its next drop.
+ * TRP-112: also the world copy of a compendium trap actor, which dnd5e cannot use from its compendium (`worldCopyOf`, `makeWorldCopy`).
  * Never for a premium module's item (a DMG trap item goes through core/dmg-traps.mjs): only a world item is marked.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
@@ -47,4 +48,29 @@ async function findOrMake(item) {
     items: [data],
     flags: { [MODULE_ID]: { fromItem: item.uuid } }
   });
+}
+
+/** The world actor already made from this compendium entry and able to play, or null: matched on its source, never on its name. */
+export function worldCopyOf(uuid) {
+  const copies = game.actors.filter(a => (a._stats?.compendiumSource === uuid) && a.items.some(i => i.system.activities?.size));
+  return copies.find(a => a.getFlag(MODULE_ID, "trapCopy")) ?? copies[0] ?? null;
+}
+
+/** The copies being made, by compendium UUID. */
+const copying = new Map();
+
+/** At the active GM: the one world copy of a compendium trap actor, in the trap actors' folder. Two traps at once share it. */
+export function makeWorldCopy(actor) {
+  const running = copying.get(actor.uuid);
+  if ( running ) return running;
+  const promise = (async () => {
+    const existing = worldCopyOf(actor.uuid);
+    if ( existing ) return existing;
+    const folder = await trapFolder();
+    const data = game.actors.fromCompendium(actor);
+    foundry.utils.mergeObject(data, { folder: folder?.id ?? null, flags: { [MODULE_ID]: { trapCopy: true } } });
+    return Actor.implementation.create(data);
+  })().finally(() => copying.delete(actor.uuid));
+  copying.set(actor.uuid, promise);
+  return promise;
 }

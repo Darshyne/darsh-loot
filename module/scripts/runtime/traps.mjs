@@ -26,12 +26,11 @@ import { channel, feedbackCard, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { haltScene } from "./hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf, trapFx } from "../adapter/trap-behavior.mjs";
-import { trapLevelOf } from "../adapter/dnd5e.mjs";
 import { setsOff, heavyEnough } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, handleDistance, trapDistance, allTraps, isDoorWall,
   isTrapToken, sceneTrapTokens, enterActivated, trapMasked } from "../adapter/trapped.mjs";
 import { trapReplacing } from "../adapter/trap-backup.mjs";
-import { trapChecks, pickTier, targetsLevel, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
+import { trapChecks, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
 import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
 import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
@@ -40,6 +39,7 @@ import { isHazard, disarmRefused, hazardStrike, refuseHazardDisarm, disarmableHa
 import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass } from "../apps/trap-config.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
+import { trapActivity, tellNothingToPlay } from "./trap-ready.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { trapTargets } from "../adapter/trap-targets.mjs";
 import { engineUsageConfig, engineGivenTargetsMessage, setEngineAvoid, engineCombatEvents, engineObjectToken,
@@ -77,25 +77,6 @@ export const trapArmed = target => armedNow(asHandle(target));
  * (le piège ne touche que celui qui ouvre).
  */
 const effectRegionOf = h => h.effectRegion ?? null;
-
-/**
- * L'activité du piège : celle qui est nommée ; sinon, parmi les activités du premier objet qui en a, celle de la tranche de
- * niveaux des cibles (un piège du DMG 2024 en a une par tranche, core/traps.mjs `pickTier`), à défaut la première.
- */
-async function activityOf(h, targets=[]) {
-  const actor = h.trap.actor ? await fromUuid(h.trap.actor) : null;
-  if ( !actor ) return null;
-  const id = h.trap.activity;
-  for ( const item of actor.items ) {
-    const activities = item.system.activities;
-    if ( !activities?.size ) continue;
-    if ( id ) { const found = activities.get(id); if ( found ) return found; continue; }
-    const level = targetsLevel(targets.filter(t => t.actor).map(t => trapLevelOf(t.actor)));
-    const tier = pickTier(activities.contents.map(a => ({ id: a.id, name: a.name })), level);
-    return activities.get(tier) ?? activities.contents[0];
-  }
-  return null;
-}
 
 /* -------------------------------------------- */
 /*  Déclenchement                               */
@@ -135,6 +116,9 @@ export async function fireTrap(target, triggerer=null, { gm=false }={}) {
   if ( isHazard(h.trap) ) return hazardStrike(h, triggerer, { gm });   // Lot 3d: no pause, no combat, only the creature (TRP-55)
   firing.add(h.uuid);
   try {
+    // TRP-111: nothing to play (no trap chosen, actor gone): the GMs are told, the trap keeps its state and nothing goes off.
+    const { activity, reason } = await trapActivity(h);
+    if ( !activity ) { await tellNothingToPlay(h, reason); return false; }
     haltScene(h.scene);
     // Une zone : le déclencheur y a mis le pied, on le recale sur sa case. Un coffre, une porte : il est déjà arrêté devant.
     if ( triggerer && ["zone", "token"].includes(h.kind) ) snapToCell(triggerer);
@@ -157,8 +141,8 @@ export async function fireTrap(target, triggerer=null, { gm=false }={}) {
 export async function resolveTrap(h, triggerer, choice=null) {
   const scene = h.scene;
   const targets = choice ? choice.targets : trapTargets(h, triggerer);
-  const activity = choice?.activity ?? await activityOf(h, targets);
-  if ( !activity ) { log.warn(`trap ${h.uuid}: no actor or activity`); return false; }
+  const { activity, reason } = choice?.activity ? { activity: choice.activity } : await trapActivity(h, targets);
+  if ( !activity ) { await tellNothingToPlay(h, reason); return false; }
   const modes = choice?.modes ?? {};
   const favours = Object.entries(modes).map(([uuid, mode]) => `${fromUuidSync(uuid, { strict: false })?.name}: ${mode}`);
   log.info(`trap ${h.name || h.kind}: ${activity.name || activity.item.name} on ${targets.map(t => t.name).join(", ") || "nobody"}`
@@ -286,7 +270,7 @@ async function judgeTrap(h, triggerer, turn) {
   judging.add(h.uuid);
   try {
     const targets = trapTargets(h, triggerer);
-    const proposed = await activityOf(h, targets);
+    const { activity: proposed } = await trapActivity(h, targets);
     const answer = await askTrapResolution({
       name: h.name || proposed?.item?.name || loc("TrapZone.ThisTrap"),
       // 2026-11-06 (demande de l'utilisateur) : ceux qui ont été surpris par le piège sont marqués dans la liste.
@@ -687,7 +671,9 @@ export function gmTrapEntries(target) {
   entries.push(anyKnown(h)
     ? { icon: "fa-solid fa-eye-slash", label: loc("TrapMenu.Conceal"), run: () => h.update({ "hidden.found": false, "source.hidden.found": false }) }
     : { icon: "fa-solid fa-eye", label: loc("TrapMenu.Reveal"), run: () => h.update({ "hidden.found": true, "source.hidden.found": true }) });
-  entries.push({ icon: "fa-solid fa-gear", label: loc("TrapMenu.Configure"), run: () => openTrapEditor(h.doc) });   // lot 4: the single trap window
+  // TRP-111: out of play because no trap is chosen — the entry says so.
+  const idle = trapMasked(h) && !h.trap.actor;
+  entries.push({ icon: "fa-solid fa-gear", label: loc(idle ? "TrapMenu.ConfigureNoTrap" : "TrapMenu.Configure"), run: () => openTrapEditor(h.doc) });   // lot 4: the single trap window
   entries.push(...trapGroupEntries(h));   // lot 3a: mask the group, delete the whole trap (runtime/trap-mask.mjs)
   return entries;
 }

@@ -49,6 +49,7 @@ export function groupContext(app) {
     door: kind === "door",   // its out-of-play hint: the door stays visible, only its trap is out of play
     // Lot 5 (TRP-42): a creation's trap is out of play only until « Save », not by the GM's choice: shown as he set it in this window.
     masked: app.created ? (app.createdMasked === true) : (!!h && trapMasked(h)),
+    noTrap: noTrapChosen(app),   // TRP-111: the window says so, and why the trap is out of play
     switchable: kind === "zone",
     // Lot 5d (TRP-109): a trap token can be replaced with a zone trap; not one just created, whose « Cancel » removes it.
     convertible: !!h && (kind === "token") && !app.created,
@@ -57,6 +58,27 @@ export function groupContext(app) {
     strayTrigger: hazard && (kind === "zone") && strayTrigger(doc),
     variants: { trap: loc("TrapZone.Variant.trap"), hazard: loc("TrapZone.Variant.hazard") }
   };
+}
+
+/** TRP-111: a trap with nothing to play, its actor not chosen yet (a token or a prototype is its own actor). */
+export const noTrapChosen = app => !app.carrier.actor && !app.draft.actor && (app.draft.enabled !== false);
+
+/**
+ * Before « Save » with no trap chosen: the reason, and « Save anyway », which keeps the trap out of play.
+ * @returns {Promise<"save"|"hold"|null>}  `hold`: save, then out of play; null: the GM goes back to the window
+ */
+export async function checkNoTrap(app) {
+  if ( !noTrapChosen(app) ) return "save";
+  const answer = await foundry.applications.api.DialogV2.wait({
+    classes: ["dlo-loot", "dnd5e2", "das-themed"],
+    window: { title: loc("TrapEditor.NoTrap.Title"), icon: "fa-solid fa-triangle-exclamation" },
+    // `dnd5e2` hides a dialog's title: the reason is said in the content.
+    content: `<p><strong>${foundry.utils.escapeHTML(loc("TrapEditor.NoTrap.Title"))}</strong></p><p>${foundry.utils.escapeHTML(loc("TrapEditor.NoTrap.Text"))}</p>`,
+    buttons: [{ action: "back", label: loc("TrapEditor.NoTrap.Back"), icon: "fa-solid fa-arrow-left", default: true },
+      { action: "hold", label: loc("TrapEditor.NoTrap.Save"), icon: "fa-solid fa-floppy-disk" }],
+    rejectClose: false
+  });
+  return (answer === "hold") ? "hold" : null;
 }
 
 /** The trash of the title bar (TRP-68), beside the close button; only when there is a trap on the scene to delete. */

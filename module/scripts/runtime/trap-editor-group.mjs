@@ -11,8 +11,8 @@
  *   on the scene; the former image goes back to the window, whose « Cancel » puts it back (runtime/trap-scene-edit.mjs).
  * GM gestures: a notification to the GM, no sound (lot 4 study §H).
  */
-import { loc, log } from "../shared.mjs";
-import { trapHandle } from "../adapter/trapped.mjs";
+import { MODULE_ID, loc, log } from "../shared.mjs";
+import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { carrierOf } from "../adapter/trap-carrier.mjs";
 import { setTrapLinked } from "./trap-menu.mjs";
 import { maskTrapGroup } from "./trap-mask.mjs";
@@ -53,15 +53,33 @@ async function outOfPlay(carrier, masked) {
 
 /**
  * A container's trap left out of play by a creation (lot 5, TRP-42: `system.trap.masked`): the window's box puts it back in play, that
- * field only — the container itself (its region, OBJ-30) is not touched. Taking it out of play is not offered here: its own menu does that.
+ * field only — the container itself (its region, OBJ-30) is not touched. Out of play from here only when no trap is chosen (TRP-111):
+ * otherwise its own menu does that.
  */
 async function containerBackInPlay(doc, h, masked, name) {
-  if ( masked || (h.trap?.masked !== true) ) return false;
+  if ( (h.trap?.masked === true) === masked ) return false;
   try {
-    await doc.update({ "system.trap.masked": false });
-    ui.notifications.info(loc("ContainerMenu.ShownDone", { name }));
+    await doc.update({ "system.trap.masked": masked });
+    ui.notifications.info(loc(masked ? "ContainerMenu.HiddenDone" : "ContainerMenu.ShownDone", { name }));
     return true;
   } catch(err) { return refused("out of play", err); }
+}
+
+/**
+ * TRP-111: saved with no trap chosen, the trap is kept out of play and marked so (`noTrapOut`); once a trap is chosen and saved, the
+ * mark puts it back in play. A trap the GM took out of play himself has no mark and stays out.
+ */
+async function holdNoTrap(carrier) {
+  const h = handleOf(carrier);
+  if ( !h ) return;
+  if ( !trapMasked(h) ) await outOfPlay(carrier, true);
+  await carrier.doc.setFlag(MODULE_ID, "noTrapOut", true);
+}
+
+async function releaseWithTrap(carrier) {
+  if ( carrier.doc.getFlag?.(MODULE_ID, "noTrapOut") !== true ) return;
+  await carrier.doc.unsetFlag(MODULE_ID, "noTrapOut");
+  if ( trapMasked(handleOf(carrier)) ) await outOfPlay(carrier, false);
 }
 
 /** The trash (TRP-68): lot 3a's confirmation, then the whole trap. True when it was deleted. */
@@ -127,6 +145,8 @@ export function groupActions(carrier) {
   return {
     lock: linked => lock(carrier, linked),
     outOfPlay: masked => outOfPlay(carrier, masked),
+    holdNoTrap: () => holdNoTrap(carrier),
+    releaseWithTrap: () => releaseWithTrap(carrier),
     trash: () => trash(carrier),
     setVariant: choice => setVariant(carrier, choice),
     setDisarmable: value => setDisarmable(carrier, value),

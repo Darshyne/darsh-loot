@@ -39,6 +39,6 @@ describe("the new trap's fields", () => {
     expect(carrierTrapFields(undefined).actor).toBeNull();
   });
   it("an earlier trap's failed searches are cleared", () => {
-    expect(CARRIER_TRAP_MARKS).toEqual(["trapTried", "sourceTried"]);
+    expect(CARRIER_TRAP_MARKS).toEqual(["trapTried", "sourceTried", "noTrapOut"]);
   });
 });

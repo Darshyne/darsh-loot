@@ -1188,6 +1188,12 @@
     "TrapMask": {
       "AlsoOut": "Also disabled (out of play), through an element they share with it: {names}."
     },
+    "TrapReady": {
+      "Title": "{name}: the trap has nothing to play, it did not go off.",
+      "none": "No trap is chosen. Open its settings and answer « Which trap? ».",
+      "gone": "The chosen trap actor no longer exists (actor deleted or module turned off). Choose another one in its settings.",
+      "empty": "The chosen trap actor does not have the requested activity. Check its sheet, or choose another trap in its settings."
+    },
     "TrapMenu": {
       "Fire": "Set off the trap",
       "Reset": "Reset the trap",
@@ -1196,6 +1202,7 @@
       "Reveal": "Mark the trap as found",
       "Conceal": "Hide the trap (stays active)",
       "Configure": "Trap settings",
+      "ConfigureNoTrap": "Trap settings (out of play: no trap chosen)",
       "Lock": "Lock the trap",
       "Unlock": "Unlock the trap",
       "LockDone": "{name}: locked — its elements (trigger, effect area, origin) move together.",
@@ -1947,6 +1954,14 @@
       "TextsTitle": "Texts taken from the file (read them)"
     },
     "TrapEditor": {
+      "NoTrap": {
+        "Title": "No trap is chosen",
+        "Text": "Without an answer to « Which trap? », nothing can go off. Saved like this, the trap stays out of play: players can neither find it nor set it off. It goes in play once you have chosen a trap and saved.",
+        "Back": "Choose a trap",
+        "Save": "Save anyway",
+        "Hint": "No trap is chosen: nothing can go off.",
+        "HintOut": "Out of play: no trap is chosen. Choose one, then save."
+      },
       "Title": "Trap — {name}",
       "TitleBare": "Trap",
       "Name": "Name of the trap",
