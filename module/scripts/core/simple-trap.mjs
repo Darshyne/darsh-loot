@@ -131,8 +131,11 @@ export function simpleItem(values, { name, img, activity, effect, condition }) {
 /* -------------------------------------------- */
 
 const changesOf = effect => effect.system?.changes ?? effect.changes ?? [];
-/** Only « this condition, until the GM removes it »: anything more would be hidden by the form. */
+/** dnd5e's filters are kept as JSON text (`"{}"`: none). */
+const filtered = text => { try { return Object.keys(JSON.parse(text || "{}") ?? {}).length > 0; } catch { return false; } };
+/** Only « this condition, until the GM removes it »: anything more would be hidden by the form, and lost with another condition. */
 const plainEffect = e => (e.statuses?.length === 1) && !changesOf(e).length && !e.disabled && !e.transfer
+  && !e.system?.rider?.statuses?.length && !e.system?.magical && !filtered(e.system?.conditions)
   && [e.duration?.value, e.duration?.seconds, e.duration?.rounds, e.duration?.turns, e.duration?.expiry].every(d => (d ?? null) === null);
 
 /** A damage part as the form writes it: `{ formula, type }`, or null when it says more. */
@@ -140,8 +143,12 @@ function readPart(part) {
   const formula = part.custom?.enabled ? part.custom.formula
     : (part.number && part.denomination) ? `${part.number}d${part.denomination}${part.bonus ? `+${part.bonus}` : ""}`.replace(/\+([+-])/, "$1") : part.bonus;
   const plain = plainFormula(formula);
-  return (plain && (part.types?.length === 1)) ? { formula: plain, type: part.types[0] } : null;
+  return (plain && (part.types?.length === 1) && !part.modifiers?.length && !part.scaling?.mode) ? { formula: plain, type: part.types[0] } : null;
 }
+
+/** What the GM may have added to the activity in its sheet and another kind, or another condition, would drop without a word. */
+const enriched = a => !!(a.attack?.critical?.threshold || a.damage?.critical?.bonus || a.damage?.critical?.allow || a.save?.bonus
+  || (a.save?.visible === false) || a.effects?.some(e => e.onSave || e.level?.min || e.level?.max));
 
 /** What only one kind has, or null when it is not as the form makes it. */
 const READ_KIND = {
@@ -165,14 +172,14 @@ export function readSimple(name, items) {
   const activities = Object.entries(item?.system?.activities ?? {});
   if ( (items.length !== 1) || (item.type !== "feat") || (activities.length !== 1) ) return null;
   const [id, activity] = activities[0];
-  if ( !SIMPLE_KINDS.includes(activity.type) ) return null;
+  if ( !SIMPLE_KINDS.includes(activity.type) || enriched(activity) ) return null;
   const own = READ_KIND[activity.type](activity);
   const parts = activity.damage?.parts ?? [], effects = item.effects ?? [], applied = activity.effects ?? [];
   if ( !own || (parts.length > 1) || (effects.length > 1) || (applied.length !== effects.length) ) return null;
   const damage = parts.length ? readPart(parts[0]) : { formula: "", type: "" };
   if ( !damage ) return null;
   const [effect] = effects;
-  if ( effect && (!plainEffect(effect) || (applied[0]._id !== effect._id) || applied[0].onSave) ) return null;
+  if ( effect && (!plainEffect(effect) || (applied[0]._id !== effect._id)) ) return null;
   return { values: { ...emptySimple(), name, kind: activity.type, ...own, ...damage, condition: effect?.statuses[0] ?? "" },
     ids: { item: item._id, activity: id, effect: effect?._id ?? null } };
 }

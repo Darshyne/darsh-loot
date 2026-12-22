@@ -214,6 +214,16 @@ export default {
     ctx.expect(tiring?.closed && tired?.rested === 1 && tired.again === 4 && tired.read[0] === "exhaustion" && tired.read[1],
       `Exhaustion: one level more each time, 0 → 1 and 3 → 4, said in the form (${JSON.stringify(tired)})`);
 
+    const enriched = await gm(`
+      const item = (await fromUuid(chest().system.trap.actor)).items.contents[0], id = item.system.activities.contents[0].id, effect = item.effects.contents[0];
+      const look = async (doc, path, value, back) => { await doc.update({ [path]: value }); await open();
+        const out = { form: !!$("[data-simple]"), summary: $(".dlo-strike-summary")?.textContent.trim() ?? null }; await editor().close(); await doc.update({ [path]: back }); return out; };
+      const out = { bonus: await look(item, "system.activities." + id + ".save.bonus", "1", ""), rider: await look(effect, "system.rider.statuses", ["prone"], []),
+        filter: await look(effect, "system.conditions", '{"k":"details.type.value","v":"beast"}', "{}"), magical: await look(effect, "system.magical", true, false) };
+      await open(); out.plain = !!$("[data-simple]"); await editor().close(); return out;`);
+    ctx.expect(enriched?.plain && ["bonus", "rider", "filter", "magical"].every(k => !enriched[k].form && enriched[k].summary),
+      `enriched in its sheet: the summary, never the form; put back, the form again (${JSON.stringify(enriched)})`);
+
     // 3. Edited again.
     const READ = `
       const form = () => Object.fromEntries([...(editor()?.element.querySelectorAll("[data-simple]") ?? [])].map(el => [el.dataset.simple, el.type === "checkbox" ? el.checked : el.value]));

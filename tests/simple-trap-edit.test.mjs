@@ -38,6 +38,14 @@ describe("read back", () => {
       "a duration": i => { i.effects[0].duration = { value: 1, units: "minutes" }; },
       "a change of a number": i => { i.effects[0].system = { changes: [{ key: "x" }] }; },
       "a condition also on a success": i => { act(i).effects[0].onSave = true; },
+      "a rider condition": i => { i.effects[0].system = { rider: { statuses: ["prone"] } }; },
+      "an effect under conditions": i => { i.effects[0].system = { conditions: '{"k":"x"}' }; },
+      "a magical effect": i => { i.effects[0].system = { magical: true }; },
+      "a bonus to the save": i => { act(i).save.bonus = "1"; },
+      "a save hidden from the players": i => { act(i).save.visible = false; },
+      "damage that grows": i => { act(i).damage.parts[0].scaling = { mode: "whole", number: 1 }; },
+      "a damage modifier": i => { act(i).damage.parts[0].modifiers = ["r1"]; },
+      "an effect by level": i => { act(i).effects[0].level = { min: 5, max: null }; },
       "another item type": i => { i.type = "weapon"; }
     };
     for ( const [name, change] of Object.entries(cases) ) {
@@ -46,12 +54,26 @@ describe("read back", () => {
       change(item);
       expect(read(item), name).toBe(null);
     }
+    const enrich = { "a critical threshold": a => { a.attack.critical = { threshold: 19 }; }, "more critical damage": a => { a.damage.critical = { bonus: "1d6" }; } };
+    for ( const [name, change] of Object.entries(enrich) ) { const item = itemOf(DART); change(act(item)); expect(read(item), name).toBe(null); }
+    const rock = itemOf(ROCK);
+    act(rock).damage.critical = { allow: true };
+    expect(read(rock)).toBe(null);
     const dart = itemOf(DART);
     act(dart).attack.flat = false;
     expect(read(dart)).toBe(null);
     expect(readSimple("Trap", [])).toBe(null);
     expect(readSimple("Trap", [itemOf(DART), itemOf(DART)])).toBe(null);
   });
+});
+
+it("dnd5e's own empty values are nothing added", () => {
+  const item = itemOf({ ...FIRE, condition: "poisoned" });
+  item.effects[0].system = { changes: [], conditions: "{}", magical: false, rider: { statuses: [] } };
+  Object.assign(act(item).save, { bonus: "", visible: true });
+  act(item).effects[0] = { _id: EFF, level: { min: null, max: null }, onSave: false };
+  Object.assign(act(item).damage.parts[0], { modifiers: [], scaling: { mode: "", number: 1, formula: "" } });
+  expect(read(item)).not.toBe(null);
 });
 
 describe("what is written", () => {
@@ -71,7 +93,7 @@ describe("what is written", () => {
   });
   it("another kind replaces the activity: same id, its condition and what the form does not hold kept, nothing left of the old kind", () => {
     const item = itemOf(ROCK);
-    act(item).name = "Falling rock"; act(item).damage.critical = { allow: true };
+    act(item).name = "Falling rock"; act(item).damage.critical = { allow: false, bonus: "" };
     const { replace, effect } = simpleChanges(read(item), { ...ROCK, kind: "save", ability: "dex", dc: "12" }, act(item), NEW);
     expect(effect).toBe("keep");
     expect(replace).toMatchObject({ _id: ACT, name: "Falling rock", type: "save", save: { ability: ["dex"], dc: { formula: "12" } }, effects: [{ _id: EFF }] });
