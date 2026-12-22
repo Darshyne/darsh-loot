@@ -7,6 +7,7 @@
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { markTrapBackup, readTrapBackup, removeTrapBackup, trapCopy, convertedTrap } from "../adapter/trap-backup.mjs";
+import { otherUser } from "../adapter/trap-alone.mjs";
 import { MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
 import { retargetTrapActions } from "../core/trap-convert.mjs";
 
@@ -57,7 +58,8 @@ export async function finishZone(scene, backup) {
   const trap = convertedTrap(scene, backup.id);
   await sure(() => trap.update({ disabled: false }, WRITE()), () => !trap.disabled);
   const auto = scene.regions.get(backup.region?._id);
-  if ( auto && ((trap.parent === auto) || (trap.system.triggerRegion === auto.uuid)) ) {
+  // Kept too when something else came to use it since: a repair at world load can end here long after.
+  if ( auto && ((trap.parent === auto) || (trap.system.triggerRegion === auto.uuid) || otherUser(auto, trap.uuid)) ) {
     await sure(() => auto.update({ [`flags.${MODULE_ID}.-=trapToken`]: null }, WRITE()), () => auto.getFlag(MODULE_ID, "trapToken") === undefined);
   } else if ( auto ) await remove(scene, "Region", auto.id);
   await mark(scene, backup.id, null);
@@ -76,43 +78,8 @@ export async function retargetLevers(from, to) {
   }
 }
 
-/* ---- The regions attached to the token ---- */
-
-const attachedTo = region => region._source.attachment?.token ?? null;
-
-/** The regions that follow this token: the core deletes them with it, without waiting (documents/token.mjs `_onDeleteOperation`). */
-export const attachedRegions = token => token.parent.regions.filter(r => attachedTo(r) === token.id);
-
-/**
- * A region that sleeps because the token it follows is hidden (Foundry 14.371, `RegionDocument#active`; before, there was no such
- * link): not drawn for players, its behaviors not live. Detached as it is, it would wake at once: so it is hidden in the same write.
- */
-export const asleep = region => (region.active === false) && !region.hidden;
-
-/** One write: what the region follows, and its « Hidden » box when `hidden` is given. */
-const attach = (region, token, hidden) => sure(
-  () => region.update({ attachment: { token }, ...((hidden === undefined) ? {} : { hidden }) }, WRITE({ dloTrapMask: true })),
-  () => (attachedTo(region) === token) && ((hidden === undefined) || (region.hidden === hidden)));
-
-/** Before the token goes: its regions stay on the scene, where they are, and as players see them. */
-export async function detachRegions(token) {
-  for ( const region of attachedRegions(token) ) await attach(region, null, asleep(region) ? true : undefined);
-}
-
 /** The levels of an element that still exist on the scene. */
 export const levelsLeft = (scene, data) => (data.levels ?? []).filter(id => scene.levels.has(id));
-
-/** The token is there: the regions that followed it do so again, awake or asleep as they were. One deleted since is made attached. */
-export async function attachRegionsBack(scene, backup) {
-  for ( const id of backup.attached ) {
-    const region = scene.regions.get(id);
-    if ( region ) { await attach(region, backup.token._id, backup.slept.includes(id) ? false : undefined); continue; }
-    const data = (backup.region?._id === id) ? backup.region : backup.named.find(n => n.data._id === id)?.data;
-    if ( !data ) continue;
-    const levels = levelsLeft(scene, data);
-    if ( levels.length || !data.levels?.length ) await make(scene, "Region", { ...data, levels });
-  }
-}
 
 /** The copy of another replacement of the same token, or null: two GMs asked for it at the same time. */
 export function rivalCopy(scene, id, tokenId, which=() => true) {

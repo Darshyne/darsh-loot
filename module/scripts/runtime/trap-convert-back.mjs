@@ -8,15 +8,16 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { operation } from "../adapter/ledger.mjs";
-import { readTrapBackup, convertedTrap, trapBackups, trapCopy } from "../adapter/trap-backup.mjs";
+import { readTrapBackup, convertedTrap, trapBackups, trapCopy, givenSince } from "../adapter/trap-backup.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { leftConcealed } from "../adapter/trap-origin.mjs";
-import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
+import { describeTrap } from "../adapter/trap-group.mjs";
+import { notAlone, otherUser } from "../adapter/trap-alone.mjs";
 import { confirmBack, confirmForget } from "../apps/trap-convert-dialog.mjs";
 import { openWindowOf } from "./trap-editor.mjs";
 import { syncTrapParts } from "./concealed-regions.mjs";
 import { confirmForce, tellForced } from "./force.mjs";
-import { WRITE, sure, make, remove, mark, dropCopy, finishZone, running, underWay, retargetLevers, levelsLeft, attachRegionsBack, rivalCopy } from "./trap-convert-writes.mjs";
+import { WRITE, sure, make, remove, mark, dropCopy, finishZone, running, underWay, retargetLevers, levelsLeft, rivalCopy } from "./trap-convert-writes.mjs";
 
 const TRAP_TOKEN = `flags.${MODULE_ID}.trapToken`;
 
@@ -48,12 +49,7 @@ export function settingsWindow(doc) {
  * carried (runtime/traps.mjs `syncRelays`), which names a trap that is gone and sets nothing off meanwhile. What the trap concealed on
  * them stays concealed (`keepConcealed`).
  */
-function addedDocs(scene, backup, trap) {
-  const known = new Set([backup.made.region, backup.made.tile, backup.made.area, backup.region?._id, ...backup.named.map(n => n.data._id)]);
-  const { triggerRegion, source } = trap?.system ?? {};
-  return [...new Set([triggerRegion, source?.uuid])].map(uuid => (uuid ? fromUuidSync(uuid, { strict: false }) : null))
-    .filter(d => ["Region", "Tile"].includes(d?.documentName) && (d.parent === scene) && !known.has(d.id));
-}
+const addedDocs = (scene, backup, trap) => [...new Set(givenSince(backup, trap))].map(id => scene.regions.get(id) ?? scene.tiles.get(id)).filter(Boolean);
 
 /** The same, by name: said by the confirmation. */
 export function addedElements(scene, trapId) {
@@ -66,18 +62,16 @@ export function addedElements(scene, trapId) {
 }
 
 /**
- * The zone trap is off and the token not back: what it concealed on the elements it was given since is not given back once it is gone.
- * Players had not found this trap: a statue would appear, a teleporter would work again, because of a « Back ». The memo goes, the
- * tiles stay hidden and the core behaviors off, for the GM to show.
+ * The token is back and the zone trap, off, about to go: what it concealed on the elements it was given since is not given back. Players
+ * had not found this trap: a statue would appear, a teleporter would work again, because of a « Back ». The memo goes, the tiles stay
+ * hidden and the core behaviors off, for the GM to show. Not before: a way back cut short may still end on the zone trap, which
+ * needs its memos to show them once found.
  */
-async function keepConcealed(scene, op, backup, trap) {
+async function keepConcealed(scene, backup, trap) {
   for ( const doc of addedDocs(scene, backup, trap) ) {
     const left = leftConcealed(doc);
     if ( !left ) continue;
-    const path = key => `flags.${MODULE_ID}.${key}`;
-    const noted = () => doc.getFlag(MODULE_ID, left.key) !== undefined;
-    op.did(loc("TrapConvert.DidElement"), () => sure(() => doc.update({ [path(left.key)]: left.memo }, WRITE()), noted));
-    await sure(() => doc.update({ [path(`-=${left.key}`)]: null }, WRITE()), () => !noted());
+    await sure(() => doc.update({ [`flags.${MODULE_ID}.-=${left}`]: null }, WRITE()), () => doc.getFlag(MODULE_ID, left) === undefined);
   }
 }
 
@@ -86,20 +80,15 @@ const PLACE = { Region: ["name", "color", "shapes", "elevation", "levels", "hidd
   Tile: ["x", "y", "width", "height", "rotation", "elevation", "levels"] };
 const placeOf = (type, data) => Object.fromEntries(PLACE[type].filter(k => k in data).map(k => [k, foundry.utils.deepClone(data[k])]));
 
-/**
- * Put one region or tile back as copied (made again when it is gone); its undo is given to `op`. `asleep`: a region that slept with the
- * hidden token it followed: hidden until it follows it again (`attachRegionsBack`).
- */
-async function putElementBack(scene, op, type, data, { flags={}, asleep=false }={}) {
+/** Put one region or tile back as copied (made again when it is gone); its undo is given to `op`. */
+async function putElementBack(scene, op, type, data, flags={}) {
   const doc = scene.getEmbeddedCollection(type).get(data._id);
   const text = loc("TrapConvert.DidElement");
   // A level deleted since is left out (`cannotRestore` refuses when none is left).
   const wanted = data.levels ? { ...data, levels: levelsLeft(scene, data) } : { ...data };
-  if ( asleep ) wanted.hidden = true;
   if ( !doc ) {
     op.did(text, () => remove(scene, type, data._id));
-    // Attached again once the token is there (`attachRegionsBack`).
-    await make(scene, type, (type === "Region") ? { ...wanted, attachment: { token: null } } : wanted);
+    await make(scene, type, wanted);
     return;
   }
   const before = placeOf(type, doc.toObject()), place = placeOf(type, wanted);
@@ -115,14 +104,16 @@ async function putElementBack(scene, op, type, data, { flags={}, asleep=false }=
 
 /**
  * Why the token of this copy cannot come back, or null: its actor, or the level it (or an element of its trap) was on, was deleted
- * since. Not forceable: a token with no actor, or on no level, sets nothing off, and the zone trap that works would be lost for it.
+ * since; or something else came to use an element that would be put back or removed. Not forceable: a token with no actor, or on no
+ * level, sets nothing off, and the zone trap that works would be lost for it.
  */
 export function cannotRestore(scene, backup) {
   if ( !game.actors.get(backup.token.actorId) ) return loc("TrapConvert.BackNoActor", { name: backup.name });
   const lost = data => !!data?.levels?.length && !levelsLeft(scene, data).length;
   const elements = [backup.region, ...backup.named.map(n => n.data)];
   if ( (backup.token.level && !scene.levels.has(backup.token.level)) || elements.some(lost) ) return loc("TrapConvert.BackNoLevel", { name: backup.name });
-  return null;
+  const ids = [...new Set([backup.region?._id, backup.made.tile, backup.made.area, ...backup.named.map(n => n.data._id)])];
+  return notAlone(ids.map(id => scene.regions.get(id) ?? scene.tiles.get(id)).filter(Boolean), convertedTrap(scene, backup.id)?.uuid, { shared: "TrapConvert.BackShared" });
 }
 
 /** The token is not on the scene: put it back, the zone trap being switched off first. A failure leaves the zone trap working. */
@@ -150,15 +141,9 @@ async function restoreToken(scene, backup, trap) {
       // No trap until the token is back: what this one conceals stays so meanwhile (`swapElements`).
       op.did(loc("TrapConvert.DidOff"), () => (scene.tokens.has(backup.token._id) ? null : switchTo(was)));
       await switchTo(true);
-      await keepConcealed(scene, op, backup, trap);
     }
-    for ( const { type, data } of backup.named ) {
-      const doc = scene.getEmbeddedCollection(type).get(data._id);
-      // Another trap uses it too: it stays where that trap has it.
-      if ( doc && trapsOfElement(doc).some(t => t.uuid !== trap?.uuid) ) continue;
-      await putElementBack(scene, op, type, data, { asleep: backup.slept.includes(data._id) });
-    }
-    if ( backup.region ) await putElementBack(scene, op, "Region", backup.region, { flags: { [TRAP_TOKEN]: backup.token._id } });
+    for ( const { type, data } of backup.named ) await putElementBack(scene, op, type, data);
+    if ( backup.region ) await putElementBack(scene, op, "Region", backup.region, { [TRAP_TOKEN]: backup.token._id });
     await make(scene, "Token", backup.token);
   });
 }
@@ -168,13 +153,22 @@ async function restoreToken(scene, backup, trap) {
  * all of it went.
  */
 async function removeZone(scene, backup, trapUuid, uuid) {
-  const { tile, area } = backup.made;
+  const removeMade = async (type, id) => {
+    const doc = scene.getEmbeddedCollection(type).get(id);
+    if ( doc && !otherUser(doc, trapUuid) ) await remove(scene, type, id);   // something else uses it by now (a repair, long after): left there
+  };
   const steps = [
-    () => sure(() => convertedTrap(scene, backup.id).delete(WRITE()), () => !convertedTrap(scene, backup.id)),
-    () => tile && remove(scene, "Tile", tile),
-    () => area && remove(scene, "Region", area),
     () => retargetLevers(trapUuid, uuid),
-    () => scene.tokens.has(backup.token._id) && attachRegionsBack(scene, backup)
+    // In one step: the area takes the zone trap with it, which must not go before what it conceals is settled.
+    async () => {
+      const trap = convertedTrap(scene, backup.id);
+      if ( trap ) {
+        await keepConcealed(scene, backup, trap);
+        await sure(() => trap.delete(WRITE()), () => !convertedTrap(scene, backup.id));
+      }
+      await removeMade("Tile", backup.made.tile);
+      await removeMade("Region", backup.made.area);
+    }
   ];
   let clean = true;
   const attempt = async step => {
@@ -247,17 +241,19 @@ export async function askBack(scene, trapId) {
 
 /**
  * A copy marked « under way » by nobody any more, before it goes: what it says is left to do is done, or no trap at all could be left.
- * The token is there: what was made of its zone trap goes. The zone trap alone: it is switched on and stays the trap.
+ * The token is there: what was made of its zone trap goes. The zone trap alone: it is switched on and stays the trap. Neither: the token
+ * is put back, or the reason why it cannot be is given and the copy, all that is left of this trap, stays. Anything else is refused.
  */
 async function settle(scene, trapId) {
   if ( !trapCopy(scene, trapId)?.pending ) return;
   const trap = convertedTrap(scene, trapId);
   const backup = readTrapBackup(scene, trapId);
-  if ( backup && scene.tokens.has(backup.token._id) ) {
-    if ( !(await putTokenBack(scene, trapId)) ) throw new Error(loc("TrapConvert.LeftOver"));
+  if ( !backup ) {   // unreadable: only a zone trap that works says that nothing would be lost
+    if ( trap?.disabled === false ) return;
+    throw new Error(loc("TrapConvert.ForgetOff"));
   }
-  else if ( backup && trap ) await finishZone(scene, backup);
-  else if ( trap?.disabled ) throw new Error(loc("TrapConvert.ForgetOff"));   // unreadable: which of the two is to work, only the GM can say
+  if ( trap && !scene.tokens.has(backup.token._id) ) await finishZone(scene, backup);
+  else if ( !(await putTokenBack(scene, trapId)) ) throw new Error(loc("TrapConvert.LeftOver"));
 }
 
 /** The GM's « Forget the old token »: the copy goes, the zone trap stays as it is. One cut short is finished first. */

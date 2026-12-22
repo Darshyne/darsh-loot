@@ -17,7 +17,7 @@ import { normalizeAction } from "./mechanisms.mjs";
 const FLAG = "darsh-loot";
 
 /** What a conversion may leave behind, said by the confirmation (lang `TrapConvert.NotCarried`). */
-export const NOT_CARRIED = ["actor", "activity", "picture", "shownByHand", "ring", "attached", "attachedHidden"];
+export const NOT_CARRIED = ["actor", "activity", "picture", "shownByHand", "ring"];
 
 /** `{ "a.b": 1 }` → `{ a: { b: 1 } }`, for the paths that start with `prefix` (removed). */
 function nest(writes, prefix) {
@@ -52,15 +52,14 @@ export function actorChanged(delta) {
  * Where the zone trap's three elements go.
  * @param {{ auto: string, trigger?: string|null, area?: string|null, origin?: string|null }} links  the region under the token, and
  *   the named elements **that exist** on the scene (UUIDs)
- * @param {{ masked?: boolean, areaHidden?: boolean, areaShared?: boolean }} state  `areaHidden`: the named area's core « Hidden » box;
- *   `areaShared`: another trap uses it
+ * @param {{ masked?: boolean, areaHidden?: boolean }} state  `areaHidden`: the named area's core « Hidden » box
  * @returns {{ area: "auto"|"named"|"copy", trigger: string|null, origin: "tile"|"named", oneDetection: boolean, keepsAuto: boolean }}
  *   `area`: the region that gets the behavior (« copy »: a new one, of the named area's shape); `trigger`: null when it is that region
  */
-export function convertedLinks({ auto, trigger=null, area=null, origin=null }, { masked=false, areaHidden=false, areaShared=false }={}) {
+export function convertedLinks({ auto, trigger=null, area=null, origin=null }, { masked=false, areaHidden=false }={}) {
   const named = !!area && (area !== auto);
   // A zone is out of play when its own region is hidden, a token was not; hidden with its whole group, it is simply out of play.
-  const place = !named ? "auto" : (((areaHidden && !masked) || areaShared) ? "copy" : "named");
+  const place = !named ? "auto" : ((areaHidden && !masked) ? "copy" : "named");
   const from = trigger ?? auto;
   const carrying = { auto, named: area, copy: null }[place];
   return {
@@ -95,29 +94,25 @@ function originTile(token, { found, wasHidden }) {
  *                                  alpha, texture, ring }`
  * @param {string} o.actor          the **world** actor's UUID (never the token's own copy)
  * @param {object} o.links          see `convertedLinks`
- * @param {boolean} [o.masked]      the trap is out of play (adapter/trapped.mjs `trapMasked`)
- * @param {boolean} [o.mark]        out of play, and no region the zone trap keeps is hidden: it carries the mark itself
+ * @param {boolean} [o.masked]      the trap is out of play (adapter/trapped.mjs `trapMasked`): the zone trap carries the mark itself,
+ *                                  whatever its regions show, so that nothing but putting **it** back in play does
  * @param {boolean} [o.areaHidden]  see `convertedLinks`
- * @param {boolean} [o.areaShared]
  * @param {object|null} [o.delta]   an unlinked token's actor delta, as stored
  * @param {boolean} [o.activityMissing]  the chosen activity is not on the world actor
- * @param {boolean} [o.attached]  regions follow this token: they stay on the scene, attached to nothing
- * @param {boolean} [o.slept]  one of them sleeps with this hidden token: it stays hidden
  * @returns {{ links: object, behavior: { name: string, system: object, flags: object }, tile: object|null, masked: boolean,
  *   notCarried: string[] }}  `behavior.system.source.uuid` is null when `tile` is to be made: the caller names it. `notCarried`:
  *   what the confirmation must say (`NOT_CARRIED`)
  */
-export function convertTrapToken({ raw, flags={}, token, actor, links, masked=false, mark=false, areaHidden=false, areaShared=false, delta=null,
-  activityMissing=false, attached=false, slept=false }) {
+export function convertTrapToken({ raw, flags={}, token, actor, links, masked=false, areaHidden=false, delta=null, activityMissing=false }) {
   if ( !actor ) throw new Error("convertTrapToken: a world actor is needed");
   raw ??= {};
-  const where = convertedLinks(links, { masked, areaHidden, areaShared });
+  const where = convertedLinks(links, { masked, areaHidden });
   const draft = toDraft("token", raw, { handout: flags.handout, enabled: true });
   const originHidden = where.oneDetection ? draft.hidden : draft.source.hidden;
   const writes = fromDraft("zone", { ...draft, kind: "zone", label: token.name ?? "", actor, activation: "enter",
     activity: activityMissing ? "" : draft.activity, triggerRegion: where.trigger, source: { uuid: links.origin ?? null, hidden: originHidden },
     effectRegion: null });   // null: a zone with this field reads as a 0.16.0 trap
-  const system = { ...nest(writes, PREFIX.zone), triggeredAt: normalizeTrap(raw).triggeredAt, linked: trapLinked(raw), ...(mark ? { masked: true } : {}) };
+  const system = { ...nest(writes, PREFIX.zone), triggeredAt: normalizeTrap(raw).triggeredAt, linked: trapLinked(raw), ...(masked ? { masked: true } : {}) };
 
   const tried = [...(flags.trapTried ?? [])];
   const originTried = where.oneDetection ? [...tried] : [...(flags.sourceTried ?? [])];
@@ -138,8 +133,6 @@ export function convertTrapToken({ raw, flags={}, token, actor, links, masked=fa
     if ( !found && !wasHidden && !masked ) notCarried.push("shownByHand");
     if ( token.ring?.enabled ) notCarried.push("ring");
   }
-  if ( attached ) notCarried.push("attached");
-  if ( slept ) notCarried.push("attachedHidden");
   return { links: where, behavior: { name: token.name || "", system, flags: { [FLAG]: own } },
     tile: madeTile ? originTile(token, { found, wasHidden }) : null, masked, notCarried };
 }

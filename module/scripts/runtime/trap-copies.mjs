@@ -52,14 +52,16 @@ function onDelete(scene, ids, options, userId) {
 
 /**
  * A trap window open here on a token another GM has just replaced (or deleted): it could not be saved any more. Closed, and what was
- * not saved is said lost. `created` is taken off first: its undo would remove the regions the zone trap now uses.
+ * not saved is said lost. Nothing goes back on the scene: its regions are the zone trap's now, as that GM took them. So no snapshot to
+ * put back, and no creation to undo.
  */
 export function closeLostWindow(token, options, userId) {
   const app = (userId === game.user.id) ? null : TrapEditor.open.get(token.uuid);
   if ( !app ) return;
   if ( app.unsaved ) ui.notifications.warn(loc("TrapConvert.WindowLost", { name: foundry.utils.escapeHTML(token.name) }));
   app.created = false;
-  app.cancel().catch(err => log.warn("trap window of a token that is gone:", err.message));
+  app.sceneSnapshots.clear();
+  Promise.resolve(app.close()).catch(err => log.warn("trap window of a token that is gone:", err.message));
 }
 
 /** After their deletion: a private message with the two buttons for each copy. */

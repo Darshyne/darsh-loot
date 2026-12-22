@@ -7,7 +7,7 @@ import { installFakeFoundry, FakeCollection, documents, chat } from "./fake-foun
 
 installFakeFoundry();
 const { allTraps } = await import("../module/scripts/adapter/trapped.mjs");
-const { syncTrapParts } = await import("../module/scripts/runtime/concealed-regions.mjs");
+const { syncTrapParts, syncing } = await import("../module/scripts/runtime/concealed-regions.mjs");
 const { clearTrapGroups } = await import("../module/scripts/adapter/trap-group.mjs");
 const { MECHANISM_ZONE } = await import("../module/scripts/adapter/zone-behaviors.mjs");
 const { running } = await import("../module/scripts/runtime/trap-convert-writes.mjs");
@@ -19,7 +19,7 @@ foundry.utils.equals = (a, b) => isDeepStrictEqual(a, b);
  * « veto » (nothing written, no error: a hook said no), « ghost » (written, answered with an error). `again`: the write that many places
  * after it breaks too, its own way (`then`).
  */
-export const server = { n: 0, at: 0, mode: null, again: 0, then: "fail", log: [], watch: null, scene: null, base: new Set(), shown: [] };
+export const server = { n: 0, at: 0, mode: null, again: 0, then: "fail", log: [], watch: null, told: null, scene: null, base: new Set(), shown: [] };
 export const arm = (at=0, mode=null, again=0, then="fail") => Object.assign(server, { n: 0, at, mode, again, then, log: [] });
 
 /**
@@ -40,14 +40,21 @@ export function live(scene) {
 export const watchLive = scene => Object.assign(server, { scene, base: live(scene), shown: [] });
 function note(what) {
   if ( !server.scene ) return;
-  for ( const e of live(server.scene) ) if ( !server.base.has(e) ) server.shown.push(`${e} — ${what}`);
+  for ( const e of live(server.scene) ) if ( !server.base.has(e) && !(server.found && /^Tile id/.test(e)) ) server.shown.push(`${e} — ${what}`);
 }
 
-async function write(what, apply) {
+// `found`: the token was seen, so is the image made in its place.
+/** Another client told of a write: its hook, its document, the changes expanded. */
+const told = (name, doc, changes={}) => {
+  const o = {};
+  for ( const [k, v] of Object.entries(changes) ) foundry.utils.setProperty(o, k, v);
+  return [name, doc, o];
+};
+async function write(what, apply, hook=null) {
   await Promise.resolve();
   server.log.push(what);
   server.n++;
-  const done = () => { const r = apply(); clearTrapGroups(); note(what); return r; };
+  const done = () => { const r = apply(); clearTrapGroups(); note(what); if ( hook && server.told ) server.told(...told(...hook)); return r; };
   const mode = (server.n === server.at) ? server.mode : ((server.again && (server.n === server.at + server.again)) ? server.then : null);
   if ( mode ) {
     if ( mode === "fail" ) throw new Error(`write ${server.n} refused (${what})`);
@@ -80,7 +87,7 @@ function fakeDoc(type, data, parent) {
     documentName: type, parent, _source: source, get id() { return source._id; }, get uuid() { return `${parent.uuid}.${type}.${source._id}`; },
     getFlag: (scope, key) => source.flags?.[scope]?.[key],
     toObject: () => structuredClone({ ...source, ...(type === "Region" ? { behaviors: kids.map(b => b.toObject()) } : {}) }),
-    update: changes => write(`update ${type} ${Object.keys(changes)}`, () => mergeAll(source, changes)),
+    update: changes => write(`update ${type} ${Object.keys(changes)}`, () => mergeAll(source, changes), [`update${type}`, proxy, changes]),
     setFlag: (scope, key, value) => own.update({ [`flags.${scope}.${key}`]: value }),
     unsetFlag: (scope, key) => own.update({ [`flags.${scope}.-=${key}`]: null }),
     delete: () => write(`delete ${type}`, () => drop(own.collection, proxy)),
@@ -131,7 +138,7 @@ function fakeScene(id=`s${++sceneCount}`) {
     levels: new Map([["l1", {}], ["l2", {}]]),
     getFlag: (scope, key) => flags[scope]?.[key],
     getEmbeddedCollection: t => ({ Region: scene.regions, Tile: scene.tiles, Token: scene.tokens })[t],
-    update: changes => write(`scene ${Object.keys(changes)}`, () => mergeAll(scene, changes)),
+    update: changes => write(`scene ${Object.keys(changes)}`, () => mergeAll(scene, changes), ["updateScene", scene, changes]),
     createEmbeddedDocuments: (t, list) => write(`create ${t}`, () => list.map(d => add(scene.getEmbeddedCollection(t), fakeDoc(t, d, scene)))),
     updateEmbeddedDocuments: (t, list) => write(`updates ${t}`, () => { for ( const { _id, ...c } of list ) mergeAll(scene.getEmbeddedCollection(t).get(_id)._source, c); }),
     deleteEmbeddedDocuments: (t, ids) => write(`delete ${t}`, () => { for ( const i of ids ) drop(scene.getEmbeddedCollection(t), scene.getEmbeddedCollection(t).get(i)); })
@@ -145,15 +152,13 @@ export const square = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 
 /**
  * A trap token `tok` with its own region, a lever that sets it off, and a second trap token `other` nobody touches.
  * `named`: its trigger (with an image and a core behavior in it), area and origin are elsewhere; `masked`: out of play, « mark »: by the
- * token's own mark alone; `attached`: its area and a region with a core behavior, both « always visible », follow it — asleep with it, or
- * awake when players have found the trap (`seen`).
+ * token's own mark alone; `seen`: found by the players; `given`: a region with a teleporter and an image are there, for `since`.
  */
-export async function world({ named=false, masked=false, attached=false, seen=false }={}) {
+export async function world({ named=false, masked=false, seen=false, given=false }={}) {
   const regionHidden = masked === true;
-  const { ALWAYS } = CONST.REGION_VISIBILITY;
   documents.clear();
   chat.length = 0;
-  Object.assign(server, { scene: null, watch: null });
+  Object.assign(server, { scene: null, watch: null, told: null, found: seen });
   const scene = fakeScene();
   documents.set("Actor.npc", { documentName: "Actor", uuid: "Actor.npc", id: "npc", type: "npc", items: new FakeCollection() });
   const texture = { src: "darts.webp", anchorX: 0.5, anchorY: 0.5, fit: "contain", scaleX: 1, scaleY: 1, tint: "#ffffff", alphaThreshold: 0.75 };
@@ -171,12 +176,13 @@ export async function world({ named=false, masked=false, attached=false, seen=fa
     put(scene, "Region", { _id: "slab", name: "slab", shapes: square(100, 100), hidden: regionHidden,
       behaviors: [{ _id: "gate", type: "teleportToken", name: "gate", system: {} }] });
     put(scene, "Tile", { _id: "carving", x: 150, y: 150, texture: { src: "carving.webp" } });
-    put(scene, "Region", { _id: "hall", name: "hall", shapes: square(500, 500), hidden: regionHidden, behaviors: [],
-      ...(attached ? { attachment: { token: "tok" }, visibility: ALWAYS } : {}) });
+    put(scene, "Region", { _id: "hall", name: "hall", shapes: square(500, 500), hidden: regionHidden, behaviors: [] });
     put(scene, "Tile", { _id: "statue", x: 700, y: 700, texture: { src: "statue.webp" } });
   }
-  if ( attached ) put(scene, "Region", { _id: "aura", name: "aura", shapes: square(300, 500), attachment: { token: "tok" }, visibility: ALWAYS,
-    behaviors: [{ _id: "dark", type: "adjustDarknessLevel", name: "dark", system: {} }] });
+  if ( given ) {
+    put(scene, "Region", { _id: "plate", name: "plate", shapes: square(1200, 1200), behaviors: [{ _id: "way", type: "teleportToken", name: "way", system: {} }] });
+    put(scene, "Tile", { _id: "vase", x: 1300, y: 1300, texture: { src: "vase.webp" } });
+  }
   put(scene, "Region", { _id: "lever", name: "lever", shapes: square(0, 0), behaviors: [
     { _id: "mech", type: MECHANISM_ZONE, name: "Lever", system: { tile: null, actions: [{ type: "trap", target: `${scene.uuid}.Token.tok`, mode: "toggle" }] } }] });
   game.scenes = new FakeCollection([[scene.id, scene]]);
@@ -189,6 +195,22 @@ export async function world({ named=false, masked=false, attached=false, seen=fa
   return scene;
 }
 
+/** What became of the zone trap since: `given` another trigger and another image, or `deleted` with its regions and image. */
+export async function since(scene, id, { given=false, deleted=false }) {
+  const trap = scene.regions.contents.map(r => r.behaviors.get(id)).find(Boolean);
+  if ( given ) await trap.update({ "system.triggerRegion": scene.regions.get("plate").uuid, "system.source.uuid": scene.tiles.get("vase").uuid });
+  if ( deleted ) {
+    const [h] = working(scene);
+    for ( const r of new Set([h.region, h.triggerRegion]) ) await r.delete();
+    await h.source.doc.delete();
+  }
+  await syncTrapParts(scene);
+  // What was seen before the replacement may be seen again; not what the zone trap was given and hides since.
+  const before = [...server.base].filter(e => !(given && ["Region plate", "behavior way", "Tile vase"].includes(e)));
+  watchLive(scene);
+  for ( const e of before ) server.base.add(e);
+}
+
 /** Everything on the scene but the copies, comparable from one world to the next (the scene id left out). */
 export const state = scene => JSON.parse(JSON.stringify(["regions", "tiles", "tokens"].map(k => scene[k].map(d => d.toObject()).sort((a, b) => a._id.localeCompare(b._id))),
   (k, v) => ((v && (typeof v === "object") && !Array.isArray(v)) ? Object.fromEntries(Object.entries(v).sort(([a], [b]) => a.localeCompare(b))) : v)).replaceAll(scene.uuid, "Scene.s"));
@@ -197,12 +219,11 @@ export const working = scene => { clearTrapGroups(); return allTraps(scene).filt
 export const lever = scene => scene.regions.get("lever").behaviors.get("mech")._source.system.actions[0].target;
 export const settle = async () => { for ( let i = 0; i < 3; i++ ) await new Promise(resolve => setImmediate(resolve)); };   // every fake write is a microtask
 /** What a page reload forgets: the sync queue of the scene (one per id), what this client was writing. */
-export const reload = scene => { scene.id += "+"; running.clear(); clearTrapGroups(); };
+export const reload = scene => { scene.id += "+"; running.clear(); syncing.clear(); clearTrapGroups(); };
 /** Runs a gesture that may never end, then forgets the writes still waited for, as a reload does. */
 export const attempt = async (scene, run) => { run().catch(() => {}); await settle(); reload(scene); };
 
 export const WORLDS = [["on its own squares", {}], ["trigger, area and origin elsewhere", { named: true }], ["elsewhere and out of play", { named: true, masked: true }],
   ["on its own squares, out of play", { masked: true }], ["elsewhere, out of play by its own mark alone", { named: true, masked: "mark" }],
   ["on its own squares, out of play by its own mark alone", { masked: "mark" }],
-  ["hidden, whose area and another region follow it", { named: true, attached: true }],
-  ["found by the players, whose area and another region follow it", { named: true, attached: true, seen: true }]];
+  ["found by the players", { seen: true }], ["elsewhere, found by the players", { named: true, seen: true }]];

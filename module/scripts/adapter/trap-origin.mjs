@@ -84,14 +84,13 @@ function originStates(scene) {
 /** The tiles the scene's traps hide now, whatever is noted on them. */
 export const originsHidden = scene => originStates(scene).hide;
 
-/** What the trap that just went concealed on this element, noted to be given back: `{ key, memo }`, or null. Nothing when another
- * trap, or the element itself, still conceals it: that one goes on. */
+/** The flag that notes what a trap now off concealed on this element, or null. Null too when another trap, or the element itself, still
+ * conceals it: that one goes on. */
 export function leftConcealed(doc) {
   const key = (doc.documentName === "Tile") ? MEMO : "concealed";
-  const memo = doc.getFlag(MODULE_ID, key);
-  if ( memo === undefined ) return null;
+  if ( doc.getFlag(MODULE_ID, key) === undefined ) return null;
   const still = (doc.documentName === "Tile") ? originsHidden(doc.parent).has(doc) : (regionConcealed(doc) || regionHiddenByTraps(doc));
-  return still ? null : { key, memo };
+  return still ? null : key;
 }
 
 /** The writes that put every origin tile of the scene in step with its trap (see the header). */

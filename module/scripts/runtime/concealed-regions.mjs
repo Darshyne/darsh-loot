@@ -15,7 +15,8 @@ import { regionOwnTiles, restoredTiles, originTileUpdates } from "../adapter/tra
 /** One of the module's own zones, whose « Hidden » option is not a core behavior's. */
 export const isDasZone = behavior => behavior?.type?.startsWith(`${MODULE_ID}.`);
 
-const syncing = new Set();
+/** The regions this client is syncing now, by uuid. */
+export const syncing = new Set();
 
 /** GM: the region follows its DAS zones — concealed, its tiles hidden and core behaviors off (what they were kept); else given back. */
 export async function syncRegion(region) {

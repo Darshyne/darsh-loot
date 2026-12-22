@@ -92,15 +92,13 @@ describe("trigger, area and origin", () => {
     expect(out.behavior.system.source.uuid).toBe(origin);
   });
 
-  it("an area hidden, or used by another trap: a new region of its shape, the trigger named even when it is that area", () => {
+  it("an area hidden: a new region of its shape, the trigger named even when it is that area", () => {
     const links = { auto: AUTO, trigger: null, area: AREA };
     expect(convertedLinks(links, { areaHidden: true })).toMatchObject({ area: "copy", trigger: AUTO });
-    expect(convertedLinks(links, { areaShared: true })).toMatchObject({ area: "copy", trigger: AUTO });
-    expect(convertedLinks({ ...links, trigger: AREA }, { areaShared: true })).toMatchObject({ area: "copy", trigger: AREA, keepsAuto: false });
+    expect(convertedLinks({ ...links, trigger: AREA }, { areaHidden: true })).toMatchObject({ area: "copy", trigger: AREA, keepsAuto: false });
   });
   it("an area hidden with its whole trap, out of play, is taken as it is", () => {
     expect(convertedLinks({ auto: AUTO, area: AREA }, { masked: true, areaHidden: true }).area).toBe("named");
-    expect(convertedLinks({ auto: AUTO, area: AREA }, { masked: true, areaHidden: true, areaShared: true }).area).toBe("copy");
   });
 });
 

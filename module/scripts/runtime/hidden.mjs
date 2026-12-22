@@ -428,6 +428,10 @@ export function registerHidden() {
     syncRegion(behavior.parent);
     syncTrapParts(behavior.parent?.parent);
   });
+  // Lot 5d: a trap token's replacement (or its way back) is over, or its copy gone: what was held meanwhile is in step again, whoever wrote it.
+  route("updateScene", "trap: a replacement over", (scene, changes) => {
+    if ( isActiveGM() && foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.trapBackups`) ) syncTrapParts(scene);
+  });
   route("updateWall", "hidden wall", onUpdateWall);
   route("updateToken", "passive Perception", onMoveToken);
   route("renderTokenHUD", "Search the surroundings button", onRenderTokenHUD);
