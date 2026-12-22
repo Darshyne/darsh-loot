@@ -1457,8 +1457,16 @@ async function tileFollow(b) {
   if ( extra ) await extra.delete().catch(() => {});
 }
 
-const PARTS = { "portes-secretes": [secretDoors, 9, 3], "piege-zone": [zoneTrap, 8, 6], "piege-avance": [advancedTrap, 10, 7],
-  "piege-token": [tokenTrap, 7, 3], "coffre-porte": [trappedThings, 7, 3], butin: [loot, 6, 2], sons: [sounds, 7, 2], fouille: [search, 5, 3],
+/** Loot's own search, whatever « One Search » says in this world. */
+const ownSearch = fn => async b => {
+  const merged = setting("searchMerge");
+  await game.settings.set(MODULE_ID, "searchMerge", false);
+  try { await fn(b); }
+  finally { await game.settings.set(MODULE_ID, "searchMerge", merged); }
+};
+
+const PARTS = { "portes-secretes": [ownSearch(secretDoors), 9, 3], "piege-zone": [zoneTrap, 8, 6], "piege-avance": [advancedTrap, 10, 7],
+  "piege-token": [tokenTrap, 7, 3], "coffre-porte": [trappedThings, 7, 3], butin: [loot, 6, 2], sons: [sounds, 7, 2], fouille: [ownSearch(search), 5, 3],
   "groupe-conteneur": [groupContainer, 5, 2], "clic-gauche": [clickLoot, 6, 2],
   mecanisme: [mechanism, 9, 4], vol: [npcTheft, 4, 2],
   // Lot 0 (2026-11-26)
