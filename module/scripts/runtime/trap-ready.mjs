@@ -2,7 +2,8 @@
  * What a trap plays when it goes off, and what the GM is told when there is nothing to play (TRP-111, TRP-112):
  * - the activity: the one named, else, among those of the actor's first item that has any, the band of the targets' level;
  * - an actor of a compendium is played by its one world copy (adapter/trap-actor.mjs), made by the active GM's client only;
- * - no trap chosen, actor gone, no activity: a private message to the GMs with the reason and a button to the trap's settings.
+ * - no trap chosen, actor gone, no activity: the trap goes off all the same (stopped, found, spent), nothing is rolled, and a
+ *   private message gives the GMs the reason and a button to the trap's settings.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -64,14 +65,7 @@ export async function trapActivity(h, targets=[]) {
   return { activity: null, reason: "empty" };
 }
 
-/** Has this trap something to play? If not, the GMs are told why (TRP-111) and nothing must go off. */
-export async function readyToPlay(h, targets=[]) {
-  const { activity, reason } = await trapActivity(h, targets);
-  if ( !activity ) await tellNothingToPlay(h, reason);
-  return !!activity;
-}
-
-/** Tell the GMs, privately, that this trap had nothing to play and why (TRP-111). */
+/** Tell the GMs, privately, that this trap went off with nothing to launch, and why (TRP-111). */
 export async function tellNothingToPlay(h, reason) {
   log.info(`trap ${h.name || h.uuid}: nothing to play (${reason})`);
   if ( (Date.now() - (told.get(h.uuid) ?? 0)) < TOLD_DELAY_MS ) return;

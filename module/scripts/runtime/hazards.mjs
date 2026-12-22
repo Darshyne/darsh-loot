@@ -43,9 +43,6 @@ const OWN_WRITE = "dloHazardSet";
 /** runtime/traps.mjs `resolveTrap(h, triggerer, choice)`, given by `registerHazards`. */
 let resolve = null;
 
-/** runtime/trap-ready.mjs `readyToPlay(h, targets)`, given by `registerHazards` (same import cycle). */
-let ready = async () => true;
-
 /** The strikes of this client, one after the other. */
 let queue = Promise.resolve();
 
@@ -70,7 +67,6 @@ const memoryOf = h => h.doc?.system?.hazardHits ?? h.trap.hazardHits;
 async function hitNow(h, token, { key, force }) {
   const hits = memoryOf(h);
   if ( !force && (!armedAt(h.trap, game.time.worldTime) || trapMasked(h) || !hitDue(hits, token.id, key)) ) return false;
-  if ( !(await ready(h, [token])) ) return false;   // TRP-111: nothing to play, so no card, no sound, no memory of a strike
   const memory = hitsAfter(hits, token.id, key);
   if ( memory ) {
     await h.update({ hazardHits: memory });
@@ -185,9 +181,8 @@ function onSwitch(behavior, changes, options, userId) {
 }
 
 /** At init: the strike of runtime/traps.mjs, and the turn-start handler of the « DAS · Trap » behavior. */
-export function registerHazards(resolveTrap, readyToPlay) {
+export function registerHazards(resolveTrap) {
   resolve = resolveTrap;
-  if ( readyToPlay ) ready = readyToPlay;
   TrapZoneType.onTurnStart = onTurnStart;
   route("preUpdateRegionBehavior", "hazard: note the trap before a switch by hand", onPreSwitch);
   route("updateRegionBehavior", "hazard: a switch by hand, visible and given back", onSwitch);

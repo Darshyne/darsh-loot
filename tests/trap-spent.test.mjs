@@ -4,13 +4,13 @@
  * de désamorçage proposé aux joueurs (issue #6). Réarmé à la main ou après un délai, il reste à désamorcer.
  */
 import { describe, it, expect } from "vitest";
-import { installFakeFoundry } from "./fake-foundry.mjs";
+import { installFakeFoundry, chat } from "./fake-foundry.mjs";
 import { firedUpdate, armedAt, normalizeTrap } from "../module/scripts/core/traps.mjs";
 
 installFakeFoundry();
 const { fireTrap } = await import("../module/scripts/runtime/traps.mjs");
 
-// TRP-111: a trap with nothing to play does not go off, so these have an actor with one activity; only their own writes count here.
+// An actor with one activity; only the trap's own writes count here.
 const activity = { id: "a", name: "Dart", type: "damage", item: { name: "Dart" }, use: async () => null };
 globalThis.fromUuid = async uuid => ((uuid === "Actor.trap")
   ? { items: [{ system: { activities: Object.assign(new Map([["a", activity]]), { contents: [activity] }) } }] } : null);
@@ -46,6 +46,21 @@ describe("un piège qui part", () => {
       const h = handle(rearm);
       await fireTrap(h, null);
       expect(h.updates[0]).toMatchObject({ "hidden.found": true, "source.hidden.found": true });
+    }
+  });
+});
+
+describe("a trap in play with nothing to launch (TRP-111)", () => {
+  it("goes off as any other: found, spent; the GMs alone are told that nothing was launched, and why", async () => {
+    for ( const [actor, reason] of [[null, "none"], ["Actor.gone", "gone"]] ) {
+      chat.length = 0;
+      const h = handle("never");
+      Object.assign(h, { uuid: `${h.uuid}.${reason}`, trap: { ...h.trap, actor } });
+      await fireTrap(h, null);
+      expect(h.updates[0]).toMatchObject({ armed: false, disarmed: true, "hidden.found": true, "source.hidden.found": true });
+      expect(chat).toHaveLength(1);
+      expect(chat[0].whisper).toBeInstanceOf(Array);
+      expect(chat[0].content).toContain(`DLO.TrapReady.${reason}`);
     }
   });
 });

@@ -40,7 +40,7 @@ import { registerTrapCopies } from "./runtime/trap-copies.mjs";
 import { repairConversions } from "./runtime/trap-convert-back.mjs";
 import { registerTrapNoticeInit, tellTrapTokens } from "./runtime/trap-notice.mjs";
 import { registerTrapRelease } from "./runtime/trap-release.mjs";
-import { registerTrapReady, readyToPlay } from "./runtime/trap-ready.mjs";
+import { registerTrapReady } from "./runtime/trap-ready.mjs";
 import { registerTrapSound } from "./runtime/trap-sound.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
@@ -94,7 +94,7 @@ Hooks.once("init", () => {
   registerHiddenInit();
   registerTrapsInit();
   registerTrapNoticeInit();   // lot 5d: the one message about trap tokens, once per world
-  registerHazards(resolveTrap, readyToPlay);   // lot 3d
+  registerHazards(resolveTrap);   // lot 3d
   registerTrapEntryInit();   // lot 4: the single trap window, from the behavior sheet and the container window
   registerHandoutInit();
   registerFreeModeInit();   // lot 6: a trapped container opened in free mode

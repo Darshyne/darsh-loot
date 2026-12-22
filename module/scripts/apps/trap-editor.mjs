@@ -10,7 +10,7 @@ import { setDraftValue, setSpotDc, numberProblem } from "../core/trap-draft.mjs"
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
 import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, exportedArea, importedArea } from "./trap-editor-area.mjs";
-import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap } from "./trap-editor-group.mjs";
+import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap, newTrap } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
 import { importTrapDialog, missingText } from "./trap-import-dialog.mjs";
 
@@ -325,7 +325,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     // unless the GM ticked « out of play » in this window. A failed « Save » leaves it out of play, its window open.
     if ( saved ) {
       try {
-        if ( check === "hold" ) await this.actions.holdNoTrap?.({ born: !!this.created && !this.createdMasked });
+        if ( check === "hold" ) await this.actions.holdNoTrap?.({ born: newTrap(this) && !this.createdMasked });
         else if ( !this.created ) await this.actions.releaseWithTrap?.();
         else if ( !this.createdMasked ) await this.actions.putInPlay?.();
       }

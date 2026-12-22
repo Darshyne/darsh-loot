@@ -66,9 +66,7 @@ export default {
       const TEST = { "darsh-loot": { test: true } };
       const made = await Scene.create({ name: "DAS Loot — trap conversion (test)", width: 2400, height: 1600, padding: 0, grid: { size: 100, distance: 5 }, flags: TEST });
       const level = made.levels.contents[0].id;
-      // With something to play: a trap that has nothing does not go off (TRP-111).
-      const npc = await Actor.create({ name: "DAS test darts", type: "npc", flags: TEST, items: [{ name: "Dart", type: "feat", system: { activities: {
-        dasDart000000000: { _id: "dasDart000000000", type: "damage", damage: { parts: [{ custom: { enabled: true, formula: "1" }, types: ["piercing"] }] } } } } }] });
+      const npc = await Actor.create({ name: "DAS test darts", type: "npc", flags: TEST });
       const walker = await Actor.create({ name: "DAS test walker", type: "npc", flags: TEST, system: { attributes: { hp: { value: 50, max: 50 } } } });
       const square = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 100 }];
       // Several documents made in one call do not come back in the order asked (Foundry 14.371): found by name.

@@ -1195,8 +1195,8 @@
       "AlsoOut": "Aussi désactivé (hors jeu), par un élément partagé : {names}."
     },
     "TrapReady": {
-      "Title": "{name} : le piège n'a rien à jouer, il n'est pas parti.",
-      "none": "Aucun piège n'est choisi. Ouvrez ses réglages et répondez à « Quel piège ? ».",
+      "Title": "{name} : le piège s'est déclenché, mais il n'a rien à lancer. Aucun jet n'a été fait.",
+      "none": "Aucun piège n'est choisi. Si vous racontez vous-même son effet, il n'y a rien à faire. Sinon, ouvrez ses réglages et répondez à « Quel piège ? ».",
       "gone": "L'acteur piège choisi n'existe plus (acteur supprimé ou module désactivé). Choisissez-en un autre dans ses réglages.",
       "empty": "L'acteur piège choisi n'a pas l'activité demandée. Vérifiez sa fiche, ou choisissez un autre piège dans ses réglages."
     },
@@ -1963,11 +1963,12 @@
     "TrapEditor": {
       "NoTrap": {
         "Title": "Aucun piège n'est choisi",
-        "Text": "Sans réponse à « Quel piège ? », rien ne peut partir. Enregistré ainsi, le piège reste hors jeu : les joueurs ne peuvent ni le trouver ni le déclencher. Il entrera en jeu quand vous aurez choisi un piège et enregistré.",
+        "Text": "Sans réponse à « Quel piège ? », le piège n'a rien à lancer. Enregistré ainsi, un nouveau piège reste hors jeu : les joueurs ne peuvent ni le trouver ni le déclencher. Il entrera en jeu quand vous aurez choisi un piège et enregistré. Pour raconter vous-même son effet, enregistrez-le, puis remettez-le en jeu : dans ses réglages, décochez « Désactivé (hors jeu) ».",
+        "TextInPlay": "Sans réponse à « Quel piège ? », le piège n'a rien à lancer. Il est en jeu et le reste : quand il se déclenche, il est repéré et consommé comme d'habitude, aucun jet n'est fait, et vous racontez vous-même son effet.",
         "Back": "Choisir un piège",
         "Save": "Enregistrer quand même",
-        "Hint": "Aucun piège n'est choisi : rien ne peut partir.",
-        "HintOut": "Hors jeu : aucun piège n'est choisi. Choisissez-en un, puis enregistrez."
+        "Hint": "Aucun piège n'est choisi : il se déclenche, mais aucun jet n'est fait. Vous racontez son effet.",
+        "HintOut": "Hors jeu : aucun piège n'est choisi. Choisissez-en un, puis enregistrez ; ou remettez-le en jeu tel quel pour raconter vous-même son effet."
       },
       "Title": "Piège — {name}",
       "TitleBare": "Piège",

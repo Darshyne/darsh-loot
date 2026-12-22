@@ -39,7 +39,7 @@ import { isHazard, disarmRefused, hazardStrike, refuseHazardDisarm, disarmableHa
 import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass } from "../apps/trap-config.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
-import { trapActivity, tellNothingToPlay, readyToPlay } from "./trap-ready.mjs";
+import { trapActivity, tellNothingToPlay } from "./trap-ready.mjs";
 import { releaseEntries, requestRelease } from "./trap-release.mjs";
 import { waitForTurn, turnPlayed, startRun, trapPlaying, givePass, usePass } from "./trap-playing.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
@@ -117,8 +117,6 @@ export async function fireTrap(target, triggerer=null, { gm=false, onFired=null 
   const done = startRun("fire", h.uuid);
   if ( !done ) return false;
   try {
-    // TRP-111: nothing to play (no trap chosen, actor gone): the GMs are told, the trap keeps its state and nothing goes off.
-    if ( !(await readyToPlay(h)) ) return false;
     haltScene(h.scene);
     // Une zone : le déclencheur y a mis le pied, on le recale sur sa case. Un coffre, une porte : il est déjà arrêté devant.
     if ( triggerer && ["zone", "token"].includes(h.kind) ) snapToCell(triggerer);
@@ -145,7 +143,7 @@ export async function resolveTrap(h, triggerer, choice=null) {
   const scene = h.scene;
   const targets = choice ? choice.targets : trapTargets(h, triggerer);
   const { activity, reason } = choice?.activity ? { activity: choice.activity } : await trapActivity(h, targets);
-  if ( !activity ) { await tellNothingToPlay(h, reason); return false; }
+  if ( !activity ) { await tellNothingToPlay(h, reason); return false; }   // TRP-111: it went off all the same, the GMs know why nothing rolls
   const modes = choice?.modes ?? {};
   const favours = Object.entries(modes).map(([uuid, mode]) => `${fromUuidSync(uuid, { strict: false })?.name}: ${mode}`);
   log.info(`trap ${h.name || h.kind}: ${activity.name || activity.item.name} on ${targets.map(t => t.name).join(", ") || "nobody"}`
@@ -558,8 +556,7 @@ async function handleDisarm({ behavior: uuid, looter: looterUuid, total }, { use
     await feedbackCard(looter, loc("TrapZone.DisarmCard", names), { kind: "gain", sound: SOUNDS.success, float: loc("TrapZone.FloatDisarmed") });
     return { ok: true };
   }
-  // TRP-111: a trap with nothing to play does not go off; the table is not told it does.
-  if ( (h.trap.failure === "trigger") && armedNow(h) && (await readyToPlay(h)) ) {
+  if ( (h.trap.failure === "trigger") && armedNow(h) ) {
     await feedbackCard(looter, loc("TrapZone.DisarmFireCard", names), { kind: "refused", sound: SOUNDS.failure, float: loc("TrapZone.FloatFired") });
     await fireTrap(h, looter);
     return { ok: false, fired: true };

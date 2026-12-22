@@ -1195,8 +1195,8 @@
       "AlsoOut": "Also disabled (out of play), through an element they share with it: {names}."
     },
     "TrapReady": {
-      "Title": "{name}: the trap has nothing to play, it did not go off.",
-      "none": "No trap is chosen. Open its settings and answer « Which trap? ».",
+      "Title": "{name}: the trap went off, but it has nothing to launch. Nothing was rolled.",
+      "none": "No trap is chosen. If you describe its effect yourself, there is nothing to do. Otherwise, open its settings and answer “Which trap?”.",
       "gone": "The chosen trap actor no longer exists (actor deleted or module turned off). Choose another one in its settings.",
       "empty": "The chosen trap actor does not have the requested activity. Check its sheet, or choose another trap in its settings."
     },
@@ -1963,11 +1963,12 @@
     "TrapEditor": {
       "NoTrap": {
         "Title": "No trap is chosen",
-        "Text": "Without an answer to « Which trap? », nothing can go off. Saved like this, the trap stays out of play: players can neither find it nor set it off. It goes in play once you have chosen a trap and saved.",
+        "Text": "Without an answer to “Which trap?”, the trap has nothing to launch. Saved like this, a new trap stays out of play: players can neither find it nor set it off. It goes in play once you have chosen a trap and saved. If you want to describe its effect yourself, save it, then put it back in play: in its settings, untick “Disabled (out of play)”.",
+        "TextInPlay": "Without an answer to “Which trap?”, the trap has nothing to launch. It is in play and stays so: when it goes off, it is found and spent as usual, nothing is rolled, and you describe its effect yourself.",
         "Back": "Choose a trap",
         "Save": "Save anyway",
-        "Hint": "No trap is chosen: nothing can go off.",
-        "HintOut": "Out of play: no trap is chosen. Choose one, then save."
+        "Hint": "No trap is chosen: it goes off, but nothing is rolled. You describe its effect.",
+        "HintOut": "Out of play: no trap is chosen. Choose one, then save; or put it back in play as it is to describe its effect yourself."
       },
       "Title": "Trap — {name}",
       "TitleBare": "Trap",

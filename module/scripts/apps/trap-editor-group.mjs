@@ -63,17 +63,23 @@ export function groupContext(app) {
 /** TRP-111: a trap with nothing to play, its actor not chosen yet (a token or a prototype is its own actor). */
 export const noTrapChosen = app => !app.carrier.actor && !app.draft.actor && (app.draft.enabled !== false);
 
+/** A trap this window makes: just created, or « Trapped » just ticked. */
+export const newTrap = app => !!app.created || (app.initial.enabled === false);
+
 /**
- * Before « Save » with no trap chosen: the reason, and « Save anyway », which keeps the trap out of play.
- * @returns {Promise<"save"|"hold"|null>}  `hold`: save, then out of play; null: the GM goes back to the window
+ * Before « Save » with no trap chosen: the reason, and « Save anyway ». A new trap is then kept out of play; one already in play stays in
+ * play (it goes off with nothing to launch: a trap the GM narrates).
+ * @returns {Promise<"save"|"hold"|null>}  `hold`: save, a new one out of play; null: the GM goes back to the window
  */
 export async function checkNoTrap(app) {
   if ( !noTrapChosen(app) ) return "save";
+  const h = handleOf(app);
+  const text = (newTrap(app) || (!!h && trapMasked(h))) ? "TrapEditor.NoTrap.Text" : "TrapEditor.NoTrap.TextInPlay";
   const answer = await foundry.applications.api.DialogV2.wait({
     classes: ["dlo-loot", "dnd5e2", "das-themed"],
     window: { title: loc("TrapEditor.NoTrap.Title"), icon: "fa-solid fa-triangle-exclamation" },
     // `dnd5e2` hides a dialog's title: the reason is said in the content.
-    content: `<p><strong>${foundry.utils.escapeHTML(loc("TrapEditor.NoTrap.Title"))}</strong></p><p>${foundry.utils.escapeHTML(loc("TrapEditor.NoTrap.Text"))}</p>`,
+    content: `<p><strong>${foundry.utils.escapeHTML(loc("TrapEditor.NoTrap.Title"))}</strong></p><p>${foundry.utils.escapeHTML(loc(text))}</p>`,
     buttons: [{ action: "back", label: loc("TrapEditor.NoTrap.Back"), icon: "fa-solid fa-arrow-left", default: true },
       { action: "hold", label: loc("TrapEditor.NoTrap.Save"), icon: "fa-solid fa-floppy-disk" }],
     rejectClose: false
