@@ -12,7 +12,8 @@ const UUID = "Scene.s.Region.r.RegionBehavior.c";
 const handle = (trap={}) => ({ kind: "container", uuid: UUID, trap: { ...normalizeTrap({ enabled: true, rearm: "time" }), delay: 0, triggeredAt: 60, ...trap } });
 const ann = { uuid: "Token.a" }, bob = { uuid: "Token.b" };
 
-beforeEach(() => { releaseTrap(UUID); game.combats = new Map(); });
+// Whatever the last test left is given up; going off anew forgets that a GM let the chest open.
+beforeEach(() => { releaseTrap(UUID); startRun("fire", UUID)(); game.combats = new Map(); });
 
 describe("a trap being played", () => {
   it("is playing from its start to its end, once at a time", () => {
@@ -52,6 +53,21 @@ describe("a trap being played", () => {
     waitForTurn(UUID, combat);
     game.combats.delete("c");
     expect(trapPlaying(handle())).toBe(false);
+  });
+
+  it("released while it waits for its turn: that turn does not close the chest again, the next time it goes off does", () => {
+    const combat = { id: "c", round: 1 };
+    game.combats.set("c", combat);
+    startRun("fire", UUID)();
+    waitForTurn(UUID, combat);
+    releaseTrap(UUID);
+    const judged = startRun("judge", UUID);   // its turn has come, the GM's window is open
+    expect(judged).toBeInstanceOf(Function);
+    expect(trapPlaying(handle())).toBe(false);
+    judged();
+    const again = startRun("fire", UUID);
+    expect(trapPlaying(handle())).toBe(true);
+    again();
   });
 
   it("nothing is taken by a player meanwhile; a GM may", () => {

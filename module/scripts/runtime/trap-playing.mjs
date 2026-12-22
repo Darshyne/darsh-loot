@@ -5,6 +5,9 @@
 import { loc } from "../shared.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 
+/** Traps whose chest a GM let open while they were still playing: they hold nothing closed until they go off again, their turn included. */
+const released = new Set();
+
 /** What is being done with a trap now: `fire` (it goes off, its activity is being used), `judge` (the GM's window). */
 const runs = new Map();
 
@@ -18,6 +21,7 @@ export function startRun(what, uuid) {
   if ( runs.has(key) ) return null;
   const run = Symbol(key);
   runs.set(key, run);
+  if ( what === "fire" ) released.delete(uuid);   // it goes off again: it holds its chest closed again
   return () => { if ( runs.get(key) === run ) runs.delete(key); };
 }
 
@@ -25,13 +29,14 @@ export function startRun(what, uuid) {
  * At the active GM: this trap went off and is not played to its end yet — being used, its window open, or waiting for its turn. Taken out
  * of play meanwhile, it holds nothing closed any more (lot 5d: a trap out of play does nothing at all).
  */
-export const trapPlaying = h => !!h && !trapMasked(h) && (runs.has(`fire|${h.uuid}`) || runs.has(`judge|${h.uuid}`) || waitsForTurn(h.uuid));
+export const trapPlaying = h => !!h && !trapMasked(h) && !released.has(h.uuid) && (runs.has(`fire|${h.uuid}`) || runs.has(`judge|${h.uuid}`) || waitsForTurn(h.uuid));
 
 /**
  * At the active GM: the chest opens again, whatever its trap is still doing (reset, or a GM's « Open anyway »): an activity may wait for
- * ever on a prompt nobody answers.
+ * ever on a prompt nobody answers. It lasts until the trap goes off again: its turn in the initiative, still to come, closes nothing.
  */
 export function releaseTrap(uuid) {
+  released.add(uuid);
   for ( const what of ["fire", "judge"] ) runs.delete(`${what}|${uuid}`);
   waiting.delete(uuid);
 }
