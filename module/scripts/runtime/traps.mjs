@@ -40,6 +40,7 @@ import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass } from "../apps/trap-config.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
 import { trapActivity, tellNothingToPlay } from "./trap-ready.mjs";
+import { closeLid } from "./trap-lid.mjs";
 import { releaseEntries, requestRelease } from "./trap-release.mjs";
 import { waitForTurn, turnPlayed, startRun, trapPlaying, givePass, usePass } from "./trap-playing.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
@@ -121,8 +122,8 @@ export async function fireTrap(target, triggerer=null, { gm=false, onFired=null 
     // Une zone : le déclencheur y a mis le pied, on le recale sur sa case. Un coffre, une porte : il est déjà arrêté devant.
     if ( triggerer && ["zone", "token"].includes(h.kind) ) snapToCell(triggerer);
     const known = anyKnown(h);
-    await h.update({ ...firedUpdate(h.trap, game.time.worldTime), "hidden.found": true, "source.hidden.found": true },
-      { dloTrapSprung: true });   // TRP-113: the content windows of an unlocked chest close, on every client (runtime/open.mjs)
+    await h.update({ ...firedUpdate(h.trap, game.time.worldTime), "hidden.found": true, "source.hidden.found": true });
+    if ( h.kind === "container" ) closeLid(h.uuid);   // TRP-113
     givePass(h, triggerer);
     onFired?.();
     if ( setting("advancedTraps") && engineCombatEvents() ) return await springAdvanced(h, triggerer, { surprise: !known });

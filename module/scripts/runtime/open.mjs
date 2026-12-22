@@ -22,6 +22,7 @@ import { playForAll, SOUNDS, tellStaysClosed } from "./feedback.mjs";
 import { containerSounds } from "../adapter/container-behavior.mjs";
 import { freeSource, freeLooter } from "../adapter/free-mode.mjs";
 import { sceneOfSource } from "../adapter/party.mjs";
+import { closeLidHere } from "./trap-lid.mjs";
 import { gmOpensAnyway } from "./trap-release.mjs";
 import { requestFreeSpring, freeTrapGate } from "./free-trap.mjs";
 
@@ -124,8 +125,8 @@ export function registerWindows() {
   route("updateToken", "search windows", doc => refreshForDoc(doc));
   route("deleteToken", "search windows", doc => refreshForDoc(doc));
   route("updateRegionBehavior", "search windows", (doc, changes, options) => {
-    // TRP-113: its trap went off — the lid closes, the windows of those who search it with it (locked, they show no content: kept).
-    if ( options?.dloTrapSprung && !doc.system.locked ) for ( const app of LootWindow.open.values() ) if ( (app.source.doc === doc) && app.looter ) app.close();
+    // TRP-113: unlocked, but its trap went off — the lid stays closed (runtime/trap-lid.mjs closes it when the trap goes off).
+    if ( options?.dloTrapSprung ) closeLidHere(doc.uuid);
     refreshForDoc(doc);
   });
   route("deleteRegionBehavior", "search windows", doc => refreshForDoc(doc));

@@ -39,6 +39,7 @@ import { registerTrapDelete } from "./runtime/trap-delete.mjs";
 import { registerTrapCopies } from "./runtime/trap-copies.mjs";
 import { repairConversions } from "./runtime/trap-convert-back.mjs";
 import { registerTrapNoticeInit, tellTrapTokens } from "./runtime/trap-notice.mjs";
+import { registerTrapLid } from "./runtime/trap-lid.mjs";
 import { registerTrapRelease } from "./runtime/trap-release.mjs";
 import { registerTrapReady } from "./runtime/trap-ready.mjs";
 import { registerTrapSound } from "./runtime/trap-sound.mjs";
@@ -128,6 +129,7 @@ Hooks.once("ready", () => {
   registerTrapCopies();   // lot 5d: the message naming the copy kept of a converted trap token
   registerTrapReady();
   registerTrapRelease();
+  registerTrapLid();
   registerTrapSound();
   registerTrapMask();
   registerTraps();
