@@ -57,10 +57,7 @@ export default {
         behaviors: [{ type: "darsh-loot.container", name, system: { displayName: name, ...system } }] });
       const table = await RollTable.implementation.create({ name: "DAS free test table", formula: "1d1", replacement: true, flags: TEST,
         results: [{ type: "text", range: [1, 1], weight: 1, name: "DAS free trinket", description: "DAS free trinket" }] });
-      // A trap with nothing to play would not go off (TRP-111).
-      const dart = await Actor.implementation.create({ name: "DAS free trap", type: "npc", flags: TEST, items: [{ name: "Dart", type: "feat", system: { activities: {
-        dasDart000000000: { _id: "dasDart000000000", type: "damage", damage: { parts: [{ custom: { enabled: true, formula: "1" }, types: ["piercing"] }] } } } } }] });
-      const trap = { enabled: true, actor: dart.uuid, armed: true, trigger: "open", rearm: "never", hidden: { enabled: true, dc: 30, passive: 0 } };
+      const trap = { enabled: true, armed: true, trigger: "open", rearm: "never", hidden: { enabled: true, dc: 30, passive: 0 } };
       // Foundry does not always give documents created in one call back in the order asked: found back by name.
       const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
       const regions = named(await scene.createEmbeddedDocuments("Region", [
@@ -91,7 +88,7 @@ export default {
       const texts = Object.fromEntries(["Lock.Locked", "Refus.Introuvable", "Refus.Loin", "FreeMode.NoCharacter", "FreeMode.TrapTitle", "FreeMode.TrapWait",
         "FreeMode.TrapPending", "FreeMode.TrapFireNote", "FreeMode.TrapTextPick", "Share.Alone"]
         .map(k => [k, game.i18n.localize("DLO." + k)]));
-      return { previous, dart: dart.id, table: table.id, player: player.id, actor: actor.id, scene: scene.id, gridded: gridded.id, merchant: merchant.id, stall: stall.id,
+      return { previous, table: table.id, player: player.id, actor: actor.id, scene: scene.id, gridded: gridded.id, merchant: merchant.id, stall: stall.id,
         tokenB: token.uuid, chests: Object.fromEntries(regions.map(r => [r.name.split(" ")[1], r.behaviors.contents[0].uuid])),
         centres: Object.fromEntries(regions.map(r => [r.name.split(" ")[1], centre(r)])), far: far.behaviors.contents[0].uuid, farCentre: centre(far),
         stallCentre: { x: 1050, y: 350 }, texts };`);
@@ -105,7 +102,7 @@ export default {
       else if ( args.previous.viewed ) await game.scenes.get(args.previous.viewed)?.view();
       for ( const id of [args.scene, args.gridded] ) await game.scenes.get(id)?.delete();
       for ( const uuid of stores ) { const a = fromUuidSync(uuid, { strict: false }); if ( a?.documentName === "Actor" ) await a.delete(); }
-      for ( const id of [args.merchant, args.dart] ) await game.actors.get(id)?.delete();
+      await game.actors.get(args.merchant)?.delete();
       await game.tables.get(args.table)?.delete();
       const actor = game.actors.get(args.actor);
       const left = actor?.items.filter(i => i.getFlag("darsh-loot", "test") || i.name.startsWith("DAS test rope") || (i.name === "DAS free trinket")).map(i => i.id) ?? [];

@@ -2,12 +2,13 @@
  * TRP-113, the review of 2026-12-22: nothing gets into a chest while its trap is being played, whatever the path. A real player client
  * and the GM's, whose window with a token in hand stands for a second player's:
  *  1. trap on « pick » and « open », out of combat: a failed pick sets it off and it waits for its turn; the next pick succeeds: unlocked,
- *     closed; a direct take, share or deposit is refused; the GM is asked, « Open anyway » opens it for everyone;
+ *     closed; a direct take, share or deposit is refused; the GM is asked, « Open anyway » opens it for everyone, the GMs are told once,
+ *     and it stays open to all when the trap's turn comes;
  *  2. two unlocks at once: both find it closed, then it opens;
  *  3. a content window open on another client closes when the trap goes off;
  *  4. an activity that never ends: the GM's right-click entry frees the chest;
- *     (4b) the trap taken out of play meanwhile frees it too;
- *  5. rearming at once: the GM's reset ends the pass;
+ *     (4b) the trap taken out of play meanwhile frees it too; (4c) the GMs' own requests are refused to a player;
+ *  5. rearming at once: the GM's reset ends the pass; set off twice at the same world time, by two openers: the first one's window closes;
  *  6. free mode, an unlinked token of the assigned character: it takes the trap, the chest stays closed, a take is refused;
  *  7. the GM's page reloaded while the trap waits: the chest opens.
  * Everything is found by id. Restored: the settings, the viewed scene, the player's character; the test documents are deleted.
@@ -129,7 +130,7 @@ export default {
 
     // 1. A failed pick, then a good one, while the trap waits for its turn.
     await advanced(true);
-    await reset({ trigger: "both" }, true);
+    await reset({ trigger: "both", initiative: 1 }, true);
     const picks = await player(ASK + `
       await openSource(source(), scene.tokens.get(args.token)); await wait(500);
       const before = opened();
@@ -147,10 +148,18 @@ export default {
     const forced = await gm(`
       const dialog = () => [...foundry.applications.instances.values()].find(a => a.rendered && (a.title === game.i18n.localize("DLO.TrappedTrap.ReleaseTitle")));
       const go = async action => { const p = openSource(source(), scene.tokens.get(args.second)); const d = await until(dialog); d?.element.querySelector('button[data-action="' + action + '"]')?.click(); await p; await wait(800); return { asked: !!d, shown: opened() }; };
-      const r = { no: await go("no"), yes: await go("yes") }; await closeAll(); return r;`);
+      const told = () => game.messages.filter(m => m.getFlag("darsh-loot", "forced")).length, before = told();
+      const r = { no: await go("no"), yes: await go("yes") }; r.told = told() - before; await closeAll(); return r;`);
     const freed = await open();
     ctx.expect(forced?.no.asked && !forced.no.shown && forced.yes.asked && forced.yes.shown, `the GM is asked: left closed, then opened anyway (${tell(forced)})`);
+    ctx.expect(forced?.told === 1, `the GMs are told once that it was opened anyway (${tell(forced)})`);
     ctx.expect(freed?.shown, `once a GM opened it anyway, the player opens it too (${tell(freed)})`);
+    const WINDOW = `const judge = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.classList.contains("dlo-trap-window"));`;
+    const itsTurn = await gm(WINDOW + `const c = game.combats.find(c => c.started && (c.scene?.id === scene.id)); const early = !!judge();
+      for ( let i = 0; i < 4 && !(await until(judge, 2000)); i++ ) await c.nextTurn(); return { early, window: !!judge(), round: c.round };`);
+    const during = await open();
+    await gm(WINDOW + `judge()?.element.querySelector('button[data-action="cancel"]')?.click(); await wait(800); return true;`);
+    ctx.expect(itsTurn && !itsTurn.early && itsTurn.window && during?.shown, `the trap's turn comes, the GM's window is open: the player still opens it (${tell([itsTurn, during])})`);
     await advanced(false);
 
     // 2. Two unlocks at once.
@@ -190,12 +199,26 @@ export default {
     await play("real");
     ctx.expect(shut(a) && shut(b) && entry && c?.shown, `an activity that never ends: closed, until the GM's right-click entry frees the chest (${tell([a, b, entry, c])})`);
 
+    // 4c. What only a GM may ask: a player's request is refused, nothing happens.
+    await reset();
+    const asked = await player(ASK + `const r = {}; for ( const name of ["releaseTrap", "trapFire", "trapActorCopy"] ) r[name] = await ask(name, { target: args.chest, uuid: args.trapActor });
+      return { refused: Object.values(r).every(x => x.refused?.includes(game.i18n.localize("DLO.TrapCreate.GmOnly"))), r, armed: trap().armed };`);
+    ctx.expect(asked?.refused && asked.armed, `a player asking to release, set off or copy: refused (${tell(asked)})`);
+
     // 5. The pass ends with the GM's reset.
     await reset({ rearm: "time", delay: 0 });
     const first = await open();
     await gm(`const { resetTrap } = await import(S + "runtime/traps.mjs"); await resetTrap(chest()); await wait(500); return true;`);
     const again = await open();
     ctx.expect(shut(first) && first.lost > 0 && shut(again) && again.lost > 0, `set off, reset by the GM: the same character's next opening sets it off again (${tell([first, again])})`);
+
+    // 5b. Set off, opened again by the same character who keeps the window; a second opener sets it off, at the same world time.
+    await reset({ rearm: "time", delay: 0 });
+    const setOff = await open();
+    const keeps = await player(`await openSource(source(), scene.tokens.get(args.token)); await wait(1000); return { shown: opened(), at: trap().triggeredAt };`);
+    const second = await gm(`await openSource(source(), scene.tokens.get(args.second)); await wait(1500); const r = { shown: opened(), at: trap().triggeredAt }; await closeAll(); return r;`);
+    const kept = await player(`const r = opened(); await closeAll(); return r;`);
+    ctx.expect(shut(setOff) && keeps?.shown && !second?.shown && second?.at === keeps.at && kept === false, `set off twice at the same world time: the window kept open closes (${tell([setOff, keeps, second, kept])})`);
 
     // 6. Free mode, an unlinked token.
     await play("slow");

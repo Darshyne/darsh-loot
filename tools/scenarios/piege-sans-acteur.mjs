@@ -1,13 +1,17 @@
 /**
  * TRP-111, TRP-112: a saved trap always does something sensible. GM and player clients, a chest on a temporary scene:
  *  1. « Trap this chest » then « Save » with no trap chosen: a window gives the reason; « Choose a trap » goes back to the settings;
- *     « Save anyway » keeps the trap out of play, its window and its menu entry say why; a trap chosen and saved puts it in play;
- *  2. a trap in play with nothing to play (no actor, actor gone, actor without activity), the chest opened by the player: the chest
- *     opens, the trap keeps its state, the GMs get one private message whose button opens the settings, no warning in the console;
+ *     « Save anyway » keeps the new trap out of play, its window and its menu entry say why; the window's box puts it in play as it is
+ *     (a trap the GM narrates), and it stays in play when saved again; a trap chosen and saved puts one kept out in play;
+ *  2. a trap in play with nothing to launch (no actor, actor gone, actor without activity), the chest opened by the player: it goes off
+ *     as any other (found, spent, the chest closed until the next try), the GMs get one private message whose button opens the
+ *     settings, no warning in the console; a failed disarm sets it off too;
  *  3. a compendium trap actor: played by one world copy, made in the trap actors' folder; the player's token is damaged; two traps at
  *     once share it; an actor imported by hand from the same entry, under another name, is reused.
  *  4. an empty compendium actor set off three times: no copy; two different ones at once: one folder;
- *  5. a hazard with nothing to play: no card, no memory;  6. a trap out of play by the GM's own choice stays out.
+ *  5. a hazard with nothing to launch: its card all the same, no damage claimed;  6. a trap out of play by the GM's own choice stays out;
+ *  7. a zone trap with no actor holding back a tile and a core behavior: the player's token is stopped once, both are released, a second
+ *     crossing is free;  8. in advanced mode it pauses, starts the combat and opens the GM's window at its turn.
  * Everything is found by id. Restored: the setting, the viewed scene; the test scene, actors, stores and combats are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -91,7 +95,7 @@ export default {
       const editor = () => TrapEditor.open.get(args.chest);
       const dialog = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.querySelector('button[data-action="hold"]'));
       const save = async action => { const p = editor().submit(); const d = await until(dialog); const text = d?.element.textContent ?? ""; d?.element.querySelector('button[data-action="' + action + '"]')?.click(); await p; await wait(500);
-        return { asked: !!d, text: text.includes(game.i18n.localize("DLO.TrapEditor.NoTrap.Text")) }; };
+        return { asked: !!d, text: text.includes(game.i18n.localize("DLO.TrapEditor.NoTrap.Text")), inPlay: text.includes(game.i18n.localize("DLO.TrapEditor.NoTrap.TextInPlay")) }; };
       const look = () => ({ masked: trap().masked, enabled: trap().enabled, actor: trap().actor, flag: chest().getFlag("darsh-loot", "noTrapOut") ?? null, window: !!editor()?.rendered });
       const label = () => { canvas.tokens.releaseAll(); return game.modules.get("dnd5e-combat").api.ui.groundMenu({ x: 550, y: 450 }).map(e => e.label).includes(game.i18n.localize("DLO.TrapMenu.ConfigureNoTrap")); };`;
     const first = await gm(ask + `
@@ -100,15 +104,25 @@ export default {
       const hold = { ...(await save("hold")), ...look(), label: label() };
       openTrapEditor(chest()); await until(() => editor()?.rendered); await wait(300);
       const notice = editor().element.querySelector(".dlo-trap-none")?.textContent.includes(game.i18n.localize("DLO.TrapEditor.NoTrap.HintOut")) === true;
+      editor().changeTab?.("advanced", "view"); await wait(300);
+      const box = editor().element.querySelector('input[data-apply="masked"]');
+      if ( box ) { box.checked = false; box.dispatchEvent(new Event("change", { bubbles: true })); }
+      await until(() => !trap().masked, 4000); await wait(500);
+      const narrated = { box: !!box, ...look() };
+      const again = { ...(await save("hold")), ...look() };
+      await chest().update({ "system.trap.masked": true }); await chest().setFlag("darsh-loot", "noTrapOut", true);   // kept out again, as after « Save anyway »
+      openTrapEditor(chest()); await until(() => editor()?.rendered); await wait(300);
       editor().draft = { ...editor().draft, actor: args.good };
       await editor().submit(); await wait(500);
-      return { back, hold, notice, chosen: { ...look(), label: label() } };`);
+      return { back, hold, notice, narrated, again, chosen: { ...look(), label: label() } };`);
     ctx.expect(first?.back.asked && first.back.text && first.back.window && first.back.masked, `« Save » with no trap chosen: the reason; back to the settings, nothing closed (${JSON.stringify(first?.back)})`);
     ctx.expect(first?.hold.asked && !first.hold.window && first.hold.masked === true && first.hold.enabled && first.hold.label, `« Save anyway »: kept out of play, its menu entry says why (${JSON.stringify(first?.hold)})`);
     ctx.expect(first?.notice, "its window says why it is out of play");
+    ctx.expect(first?.narrated.box && first.narrated.masked === false && !first.narrated.flag && !first.narrated.actor, `its box unticked: in play with no trap chosen (${JSON.stringify(first?.narrated)})`);
+    ctx.expect(first?.again.asked && first.again.inPlay && first.again.masked === false && !first.again.flag, `saved again while in play: told so, it stays in play (${JSON.stringify(first?.again)})`);
     ctx.expect(first?.chosen.masked === false && first.chosen.actor === s.good && !first.chosen.flag && !first.chosen.label, `a trap chosen and saved: in play (${JSON.stringify(first?.chosen)})`);
 
-    // 2. Nothing to play.
+    // 2. Nothing to launch.
     s.empty = await gm(`return (await Actor.create({ name: "DAS empty trap", type: "npc", flags: { "darsh-loot": { test: true } } })).uuid;`);
     for ( const [what, actor] of [["no trap chosen", null], ["actor gone", "Actor.dasTestNoActor00"], ["actor without activity", s.empty]] ) {
       const known = await gm(`
@@ -116,7 +130,8 @@ export default {
         const w = globalThis.dloWarns = { list: [], was: console.warn };
         console.warn = (...a) => { if ( String(a[0]).startsWith("darsh-loot") ) w.list.push(a.join(" ")); return w.was.apply(console, a); };
         return game.messages.contents.map(m => m.id);`, { actor });
-      const p = await player(`await openSource(source(), scene.tokens.get(args.token)); await wait(1200); const r = opened(); await closeAll(); return r;`);
+      const p = await player(`const go = async () => { await openSource(source(), scene.tokens.get(args.token)); await wait(1200); const r = opened(); await closeAll(); return r; };
+        return [await go(), await go()];`);
       const after = await gm(`
         const w = globalThis.dloWarns; console.warn = w.was; delete globalThis.dloWarns;
         const fresh = game.messages.contents.filter(m => !args.known.includes(m.id) && m.getFlag("darsh-loot", "trapSettings"));
@@ -129,17 +144,17 @@ export default {
         return { messages: fresh.length, right: [...(fresh[0]?.whisper ?? [])].sort().join() === gms, settings: !!app, warns: w.list,
           armed: trap().armed, disarmed: trap().disarmed, found: trap().hidden.found };`, { known });
       // The same trap is reported once per half-minute: waited for before the next case.
-      ctx.expect(p === true, `${what}: the chest opens at the player's`);
-      ctx.expect(after?.armed && !after.disarmed && !after.found && !after.warns.length, `${what}: the trap keeps its state, no console warning (${JSON.stringify(after)})`);
+      ctx.expect(p?.[0] === false && p[1] === true, `${what}: the chest stays closed at the player's, then opens on the next try (${JSON.stringify(p)})`);
+      ctx.expect(after?.armed === false && after.disarmed && after.found && !after.warns.length, `${what}: the trap is found and spent, no console warning (${JSON.stringify(after)})`);
       ctx.expect(after?.messages === 1 && after.right && after.settings, `${what}: one private message to the GMs, its button opens the settings (${JSON.stringify(after)})`);
       await new Promise(r => setTimeout(r, 30500));
     }
 
-    // 2b. Disarming it fails: a failure, not « it goes off ».
+    // 2b. Disarming it fails: it goes off.
     const failed = await player(`return game.users.activeGM.query("darsh-loot.disarm", { behavior: args.chest, looter: scene.tokens.get(args.token).uuid, total: 0 }, { timeout: 15000 });`,
-      { ready: await gm(`await chest().update({ "system.trap.failure": "trigger", "system.trap.hidden.found": true, "system.trap.disarmDc": 10 }); await wait(500); return true;`) });
+      { ready: await gm(`await chest().update({ "system.trap.failure": "trigger", "system.trap.armed": true, "system.trap.disarmed": false, "system.trap.triggeredAt": null, "system.trap.hidden.found": true, "system.trap.disarmDc": 10 }); await wait(500); return true;`) });
     const still = await gm(`return trap().armed;`);
-    ctx.expect(failed?.fired === false && still === true, `a failed disarm of a trap with nothing to play: failed, it does not go off (${JSON.stringify([failed, still])})`);
+    ctx.expect(failed?.fired === true && still === false, `a failed disarm of a trap with nothing to launch: it goes off, spent (${JSON.stringify([failed, still])})`);
 
     // 3. A compendium trap actor.
     Object.assign(s, await gm(`
@@ -151,8 +166,8 @@ export default {
       return { pack: pack.collection, packed: actor.uuid, second: r2.behaviors.contents[0].uuid };`, { DART }));
     const COPIES = `const copies = () => game.actors.filter(a => a._stats.compendiumSource === args.packed);
       const hp = () => game.actors.get(args.hero).system.attributes.hp.value;
-      const fire = async uuids => { const { springTrap, resetTrap } = await import(S + "runtime/traps.mjs"); for ( const u of uuids ) await resetTrap(fromUuidSync(u));
-        const before = hp(); const fired = await Promise.all(uuids.map(u => springTrap(fromUuidSync(u), scene.tokens.get(args.token), "open"))); if ( fired.some(Boolean) ) await until(() => hp() < before, 8000); await wait(500); return { fired, lost: before - hp() }; };`;
+      const fire = async (uuids, { hurts=true }={}) => { const { springTrap, resetTrap } = await import(S + "runtime/traps.mjs"); for ( const u of uuids ) await resetTrap(fromUuidSync(u));
+        const before = hp(); const fired = await Promise.all(uuids.map(u => springTrap(fromUuidSync(u), scene.tokens.get(args.token), "open"))); if ( hurts && fired.some(Boolean) ) await until(() => hp() < before, 8000); await wait(500); return { fired, lost: before - hp() }; };`;
     const packed = await gm(COPIES + `
       const start = copies().length, r = await fire([args.chest, args.second]);
       const [c] = copies();
@@ -176,10 +191,10 @@ export default {
       const of = a => game.actors.filter(x => x._stats.compendiumSource === a.uuid).length;
       const use = (uuid, a) => fromUuidSync(uuid).update({ "system.trap.actor": a.uuid });
       await use(args.chest, empty);
-      const none = []; for ( let i = 0; i < 3; i++ ) none.push(...(await fire([args.chest])).fired);
+      const none = []; for ( let i = 0; i < 3; i++ ) { await fire([args.chest], { hurts: false }); none.push(trap().armed); }
       const copied = of(empty);
       return { none, copied, one: one.uuid, two: two.uuid };`, { DART });
-    ctx.expect(rest?.copied === 0 && rest.none.every(f => f === false), `an empty compendium actor set off three times: nothing goes off, no copy (${JSON.stringify(rest)})`);
+    ctx.expect(rest?.copied === 0 && rest.none.every(f => f === false), `an empty compendium actor set off three times: it goes off each time, no copy (${JSON.stringify(rest)})`);
     const folder = await gm(COPIES + `
       const [one, two] = [args.one, args.two].map(uuid => ({ uuid }));
       const of = a => game.actors.filter(x => x._stats.compendiumSource === a.uuid).length;
@@ -199,17 +214,18 @@ export default {
       return { both: both.fired, folders: fresh.length, copies: copies2 };`, { one: rest?.one, two: rest?.two });
     ctx.expect(folder?.folders === 1 && folder.copies.join() === "1,1" && folder.both.every(Boolean), `two different compendium actors at once: one folder, one copy each (${JSON.stringify(folder)})`);
 
-    // 5. A hazard with nothing to play: no public card, no memory.
+    // 5. A hazard with nothing to launch: its card, which claims no damage, and the GMs told.
     const hazard = await gm(`
       const [r] = await scene.createEmbeddedDocuments("Region", [{ name: "Test mould", shapes: [{ type: "rectangle", x: 900, y: 700, width: 100, height: 100 }],
         behaviors: [{ type: "darsh-loot.trap", name: "Test mould", system: { label: "Test mould", variant: "hazard", hidden: { enabled: false } } }] }]);
       const known = game.messages.contents.map(m => m.id);
       const { fireTrap } = await import(S + "runtime/traps.mjs");
-      const b = r.behaviors.contents[0], fired = await fireTrap(b, scene.tokens.get(args.token));
+      const b = r.behaviors.contents[0]; await fireTrap(b, scene.tokens.get(args.token));
       await wait(500);
       const fresh = game.messages.contents.filter(m => !known.includes(m.id));
-      return { fired, cards: fresh.filter(m => !m.whisper.length).length, told: fresh.filter(m => m.getFlag("darsh-loot", "trapSettings")).length };`);
-    ctx.expect(hazard?.fired === false && !hazard.cards && hazard.told === 1, `a hazard with nothing to play: no card for the table, the GMs told (${JSON.stringify(hazard)})`);
+      const text = game.i18n.format("DLO.Hazard.HitCard", { name: scene.tokens.get(args.token).name, hazard: "Test mould" });
+      return { cards: fresh.filter(m => !m.whisper.length).length, said: fresh.some(m => m.content.includes(text)), told: fresh.filter(m => m.getFlag("darsh-loot", "trapSettings")).length };`);
+    ctx.expect(hazard?.cards === 1 && hazard.said && hazard.told === 1, `a hazard with nothing to launch: its card (« caught by »), the GMs told (${JSON.stringify(hazard)})`);
 
     // 6. A trap the GM took out of play: saved with no trap chosen, then with one, it stays out.
     const kept = await gm(ask + `
@@ -223,5 +239,42 @@ export default {
       await editor().submit(); await wait(500);
       return { held, chosen: look() };`);
     ctx.expect(kept?.held.masked && !kept.held.flag && kept.chosen.masked === true && kept.chosen.actor === s.good, `out of play by the GM's choice: it stays out once a trap is chosen (${JSON.stringify(kept)})`);
+
+    // 7. A pit no one has found: a tile and a core behavior held back, no trap actor (a trap the GM narrates).
+    Object.assign(s, await gm(`
+      const [tile] = await scene.createEmbeddedDocuments("Tile", [{ x: 600, y: 200, width: 100, height: 100, texture: { src: "icons/svg/pit.svg" } }]);
+      const [r] = await scene.createEmbeddedDocuments("Region", [{ name: "Test pit", shapes: [{ type: "rectangle", x: 600, y: 200, width: 100, height: 100 }],
+        behaviors: [{ type: "pauseGame", name: "Test core behavior", system: { once: true } },
+          { type: "darsh-loot.trap", name: "Test pit", system: { label: "Test pit", rearm: "never", hidden: { enabled: true, passive: 0, dc: 30 } } }] }]);
+      await scene.tokens.get(args.token).update({ x: 300, y: 200 }, { animate: false }); await wait(1500);
+      return { pit: r.id, pitTile: tile.id };`));
+    const PIT = `const pit = () => scene.regions.get(args.pit); const zone = () => pit().behaviors.find(b => b.type === "darsh-loot.trap");
+      const look = () => ({ tile: scene.tiles.get(args.pitTile).hidden, core: pit().behaviors.find(b => b.type === "pauseGame").disabled, armed: zone().system.armed, found: zone().system.hidden.found, x: scene.tokens.get(args.token).x });`;
+    const cross = () => player(`const t = scene.tokens.get(args.token); await t.move({ x: 900, y: 200, action: "walk" }); await wait(3000); return t.x;`);
+    const pitBefore = await gm(PIT + "return look();");
+    const stopped = await cross();
+    const pitAfter = await gm(PIT + `const r = look(); if ( game.paused ) await game.togglePause(false, { broadcast: true });
+      await pit().behaviors.find(b => b.type === "pauseGame").update({ disabled: true });   // its release is checked; it would stop the next walk
+      await scene.tokens.get(args.token).update({ x: 300, y: 200 }, { animate: false, teleport: true }); await wait(1000); return r;`);
+    const through = await cross();
+    ctx.expect(pitBefore?.tile && pitBefore.core && pitBefore.armed, `before: the pit's tile hidden, its core behavior off (${JSON.stringify(pitBefore)})`);
+    ctx.expect(stopped === 600 && !pitAfter?.tile && !pitAfter?.core && !pitAfter?.armed && pitAfter?.found, `the token stopped on it, the tile and the behavior released, the trap spent (${JSON.stringify([stopped, pitAfter])})`);
+    ctx.expect(through === 900, `a second crossing is not stopped (${through})`);
+
+    // 8. Advanced mode: the pause, the combat, the GM's window.
+    const narrated = await gm(PIT + `
+      const { resetTrap, fireTrap } = await import(S + "runtime/traps.mjs");
+      await game.settings.set("darsh-loot", "advancedTraps", true);
+      await zone().update({ "system.initiative": 40 });
+      await resetTrap(zone());
+      await scene.tokens.get(args.token).update({ x: 600, y: 200 }, { animate: false, teleport: true }); await wait(1000);
+      if ( zone().system.armed ) await fireTrap(zone(), scene.tokens.get(args.token));
+      const dialog = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.classList.contains("dlo-trap-window"));
+      const paused = game.paused, combat = await until(() => game.combats.find(c => c.started && (c.scene?.id === scene.id)), 8000);
+      for ( let i = 0; i < 4 && !(await until(dialog, 2000)); i++ ) await combat?.nextTurn();
+      const d = dialog(); d?.element.querySelector('button[data-action="fire"]')?.click();
+      await wait(1000);
+      return { paused, combat: !!combat, window: !!d, armed: zone().system.armed };`);
+    ctx.expect(narrated?.paused && narrated.combat && narrated.window && !narrated.armed, `advanced mode, nothing to launch: the pause, the combat, the GM's window (${JSON.stringify(narrated)})`);
   }
 };
