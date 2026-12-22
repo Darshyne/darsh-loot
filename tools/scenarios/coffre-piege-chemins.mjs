@@ -184,7 +184,7 @@ export default {
     const c = await open();
     await reset();
     const heldAgain = [await open(), await open()];
-    await gm(`const { maskTrapGroup } = await import(S + "runtime/trap-mask.mjs"); await maskTrapGroup(trapHandle(chest()), true); await wait(500); return true;`);
+    await gm(`await chest().update({ "system.trap.masked": true }); await wait(500); return true;`);   // what its settings window writes
     const outOfPlay = await open();
     ctx.expect(heldAgain.every(shut) && outOfPlay?.shown && !outOfPlay.lost, `taken out of play while it is being played: the chest opens (${tell([heldAgain, outOfPlay])})`);
     await play("real");
