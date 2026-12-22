@@ -1,5 +1,5 @@
 /**
- * Core#327 "One Search" (world setting `searchMerge`, off by default): the engine's Search action and Loot's "Search the
+ * Core#327 "One Search" (world setting `searchMerge`, on by default): the engine's Search action and Loot's "Search the
  * surroundings" become one. Pure decisions of runtime/search-merged.mjs.
  */
 

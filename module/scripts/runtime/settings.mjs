@@ -83,10 +83,11 @@ export function registerSettings() {
     name: "DLO.Settings.SearchMenu.Name", hint: "DLO.Settings.SearchMenu.Hint",
     scope: "world", config: true, type: Boolean, default: true
   });
-  // Core#327: "One Search" — the engine's Search action and "Search the surroundings" become one (runtime/search-merged.mjs). Off by default.
+  // Core#327: "One Search" — the engine's Search action and "Search the surroundings" become one (runtime/search-merged.mjs). On by default since 0.28.0 (owner,
+  // 2026-12-22): a world whose GM saved a value keeps it, any other switches to on.
   game.settings.register(MODULE_ID, "searchMerge", {
     name: "DLO.Settings.SearchMerge.Name", hint: "DLO.Settings.SearchMerge.Hint",
-    scope: "world", config: true, type: Boolean, default: false
+    scope: "world", config: true, type: Boolean, default: true
   });
   // 0.14.4 : délai entre deux fouilles d'un même personnage hors combat, en minutes de temps du monde (0 : aucun).
   game.settings.register(MODULE_ID, "searchCooldown", {

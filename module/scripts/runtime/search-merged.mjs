@@ -1,5 +1,5 @@
 /**
- * Core#327 "One Search" (world setting `searchMerge`, off by default; off, nothing here acts):
+ * Core#327 "One Search" (world setting `searchMerge`, on by default; off, nothing here acts):
  * - after the engine's Search action (hook `dnd5e-combat.searched`, on the searcher's client), Loot judges the hidden objects,
  *   traps and secret doors within reach with the Perception total of that same roll: out of combat after Loot's duration (the
  *   bar, interrupted by moving), in combat at once. No second Perception roll; the action is not spent again (runtime/hidden.mjs
