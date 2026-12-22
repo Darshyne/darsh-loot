@@ -146,6 +146,17 @@ describe("opening a trapped door", () => {
     expect([wall.ds, trap().armed]).toEqual([2, false]);
   });
 
+  it("a scene imported over: the doors it locks are known as locked", async () => {
+    door({}, 2);
+    call("updateScene", wall.parent, { name: "Crypt" });
+    await wall.update({ ds: 1 }, { noHook: true }); await settle();
+    expect(wall.ds, "never seen locked: only closed").toBe(0);
+    door({}, 2);
+    call("updateScene", wall.parent, { walls: [{}] });
+    await wall.update({ ds: 1 }, { noHook: true }); await settle();
+    expect([wall.ds, trap().armed]).toEqual([2, false]);
+  });
+
   it("the lever that opens it knows whether it stayed closed, and only for its own pull", async () => {
     door();
     await wall.update({ ds: 1 });
@@ -231,6 +242,27 @@ describe("a player opens it: never open before its trap has gone off", () => {
     const opening = wall.update({ ds: 1 });
     await opening;
     expect([wall.ds, asked]).toEqual([1, 0]);
+  });
+
+  it("re-armed once known as over: it goes off again, and is asked about while it is played, at the same world time", async () => {
+    door();
+    await wall.update({ ds: 1 }); await settle();
+    CONFIG.queries["darsh-loot.trapDoorOver"]({ wall: UUID, at: trap().triggeredAt }, { user: { isGM: true } });
+    await later();
+    await wall.update({ ds: 1 }); await settle();
+    expect(wall.ds, "over: it opens").toBe(1);
+    wall.ds = 0;
+    const at = trap().triggeredAt;
+    // What « Reset » writes (runtime/traps.mjs `resetTrap`).
+    Object.assign(trap(), { armed: true, disarmed: false, triggeredAt: null, hidden: { enabled: true, found: false }, source: { hidden: { found: false } } });
+    call("updateWall", wall, { flags: { "darsh-loot": { trap: { armed: true } } } }, {}, "gm");
+    await wall.update({ ds: 1 }); await settle();
+    expect([wall.ds, trap().armed, trap().triggeredAt]).toEqual([0, false, at]);
+    await later();
+    const end = startRun("fire", UUID);
+    await wall.update({ ds: 1 }); await settle();
+    end();
+    expect([wall.ds, said.at(-1)]).toEqual([0, "DLO.TrappedTrap.Door.StillPlaying"]);
   });
 
   it("near: the trap goes off, the door stays closed", async () => {

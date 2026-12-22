@@ -250,6 +250,8 @@ export function registerTrapDoors() {
   route("createWall", "trapped door", noteLock);
   const noteLocks = scene => { for ( const wall of scene.walls ) noteLock(wall); };
   route("createScene", "trapped door", noteLocks);   // imported or duplicated: no `createWall` for its walls
+  // A JSON file imported over a scene is one `updateScene`, no hook for its walls.
+  route("updateScene", "trapped door", (scene, changes) => { if ( "walls" in changes ) noteLocks(scene); });
   for ( const scene of game.scenes ) noteLocks(scene);   // called at "ready": the scenes are there
   route(NOISE_HOOK, "trapped door: who forces it", onNoise);
   route(LOCK_ATTEMPT_HOOK, "trapped door", onLockAttempt);
