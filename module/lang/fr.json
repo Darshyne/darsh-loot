@@ -2011,7 +2011,13 @@
         "None": "— Choisir —",
         "LegendHazard": "Quel danger ?",
         "OwnHazard": "Mon propre danger",
-        "OwnHazardHint": "un acteur ou un objet fait par vous, glissé ici. Les dangers du Guide du maître viendront avec leur guide."
+        "OwnHazardHint": "un acteur fait par vous, glissé ici. Les dangers du Guide du maître viendront avec leur guide."
+      },
+      "EditStrike": {
+        "Button": "Modifier",
+        "Tip": "Ouvrir la fiche dnd5e de l'effet choisi. En automatique : la fiche de l'acteur, avec tous ses effets.",
+        "Compendium": "Un piège de compendium ne se modifie pas d'ici.",
+        "Copy": "Cet acteur est la copie d'un piège premium, partagée par tous les pièges qui l'utilisent : elle ne se modifie pas d'ici."
       },
       "Strike": {
         "Actor": "Acteur du piège",

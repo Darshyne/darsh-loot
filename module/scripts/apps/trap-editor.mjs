@@ -12,6 +12,7 @@ import { editorContext, defaultName } from "./trap-editor-context.mjs";
 import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, exportedArea, importedArea } from "./trap-editor-area.mjs";
 import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap, newTrap } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
+import { STRIKE_ACTIONS, chooseActor, followActor, onDropActor } from "./trap-editor-strike.mjs";
 import { importTrapDialog, missingText } from "./trap-import-dialog.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -50,8 +51,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     position: { width: 640, height: "auto" },
     form: { handler: TrapEditor.#onSubmit, submitOnChange: false, closeOnSubmit: false },
     actions: {
-      which: TrapEditor.#onWhich,
-      removeActor: TrapEditor.#onRemoveActor,
+      ...STRIKE_ACTIONS,
       pick: TrapEditor.#onPick,
       clearElement: TrapEditor.#onClearElement,
       goCard: TrapEditor.#onGoCard,
@@ -126,10 +126,8 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const value = (el.type === "checkbox") ? el.checked : el.value;
     if ( !this.#checkNumber(el, (path === "spotDc") ? "hidden.dc" : path, value) ) return;
     if ( path === "spotDc" ) this.draft = setSpotDc(this.draft, value);
-    else if ( path === "dmgActor" ) this.draft = setDraftValue(setDraftValue(this.draft, "actor", value), "activity", "");
-    else if ( path === "actor" ) this.draft = setDraftValue(setDraftValue(this.draft, "actor", value), "activity", "");
+    else if ( (path === "dmgActor") || (path === "actor") ) chooseActor(this, value);
     else this.draft = setDraftValue(this.draft, path, value);
-    if ( (path === "actor") || (path === "dmgActor") ) this.#forgetImport();
     this.#applyToggles();
     this.#redraw(path, el);
   }
@@ -167,7 +165,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#applyToggles();
     for ( const zone of this.element.querySelectorAll("[data-dlo-drop]") ) {
       zone.addEventListener("dragover", event => event.preventDefault());
-      zone.addEventListener("drop", this.#onDropActor.bind(this));
+      zone.addEventListener("drop", event => onDropActor(this, event));
     }
   }
 
@@ -180,23 +178,11 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     for ( const el of root.querySelectorAll("[data-fold]") ) el.hidden = !foundry.utils.getProperty(this.draft, el.dataset.fold);
   }
 
-  /** An actor dropped on the window (sidebar, compendium) becomes the trap actor (TRP-40, « My own trap »). */
-  #onDropActor(event) {
-    const TextEditor = foundry.applications.ux.TextEditor.implementation;
-    const data = TextEditor.getDragEventData(event);
-    if ( (data?.type !== "Actor") || !data.uuid || this.carrier.actor ) return;
-    event.preventDefault();
-    event.stopPropagation();
-    this.draft = setDraftValue(setDraftValue(this.draft, "actor", data.uuid), "activity", "");
-    this.#forgetImport();
-    this.which = isDmgActor(data.uuid) ? "dmg" : "own";
-    this.render();
-  }
-
   /** Closing without « Save » (« Cancel », the cross, even during « Edit on the scene ») puts back what was edited on the scene. */
   _onClose(options) {
     super._onClose(options);
     TrapEditor.open.delete(this.carrier.doc.uuid);
+    followActor(this, null);
     this.actions.stopSceneEdit?.(this);
     this.actions.clearPreview?.();
     const reverted = this.sceneSnapshots.size ? this.actions.revert?.(new Map(this.sceneSnapshots)) : null;
@@ -216,18 +202,6 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     this.sceneSnapshots.clear();
     await this.close();
     if ( snapshots.size ) await this.actions.revert?.(snapshots);
-  }
-
-  /** « Which trap? »: a DMG trap or the GM's own (nothing is written until « Save »). */
-  static #onWhich(event, target) {
-    this.which = target.value;
-    this.render();
-  }
-
-  static #onRemoveActor() {
-    this.#forgetImport();
-    this.draft = setDraftValue(setDraftValue(this.draft, "actor", null), "activity", "");
-    this.render();
   }
 
   /** « Pick on the scene »: the window steps aside, the GM clicks a region or a tile; the draft takes it (TRP-63). */
@@ -276,11 +250,6 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   /** Lot 4b: a layout of the « Area hit » block, « Rotate » (apps/trap-editor-area.mjs). */
   static #onAreaLayout(event, target) { chooseLayout(this, target.dataset.layout); }
   static #onAreaRotate() { rotateLayout(this); }
-
-  /** Another actor chosen after an import: the file's DCs no longer win over the new actor's. */
-  #forgetImport() {
-    this.imported = [];
-  }
 
   /** « Export » (lot 4d, TRP-43): the trap as the window shows it now, saved or not. */
   static async #onExport() {
@@ -331,7 +300,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       catch(err) { log.warn("trap editor: in or out of play failed:", err.message); saved = false; }
     }
-    if ( saved ) { this.#forgetImport(); this.sceneSnapshots.clear(); this.created = false; return this.close(); }
+    if ( saved ) { this.imported = []; this.sceneSnapshots.clear(); this.created = false; return this.close(); }
     ui.notifications.warn(loc("TrapEditor.SaveFailed"));
   }
 }

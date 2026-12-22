@@ -18,3 +18,7 @@
 .dlo-trap-import .dlo-import-list { margin: 0 0 4px; padding-left: 1.2em; }
 .dlo-trap-import .dlo-import-missing li { color: var(--color-level-error, #c00); }
 .dlo-trap-import .dlo-import-not li { color: var(--dlo-muted, inherit); }
+
+/* TRP-116 — « Edit » beside « Power ». */
+.dlo-trap-editor .dlo-trap-edit-strike { flex: 0 0 auto; }
+.dlo-trap-editor .dlo-trap-edit-strike button { width: auto; padding: 0 10px; }

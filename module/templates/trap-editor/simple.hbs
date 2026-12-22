@@ -52,6 +52,12 @@
       <label>{{localize "DLO.TrapEditor.Power.Label"}}</label>
       <div class="form-fields">
         <select data-draft="activity">{{selectOptions strike.activities selected=draft.activity valueAttr="value" labelAttr="label"}}</select>
+        {{#if strike.edit}}
+        {{!-- The tooltip is on the wrapper: a disabled button shows none --}}
+        <span class="dlo-trap-edit-strike" data-tooltip="{{strike.edit.tip}}">
+          <button type="button" data-action="editStrike" {{disabled strike.edit.locked}} aria-description="{{strike.edit.tip}}"><i class="fa-solid fa-pen-to-square" inert></i> <span>{{localize "DLO.TrapEditor.EditStrike.Button"}}</span></button>
+        </span>
+        {{/if}}
       </div>
       <p class="hint">{{localize "DLO.TrapEditor.Power.Hint"}} {{#if strike.bandHint}}<b>{{strike.bandHint}}</b>{{/if}}</p>
     </div>

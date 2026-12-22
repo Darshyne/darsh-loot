@@ -2011,7 +2011,13 @@
         "None": "— Choose —",
         "LegendHazard": "Which hazard?",
         "OwnHazard": "My own hazard",
-        "OwnHazardHint": "an actor or an item you made, dropped here. The Dungeon Master's Guide hazards will come with their guide."
+        "OwnHazardHint": "an actor you made, dropped here. The Dungeon Master's Guide hazards will come with their guide."
+      },
+      "EditStrike": {
+        "Button": "Edit",
+        "Tip": "Open the dnd5e sheet of the chosen effect. When automatic: the actor's sheet, with all its effects.",
+        "Compendium": "A compendium trap is not edited from here.",
+        "Copy": "This actor is the copy of a premium trap, shared by every trap that uses it: it is not edited from here."
       },
       "Strike": {
         "Actor": "Trap actor",

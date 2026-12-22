@@ -12,6 +12,7 @@ import { cardsContext } from "./trap-editor-cards.mjs";
 import { areaContext } from "./trap-editor-area.mjs";
 import { groupContext } from "./trap-editor-group.mjs";
 import { fxContext } from "./trap-editor-fx.mjs";
+import { editStrikeContext, followActor } from "./trap-editor-strike.mjs";
 
 /** Pictogram and label key of each carrier (the banner's first pill, the banner's image without an actor). */
 const CARRIER = {
@@ -93,6 +94,7 @@ async function strikeContext(app, actor) {
     dmgSelected: isDmgActor(d.actor) ? d.actor : "",
     ownActor: (!fixed && d.actor && (hazard || !isDmgActor(d.actor))) ? (actor?.name ?? d.actor) : "",
     activities: options,
+    edit: editStrikeContext(app, actor),   // TRP-116
     bandHint: band ? loc("TrapEditor.Power.Band", band) : ""
   };
 }
@@ -110,6 +112,7 @@ function listsContext() {
  */
 export async function editorContext(app) {
   const actor = await actorOf(app);
+  followActor(app, actor);
   const { kind } = app.carrier;
   const shown = fieldsFor(kind, app.draft.variant);
   const has = Object.fromEntries([...shown].map(k => [k.replace(".", "_"), true]));
