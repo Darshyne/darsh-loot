@@ -22,8 +22,17 @@ export function startRun(what, uuid) {
   const run = Symbol(key);
   runs.set(key, run);
   if ( what === "fire" ) released.delete(uuid);   // it goes off again: it holds its chest closed again
-  return () => { if ( runs.get(key) === run ) runs.delete(key); };
+  return () => {
+    if ( runs.get(key) !== run ) return;
+    runs.delete(key);
+    changed(uuid);
+  };
 }
+
+/** Called with a trap's UUID each time something that kept it playing ends (runtime/trap-door.mjs). */
+const listeners = [];
+export const onTrapEnds = fn => { listeners.push(fn); };
+const changed = uuid => { for ( const fn of listeners ) fn(uuid); };
 
 /**
  * At the active GM: this trap went off and is not played to its end yet — being used, its window open, or waiting for its turn. Taken out
@@ -39,6 +48,7 @@ export function releaseTrap(uuid) {
   released.add(uuid);
   for ( const what of ["fire", "judge"] ) runs.delete(`${what}|${uuid}`);
   waiting.delete(uuid);
+  changed(uuid);
 }
 
 /** At the active GM: nothing is taken from, put into or shared from a container whose trap is still being played. A GM may. */
@@ -51,7 +61,7 @@ export function refuseWhilePlaying(source, user) {
 const waiting = new Map();
 
 export const waitForTurn = (uuid, combat) => { waiting.set(uuid, combat.id); };
-export const turnPlayed = uuid => { waiting.delete(uuid); };
+export const turnPlayed = uuid => { waiting.delete(uuid); changed(uuid); };
 
 /** Is this trap still waiting for its turn? No longer once the GM ended that combat, or its round went by. */
 export function waitsForTurn(uuid) {

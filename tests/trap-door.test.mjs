@@ -208,6 +208,22 @@ describe("a player opens it: never open before its trap has gone off", () => {
     expect([wall.ds, trap().armed, said]).toEqual([0, true, ["DLO.TrappedTrap.Door.TooSmall"]]);
   });
 
+  it("once the GM's client says the trap is over, it opens at once, without asking again", async () => {
+    door();
+    await wall.update({ ds: 1 }); await settle();
+    const { triggeredAt } = trap();
+    trap().triggeredAt = triggeredAt ?? 0;
+    CONFIG.queries["darsh-loot.trapDoorOver"]({ wall: UUID, at: trap().triggeredAt }, { user: { isGM: false } });
+    await later();
+    let asked = 0;
+    const query = gm.query;
+    gm.query = (...args) => { asked++; return query(...args); };
+    CONFIG.queries["darsh-loot.trapDoorOver"]({ wall: UUID, at: trap().triggeredAt }, { user: { isGM: true } });
+    const opening = wall.update({ ds: 1 });
+    await opening;
+    expect([wall.ds, asked]).toEqual([1, 0]);
+  });
+
   it("near: the trap goes off, the door stays closed", async () => {
     door();
     await wall.update({ ds: 1 }); await settle();

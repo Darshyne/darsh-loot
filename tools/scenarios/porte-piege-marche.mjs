@@ -92,9 +92,10 @@ export default {
       await wait(1500); return true;`, { found, play });
     const stopped = r => (r?.ds === 0) && (r.armed === false) && (r.lost === 5) && (r.reasons === 1) && (r.x < 500) && !r.other.length;
     const through = async (who, label) => {
-      const walks = [];
-      for ( let i = 0; (i < 3) && !(walks.at(-1)?.x >= 500); i++ ) walks.push(await who("return walk();"));
-      ctx.expect(walks.at(-1)?.x >= 500 && walks.every(w => !w.lost && !w.reasons && !w.windows), `${label}: the trap over, the walk goes through (${walks.length} gesture(s): ${tell(walks)})`);
+      const walks = [await who("return walk();")];
+      await gm("await hero().update({ x: 200, y: 400 }, { animate: false, teleport: true }); await door().update({ ds: 0 }); await wait(1000); return true;");
+      walks.push(await who("return walk();"));
+      ctx.expect(walks.every(w => w?.x >= 500 && !w.lost && !w.reasons && !w.windows && !w.noPath), `${label}: the trap over, one gesture goes through, and again once the door was closed (${tell(walks)})`);
     };
 
     // 1. Not spotted.

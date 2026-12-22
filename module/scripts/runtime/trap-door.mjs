@@ -8,7 +8,7 @@ import { MODULE_ID, loc, log, sceneSetting } from "../shared.mjs";
 import { route, routeClaim } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { armedNow, trapGate, springNow, springTrap } from "./traps.mjs";
-import { trapPlaying, usePass } from "./trap-playing.mjs";
+import { trapPlaying, usePass, onTrapEnds } from "./trap-playing.mjs";
 import { gmOpensAnyway } from "./trap-release.mjs";
 import { tellDoorStaysClosed, tellGMs } from "./feedback.mjs";
 import { trapHandle, isDoorWall, handleDistance } from "../adapter/trapped.mjs";
@@ -16,7 +16,7 @@ import { heavyEnough } from "../adapter/trap-reach.mjs";
 import { triggersOn } from "../core/traps.mjs";
 import { LOCK_ATTEMPT_HOOK, NOISE_HOOK } from "../adapter/engine.mjs";
 
-const OPEN_QUERY = `${MODULE_ID}.trapDoor`, TELL_QUERY = `${MODULE_ID}.trapDoorClosed`;
+const OPEN_QUERY = `${MODULE_ID}.trapDoor`, TELL_QUERY = `${MODULE_ID}.trapDoorClosed`, OVER_QUERY = `${MODULE_ID}.trapDoorOver`;
 /** On the update that opens the door once the GM said yes: not held back again. */
 const OPEN_OK = `${MODULE_ID}TrapOk`;
 /** On an update made by the GM's client for someone else (a lever): that token's UUID. */
@@ -87,11 +87,26 @@ export function doorHolds(wall, by=null) {
   return !!h && (asking.has(wall.uuid) || trapPlaying(h) || (goesOff(h) && (!!by || !!openerOf(h, game.user).token)));
 }
 
+/**
+ * On a player's client: the doors whose trap is over, as the GM said (wall UUID → the time it went off). They open at once: asked each time, a
+ * door would open too late for the engine's walk, which had already stopped in front of it.
+ */
+const over = new Map();
+
+/** At the active GM: a trap may have ended; the players' clients hear of a door's, so that their next click or walk opens it. */
+function onEnds(uuid) {
+  const h = isActiveGM() ? trapHandle(fromUuidSync(uuid, { strict: false })) : null;
+  if ( (h?.kind !== "door") || goesOff(h) || trapPlaying(h) || !Number.isFinite(h.trap.triggeredAt) ) return;
+  for ( const user of game.users.filter(u => u.active && !u.isGM) ) {
+    user.query(OVER_QUERY, { wall: uuid, at: h.trap.triggeredAt }, { timeout: 5000 }).catch(err => log.warn("trapped door: not told it is over:", err.message));
+  }
+}
+
 /** On the client that opens the door: is the active GM to be asked first? Only that GM knows whether the trap is still being played. */
 function mustAsk(h) {
   if ( goesOff(h) ) return true;
   if ( isActiveGM() ) return trapPlaying(h);
-  return Number.isFinite(h.trap.triggeredAt) && !!game.users.activeGM;
+  return Number.isFinite(h.trap.triggeredAt) && !!game.users.activeGM && (over.get(h.uuid) !== h.trap.triggeredAt);
 }
 
 /** The door is being opened: held back while the GM is asked. What else the same update writes goes through. */
@@ -139,6 +154,7 @@ async function tryOpening(wall, h, { sound, by=null, [DOOR_FOR]: other=null }={}
     answer = await askGM(OPEN_QUERY, handleOpen, { wall: wall.uuid, force: true });
   }
   if ( answer && !answer.open && !(other && tellOwners(fromUuidSync(other, { strict: false }), answer)) ) tellDoorStaysClosed(answer);
+  if ( answer?.open && !goesOff(h) && Number.isFinite(h.trap.triggeredAt) ) over.set(wall.uuid, h.trap.triggeredAt);
   if ( answer?.open && (wall.ds !== states().OPEN) ) {
     await wall.update({ ds: states().OPEN }, { [OPEN_OK]: true, ...((sound === undefined) ? {} : { sound }) });
   }
@@ -192,6 +208,7 @@ function noteLock(wall) {
 async function onUpdateWall(wall, changes, options, userId) {
   const wasLocked = locked.has(wall.uuid);
   if ( "ds" in changes ) noteLock(wall);
+  if ( ["armed", "triggeredAt"].some(key => foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.trap.${key}`)) ) over.delete(wall.uuid);
   if ( !isActiveGM() || (changes.ds !== states().OPEN) || !isDoorWall(wall) || takeGrant(wall) ) return;
   const h = trapHandle(wall);
   const user = game.users.get(userId) ?? game.user;
@@ -229,6 +246,8 @@ function onNoise({ token, cause, wall }={}) {
 export function registerTrapDoors() {
   CONFIG.queries[OPEN_QUERY] = handleOpen;
   CONFIG.queries[TELL_QUERY] = (answer, { user }) => { if ( user.isGM ) tellDoorStaysClosed(answer); return true; };
+  CONFIG.queries[OVER_QUERY] = ({ wall, at }, { user }) => { if ( user.isGM ) over.set(wall, at); return true; };
+  onTrapEnds(onEnds);
   routeClaim("preUpdateWall", "trapped door", onPreUpdateWall);
   route("updateWall", "trapped door", onUpdateWall);
   route("createWall", "trapped door", noteLock);
