@@ -725,7 +725,7 @@ export async function resetTrap(target) {
   const h = asHandle(target);
   if ( !h ) return;
   await h.update({ armed: true, disarmed: false, triggeredAt: null, "hidden.found": false, "source.hidden.found": false });
-  if ( h.kind === "container" ) await requestRelease(h.uuid);   // TRP-113: nothing holds it closed any more
+  if ( h.kind === "container" ) await requestRelease(h.uuid, { reset: true });   // TRP-113: nothing holds it closed any more
   log.info(`trap ${h.name || h.kind}: reset by the GM`);
   ui.notifications.info(loc("TrapMenu.ResetDone", { name: h.name || loc("TrapZone.ThisTrap") }));
 }

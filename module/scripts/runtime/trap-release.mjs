@@ -5,23 +5,27 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { askGM } from "./take.mjs";
+import { tellForced } from "./force.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { trapPlaying, releaseTrap } from "./trap-playing.mjs";
 
 const RELEASE_QUERY = `${MODULE_ID}.releaseTrap`;
 
 /** At the active GM. */
-async function handleRelease({ target }, { user }) {
+async function handleRelease({ target, reset=false }, { user }) {
   if ( !user.isGM ) throw new Error(loc("TrapCreate.GmOnly"));
   const h = trapHandle(fromUuidSync(target, { strict: false }));
   if ( !h ) throw new Error(loc("Refus.Introuvable"));
+  const name = h.name || loc("TrappedTrap.ThisContainer");
+  const held = trapPlaying(h);
   releaseTrap(h.uuid);
+  if ( held && !reset ) tellForced(user, loc("TrappedTrap.ReleaseWhat", { name }), loc("TrappedTrap.ReleaseWhy"), { gm: true });
   log.info(`trap ${h.name || h.uuid}: the chest opens again, by ${user.name}`);
   return { ok: true };
 }
 
-/** From any GM: what holds this chest closed is forgotten. */
-export const requestRelease = uuid => askGM(RELEASE_QUERY, handleRelease, { target: uuid });
+/** From any GM: what holds this chest closed is forgotten. The GMs are told, unless it is part of a `reset` of the trap. */
+export const requestRelease = (uuid, { reset=false }={}) => askGM(RELEASE_QUERY, handleRelease, { target: uuid, reset });
 
 /** A GM opens a chest whose trap is still being played: the reason, « Open anyway », or leave it closed. True: open. */
 export async function gmOpensAnyway(source) {

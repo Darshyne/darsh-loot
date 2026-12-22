@@ -1141,6 +1141,8 @@
       "ReleaseTitle": "The trap is still acting",
       "ReleaseText": "<strong>{name}</strong> stays closed until its trap is over. You can open it anyway: it will then open for everyone. The trap itself goes on.",
       "ReleaseNo": "Leave it closed",
+      "ReleaseWhat": "let {name} open",
+      "ReleaseWhy": "its trap was not over yet",
       "Released": "{name} can be opened again.",
       "GateTitle": "Trap spotted",
       "GateText": "{name} is trapped. What do you do?",

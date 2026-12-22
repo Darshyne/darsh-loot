@@ -1141,6 +1141,8 @@
       "ReleaseTitle": "Le piège agit encore",
       "ReleaseText": "<strong>{name}</strong> reste fermé tant que son piège n'a pas fini d'agir. Vous pouvez l'ouvrir quand même : il s'ouvrira alors pour tout le monde. Le piège, lui, continue.",
       "ReleaseNo": "Le laisser fermé",
+      "ReleaseWhat": "laisser ouvrir {name}",
+      "ReleaseWhy": "son piège n'avait pas fini d'agir",
       "Released": "{name} peut de nouveau s'ouvrir.",
       "GateTitle": "Piège repéré",
       "GateText": "{name} est piégé. Que faire ?",
