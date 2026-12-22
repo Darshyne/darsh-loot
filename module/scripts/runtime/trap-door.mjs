@@ -143,12 +143,21 @@ async function handleOpen({ wall: uuid, force=false }, { user }) {
   return force ? grant(wall) : judge(wall, user);
 }
 
+/** A trapped door opened with no creature near enough to set the trap off: the GMs know why nothing happened. */
+function whisperNotSetOff(wall, user) {
+  log.info(`trapped door ${wall.id}: opened with nobody near, the trap stays armed`);
+  const grid = wall.parent.grid;
+  const text = loc(user.isGM ? "TrappedTrap.Door.NotSetOffGM" : "TrappedTrap.Door.NotSetOff", { user: user.name, distance: `${sceneSetting("reach", wall.parent) * 2} ${grid.units ?? ""}`.trim() });
+  foundry.documents.ChatMessage.implementation.create({ whisper: game.users.filter(u => u.isGM).map(u => u.id), content: `<p>${foundry.utils.escapeHTML(text)}</p>` })
+    .catch(err => log.warn("trapped door: GMs not told:", err.message));
+}
+
 async function judge(wall, user) {
   const h = trapHandle(wall);
   if ( !h ) return grant(wall);
   if ( trapPlaying(h) ) return { playing: true };
   const opener = goesOff(h) ? openerOf(wall, user) : null;
-  if ( goesOff(h) && !opener ) log.info(`trapped door ${wall.id}: opened with nobody near, the trap stays armed`);
+  if ( goesOff(h) && !opener ) whisperNotSetOff(wall, user);
   if ( opener && (await springNow(h, opener, "open")) ) return { fired: true };
   return trapPlaying(h) ? { playing: true } : grant(wall);   // two openers at once: the second one finds it being played
 }

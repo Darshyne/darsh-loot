@@ -188,6 +188,8 @@ export default {
     await reset();
     const alone = await gm(`await scene.tokens.get(args.token).update({ x: 1300, y: 800 }, { animate: false, teleport: true }); await wait(500); return click();`);
     ctx.expect(alone?.ds === OPEN && alone.armed, `nobody near: the GM opens it, the trap stays armed (${tell(alone)})`);
+    const why = await gm(`return game.messages.contents.slice(-4).filter(m => m.whisper.length && m.whisper.every(id => game.users.get(id)?.isGM) && m.content.includes("10 ft")).length;`);
+    ctx.expect(why === 1, `the GMs read why the trap did not go off (${why})`);
     const shut = await gm(`await scene.tokens.get(args.token).update({ x: 400, y: 400 }, { animate: false, teleport: true }); await wait(1000); const ds = door().ds; return { ds, ...(await click().then(r => ({ after: r.ds, armed: r.armed }))) };`);
     ctx.expect(shut?.ds === OPEN && shut.after === CLOSED && shut.armed, `an open trapped door stays open, and closing it sets nothing off (${tell(shut)})`);
 

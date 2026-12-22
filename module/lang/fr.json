@@ -1148,6 +1148,8 @@
       "Door": {
         "StaysClosed": "Le piège de la porte se déclenche : elle reste fermée. Ouvrez-la de nouveau quand le piège aura fini.",
         "StillPlaying": "Le piège de la porte n'a pas fini d'agir. Ouvrez-la quand ce sera terminé.",
+        "NotSetOff": "{user} a ouvert une porte piégée de loin, sans aucun de ses personnages à moins de {distance} : son piège n'est pas parti et reste armé.",
+        "NotSetOffGM": "Une porte piégée a été ouverte sans aucune créature à moins de {distance} : son piège n'est pas parti et reste armé.",
         "Holds": "{name} a brisé la serrure, mais la porte tient encore : elle reste fermée pour l'instant.",
         "ReleaseText": "La porte reste fermée tant que son piège n'a pas fini d'agir. Vous pouvez l'ouvrir quand même : elle s'ouvrira alors pour tout le monde. Le piège, lui, continue.",
         "ReleaseWhat": "laisser ouvrir une porte piégée",
