@@ -10,6 +10,7 @@ import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { checkAccess, sourceRef, TAKE_KINDS } from "./take.mjs";
 import { askForce, tellForced } from "./force.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
+import { refuseWhilePlaying } from "./trap-playing.mjs";
 import { inTurn } from "../adapter/ledger.mjs";
 import { resolveSource } from "../adapter/sources.mjs";
 import { clearIfEmpty } from "../adapter/drop.mjs";
@@ -57,6 +58,7 @@ function shareAccess(payload, user) {
   const { source } = access;
   if ( !TAKE_KINDS.includes(source.kind) ) throw new Error(loc("Refus.Introuvable"));
   if ( source.locked() ) throw new Error(loc("Lock.Locked"));
+  refuseWhilePlaying(source, user);   // TRP-113
   if ( !source.actor ) throw new Error(loc("Refus.Introuvable"));
   return access;
 }

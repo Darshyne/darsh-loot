@@ -6,7 +6,8 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { askGM, freeReceiverFor, freePending } from "./take.mjs";
-import { springTrap, springNow, trapPlaying, wentOff, trapArmed, fireTrap } from "./traps.mjs";
+import { springTrap, springNow, wentOff, trapArmed, fireTrap } from "./traps.mjs";
+import { trapPlaying } from "./trap-playing.mjs";
 import { trapHandle, anyKnown, trapMasked } from "../adapter/trapped.mjs";
 import { freeSource } from "../adapter/free-mode.mjs";
 import { resolveSource } from "../adapter/sources.mjs";

@@ -123,7 +123,7 @@ function handle(kind, doc, prefix, trap, hidden) {
     name: (kind === "door") ? "" : (doc.system.displayName || region?.name || ""),
     prefix,
     /** Écrire des champs du piège : `{ armed: false, "hidden.found": true }`. */
-    update: changes => doc.update(Object.fromEntries(Object.entries(changes).map(([k, v]) => [prefix + k, v])))
+    update: (changes, options={}) => doc.update(Object.fromEntries(Object.entries(changes).map(([k, v]) => [prefix + k, v])), options)
   };
 }
 
@@ -150,7 +150,7 @@ function tokenHandle(token, prefix, trap, hidden) {
     hidden: normalizeHidden(hidden),
     name: token.name ?? "",
     prefix,
-    update: changes => token.update(Object.fromEntries(Object.entries(changes).map(([k, v]) => [prefix + k, v])))
+    update: (changes, options={}) => token.update(Object.fromEntries(Object.entries(changes).map(([k, v]) => [prefix + k, v])), options)
   };
 }
 

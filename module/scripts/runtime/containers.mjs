@@ -10,7 +10,7 @@ import { keyItem } from "../adapter/dnd5e.mjs";
 import { resolveSource, containerSource } from "../adapter/sources.mjs";
 import { rollContainer } from "../adapter/treasure.mjs";
 import { trapGate } from "./traps.mjs";
-import { trapPlaying } from "./traps.mjs";
+import { trapPlaying } from "./trap-playing.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { springAfterLock, freeTrapGate } from "./free-trap.mjs";
 import { looterActor, freeSource, freeConcealed } from "../adapter/free-mode.mjs";

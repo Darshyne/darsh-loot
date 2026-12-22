@@ -23,6 +23,7 @@ import { coinsLabel } from "../adapter/party.mjs";
 import { askQuantity } from "../apps/quantity-dialog.mjs";
 import { askCoins } from "../apps/coins-dialog.mjs";
 import { freeSource, looterActor, speakerOf } from "../adapter/free-mode.mjs";
+import { refuseWhilePlaying } from "./trap-playing.mjs";
 
 const DEPOSIT_QUERY = `${MODULE_ID}.deposit`;
 
@@ -163,6 +164,7 @@ async function handleDeposit(payload, { user }) {
   if ( (source.kind !== "container") || (source.doc?.type !== CONTAINER_TYPE) ) throw new Error(loc("Refus.Introuvable"));
   if ( !acceptsDeposit(source, { byGM: user.isGM }) ) throw new Error(loc("Deposit.Off"));
   if ( source.locked() ) throw new Error(loc("Lock.Locked"));
+  refuseWhilePlaying(source, user);   // TRP-113
   const from = looterActor(looter);
   // Review 2, point 3: free mode gives to (and takes from) the assigned character; a request naming another actor (a second
   // character's or a familiar's sheet) is refused, not paid from the assigned character's purse.

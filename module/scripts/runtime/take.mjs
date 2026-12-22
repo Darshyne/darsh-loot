@@ -19,6 +19,7 @@ import { combatLootMode, lootableInCombat, takeCost, paidKey } from "../core/com
 import { askForce, tellForced } from "./force.mjs";
 import { freeSource, freeLooter, freeConcealed, looterActor, speakerOf } from "../adapter/free-mode.mjs";
 import { sceneOfSource } from "../adapter/party.mjs";
+import { refuseWhilePlaying } from "./trap-playing.mjs";
 
 const TAKE_QUERY = `${MODULE_ID}.take`;
 
@@ -153,6 +154,7 @@ async function handleTake(payload, { user }) {
   // (journal, 2026-11-18 ; refus non forçable).
   if ( !user.isGM && !TAKE_KINDS.includes(source.kind) ) throw new Error(loc("Refus.Introuvable"));
   if ( source.locked() ) throw new Error(loc("Lock.Locked"));
+  refuseWhilePlaying(source, user);   // TRP-113
   if ( !source.actor ) throw new Error(loc("Refus.Introuvable"));
   // Lot 3: a corpse held for the end-of-combat loot is not taken from before the GM validates (forcing goes through the search).
   // 0.25.0: the same while its combat runs, when the end-of-combat loot will hold it.

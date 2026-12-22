@@ -40,7 +40,7 @@ import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass } from "../apps/trap-config.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
 import { trapActivity, tellNothingToPlay, readyToPlay } from "./trap-ready.mjs";
-import { waitForTurn, turnPlayed, waitsForTurn, givePass, usePass } from "./trap-playing.mjs";
+import { waitForTurn, turnPlayed, startRun, trapPlaying, givePass, usePass } from "./trap-playing.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { trapTargets } from "../adapter/trap-targets.mjs";
 import { engineUsageConfig, engineGivenTargetsMessage, setEngineAvoid, engineCombatEvents, engineObjectToken,
@@ -102,8 +102,6 @@ async function snapToCell(token) {
   catch(err) { log.warn(`trap: ${token.name} not snapped to its cell`, err.message); }
 }
 
-const firing = new Set();
-
 /**
  * Chez le MJ actif : le piège part (zone, coffre ou porte). Il est repéré, désarmé (heure notée pour un réarmement) — et désamorcé
  * s'il ne se réarme jamais (core/traps.mjs `firedUpdate`) —, tout s'arrête. En mode simple, l'acteur piège utilise aussitôt son
@@ -113,9 +111,10 @@ const firing = new Set();
  */
 export async function fireTrap(target, triggerer=null, { gm=false, onFired=null }={}) {
   const h = asHandle(target);
-  if ( !h || firing.has(h.uuid) || (trapMasked(h) && !gm) ) return false;   // Lot 1a: masked, only the GM's own « Fire » sets it off.
+  if ( !h || (trapMasked(h) && !gm) ) return false;   // Lot 1a: masked, only the GM's own « Fire » sets it off.
   if ( isHazard(h.trap) ) return hazardStrike(h, triggerer, { gm });   // Lot 3d: no pause, no combat, only the creature (TRP-55)
-  firing.add(h.uuid);
+  const done = startRun("fire", h.uuid);
+  if ( !done ) return false;
   try {
     // TRP-111: nothing to play (no trap chosen, actor gone): the GMs are told, the trap keeps its state and nothing goes off.
     if ( !(await readyToPlay(h)) ) return false;
@@ -123,7 +122,8 @@ export async function fireTrap(target, triggerer=null, { gm=false, onFired=null 
     // Une zone : le déclencheur y a mis le pied, on le recale sur sa case. Un coffre, une porte : il est déjà arrêté devant.
     if ( triggerer && ["zone", "token"].includes(h.kind) ) snapToCell(triggerer);
     const known = anyKnown(h);
-    await h.update({ ...firedUpdate(h.trap, game.time.worldTime), "hidden.found": true, "source.hidden.found": true });
+    await h.update({ ...firedUpdate(h.trap, game.time.worldTime), "hidden.found": true, "source.hidden.found": true },
+      { dloTrapSprung: true });   // TRP-113: the content windows of an unlocked chest close, on every client (runtime/open.mjs)
     givePass(h, triggerer);
     onFired?.();
     if ( setting("advancedTraps") && engineCombatEvents() ) return await springAdvanced(h, triggerer, { surprise: !known });
@@ -132,7 +132,7 @@ export async function fireTrap(target, triggerer=null, { gm=false, onFired=null 
     log.warn("trap:", err.message);
     return false;
   } finally {
-    firing.delete(h.uuid);
+    done();
   }
 }
 
@@ -262,15 +262,13 @@ async function passTurn(combat, combatant) {
   catch(err) { log.warn("trap: its turn could not be passed —", err.message); }
 }
 
-const judging = new Set();
-
 /**
  * La fenêtre du MJ (apps/trap-window.mjs) sur les créatures **à ce moment** dans la zone d'effet (elles ont pu en sortir avant le tour
  * du piège), puis le piège frappe, ou non. À son tour, le tour passe ensuite.
  */
 async function judgeTrap(h, triggerer, turn) {
-  if ( judging.has(h.uuid) ) return;
-  judging.add(h.uuid);
+  const done = startRun("judge", h.uuid);
+  if ( !done ) return;
   try {
     const targets = trapTargets(h, triggerer);
     const { activity: proposed } = await trapActivity(h, targets);
@@ -292,7 +290,7 @@ async function judgeTrap(h, triggerer, turn) {
   } catch(err) {
     log.warn("trap:", err.message);
   } finally {
-    judging.delete(h.uuid);
+    done();
     turnPlayed(h.uuid);
     if ( turn && !await endTrapCombatIfDone(turn.combat) ) await passTurn(turn.combat, turn.combatant);
   }
@@ -343,9 +341,6 @@ export async function springTrap(target, looter, moment, { onFired=null }={}) {
 export const springNow = (target, looter, moment) => new Promise(resolve => {
   springTrap(target, looter, moment, { onFired: () => resolve(true) }).then(resolve, err => { log.warn("trap:", err.message); resolve(false); });
 });
-
-/** At the active GM: this trap went off and is not played to its end yet — being used, its window open, or waiting for its turn. */
-export const trapPlaying = h => !!h && (firing.has(h.uuid) || judging.has(h.uuid) || waitsForTurn(h.uuid));
 
 /** Did this chest's trap go off already? Whether it is still being played is known at the GM's only (`trapPlaying`). */
 export const wentOff = h => (h?.kind === "container") && Number.isFinite(h.trap.triggeredAt);
