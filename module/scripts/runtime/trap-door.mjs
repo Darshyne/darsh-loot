@@ -12,7 +12,6 @@ import { trapPlaying, usePass, onTrapEnds } from "./trap-playing.mjs";
 import { gmOpensAnyway } from "./trap-release.mjs";
 import { tellDoorStaysClosed, tellGMs } from "./feedback.mjs";
 import { trapHandle, isDoorWall, handleDistance } from "../adapter/trapped.mjs";
-import { heavyEnough } from "../adapter/trap-reach.mjs";
 import { triggersOn } from "../core/traps.mjs";
 import { LOCK_ATTEMPT_HOOK, NOISE_HOOK } from "../adapter/engine.mjs";
 
@@ -67,8 +66,8 @@ const forcing = new Map();
 
 /**
  * Who opens a door: the nearest token within twice the reach, among this user's; for the GM, a player's character first, else any creature
- * (an NPC they walk through, a table without players). One too small to set the trap off (its smallest size, as set) does not count.
- * `by`: the token that pulls the lever or forces the lock, from wherever it is. Without anyone, `reason`: `far` or `small`.
+ * (an NPC they walk through, a table without players). Of any size: the trap's smallest size is for what one steps on (owner, 2026-12-22).
+ * `by`: the token that pulls the lever or forces the lock, from wherever it is. Null: nobody.
  */
 function openerOf(h, user, by=null) {
   const wall = h.doc, reach = sceneSetting("reach", wall.parent) * 2;
@@ -76,15 +75,13 @@ function openerOf(h, user, by=null) {
   const withActor = wall.parent.tokens.filter(t => t.actor);
   const mine = user.isGM ? [...near(withActor.filter(t => t.actor.hasPlayerOwner)), ...near(withActor.filter(t => !t.actor.hasPlayerOwner))]
     : near(withActor.filter(t => t.actor.testUserPermission(user, "OWNER")));
-  if ( by ) mine.push(by);
-  const token = mine.find(t => heavyEnough(h, t)) ?? null;
-  return { token, reason: token ? null : mine.length ? "small" : "far" };
+  return mine[0] ?? by ?? null;
 }
 
 /** At the active GM: would opening this door now be held back by its trap? A lever asks before it does anything (runtime/mechanisms.mjs). */
 export function doorHolds(wall, by=null) {
   const h = trapHandle(wall);
-  return !!h && (asking.has(wall.uuid) || trapPlaying(h) || (goesOff(h) && (!!by || !!openerOf(h, game.user).token)));
+  return !!h && (asking.has(wall.uuid) || trapPlaying(h) || (goesOff(h) && (!!by || !!openerOf(h, game.user))));
 }
 
 /**
@@ -144,8 +141,8 @@ function sayDoorHolds(token) {
  */
 async function tryOpening(wall, h, { sound, by=null, [DOOR_FOR]: other=null }={}) {
   if ( !game.user.isGM && goesOff(h) ) {
-    const { token, reason } = openerOf(h, game.user);
-    const refusal = !token ? { [reason]: true } : !game.users.activeGM ? { noGM: true } : null;
+    const token = openerOf(h, game.user);
+    const refusal = !token ? { far: true } : !game.users.activeGM ? { noGM: true } : null;
     if ( refusal ) { tellDoorStaysClosed(refusal); return refusal; }
     if ( !(await trapGate(h, token, ["open"])) ) return null;
   }
@@ -163,7 +160,7 @@ async function tryOpening(wall, h, { sound, by=null, [DOOR_FOR]: other=null }={}
 
 /**
  * At the active GM: may this user open this door now? `{ open }`, or why it stays closed: its trap goes off (`fired`), is still being played
- * (`playing`), or nobody could set it off (`far`, `small`; a player only).
+ * (`playing`), or nobody of theirs is near (`far`; a player only).
  */
 async function handleOpen({ wall: uuid, by=null, force=false }, { user }) {
   const wall = fromUuidSync(uuid, { strict: false });
@@ -173,7 +170,7 @@ async function handleOpen({ wall: uuid, by=null, force=false }, { user }) {
 }
 
 /**
- * A GM opens a trapped door with nobody near who could set the trap off: the GMs know why nothing happened. Not in the chat: every client
+ * A GM opens a trapped door with nobody near to set the trap off: the GMs know why nothing happened. Not in the chat: every client
  * receives a whisper, and this one says that the door is trapped.
  */
 function tellNotSetOff(wall) {
@@ -187,9 +184,9 @@ async function judge(wall, user, by=null) {
   if ( !h ) return grant(wall);
   if ( trapPlaying(h) ) return { playing: true };
   if ( !goesOff(h) ) return grant(wall);
-  const { token, reason } = openerOf(h, user, by);
+  const token = openerOf(h, user, by);
   const free = user.isGM && !by;   // a GM's own gesture: never refused
-  if ( !token && !free ) return { [reason]: true };
+  if ( !token && !free ) return { far: true };
   if ( !token ) tellNotSetOff(wall);
   else if ( usePass(h, token) ) return grant(wall);   // a delay of 0, already set off by this opener
   else if ( await springNow(h, token, "open") ) return { fired: true };

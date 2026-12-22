@@ -209,10 +209,12 @@ describe("a player opens it: never open before its trap has gone off", () => {
     expect([wall.ds, trap().armed, said]).toEqual([0, true, ["DLO.TrappedTrap.Door.NoGM"]]);
   });
 
-  it("only a creature too small for the trap is near: refused", async () => {
+  it("the trap's smallest size does not count for a door: a creature below it sets it off, then opens it", async () => {
     door({ minSize: "lg" });
     await wall.update({ ds: 1 }); await settle();
-    expect([wall.ds, trap().armed, said]).toEqual([0, true, ["DLO.TrappedTrap.Door.TooSmall"]]);
+    expect([wall.ds, trap().armed, said]).toEqual([0, false, ["DLO.TrappedTrap.Door.StaysClosed"]]);
+    await later(); await wall.update({ ds: 1 }); await settle();
+    expect(wall.ds).toBe(1);
   });
 
   it("once the GM's client says the trap is over, it opens at once, without asking again", async () => {

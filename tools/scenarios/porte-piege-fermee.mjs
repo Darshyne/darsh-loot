@@ -117,6 +117,11 @@ export default {
     ctx.expect(held(first) && first.lost === 5 && !first.sounds.length, `the player opens it: hurt, still closed, told so, no door sound (${tell(first)})`);
     ctx.expect(second?.ds === OPEN && !second.lost && second.sounds.length === 1, `the next click opens it (${tell(second)})`);
 
+    // Below the trap's smallest size: that size is for what one steps on, the trap goes off all the same.
+    await reset(CLOSED, { minSize: "grg" });
+    const small = [await click(), await click()];
+    ctx.expect(held(small[0]) && small[0].lost === 5 && small[1]?.ds === OPEN, `a creature below the trap's smallest size: it goes off, then the door opens (${tell(small)})`);
+
     // 2. A lock: key, pick, force.
     const LOCK = `const ask = (method, total) => game.users.activeGM.query("dnd5e-combat.doorLock", { wall: door().uuid, token: scene.tokens.get(args.token).uuid, method, total }, { timeout: 15000 });
       const said = [], warn = ui.notifications.warn; ui.notifications.warn = function(m, ...rest) { said.push(m); return warn.call(this, m, ...rest); };
@@ -157,6 +162,10 @@ export default {
     const pull = await player(PULL), again = await player(PULL);
     ctx.expect(pull?.ds === LOCKED && pull.lost === 5 && !pull.used && pull.told && !pull.lit && pull.other === CLOSED, `a single-use lever: the trap goes off, the door stays locked, the lever springs back and does nothing else, its player told (${tell(pull)})`);
     ctx.expect(again?.ds === OPEN && !again.lost && again.used && again.lit && again.other === OPEN, `pulled again: the door opens, the light and the other door change once (${tell(again)})`);
+
+    await reset(LOCKED, { minSize: "grg" });
+    const smallPull = [await player(PULL), await player(PULL)];
+    ctx.expect(smallPull[0]?.lost === 5 && smallPull[0].ds === LOCKED && smallPull[1]?.ds === OPEN, `the lever pulled by a creature below that size: the same (${tell(smallPull)})`);
 
     // 4. The GM's click, and the way out.
     await reset();

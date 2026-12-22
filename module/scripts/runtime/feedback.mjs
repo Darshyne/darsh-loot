@@ -144,7 +144,7 @@ export function tellStaysClosed(name, { fired=false }={}) {
 }
 
 /** Why a trapped door stays closed (TRP-22): `far`, `small` and `noGM` would be said of any door, and give no trap away. */
-const DOOR_REASONS = { fired: "StaysClosed", playing: "StillPlaying", far: "TooFar", small: "TooSmall", noGM: "NoGM" };
+const DOOR_REASONS = { fired: "StaysClosed", playing: "StillPlaying", far: "TooFar", noGM: "NoGM" };
 
 export function tellDoorStaysClosed(answer={}) {
   const reason = Object.keys(DOOR_REASONS).find(key => answer[key]);

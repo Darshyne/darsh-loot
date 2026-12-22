@@ -8,7 +8,7 @@ import { installFakeFoundry, chat } from "./fake-foundry.mjs";
 import { firedUpdate, armedAt, normalizeTrap } from "../module/scripts/core/traps.mjs";
 
 installFakeFoundry();
-const { fireTrap } = await import("../module/scripts/runtime/traps.mjs");
+const { fireTrap, springTrap } = await import("../module/scripts/runtime/traps.mjs");
 
 // An actor with one activity; only the trap's own writes count here.
 const activity = { id: "a", name: "Dart", type: "damage", item: { name: "Dart" }, use: async () => null };
@@ -47,6 +47,18 @@ describe("un piège qui part", () => {
       await fireTrap(h, null);
       expect(h.updates[0]).toMatchObject({ "hidden.found": true, "source.hidden.found": true });
     }
+  });
+});
+
+describe("the smallest size of a trap is for what one steps on (TRP-22, owner 2026-12-22)", () => {
+  it.each(["open", "pick"])("a chest's trap goes off for a Tiny creature (%s)", async trigger => {
+    const h = handle("never");
+    Object.assign(h, { uuid: `${h.uuid}.${trigger}`, trap: { ...h.trap, trigger, minSize: "lg", armed: true } });
+    const familiar = { uuid: "Scene.s.Token.owl", name: "Owl", actor: { system: { traits: { size: "tiny" } } } };
+    let fired = false;
+    await springTrap(h, familiar, trigger, { onFired: () => { fired = true; } });
+    expect(fired).toBe(true);
+    expect(h.updates[0]).toMatchObject({ armed: false });
   });
 });
 

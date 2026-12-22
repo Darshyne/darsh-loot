@@ -19,8 +19,8 @@ export function groundOf(region, token) {
 export const lowEnough = (h, token, region=h.triggerRegion) =>
   (token._source.elevation ?? 0) <= groundOf(region, token) + (Number(h.trap.height) || 0);
 
-/** 0.17.0: is the creature big enough to set this trap off (Small by default: a rat walks by)? */
-export const heavyEnough = (h, token) => bigEnough(creatureSize(token), h.trap.minSize);
+/** 0.17.0: is the creature big enough to set this trap off by stepping on it (Small by default: a rat walks by)? Never asked of a door or a chest. */
+const heavyEnough = (h, token) => bigEnough(creatureSize(token), h.trap.minSize);
 
 /**
  * The creature (a token, not an object: a trap token, a spiritual weapon) sets the trap off on its trigger: the trap goes off on entry

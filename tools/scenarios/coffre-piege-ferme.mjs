@@ -105,6 +105,11 @@ export default {
     ctx.expect(shut(a) && a.fired && a.lost > 0, `never: the trap goes off, the content is not shown (${tell(a)})`);
     ctx.expect(b?.shown && !b.lost, `never: the next try opens it (${tell(b)})`);
 
+    // Below the trap's smallest size: that size is for what one steps on.
+    await reset({ minSize: "grg" });
+    a = await open(); b = await open();
+    ctx.expect(shut(a) && a.fired && a.lost > 0 && b?.shown, `a creature below the trap's smallest size: it goes off all the same, then the chest opens (${tell([a, b])})`);
+
     // 2. A delay of 0.
     await reset({ rearm: "time", delay: 0 });
     a = await open(); b = await open();

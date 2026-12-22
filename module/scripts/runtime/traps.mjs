@@ -26,7 +26,7 @@ import { channel, feedbackCard, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { haltScene } from "./hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf, trapFx } from "../adapter/trap-behavior.mjs";
-import { setsOff, heavyEnough } from "../adapter/trap-reach.mjs";
+import { setsOff } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, trapDistance, allTraps,
   isTrapToken, sceneTrapTokens, enterActivated, trapMasked } from "../adapter/trapped.mjs";
 import { trapReplacing } from "../adapter/trap-backup.mjs";
@@ -331,8 +331,7 @@ function entered(h, event) {
 export async function springTrap(target, looter, moment, { onFired=null }={}) {
   const h = asHandle(target);
   if ( !h || (h.kind === "zone") || !armedNow(h) || !triggersOn(h.trap, moment) ) return false;
-  // 0.17.0 : une créature trop petite (un familier Très petit qui soulève le couvercle) ne le fait pas partir.
-  if ( looter && !heavyEnough(h, looter) ) return false;
+  // A creature of any size: the smallest size is for what one steps on (owner, 2026-12-22; until then a Tiny familiar opened it freely).
   if ( (moment === "open") && usePass(h, looter) ) return false;   // TRP-113: a delay of 0, already set off by this opener
   return fireTrap(h, looter, { onFired });
 }
@@ -355,7 +354,7 @@ export function requestSpring(target, looter, moment) {
   const h = asHandle(target);
   if ( !h || !looter ) return Promise.resolve(null);
   const again = (moment === "open") && wentOff(h) && !!game.users.activeGM;
-  if ( !again && (!armedNow(h) || !triggersOn(h.trap, moment) || !heavyEnough(h, looter)) ) return Promise.resolve(null);
+  if ( !again && (!armedNow(h) || !triggersOn(h.trap, moment)) ) return Promise.resolve(null);
   return askGM(TRIGGER_QUERY, handleTrigger, { target: h.uuid, looter: looter.uuid, moment }).catch(err => {
     log.warn("trap:", err.message);
     return null;
