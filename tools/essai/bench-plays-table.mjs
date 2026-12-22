@@ -1,7 +1,7 @@
 /** Bench only: scenes 4 to 7 as played by the scenario `scenes-essai`. The number is the protocol's step. */
 const heard = (r, words) => [...(r?.said ?? []), ...(r?.chat ?? [])].some(s => s.includes(words));
 
-async function trapWindow({ gm, say, id, fr, shoot }) {
+async function trapWindow({ gm, say, id, fr, shoot, reload }) {
   if ( !fr ) return say("—", true, "played in French only");
   const menu = (col, row) => gm("const r = await right(cell(args.col, args.row)); closeMenu(); return r.labels;", { col, row });
   const act = (col, row, label, then="", ms=1500) => gm(`return told(async () => { const m = await right(cell(args.col, args.row)); if ( !(await choose(args.label)) ) return m.labels; ${then} }, args.ms);`, { col, row, label, ms });
@@ -14,7 +14,7 @@ async function trapWindow({ gm, say, id, fr, shoot }) {
     await fill("name", "Aiguille"); await fill("kind", "save"); await fill("ability", "dex"); await fill("dc", "12"); await fill("formula", "1d4 + 1"); await fill("type", "poison"); await fill("condition", "poisoned"); });`); await shoot("etape-2");
   r = await gm(`return told(async () => { ${EDITOR} (${save}).click(); }, 2500);`); say(2, heard(r, "Piège enregistré."), r);
   r = await menu(2, 2); say(3, !r.includes("Piéger ce coffre") && r.some(l => l.startsWith("Réglages du piège")), r);
-  r = await act(2, 2, "Réglages du piège", `${EDITOR} return { values: [...w.element.querySelectorAll("[data-simple]")].map(e => e.value), edit: !!w.element.querySelector('[data-action="editStrike"]') };`); await shoot("etape-4"); say(4, ["Aiguille", "12", "1d4 + 1", "poisoned"].every(v => r.result?.values?.includes(v)), r.result);
+  r = await act(2, 2, "Réglages du piège", `${EDITOR} return { values: [...w.element.querySelectorAll("[data-simple]")].map(e => e.value), edit: await (async () => { const had = new Set(windows()); w.element.querySelector('[data-action="editStrike"]').click(); const sheet = await until(() => windows().find(a => !had.has(a)), 4000), title = sheet?.title; await sheet?.close(); return title ?? null; })() };`); await shoot("etape-4"); say(4, ["Aiguille", "12", "1d4 + 1", "poisoned"].every(v => r.result?.values?.includes(v)) && !!r.result.edit, r.result);
   r = await gm(`const save = foundry.utils.saveDataToFile; let file = null; const click = HTMLAnchorElement.prototype.click, make = URL.createObjectURL; HTMLAnchorElement.prototype.click = function() {}; HTMLAnchorElement.prototype.dispatchEvent = function() { return true; }; URL.createObjectURL = b => { file = b; return make.call(URL, b); };
     const out = await told(async () => { ${EDITOR} ${button("Exporter")}.click(); await wait(1200); }); HTMLAnchorElement.prototype.click = click; delete HTMLAnchorElement.prototype.dispatchEvent; URL.createObjectURL = make; void save;
     const text = await file?.text(); const back = await told(async () => { ${EDITOR} ${button("Importer")}.click(); await wait(800); const d = dialog(), input = d.element.querySelector("input[type=file]"), data = new DataTransfer(); data.items.add(new File([text ?? ""], "piege.json", { type: "application/json" })); input.files = data.files; input.dispatchEvent(new Event("change", { bubbles: true })); await wait(1000);
@@ -27,6 +27,9 @@ async function trapWindow({ gm, say, id, fr, shoot }) {
   r = await act(2, 6, "Revenir au token piège", "await press('yes');", 3000); say(9, heard(r, "Le token piège « Piège à fléchettes » est de retour."), r);
   r = await act(10, 6, "Supprimer le piège", "await press('yes');", 2500); say(10, heard(r, "Piège supprimé (1). Un message privé permet de le restaurer."), r);
   r = await gm("return told(async () => { const b = [...document.querySelectorAll('button.dlo-trap-restore')].filter(b => !b.disabled).at(-1); b?.click(); return !!b; }, 3000);"); say(11, r.result && heard(r, "Le piège est revenu."), r);
+  await act(10, 6, "Supprimer le piège", "await press('yes');", 2500); const back = await reload();
+  r = await gm("await until(() => canvas.ready && document.querySelector('.message'), 20000); await wait(1500); const m = [...document.querySelectorAll('.message')].filter(e => /restauré ici/.test(e.textContent)).at(-1); return { text: m?.textContent.replace(/\\s+/g, ' ').trim(), buttons: m?.querySelectorAll('button.dlo-trap-restore').length };");
+  say(12, back && !r.buttons && /Ce piège ne peut plus être restauré ici \(10 minutes sont passées, ou la page a été rechargée\)\./.test(r.text ?? ""), r);
   r = await act(13, 6, "Déclencher le piège", "", 2500); say(13, heard(r, "Piège sans effet : le piège s'est déclenché, mais il n'a rien à lancer. Aucun jet n'a été fait."), r);
   await gm("await Actor.implementation.deleteDocuments(game.actors.filter(a => (a.name === 'Aiguille') && (Date.now() - a._stats.createdTime < 600000)).map(a => a.id)); return true;");   // step 2's own actor: the owner's to delete, says the protocol
 }

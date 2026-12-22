@@ -6,8 +6,8 @@ const TRAP_WINDOW = {
     { who: "MJ", do: "Clic droit sur le coffre « 1–5 », puis « Piéger ce coffre ».", see: "La fenêtre du piège s'ouvre. Elle demande « Quel piège ? »." },
     { who: "MJ", do: "Choisissez « Mon propre piège », puis « Créer un piège simple ». Donnez un nom, « Jet de sauvegarde », Dextérité, DD 12, dégâts 1d4 + 1, un type de dégâts, et un état. Puis « Enregistrer ».", see: "« Piège enregistré. »" },
     { who: "MJ", do: "Refaites un clic droit sur le même coffre.", see: "« Piéger ce coffre » a disparu : un seul piège par coffre. « Réglages du piège » le remplace." },
-    { who: "MJ", do: "Ouvrez « Réglages du piège », puis cliquez « Modifier ».", see: "Vos valeurs sont là : le nom, le DD, les dégâts et l'état." },
-    { who: "MJ", do: "Dans la même fenêtre, cliquez « Exporter ». Puis « Importer » et choisissez le fichier obtenu.", see: "« Piège « … » exporté… », puis le même piège revient dans la fenêtre. Fermez avec « Annuler »." },
+    { who: "MJ", do: "Ouvrez « Réglages du piège ». Regardez vos valeurs, puis cliquez « Modifier ».", see: "Vos valeurs sont là : le nom, le DD, les dégâts et l'état. « Modifier » ouvre la fiche de l'attaque du piège. Fermez cette fiche." },
+    { who: "MJ", do: "Dans la même fenêtre, cliquez « Exporter ». Puis « Importer » et choisissez le fichier obtenu.", see: "Un message commence par « Piège « … » exporté. » Puis la fenêtre « Importer un piège » liste les réglages repris. Elle demande de choisir le piège vous-même : le fichier n'en garde que le nom. Fermez tout avec « Annuler »." },
     { who: "MJ", do: "Clic droit sur l'icône de la porte « 6 », puis « Piéger cette porte ». Fermez avec « Annuler ».", see: "La même fenêtre s'ouvre. Après « Annuler », la porte n'est pas piégée." },
     { who: "MJ", do: "Clic droit sur le tas « 7 ».", see: "Aucune entrée ne propose de le piéger : un tas ne porte pas de piège." },
     { who: "MJ", do: "Clic droit sur le token piège « 8–9 », puis « Remplacer ce token par un piège en zone… », puis « Remplacer ».", see: "Le token disparaît, une zone prend sa place. « … est maintenant un piège en zone. « Revenir au token piège » est dans son menu. »" },
@@ -71,7 +71,7 @@ const FIGHT = {
     { who: "MJ", do: "Finissez le tour du Garde G. Sous lui, l'objet d'un sort.", see: NOBODY_FALLS },
     { who: "MJ", set: "DAS · Core, cochez « Avancé » en haut, onglet « Déplacement » : décochez « À terre dans l'espace d'une autre créature ».", do: "Finissez le tour du Garde H, posé sur un autre Garde.", see: `${NOBODY_FALLS} Recochez le réglage.` },
     { who: "MJ", after: true, do: "C'est au Mage. Avec sa feuille, lisez le parchemin de sphère de feu (il n'y en a qu'un). Posez la sphère à trois cases de lui.", see: "La sphère apparaît. Le parchemin disparaît de la feuille." },
-    { who: "MJ", after: true, do: "Passez les tours jusqu'au tour suivant du Mage. Sélectionnez la sphère et faites un clic droit dessus. Puis déplacez-la de 4 cases.", see: "Le menu propose « Renvoyer Sphère de feu ». La déplacer coûte l'Action Bonus du Mage. Elle n'a pas de tour à elle." },
+    { who: "MJ", after: true, do: "Passez les tours jusqu'au tour suivant du Mage. Sélectionnez la sphère et faites un clic droit dessus. Puis déplacez-la de 4 cases.", see: "Le menu propose « Renvoyer Sphère de feu ». La déplacer coûte l'Action Bonus du Mage. Si le tour de la sphère s'affiche un instant, il est passé tout seul." },
     { who: "MJ", after: true, do: "Cliquez « Renvoyer Sphère de feu ». Attendez le tour suivant du Mage. Dans la barre du Mage, clic droit sur le sort de sphère de feu, puis « Lancer sans DAS ». Posez-la.", see: "La sphère apparaît, posée par dnd5e seul." },
     { who: "MJ", after: true, do: "Sélectionnez cette nouvelle sphère, clic droit dessus, puis déplacez-la.", see: "Le menu ne propose pas « Renvoyer ». La déplacer ne coûte rien au Mage : DAS n'y touche pas." }
   ]

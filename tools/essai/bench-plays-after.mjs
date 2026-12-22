@@ -25,14 +25,14 @@ return { id: made?.id ?? null, scrolls: mage.actor.items.filter(i => i.type === 
 async function sphere({ gm, say, id, shoot }) {
   const mage = id("token", "mage"), at = await gm("const t = token(args.mage); return { x: t._source.x + 300, y: t._source.y };", { mage });
   const FIGHT = "const c = game.combats.find(c => c.scene?.id === canvas.scene.id); ", bonus = () => gm("return game.modules.get('dnd5e-combat').api.mcp?.budget?.({ tokenId: args.mage })?.bonus ?? null;", { mage });
-  const mages = async first => { const seen = []; for ( let i = 0; i < 24; i++ ) { if ( !first || i ) await gm(`${FIGHT} await c.nextTurn(); await wait(700); return true;`); const now = await gm(`${FIGHT} return c.combatant?.tokenId;`); seen.push(now); if ( now === mage ) break; } return seen; };
+  const mages = async first => { const seen = []; for ( let i = 0; i < 24; i++ ) { if ( !first || i ) await gm(`${FIGHT} await c.nextTurn(); await wait(1500); return true;`); const now = await gm(`${FIGHT} return c.combatant?.tokenId;`); seen.push(now); if ( now === mage ) break; } return seen; };
   const go = async (token, by) => gm("const t = token(args.id), x = t._source.x; game.modules.get('dnd5e-combat').api.mcp.move({ tokenId: t.id, point: { x: x + (args.by * 100) + 50, y: t._source.y + 50 } }); await wait(4500); return { from: x, to: t._source.x };", { id: token, by });
   const menu = token => gm("const t = token(args.id); const r = await right(center(t), t.id); return r.labels;", { id: token });
   await mages(true);
   let made = await gm(CAST, { mage, at, type: "consumable" }); await shoot("etape-11"); say("11 (après)", made.id && (made.scrolls === 0), made);
   if ( !made.id ) return;
   const turns = await mages(false), labels = await menu(made.id); await shoot("etape-12"); const had = await bonus(), move = await go(made.id, 4), left = await bonus();
-  say("12 (après)", !turns.includes(made.id) && labels.some(l => /^(Renvoyer|Dismiss)/.test(l)) && (move.to - move.from === 400) && (had === 1) && (left === 0), { labels, move, had, left });
+  say("12 (après)", !turns.includes(made.id) && labels.some(l => /^(Renvoyer|Dismiss)/.test(l)) && (move.to - move.from === 400) && (had === 1) && (left === 0), { sphere: made.id, turns, labels, move, had, left });
   await gm("await right(center(token(args.id)), args.id); await choose('Renvoyer'); await choose('Dismiss'); await press('yes'); await wait(2000); return true;", { id: made.id });
   const gone = await gm("return !token(args.id);", { id: made.id }); await mages(false);
   made = await gm(CAST, { mage, at, type: "spell", plain: true }); say("13 (après)", gone && !!made.id, { gone, ...made });

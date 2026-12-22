@@ -66,8 +66,18 @@ export default {
 
     // The macro's text, kept in the page: its functions, and `runEssai`, what the owner's click does.
     const text = bundle("globalThis.dasEssai = { buildEssai, removeEssai, runEssai, refusal, settingsToTell }; return refusal();");
-    const loaded = (await ctx.call("run-script", { code: text, args: {}, waitMs: 30000 }))?.result;   // alone: as pasted
+    const paste = async () => (await ctx.call("run-script", { code: text, args: {}, waitMs: 30000 }))?.result, loaded = await paste();   // alone: as pasted
     ctx.expect((loaded ?? null) === null, `the macro accepts this world (${tell(loaded)})`);
+    /** F5 on the GM's page, then the macro's functions put back. */
+    const reload = async () => {
+      const booted = (await ctx.engine("status")).bootedAt;
+      await ctx.engine("reload").catch(() => {});
+      for ( const end = Date.now() + 120000; Date.now() < end; await pause(2000) ) {
+        const now = await ctx.engine("status").catch(() => null);
+        if ( now?.ready && (now.bootedAt !== booted) ) { await pause(3000); await paste(); return true; }
+      }
+      return false;
+    };
     /** Longer than a script may last: started, then waited for. */
     const long = async code => {
       await gm(`globalThis.dasEssaiDone = null; (async () => { ${code} })().then(r => { globalThis.dasEssaiDone = { ok: r ?? true }; }, err => { globalThis.dasEssaiDone = { error: err.stack }; }); return true;`);
@@ -119,7 +129,7 @@ export default {
       if ( there ) await shoot(`${i + 1}-${layout.key}-joueur`, "player");
 
       const say = (step, ok, detail) => ctx.expect(ok, `${title} ${step}: ${tell(detail)}`);
-      const tools = { gm, player, set, say, pause, shoot: (n, who) => shoot(`${i + 1}-${layout.key}-${n}`, who), fr: start.lang === "fr", scene: id,
+      const tools = { gm, player, set, reload, say, pause, shoot: (n, who) => shoot(`${i + 1}-${layout.key}-${n}`, who), fr: start.lang === "fr", scene: id,
         id: (kind, key) => idOf(kind === "token" ? `token ${layout.key} ${key}` : `${kind} ${key}`),
         put: (key, col, row) => gm("await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y }, { animate: false, teleport: true }); await wait(500); return true;", { id: idOf(`token ${layout.key} ${key}`), x: col * 100, y: row * 100 }) };
       try { await PLAYS[layout.key](tools); if ( process.env.ESSAI_APRES ) await AFTER[layout.key]?.(tools); }
