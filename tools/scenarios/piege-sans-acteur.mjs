@@ -235,13 +235,15 @@ export default {
       const shown = [...document.querySelectorAll("#notifications .notification")], mine = shown.filter(n => n.textContent.includes("Test empty"));
       const out = { notices: mine.length, named: names.filter(n => mine[0]?.textContent.includes(n)).length,
         lines: mine[0]?.querySelectorAll("br").length, later: shown.some(n => n.textContent.includes("Test later notice")) };
+      tellNothingToPlay({ uuid: "test." + foundry.utils.randomID(), name: names[0] }, "none"); await wait(200);
+      out.twice = mine[0]?.textContent.includes("×2");
       for ( const n of mine ) n.click(); await wait(200);
       tellNothingToPlay({ uuid: "test." + foundry.utils.randomID(), name: "Test empty 6" }, "none"); await wait(200);
       const next = [...document.querySelectorAll("#notifications .notification")].filter(n => n.textContent.includes("Test empty"));
       out.afterClose = next.map(n => n.textContent.includes("Test empty 1")); for ( const n of next ) n.click();
       return out;`);
-    ctx.expect(five?.notices === 1 && five.named === 5 && five.lines === 4 && five.later && JSON.stringify(five.afterClose) === "[false]",
-      `five more traps with nothing to launch: one notice names them all, a later one still shows, once closed it starts afresh (${JSON.stringify(five)})`);
+    ctx.expect(five?.notices === 1 && five.named === 5 && five.lines === 4 && five.twice && five.later && JSON.stringify(five.afterClose) === "[false]",
+      `five more traps with nothing to launch: one notice names them all, two of the same name are counted, a later one still shows, once closed it starts afresh (${JSON.stringify(five)})`);
 
     // 6. A trap the GM took out of play: saved with no trap chosen, then with one, it stays out.
     const kept = await gm(ask + `

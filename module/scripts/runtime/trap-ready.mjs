@@ -70,7 +70,7 @@ export function tellNothingToPlay(h, reason) {
   if ( (Date.now() - (told.get(h.uuid) ?? 0)) < TOLD_DELAY_MS ) return;
   told.set(h.uuid, Date.now());
   const name = h.name || loc(h.wall ? "TrappedTrap.ThisDoor" : (h.kind === "container") ? "TrappedTrap.ThisContainer" : "TrapZone.ThisTrap");
-  tellGMs(`${loc("TrapReady.Title", { name })} ${loc(REASONS[reason])}`, { permanent: true, group: "trapReady" });
+  tellGMs(`${loc("TrapReady.Title", { name })} ${loc(REASONS[reason])}`, { permanent: true, group: "trapReady", key: h.uuid });
 }
 
 export function registerTrapReady() {

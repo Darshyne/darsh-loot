@@ -86,6 +86,9 @@ describe("notices of one group (feedback.mjs tellGMs)", () => {
       for ( const text of ["A", "B", "A"] ) tellGMs(text, { permanent: true, group: "x" });
       expect(shown.map(n => n.text)).toEqual(["A<br>B"]);
       shown.length = 0;
+      for ( const [text, key] of [["A", "one"], ["A", "two"], ["A", "one"], ["B", "three"], ["C", "three"]] ) tellGMs(text, { permanent: true, group: "x", key });
+      expect(shown.map(n => n.text), "two traps with the same words are counted, one told again is not").toEqual(["A (×2)<br>C"]);
+      shown.length = 0;
       tellGMs("C", { permanent: true, group: "x" });
       tellGMs("D", { permanent: true });
       expect(shown).toEqual([{ text: "C", options: { permanent: true } }, { text: "D", options: { permanent: true } }]);

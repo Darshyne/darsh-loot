@@ -116,29 +116,36 @@ const NOTE_QUERY = `${MODULE_ID}.gmNote`;
 /**
  * Tell the connected GMs something the players must not learn, in a notification: a whispered chat message is received by every client,
  * only not shown. `permanent`: it stays until closed. `group`: added to the notice of that name if it is still on screen (Foundry
- * shows five notices at most: permanent ones would hold back all the others).
+ * shows five notices at most: permanent ones would hold back all the others). `key`: what this line is about; the same thing told again
+ * replaces its line, two different things with the same words are counted (« ×2 »).
  */
-export function tellGMs(text, { permanent=false, group=null }={}) {
+export function tellGMs(text, { permanent=false, group=null, key=text }={}) {
   for ( const user of game.users.filter(u => u.active && u.isGM) ) {
-    if ( user.isSelf ) noteHere({ text, permanent, group }, { user });
-    else user.query(NOTE_QUERY, { text, permanent, group }, { timeout: 5000 }).catch(err => log.warn("a GM was not told:", err.message));
+    if ( user.isSelf ) noteHere({ text, permanent, group, key }, { user });
+    else user.query(NOTE_QUERY, { text, permanent, group, key }, { timeout: 5000 }).catch(err => log.warn("a GM was not told:", err.message));
   }
 }
 
-/** The grouped notices of this client: name → the notification and its lines. */
+/** The grouped notices of this client: name → the notification and its lines, by key. */
 const groups = new Map();
 
-function noteHere({ text, permanent, group }, { user }) {
+function groupText(lines) {
+  const counts = new Map();
+  for ( const line of lines.values() ) counts.set(line, (counts.get(line) ?? 0) + 1);
+  return [...counts].map(([line, n]) => ((n > 1) ? `${line} (×${n})` : line)).join("<br>");
+}
+
+function noteHere({ text, permanent, group, key }, { user }) {
   if ( !user.isGM || !game.user.isGM ) return true;
   const line = foundry.utils.escapeHTML(String(text)), open = group ? groups.get(group) : null;
   if ( open?.note && ui.notifications.has(open.note) ) {
-    if ( open.lines.includes(line) ) return true;
-    open.lines.push(line);
-    ui.notifications.update(open.note, { message: open.lines.join("<br>") });
+    if ( open.lines.get(key) === line ) return true;
+    open.lines.set(key, line);
+    ui.notifications.update(open.note, { message: groupText(open.lines) });
     return true;
   }
   const note = ui.notifications.info(line, { permanent: permanent === true });
-  if ( group ) groups.set(group, { note, lines: [line] });
+  if ( group ) groups.set(group, { note, lines: new Map([[key, line]]) });
   return true;
 }
 
