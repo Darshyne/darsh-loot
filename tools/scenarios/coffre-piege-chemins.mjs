@@ -85,14 +85,16 @@ export default {
     if ( s.missing ) { ctx.log("no user « claude player »: not applicable"); return; }
     if ( !ctx.expect(!!s.chest, `the test scene is ready (${JSON.stringify(s)})`) ) return;
     s.character = await gm(`return game.users.get(args.user).character?.id ?? null;`);
-    ctx.restore(() => gm(`await game.users.get(args.user).update({ character: args.character });` + CLEAN + "return true;"));
+    s.deposits = await gm(`return game.settings.get("darsh-loot", "playerDeposit");`);
+    ctx.restore(() => gm(`await game.users.get(args.user).update({ character: args.character }); await game.settings.set("darsh-loot", "playerDeposit", args.deposits);` + CLEAN + "return true;"));
     const there = await ctx.asPlayer(VIEW, s);
     if ( !ctx.expect(there?.on && !there.gm, `the player's client shows the scene (${JSON.stringify(there)})`) ) return;
     Object.assign(s, await gm(`
       const trapActor = (await Actor.create({ name: "DAS dart trap", type: "npc", flags: { "darsh-loot": { test: true } }, items: [args.DART] })).uuid;
       const other = await Actor.create({ name: "DAS second opener", type: "character", flags: { "darsh-loot": { test: true } }, system: { attributes: { hp: { value: 200, max: 200 } } } });
       const [t] = await scene.createEmbeddedDocuments("Token", [{ name: other.name, actorId: other.id, actorLink: true, x: 600, y: 400 }]);
-      await chest().update({ "system.trap.masked": true });
+      await game.settings.set("darsh-loot", "playerDeposit", "marked");
+      await chest().update({ "system.trap.masked": true, "system.deposit": true });
       const { ensureContainer } = await import(S + "runtime/containers.mjs");
       await ensureContainer(chest());
       const store = await until(() => fromUuidSync(chest().system.actor ?? "", { strict: false }));

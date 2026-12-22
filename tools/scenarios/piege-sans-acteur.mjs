@@ -152,7 +152,7 @@ export default {
     const COPIES = `const copies = () => game.actors.filter(a => a._stats.compendiumSource === args.packed);
       const hp = () => game.actors.get(args.hero).system.attributes.hp.value;
       const fire = async uuids => { const { springTrap, resetTrap } = await import(S + "runtime/traps.mjs"); for ( const u of uuids ) await resetTrap(fromUuidSync(u));
-        const before = hp(); const fired = await Promise.all(uuids.map(u => springTrap(fromUuidSync(u), scene.tokens.get(args.token), "open"))); await until(() => hp() < before, 8000); await wait(500); return { fired, lost: before - hp() }; };`;
+        const before = hp(); const fired = await Promise.all(uuids.map(u => springTrap(fromUuidSync(u), scene.tokens.get(args.token), "open"))); if ( fired.some(Boolean) ) await until(() => hp() < before, 8000); await wait(500); return { fired, lost: before - hp() }; };`;
     const packed = await gm(COPIES + `
       const start = copies().length, r = await fire([args.chest, args.second]);
       const [c] = copies();
@@ -178,6 +178,12 @@ export default {
       await use(args.chest, empty);
       const none = []; for ( let i = 0; i < 3; i++ ) none.push(...(await fire([args.chest])).fired);
       const copied = of(empty);
+      return { none, copied, one: one.uuid, two: two.uuid };`, { DART });
+    ctx.expect(rest?.copied === 0 && rest.none.every(f => f === false), `an empty compendium actor set off three times: nothing goes off, no copy (${JSON.stringify(rest)})`);
+    const folder = await gm(COPIES + `
+      const [one, two] = [args.one, args.two].map(uuid => ({ uuid }));
+      const of = a => game.actors.filter(x => x._stats.compendiumSource === a.uuid).length;
+      const use = (uuid, a) => fromUuidSync(uuid).update({ "system.trap.actor": a.uuid });
       // The folder there is (the owner's perhaps) steps aside for the time of the check.
       const isOurs = f => (f.type === "Actor") && f.getFlag("darsh-loot", "trapActors");
       const old = game.folders.filter(isOurs);
@@ -190,9 +196,8 @@ export default {
       await Actor.deleteDocuments(game.actors.filter(a => [one.uuid, two.uuid].includes(a._stats.compendiumSource)).map(a => a.id));
       for ( const f of fresh ) await f.delete();
       for ( const f of old ) await f.setFlag("darsh-loot", "trapActors", true);
-      return { none, copied, both: both.fired, folders: fresh.length, copies: copies2 };`, { DART });
-    ctx.expect(rest?.copied === 0 && rest.none.every(f => f === false), `an empty compendium actor set off three times: nothing goes off, no copy (${JSON.stringify(rest)})`);
-    ctx.expect(rest?.folders === 1 && rest.copies.join() === "1,1" && rest.both.every(Boolean), `two different compendium actors at once: one folder, one copy each (${JSON.stringify(rest)})`);
+      return { both: both.fired, folders: fresh.length, copies: copies2 };`, { one: rest?.one, two: rest?.two });
+    ctx.expect(folder?.folders === 1 && folder.copies.join() === "1,1" && folder.both.every(Boolean), `two different compendium actors at once: one folder, one copy each (${JSON.stringify(folder)})`);
 
     // 5. A hazard with nothing to play: no public card, no memory.
     const hazard = await gm(`
