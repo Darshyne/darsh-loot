@@ -21,8 +21,7 @@ import { pickOnMap } from "./pick.mjs";
 import { MechanismConfig } from "../apps/mechanism-config.mjs";
 import { MECHANISM_ZONE, MechanismZoneType } from "../adapter/zone-behaviors.mjs";
 import { behaviorConcealed, tilesIn } from "../adapter/hidden.mjs";
-import { clickTrapsOn, trapHandle, isTrapToken, anyKnown } from "../adapter/trapped.mjs";
-import { sceneTraps } from "../adapter/trap-behavior.mjs";
+import { clickTrapsOn, trapHandle, isTrapToken, anyKnown, allTraps } from "../adapter/trapped.mjs";
 import { regionDistance, creatureSize } from "../adapter/dnd5e.mjs";
 import { engineBudgetIssues, engineSpend, engineObjectToken } from "../adapter/engine.mjs";
 import { activatesOn, actuation, actionMode, runsOnReverse, normalizeAction, actionReady, doorChange, visibilityChange, imageFor }
@@ -46,8 +45,8 @@ export function clickable(region) {
   return !!region && (mechanismsOn(region, "click").length > 0 || clickTrapsOn(region).length > 0);
 }
 
-/** Does a trap have its place or its trigger here? The module then names the region after it. */
-const holdsTrap = region => sceneTraps(region.parent).some(b => (b.region === region) || (trapHandle(b)?.triggerRegion === region));
+/** Is this region a part of any trap — a zone's, a chest's, a door's, a token's? The module names the regions it makes after their trap. */
+const holdsTrap = region => allTraps(region.parent).some(h => [h.region, h.triggerRegion, h.effectRegion, h.source.doc].includes(region));
 
 /**
  * The name shown for a region one uses. For the GM: its mechanism's, its trap's, otherwise the region's. For a player, and in the chat

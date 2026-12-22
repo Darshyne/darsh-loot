@@ -50,6 +50,25 @@ describe("a trap's name is the GM's (TRP-119)", () => {
     expect(names(region)).toEqual([player, master, player]);
   });
 
+  it.each(["a chest", "a door", "a token"])("an unnamed lever on the area hit by the trap of %s: never the region's name", async kind => {
+    const scene = await world();
+    const region = put(scene, "Region", { _id: "area", name: "SECRET region", shapes: square(100, 100), behaviors: [lever("")] });
+    expect(names(region), "no trap yet: the region's name").toEqual(["SECRET region", "SECRET region", "SECRET region"]);
+    const trap = { enabled: true, effectRegion: region.uuid };
+    if ( kind === "a chest" ) put(scene, "Region", { _id: "chest", name: "Chest", shapes: square(900, 900),
+      behaviors: [{ _id: "c", type: `${DAS}.container`, name: "Chest", system: { trap } }] });
+    else if ( kind === "a door" ) scene.walls = [{ documentName: "Wall", door: 1, uuid: "W", parent: scene, getFlag: (_scope, key) => (key === "trap") ? trap : undefined }];
+    else await scene.tokens.get("tok").update({ [`flags.${DAS}.trap.effectRegion`]: region.uuid });
+    expect(names(region)).toEqual([NEUTRAL, "SECRET region", NEUTRAL]);
+  });
+
+  it("the region the module lays under a trap token is not called by it either", async () => {
+    const scene = await world();
+    const region = scene.regions.get("auto-tok");
+    await region.createEmbeddedDocuments("RegionBehavior", [lever("")]);
+    expect(names(region)[0]).toBe(NEUTRAL);
+  });
+
   it("whoever disarms it, the table reads « this trap »; a chest keeps the chest's name", () => {
     expect(publicTrapName({ kind: "zone", name: "SECRET" })).toBe("DLO.TrapZone.ThisTrap");
     expect(publicTrapName({ kind: "token", name: "SECRET" })).toBe("DLO.TrapZone.ThisTrap");
