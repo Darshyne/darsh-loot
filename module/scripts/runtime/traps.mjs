@@ -60,9 +60,12 @@ const asHandle = x => ((x?.kind && x.doc) ? x : trapHandle(x));
 /*  Réarmement, hauteur, cibles                 */
 /* -------------------------------------------- */
 
-/** Le piège est-il armé maintenant ? Un réarmement par délai se constate ici (temps du monde). */
+/**
+ * Is the trap armed now? A rearm by delay is seen here (world time). Out of play, it is not: it goes off for nobody, stops nobody, asks
+ * nothing (third review of lot 5d: a zone out of play by its own mark still halted the token that entered).
+ */
 function armedNow(h) {
-  return !!h && armedAt(h.trap, game.time.worldTime);
+  return !!h && !trapMasked(h) && armedAt(h.trap, game.time.worldTime);
 }
 
 /** Le piège (poignée ou document) est-il armé maintenant ? Pour les mécanismes (runtime/mechanisms.mjs). */
@@ -403,7 +406,7 @@ export async function trapGate(target, looter, moments=["open"], { use=false }={
  */
 async function syncAvoid(scene) {
   if ( !scene ) return;
-  const wanted = new Set([...sceneTraps(scene), ...sceneTrapTokens(scene)].map(trapHandle).filter(h => h?.triggerRegion && handleKnown(h) && enterActivated(h))
+  const wanted = new Set([...sceneTraps(scene), ...sceneTrapTokens(scene)].map(trapHandle).filter(h => h?.triggerRegion && handleKnown(h) && enterActivated(h) && !trapMasked(h))
     .map(h => h.triggerRegion));
   for ( const region of scene.regions ) {
     const ours = region.getFlag(MODULE_ID, "avoidByTrap") === true;
@@ -742,6 +745,7 @@ export function registerTraps() {
   route("deleteRegionBehavior", "spotted trap", behavior => { if ( behavior.type === TRAP_ZONE ) syncScene(behavior.parent?.parent); });
   route("createRegion", "spotted trap", region => { for ( const b of region.behaviors ) sync(b); });
   route("deleteRegion", "spotted trap", region => syncScene(region.parent));
+  route("updateRegion", "spotted trap", (region, changes) => { if ( "hidden" in changes ) syncScene(region.parent); });   // out of play: no longer avoided
   migrateOnce().catch(err => log.warn("trap migration:", err.message));
   // 0.16.0 : coffres et portes piégés — DD lus dans l'acteur piège, ouverture, crochetage raté, menu de la porte.
   const syncTrapped = doc => {
