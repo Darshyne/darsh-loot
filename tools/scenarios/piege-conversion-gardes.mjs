@@ -217,6 +217,8 @@ export default {
       const out = { error: await tried(() => convertToken(token("marked"))) };
       Object.assign(out, { live: live("marked"), same: state() === before });
       await share(null); await wait(1000);
+      // Once out of play and back, the other trap keeps a « masked: false » of its own: part of what is there before.
+      for ( const out of [true, false] ) { await maskTrapGroup(trapHandle(mate), out); await wait(800); }
       const alone = state();
       const b = await convertToken(token("marked")); await wait(1000);
       const mine = () => trapMasked(trapHandle(b));
