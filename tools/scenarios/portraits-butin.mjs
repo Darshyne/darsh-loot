@@ -70,12 +70,15 @@ export default {
         lever: [{ type: "mechanism", system: { label: "Old lever" } }], leverOut: [{ type: "mechanism", system: { label: "SECRET-leverOut" } }],
         leverTrap: [{ type: "trap", system: { armed: true, label: "SECRET-leverTrap", trigger: "click", hidden: toFind } }]
       };
+      // A creature of this size does not set them off: only what the menu says of an armed trap matters here.
+      for ( const [b] of Object.values(make) ) if ( b.type === "trap" ) b.system.minSize = "grg";
+      const [tile] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/chest.svg" }, x: 700, y: 300, width: 100, height: 100 }]);
       const at = { empty: { x: 500, y: 300 } }, regions = {};
       let i = 0;
       for ( const [key, behaviors] of Object.entries(make) ) {
         const x = 700 + (200 * i++);
         at[key] = { x, y: 300 };
-        const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "SECRET-" + key, hidden: key.endsWith("Out"), shapes: [{ type: "rectangle", x, y: 300, width: 100, height: 100 }],
+        const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "SECRET-" + key, hidden: key.endsWith("Out"), flags: (key === "chest") ? { "darsh-loot": { tile: tile.id } } : {}, shapes: [{ type: "rectangle", x, y: 300, width: 100, height: 100 }],
           behaviors: behaviors.map(b => ({ ...b, type: "darsh-loot." + b.type, name: "SECRET-" + key })) }]);
         regions[key] = region.id;
       }
@@ -118,7 +121,7 @@ export default {
     await put(s.token, "chest");
     const chest = await look("chest", `const portrait = menu.portraits.find(b => b.name === "SECRET-chest"); if ( portrait ) menu = await pick("SECRET-chest"); menu.portrait = !!portrait;
       menu.ran = await choose(loc("Window.SearchContainer")); menu.windows = windows().length; for ( const a of windows() ) await a.close({ animate: false });`);
-    ctx.expect(chest.seen.length === 1 && chest.seen[0].bounds?.width === 100, `own token on the shown chest: it is declared, with its frame (${tell(chest.seen)})`);
+    ctx.expect(chest.seen.length === 1 && chest.seen[0].bounds?.width === 100 && chest.seen[0].img === "icons/svg/chest.svg", `own token on the shown chest: it is declared, with its frame and its tile's image (${tell(chest.seen)})`);
     ctx.expect(chest.menu.ran && chest.menu.windows === 1, `« ${words.search} » from there opens the chest (${tell([chest.first.portraits, chest.menu.labels, chest.menu.windows])})`);
     await put(s.token, "trapFound");
     const trap = await look("trapFound", `if ( menu.portraits.length ) menu = await pick(loc("PointTargets.Trap"));`);

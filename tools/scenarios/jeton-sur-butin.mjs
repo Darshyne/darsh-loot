@@ -3,7 +3,7 @@
  * keyboard events on the canvas:
  *  1. OBJ-52: own token on a corpse, on a chest, on a pile, `clickToLoot` off / reach / walk: a press and drag moves the token, a plain
  *     click selects it and opens no loot window; the corpse alone still opens with a click;
- *  2. OBJ-53: the token moves onto a container's square by drag, by an arrow key and by the engine's « Move here », for a chest shown, still to
+ *  2. OBJ-53: the token moves onto a container's square by drag, by the keyboard (D: in V14 the arrow keys pan the map) and by the engine's « Move here », for a chest shown, still to
  *     be found, out of play (masked): it gets there, and the last two show nothing (no cursor, no notice, no message received, not found).
  * Everything is found by id. Restored: the settings, the viewed scene, the pause; the test documents are deleted.
  *
@@ -26,8 +26,9 @@ const TOOLS = `
     for ( let i = 1; i <= 10; i++ ) { send("pointermove", { x: from.x + ((to.x - from.x) * i / 10), y: from.y + ((to.y - from.y) * i / 10) }, 1); await wait(40); }
     await wait(150); send("pointerup", to); await wait(2500);
     const r = { x: hero()._source.x, y: hero()._source.y, windows: windows().length }; await closeAll(); return r; };
-  const arrow = async key => { hero().object.control({ releaseOthers: true }); await wait(100); canvas.app.view.focus?.(); document.activeElement?.blur?.();
-    const at = type => window.dispatchEvent(new KeyboardEvent(type, { key, code: key, bubbles: true, cancelable: true })); at("keydown"); await wait(300); at("keyup"); await wait(2000); };
+  /** One step to the right with the keyboard. */
+  const step = async () => { hero().object.control({ releaseOthers: true }); await wait(100); canvas.app.view.focus?.(); document.activeElement?.blur?.();
+    const at = type => window.dispatchEvent(new KeyboardEvent(type, { key: "d", code: "KeyD", bubbles: true, cancelable: true })); at("keydown"); await wait(300); at("keyup"); await wait(2000); };
   /** What this client is told and receives while \`run\` goes. */
   const told = async run => { const said = [], back = {}, known = new Set(game.messages.keys());
     for ( const k of ["info", "warn", "error"] ) { back[k] = ui.notifications[k]; ui.notifications[k] = function(m, ...rest) { said.push(k + ": " + m); return back[k].call(this, m, ...rest); }; }
@@ -117,7 +118,7 @@ export default {
       const quiet = name !== "shown";
       const ways = {
         drag: [300, `await drag(center(hero()), { x: 650, y: args.y + 50 });`],
-        arrow: [500, `await arrow("ArrowRight");`],
+        keyboard: [500, `await step();`],
         "Move here": [300, `hero().object.control({ releaseOthers: true }); await wait(100);
           await game.modules.get("dnd5e-combat").api.ui.groundMenu({ x: 650, y: args.y + 50 }).find(e => e.label === game.i18n.localize("DND5ECOMBAT.Menu.SeDeplacer"))?.run(new Event("click")); await wait(4000);`]
       };
