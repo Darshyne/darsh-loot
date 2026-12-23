@@ -1,4 +1,5 @@
 /** Bench only: the last steps of scene 5, tokens stacked with tokens, a door, a mount or one that the GM hides. */
+import { aiming } from "./bench-plays-aim.mjs";
 import { word } from "./words.mjs";
 
 export async function stacks({ gm, player, say, id, fr, shoot }) {
@@ -26,4 +27,5 @@ export async function stacks({ gm, player, say, id, fr, shoot }) {
   const theirs = await open(player, at(19, 9, id("token", "over"))), mine = await open(gm, at(19, 9)); await shoot("etape-21", "player");
   say(21, !theirs.portraits.length && names(mine, ["Familier du dessus", "Garde caché"]), { player: theirs, gm: mine });
   await player("closeMenu(); return true;"); await gm("closeMenu(); canvas.tokens.releaseAll(); return true;");
+  await aiming({ player, gm, say, id, shoot });
 }

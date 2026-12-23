@@ -60,7 +60,7 @@ describe("test scenes for the owner's eye check", () => {
     walk(CORE_WORDS ?? {});
     const shapes = own.filter(v => v.replace(/\{\w+\}/g, "").length > 14).map(v => new RegExp(`^${v.split(/\{\w+\}/).map(p => p.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")).join(".+")}$`));
     const copied = [];
-    for ( const file of ["steps-doors", "steps-table", "steps-levels", "protocol-texts", "bench-plays-doors", "bench-plays-table", "bench-plays-after", "bench-plays-levels"] ) {
+    for ( const file of ["steps-doors", "steps-table", "steps-levels", "protocol-texts", "bench-plays-doors", "bench-plays-table", "bench-plays-after", "bench-plays-levels", "bench-plays-aim", "bench-plays-click"] ) {
       const text = readFileSync(`tools/essai/${file}.mjs`, "utf8").replace(/title: "[^"]+"/g, "");   // a scene's own title
       for ( const [, a, b] of text.matchAll(/« ([^«»{}]+) »|"([^"\n]+)"/g) ) if ( shapes.some(s => s.test(a ?? b)) ) copied.push(`${file}: ${a ?? b}`);
     }

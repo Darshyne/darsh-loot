@@ -43,7 +43,10 @@ const MENU = {
     { who: "MJ", do: "Clic droit sur l'icône de la porte « 18 ». Un Garde est posé dessus.", see: "Deux portraits : « {{core:Menu.Porte}} » et « Garde de la porte »." },
     { who: "J", do: "Sélectionnez la Cavalière, au point « 19–20 ». Clic droit sur la Monture, puis « {{core:Monture.Monter|name=Monture}} ».", see: "La Cavalière se place au milieu de la Monture." },
     { who: "MJ", do: "Clic droit sur la Cavalière en selle. Faites un clic droit sur le portrait de la Monture, puis sur celui de la Cavalière.", see: "Deux portraits. Chaque clic droit sélectionne la bonne créature." },
-    { who: "J", do: "Clic droit sur le Familier, au point « 21 ». Le MJ a caché un Garde dessous. Puis refaites-le côté MJ.", see: "Côté joueur, aucun portrait : rien ne trahit le Garde. Côté MJ, deux portraits." }
+    { who: "J", do: "Clic droit sur le Familier, au point « 21 ». Le MJ a caché un Garde dessous. Puis refaites-le côté MJ.", see: "Côté joueur, aucun portrait : rien ne trahit le Garde. Côté MJ, deux portraits." },
+    { who: "J", do: "Sélectionnez le Mage, au point « 22–24 ». Avec sa feuille ou sa barre, attaquez avec « Arc (essai) ». Placez la souris au milieu de la Cavalière en selle, sans cliquer. Appuyez sur Tab, puis cliquez.", see: "En haut de l'écran : « {{core:Visee.Pile|name=Cavalière|rank=1|count=2}} ». Après Tab, le cadre passe sur la Monture, et la ligne dit « {{core:Visee.Pile|name=Monture|rank=2|count=2}} ». Le clic attaque la Monture, pas la Cavalière." },
+    { who: "J", do: "Attaquez encore avec « Arc (essai) ». Placez la souris sur la pile « 15 · 23–24 ». Appuyez deux fois sur Tab, une fois sur Maj + Tab, puis encore une fois sur Tab. Cliquez.", see: "La ligne nomme tour à tour le Garde du haut, la Volante du milieu et le Garde du bas. Maj + Tab revient au précédent. Le clic attaque le Garde du bas, sous les deux autres." },
+    { who: "J", do: "Lancez le sort « Projectile magique » du Mage. Sur la même pile : un clic, puis deux fois Tab, puis deux clics.", see: "Le premier projectile part sur le Garde du haut, les deux autres sur le Garde du bas. La Volante du milieu ne perd rien." }
   ]
 };
 
@@ -59,7 +62,11 @@ const LOOT_WALK = {
     { who: "MJ", do: "Posez l'Aventurière à côté du piège « 5–6 ». Puis, côté joueur, clic droit sur ce piège.", see: "Le menu propose « {{TrappedTrap.Disarm}} ». Le nom « Nom secret du piège » n'est écrit nulle part." },
     { who: "J", do: "Choisissez « {{TrappedTrap.Disarm}} », puis « {{TrapZone.ConfirmYes}} ».", see: "Le tchat dit « {{TrapZone.DisarmCard|name=Aventurière|trap=@TrapZone.ThisTrap}} » Pas de nom secret." },
     { who: "J", do: "Faites marcher le Halfelin sur les flammes « 7 ».", see: "Il perd 5 points de vie. « {{Hazard.HitCard|name=Halfelin|hazard=Flammes}} » Un danger visible garde son nom." },
-    { who: "MJ", do: "Posez l'Aventurière à côté du levier « 8 ». Puis, côté joueur, clic droit dessus et « {{Mechanism.Use|name=Vieux levier}} ».", see: "Vous entendez le levier. La porte à droite s'ouvre." }
+    { who: "MJ", do: "Posez l'Aventurière à côté du levier « 8 ». Puis, côté joueur, clic droit dessus et « {{Mechanism.Use|name=Vieux levier}} ».", see: "Vous entendez le levier. La porte à droite s'ouvre." },
+    { who: "J", set: "DAS · Core, onglet « {{core:Reglages.Onglet.mouse}} » : « {{core:Reglage.clickToAttack.Nom}} » sur « {{core:Reglage.clickToAttack.always}} ». DAS · Loot & Trade : « {{Settings.ClickToLoot.Name}} » sur « {{Settings.ClickToLoot.Off}} ».", do: "Amenez l'Aventurière juste à côté de l'ennemi mort « 9–11 ». Survolez ce mort, puis cliquez-le.", see: "Le curseur de fouille s'affiche. Le clic ne fait rien : aucune attaque, aucune fenêtre, l'Aventurière ne bouge pas." },
+    { who: "J", do: "Faites un clic droit sur le même mort.", see: "Le menu propose toujours de le fouiller." },
+    { who: "J", set: "DAS · Loot & Trade : « {{Settings.ClickToLoot.Name}} » sur « {{Settings.ClickToLoot.Walk}} ».", do: "Cliquez encore l'ennemi mort.", see: "La fenêtre « {{Window.Title|name=Ennemi mort}} » s'ouvre. Aucune attaque. Fermez-la." },
+    { who: "J", do: "Cliquez l'ennemi debout « 12 ». Il se tient sur un autre mort.", see: "L'Aventurière va l'attaquer. Aucune fenêtre de fouille : l'ennemi vivant passe avant le mort sous lui. Remettez ensuite « {{core:Reglage.clickToAttack.Nom}} » sur « {{core:Reglage.clickToAttack.off}} »." }
   ]
 };
 

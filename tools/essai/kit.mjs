@@ -46,15 +46,18 @@ function creature(name, img, { player=false, items=[], flags={}, ...stats }={}) 
 }
 
 const TOOLS_ITEM = { name: "Outils de voleur (essai)", type: "tool", img: "icons/svg/padlock.svg", system: { type: { value: "", baseItem: "thief" }, proficient: 1 } };
+/** A weapon of ours, always at hand. `attack` +20: only a natural 1 misses. */
+const weapon = (name, img, kind, range) => ({ name, type: "weapon", img, system: { quantity: 1, equipped: true, proficient: 1, type: { value: kind }, range, damage: { base: { number: 1, denomination: 4, types: ["piercing"] } },
+  activities: { dasAttack0000000: { _id: "dasAttack0000000", type: "attack", attack: { bonus: "20", type: { value: kind === "simpleR" ? "ranged" : "melee", classification: "weapon" } } } } } });
 const WIZARD = { name: "Magicien (essai)", type: "class", img: "icons/svg/book.svg", system: { identifier: "wizard", levels: 5, spellcasting: { progression: "full", ability: "int" } } };
 
 export const ACTORS = {
   // 30 in every ability: picking a lock (DC 5) or finding a trap (DC 1) never depends on the die.
-  hero: creature("Aventurière", "icons/svg/cowled.svg", { player: true, score: 30, items: [TOOLS_ITEM] }),
+  hero: creature("Aventurière", "icons/svg/cowled.svg", { player: true, score: 30, items: [TOOLS_ITEM, weapon("Épée (essai)", "icons/svg/sword.svg", "simpleM", { reach: 5, units: "ft" })] }),
   small: creature("Halfelin", "icons/svg/mystery-man.svg", { player: true, size: "sm" }),
   tiny: creature("Familier", "icons/svg/pawprint.svg", { player: true, size: "tiny" }),
   flier: creature("Volante", "icons/svg/wing.svg", { player: true, fly: 60 }),
-  mage: creature("Mage", "icons/svg/book.svg", { player: true, score: 18, items: [WIZARD] }),
+  mage: creature("Mage", "icons/svg/book.svg", { player: true, score: 18, items: [WIZARD, weapon("Arc (essai)", "icons/svg/target.svg", "simpleR", { value: 200, long: 600, units: "ft" })] }),
   guard: creature("Garde", "icons/svg/shield.svg", { hp: 50, items: [{ name: "Épée du garde", type: "weapon", img: "icons/svg/sword.svg", system: { quantity: 1, properties: ["gear"] } }] }),
   rat: creature("Rat", "icons/svg/mole.svg", { hp: 50, size: "tiny" }),
   ogre: creature("Ogre", "icons/svg/terror.svg", { hp: 80, size: "lg" }),

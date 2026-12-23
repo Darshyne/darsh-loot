@@ -22,11 +22,11 @@ const MENU_PLAN = {
     token("guard", 2, 9, { key: "low", name: "Garde du bas", ...tinted("#6fa8dc") }), token("flier", 2, 9, { key: "middle", name: "Volante du milieu", elevation: 10 }), token("guard", 2, 9, { key: "high", name: "Garde du haut", elevation: 20, ...tinted("#e0b050") }),
     token("rat", 6, 10, { sort: 10 }), token("ogre", 5, 9), token("guard", 10, 9, { key: "corpse", name: "Garde mort", dead: true, ...tinted("#9a5a5a") }), token("small", 10, 9, { key: "looter", sort: 10 }),
     token("guard", 13, 9, { key: "at door", name: "Garde de la porte" }), token("mount", 15, 9), token("hero", 17, 9, { key: "rider", name: "Cavalière" }),
-    token("guard", 19, 9, { key: "unseen", name: "Garde caché", hide: true }), token("tiny", 19, 9, { key: "over", name: "Familier du dessus", sort: 10 })],
+    token("guard", 19, 9, { key: "unseen", name: "Garde caché", hide: true }), token("tiny", 19, 9, { key: "over", name: "Familier du dessus", sort: 10 }), token("mage", 18, 6)],
   piles: [[15, 2]],
   spots: [spot("1–5 · 13", "Garde et Volante", 1, 1), spot("6", "Coffre", 5, 1), spot("7", "Piège repéré", 8, 1), spot("7", "Levier", 11, 1), spot("7", "Tas", 14, 1),
     spot("8", "Case du Halfelin", 8, 5), spot("9", "Case vide ?", 11, 5), spot("10 · 14", "Créature sans nom", 5, 5), spot("11–12", "Case vide", 14, 5),
-    spot("15", "Trois hauteurs", 1, 8), spot("16", "Ogre et Rat", 5, 8), spot("17", "Vivant et mort", 9, 8), spot("18", "Porte", 13, 8), spot("19–20", "Monture", 15, 8), spot("21", "Dessous ?", 19, 8)]
+    spot("15 · 23–24", "Trois hauteurs", 1, 8), spot("16", "Ogre et Rat", 5, 8), spot("17", "Vivant et mort", 9, 8), spot("18", "Porte", 13, 8), spot("19–20 · 22", "Monture", 15, 8), spot("21", "Dessous ?", 19, 8), spot("22–24", "Mage", 18, 5)]
 };
 
 const LOOT_WALK_PLAN = {
@@ -35,8 +35,10 @@ const LOOT_WALK_PLAN = {
   regions: [chest("chest", "Coffre du passage", 6, 2), zone("found", "Nom secret du piège", 9, 2, { found: true }),
     zone("hazard", "Flammes", 9, 6, { found: true, actor: "flame", variant: "hazard", hidden: { enabled: false }, rearm: "time", delay: 0 }, { img: "icons/svg/fire.svg" }),
     lever("lever", "Vieux levier", 12, 6, [{ type: "door", mode: "open", target: wallUuid("butin", "gate") }])],
-  tokens: [token("guard", 2, 2, { key: "corpse", name: "Garde mort", dead: true }), token("hero", 2, 2), token("small", 2, 6)],
-  spots: [spot("1–3", "Corps", 1, 1), spot("4", "Coffre", 5, 1), spot("5–6", "Piège repéré", 8, 1), spot("7", "Flammes", 8, 5), spot("8", "Levier", 11, 5)]
+  tokens: [token("guard", 2, 2, { key: "corpse", name: "Garde mort", dead: true }), token("hero", 2, 2), token("small", 2, 6),
+    token("guard", 12, 2, { key: "dead foe", name: "Ennemi mort", dead: true, disposition: -1, ...tinted("#9a5a5a") }),
+    token("guard", 6, 4, { key: "under foe", name: "Mort sous l'ennemi", dead: true, ...tinted("#9a5a5a") }), token("guard", 6, 4, { key: "foe", name: "Ennemi debout", disposition: -1, sort: 10, ...tinted("#e0b050") })],
+  spots: [spot("1–3", "Corps", 1, 1), spot("4", "Coffre", 5, 1), spot("5–6", "Piège repéré", 8, 1), spot("7", "Flammes", 8, 5), spot("8", "Levier", 11, 5), spot("9–11", "Ennemi mort", 11, 1), spot("12", "Ennemi debout", 5, 3)]
 };
 
 const pair = (key, col, row, on={}, mover={}) => [token("guard", col, row, { key: `${key} under`, name: `Garde ${key} dessous`, displayName: 0, ...on }),

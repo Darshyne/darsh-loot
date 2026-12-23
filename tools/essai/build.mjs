@@ -113,16 +113,15 @@ async function makeFolders() {
   await Folder.implementation.createDocuments(FOLDER_TYPES.map(type => ({ _id: essaiFolder(type), name: FOLDER, type, sorting: "m", color: "#8c6d1f", flags: MARK })), { keepId: true });
 }
 
-/** `after` steps need two things of dnd5e's own free rules pack: a scroll and the spell itself. Without the pack, those steps are not playable. */
-async function giveSphere() {
-  const pack = game.packs.get("dnd5e.spells24"), entry = pack ? (await pack.getIndex({ fields: ["system.identifier"] })).find(e => e.system?.identifier === "flaming-sphere") : null;
-  const spell = entry ? await pack.getDocument(entry._id) : null, mage = game.actors.get(idOf("actor mage"));
-  if ( !spell || !mage ) return false;
-  const scroll = await Item.implementation.createScrollFromSpell(spell, {}, { dialog: false });
-  const known = spell.toObject();
-  known.system.prepared = 1;
-  await mage.createEmbeddedDocuments("Item", [scroll.toObject?.() ?? scroll, known]);
-  await mage.update({ "system.spells.spell2.value": mage.system.spells.spell2?.max || 3 });
+/** The Mage's spells, from dnd5e's own free rules pack: Flaming Sphere (and its scroll) and Magic Missile. Without the pack, their steps are not playable. */
+async function giveSpells() {
+  const pack = game.packs.get("dnd5e.spells24"), index = pack ? await pack.getIndex({ fields: ["system.identifier"] }) : [], mage = game.actors.get(idOf("actor mage"));
+  const [sphere, missile] = await Promise.all(["flaming-sphere", "magic-missile"].map(id => { const entry = index.find(e => e.system?.identifier === id); return entry ? pack.getDocument(entry._id) : null; }));
+  if ( !sphere || !missile || !mage ) return false;
+  const scroll = await Item.implementation.createScrollFromSpell(sphere, {}, { dialog: false });
+  const known = [sphere, missile].map(s => { const data = s.toObject(); data.system.prepared = 1; return data; });
+  await mage.createEmbeddedDocuments("Item", [scroll.toObject?.() ?? scroll, ...known]);
+  await mage.update({ "system.spells.spell1.value": mage.system.spells.spell1?.max || 4, "system.spells.spell2.value": mage.system.spells.spell2?.max || 3 });
   return true;
 }
 
@@ -205,12 +204,12 @@ export async function buildEssai({ playerId=null }={}) {
   const removed = await removeEssai(), home = canvas.scene?.id ?? null;
   await makeFolders();
   await makeActors(playerId);
-  const sphere = await giveSphere();
+  const spells = await giveSpells();
   await JournalEntry.implementation.createDocuments(STEPS.map(journalData), { keepId: true });
   const scenes = [];
   for ( const [i, layout] of LAYOUTS.entries() ) scenes.push(await makeScene(layout, i));
   if ( home && (canvas.scene?.id !== home) ) await game.scenes.get(home)?.view();
-  return { removed, scenes, sphere };
+  return { removed, scenes, spells };
 }
 
 /** The settings the protocol starts from and this world has otherwise: told, never changed. */

@@ -48,7 +48,7 @@ export async function runEssai() {
     const made = await buildEssai(choice);
     const other = settingsToTell(), notes = [];
     if ( !choice.playerId ) notes.push("Ce monde n'a pas de compte joueur : créez-en un, puis relancez la macro.");
-    if ( !made.sphere ) notes.push("Le sort de sphère de feu est introuvable : les étapes 11 à 14 de la dernière scène ne sont pas jouables.");
+    if ( !made.spells ) notes.push("Les sorts du Mage sont introuvables : l'étape 24 de la scène 5 et les étapes 11 à 14 de la scène 7 ne sont pas jouables.");
     if ( other.length ) notes.push(`Ces réglages ne sont pas à leur valeur de départ : ${other.join(" ; ")}.`);
     ui.notifications.info(`${made.scenes.length} scènes d'essai sont prêtes, dans le dossier « DAS · Essai ».`);
     for ( const note of notes ) ui.notifications.warn(note, { permanent: true });

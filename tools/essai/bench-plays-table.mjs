@@ -1,5 +1,6 @@
 /** Bench only: scenes 4 to 7 as played by the scenario `scenes-essai`. The number is the protocol's step. */
 import { ALARM } from "./bench-console.mjs";
+import { corpseClick } from "./bench-plays-click.mjs";
 import { stacks } from "./bench-plays-stack.mjs";
 import { part, word } from "./words.mjs";
 
@@ -77,6 +78,7 @@ async function lootWalk({ gm, player, say, id, put, fr, shoot }) {
   r = await player("await token(args.id).update({ x: 700 }, { animate: false, teleport: true }); return told(() => token(args.id).update({ x: 900 }), 4000);", { id: id("token", "small") }); say(7, (full - (await life()) === 5) && (!fr || heard(r, word("Hazard.HitCard", { name: "Halfelin", hazard: "Flammes" }))), { lost: full - (await life()), ...r });
   await put("small", 2, 6); await put("hero", 11, 6);
   r = await player("return told(async () => { const m = await right(cell(12, 6), args.hero); return [m.labels, await choose(args.label)]; }, 3000);", { hero, label: fr ? word("Mechanism.Use", { name: "Vieux levier" }) : "Use" }); const ds = await gm("return canvas.scene.walls.get(args.id).ds;", { id: id("wall", "gate") }); say(8, ds === 1, { ds, ...r });
+  await corpseClick({ player, say, id, put, fr, shoot });
   await player("await game.settings.set('darsh-loot', 'clickToLoot', args.was); return true;", { was });
 }
 
