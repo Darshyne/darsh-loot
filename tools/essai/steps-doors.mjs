@@ -52,7 +52,7 @@ const SEARCH = {
   steps: [
     { who: "J", do: "Clic droit sur l'Aventurière, puis « {{Hidden.Search}} ». Pendant que la barre avance, déplacez-la d'une case.", see: "« {{Hidden.Interrupted|name=Aventurière}} » Aucun dé n'est lancé." },
     { who: "MJ", do: "Remettez l'Aventurière au point « 2 ». Puis, côté joueur, refaites « {{Hidden.Search}} » sans bouger.", see: "La barre se remplit pendant 10 secondes. Le dé ne part qu'à la fin. Il n'y a qu'un seul jet." },
-    { who: "J", do: "Regardez la fin de cette fouille.", see: "Dans le tchat : « {{Hidden.Found.Cache}} » Un coffre apparaît. La barre avait la couleur du thème, pas du rose. La phrase « Aventurière ne trouve rien » peut aussi s'afficher : elle parle des créatures cachées. Notez si elle vous gêne." },
+    { who: "J", do: "Regardez la fin de cette fouille.", see: "Dans le tchat : « {{Hidden.Found.Cache}} » Un coffre apparaît. La barre avait la couleur du thème, pas du rose. Aucun message ne dit que l'Aventurière ne trouve rien." },
     { who: "J", do: "Refaites tout de suite « {{Hidden.Search}} ».", see: "Une fenêtre prévient : « {{Hidden.Cooldown|name=Aventurière|minutes=1}} » Renoncez." },
     { who: "MJ", set: "DAS · Loot & Trade, onglet « {{SettingsWindow.Tab.search}} » : mettez « {{Settings.SearchCooldown.Name}} » à 0. Posez l'Aventurière à côté du coffre rouge.", do: "Côté joueur, clic droit sur le coffre rouge, puis « {{Hidden.SearchTraps}} ».", see: "La barre, puis un seul jet. Dans le tchat : « {{Hidden.Found.Trap}} »" },
     { who: "MJ", do: "Posez l'Aventurière à côté du coffre bleu. Puis, côté joueur, clic droit sur ce coffre et « {{Hidden.SearchTraps}} ».", see: "« {{Hidden.NothingOn|name=Coffre bleu}} » (Il est piégé, mais trop bien caché.)" },

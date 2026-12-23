@@ -23,7 +23,7 @@ const MENU = {
   key: "menu", title: "Menu contextuel", checks: "Le menu est rangé, montre un portrait par élément superposé, et ne trahit aucun secret.",
   need: "Le MJ dans Foundry, et le joueur dans un second navigateur.",
   steps: [
-    { who: "MJ", do: "Clic droit sur le Garde et la Volante, au point « 1–5 ».", see: "À gauche du menu, deux portraits : le Garde et la Volante." },
+    { who: "MJ", do: "Clic droit sur le Garde et la Volante, au point « 1–5 · 13 ».", see: "À gauche du menu, deux portraits : le Garde et la Volante." },
     { who: "MJ", do: "Cliquez le portrait de l'autre créature.", see: "Le menu devient le sien. Aucun token n'est sélectionné à votre place." },
     { who: "MJ", do: "Lisez ce menu de haut en bas.", see: "Des lignes séparent les groupes. « {{core:Menu.Hud}} » et « {{core:Debogueur.Menu}} » sont tout en bas, ensemble." },
     { who: "MJ", set: "DAS · Core, onglet « {{core:Reglages.Onglet.menu}} » : « {{core:Reglage.actorMenuGesture.Nom}} » sur « {{core:Reglage.actorMenuGesture.Choix.hud}} ».", do: "Cliquez le Garde avec le bouton du milieu de la souris.", see: "Le HUD de Foundry s'ouvre autour du token. Remettez ensuite « {{core:Reglage.actorMenuGesture.Choix.right}} »." },
@@ -32,9 +32,11 @@ const MENU = {
     { who: "MJ", do: "Posez l'Aventurière sur chaque point « 7 » : le piège, le levier, le tas. Chaque fois, côté joueur, faites un clic droit sur elle.", see: "Un second portrait chaque fois. (Pour le tas, visez le coin en haut à gauche de la case : la corde est là.) Celui du piège s'appelle « Piège ». Son vrai nom, « Nom secret du piège », n'est jamais écrit." },
     { who: "J", do: "Clic droit sur le Halfelin, au point « 8 ». Un coffre secret est sous lui.", see: "Aucun portrait de coffre, aucune entrée de coffre. Côté MJ, le même clic droit montre le coffre." },
     { who: "J", do: "Clic droit sur la case « 9 ». Un coffre hors jeu y est caché.", see: "Le menu d'une case vide. Rien ne parle d'un coffre." },
-    { who: "J", do: "Clic droit sur le Familier, au point « 10 ». Il est posé sur une créature sans nom. Survolez le second portrait.", see: "« {{core:Menu.Creature}} ». Son vrai nom, « Espionne masquée », n'est écrit nulle part." },
+    { who: "J", do: "Clic droit sur le Familier, au point « 10 · 14 ». Il est posé sur une créature sans nom. Survolez le second portrait.", see: "« {{core:Menu.Creature}} ». Son vrai nom, « Espionne masquée », n'est écrit nulle part." },
     { who: "MJ", do: "Clic droit sur la case vide « 11–12 ». Fermez le menu. Puis cliquez le bouton « Créer sur la scène », en bas des outils de tokens.", see: "D'abord aucune entrée de création. Après le bouton : « {{core:CreerScene.Actif}} »" },
-    { who: "MJ", do: "Refaites un clic droit sur la même case vide. Puis coupez le bouton.", see: "Le menu propose « {{PlaceMenu.CreateTrap}} » et « {{PlaceMenu.CreateChest}} »." }
+    { who: "MJ", do: "Refaites un clic droit sur la même case vide. Puis coupez le bouton.", see: "Le menu propose « {{PlaceMenu.CreateTrap}} » et « {{PlaceMenu.CreateChest}} »." },
+    { who: "MJ", do: "Clic droit sur le Garde et la Volante, au point « 1–5 · 13 ». Survolez le portrait du Garde, puis faites un clic droit sur ce portrait.", see: "L'infobulle dit « {{core:Menu.PortraitSelectionner}} ». Le Garde est sélectionné, et le menu devient le sien." },
+    { who: "J", do: "Clic droit sur le Familier, au point « 10 · 14 ». Faites un clic droit sur le portrait de la créature sans nom, puis sur celui du Familier.", see: "Le premier ne fait rien : cette créature n'est pas au joueur. Le second sélectionne le Familier." }
   ]
 };
 
@@ -71,9 +73,11 @@ const FIGHT = {
     { who: "MJ", do: "Finissez le tour du Garde G. Sous lui, l'objet d'un sort.", see: NOBODY_FALLS },
     { who: "MJ", set: "DAS · Core, cochez « {{core:Reglages.Vue.Avance}} » en haut, onglet « {{core:Reglages.Onglet.movement}} » : décochez « {{core:Reglage.sharedSpaceProne.Nom}} ».", do: "Finissez le tour du Garde H, posé sur un autre Garde.", see: `${NOBODY_FALLS} Recochez le réglage.` },
     { who: "MJ", do: "C'est au Mage. Avec sa feuille, lisez le parchemin de sphère de feu (il n'y en a qu'un). Posez la sphère à trois cases de lui.", see: "La sphère apparaît. Le parchemin disparaît de la feuille." },
-    { who: "MJ", do: "Passez les tours jusqu'au tour suivant du Mage. Sélectionnez la sphère et faites un clic droit dessus. Puis déplacez-la de 4 cases.", see: "Le menu propose « {{core:Menu.Renvoyer|name=Sphère de feu}} ». La déplacer coûte l'Action Bonus du Mage. La sphère n'a pas de tour à elle : si le sien s'affiche, il passe tout seul. S'il reste affiché, notez-le, puis cliquez « tour suivant »." },
+    { who: "MJ", do: "Passez les tours jusqu'au tour suivant du Mage. Sélectionnez la sphère et faites un clic droit dessus. Puis déplacez-la de 4 cases.", see: "Le menu propose « {{core:Menu.Renvoyer|name=Sphère de feu}} ». La déplacer coûte l'Action Bonus du Mage. La sphère n'a pas de tour à elle : si le sien s'affiche, il passe tout seul." },
     { who: "MJ", do: "Cliquez « {{core:Menu.Renvoyer|name=Sphère de feu}} ». Attendez le tour suivant du Mage. Dans la barre du Mage, clic droit sur le sort de sphère de feu, puis « {{core:SansDAS.Menu}} ». Posez-la.", see: "La sphère apparaît, posée par dnd5e seul. C'est un token ordinaire." },
-    { who: "MJ", do: "Sélectionnez cette nouvelle sphère, clic droit dessus, puis déplacez-la.", see: "Le menu ne propose pas « {{core:Menu.Renvoyer|name=Sphère de feu}} ». La déplacer ne coûte rien au Mage : DAS n'y touche pas. Si le Mage perd sa concentration, elle reste sur la carte : supprimez-la à la main." }
+    { who: "MJ", do: "Sélectionnez cette nouvelle sphère, clic droit dessus, puis déplacez-la.", see: "Le menu ne propose pas « {{core:Menu.Renvoyer|name=Sphère de feu}} ». La déplacer ne coûte rien au Mage : DAS n'y touche pas. Si le Mage perd sa concentration, elle reste sur la carte : supprimez-la à la main." },
+    { who: "MJ", do: "C'est toujours au Mage. Clic droit sur lui, puis « {{core:Menu.Hud}} ». Dans les états, cliquez « Vol » (l'icône avec des ailes). Puis écrivez 10 dans l'élévation et validez avec Entrée.", see: "Le Mage reste en l'air, à 10 pieds. Il ne tombe pas." },
+    { who: "MJ", do: "Toujours dans son HUD, cliquez encore « Vol » pour retirer l'état. Attendez 3 secondes.", see: "Le Mage tombe : son élévation revient à 0. Le tchat propose les dégâts de la chute." }
   ]
 };
 

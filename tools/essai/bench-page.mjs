@@ -36,6 +36,9 @@ const read = () => { const m = document.querySelector(".dnd5e-combat-menu"); ret
 const right = async (p, hold=null, button=2) => { closeMenu(); await canvas.hud.token?.close?.(); canvas.tokens.activate(); canvas.tokens.releaseAll(); if ( hold ) token(hold).object.control({ releaseOthers: true });
   await look(p); send("pointerdown", p, { button, buttons: button === 1 ? 4 : 2 }); await wait(60); send("pointerup", p, { button }); await wait(600); return read(); };
 const portrait = async name => { [...document.querySelectorAll(".dnd5e-combat-menu-portraits button")].find(b => b.getAttribute("aria-label") === name)?.click(); await wait(400); return read(); };
+/** A right-click on a portrait: its tooltip, what is selected afterwards, and the menu. */
+const pickRight = async name => { const b = [...document.querySelectorAll(".dnd5e-combat-menu-portraits button")].find(b => b.getAttribute("aria-label") === name), tip = b?.dataset.tooltipHtml ?? b?.dataset.tooltipText ?? null;
+  b?.dispatchEvent(new MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 })); await wait(600); return { tip, held: canvas.tokens.controlled.map(t => t.id), ...read() }; };
 const choose = async label => { const b = [...document.querySelectorAll(".dnd5e-combat-menu > button")].find(b => b.textContent.trim().startsWith(label)); b?.click(); await wait(300); return !!b; };
 const cell = (col, row) => ({ x: (col * 100) + 50, y: (row * 100) + 50 });
 `;

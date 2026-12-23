@@ -17,8 +17,8 @@ const MENU_PLAN = {
   tokens: [token("guard", 2, 2), token("flier", 2, 2, { elevation: 10 }), token("hero", 6, 2), token("small", 9, 6), token("tiny", 6, 6),
     token("guard", 6, 6, { key: "unnamed", name: "Espionne masquée", displayName: 0, disposition: -1 })],
   piles: [[15, 2]],
-  spots: [spot("1–5", "Garde et Volante", 1, 1), spot("6", "Coffre", 5, 1), spot("7", "Piège repéré", 8, 1), spot("7", "Levier", 11, 1), spot("7", "Tas", 14, 1),
-    spot("8", "Case du Halfelin", 8, 5), spot("9", "Case vide ?", 11, 5), spot("10", "Créature sans nom", 5, 5), spot("11–12", "Case vide", 14, 5)]
+  spots: [spot("1–5 · 13", "Garde et Volante", 1, 1), spot("6", "Coffre", 5, 1), spot("7", "Piège repéré", 8, 1), spot("7", "Levier", 11, 1), spot("7", "Tas", 14, 1),
+    spot("8", "Case du Halfelin", 8, 5), spot("9", "Case vide ?", 11, 5), spot("10 · 14", "Créature sans nom", 5, 5), spot("11–12", "Case vide", 14, 5)]
 };
 
 const LOOT_WALK_PLAN = {
@@ -45,7 +45,7 @@ const FIGHT_PLAN = {
   initiative: { hero: 25, A: 22, B: 20, C: 18, D: 16, E: 14, F: 12, G: 10, H: 8, mage: 5 },
   scroll: "mage",
   spots: [spot("1–2", "Corps au sol", 1, 1), spot("3", "Garde A", 1, 4), spot("4", "Rat", 5, 4), spot("5", "Ogre", 9, 4), spot("6", "Garde D", 13, 4), spot("7", "Volante", 16, 4),
-    spot("8", "Garde F", 1, 7), spot("9", "Garde G", 5, 7), spot("10", "Garde H", 9, 7), spot("11–14", "Mage", 13, 7)]
+    spot("8", "Garde F", 1, 7), spot("9", "Garde G", 5, 7), spot("10", "Garde H", 9, 7), spot("11–16", "Mage", 13, 7)]
 };
 
 export const TABLE_LAYOUTS = [TRAP_WINDOW_PLAN, MENU_PLAN, LOOT_WALK_PLAN, FIGHT_PLAN];

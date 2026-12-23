@@ -55,7 +55,11 @@ async function menus({ gm, player, set, say, id, put, fr, shoot }) {
   const empty = await gm("return right(cell(14, 5));"), on = await gm(`closeMenu(); return told(async () => { const b = document.querySelector('[data-tool="das-create"]'); b?.click(); return !!b; }, 1500);`);
   say(11, !empty.labels.some(l => /^Créer|^Create/.test(l)) && on.result && (!fr || heard(on, word("core:CreerScene.Actif"))), { empty: empty.labels, on });
   r = await gm("const r = await right(cell(14, 5)); closeMenu(); await game.settings.set('dnd5e-combat', 'createOnCanvas', false); return r.labels;"); say(12, !fr || [word("PlaceMenu.CreateTrap"), word("PlaceMenu.CreateChest")].every(l => r.some(x => x.startsWith(l))), r);
-  await player("closeMenu(); return true;");
+  await gm("return right(cell(2, 2));"); r = await gm("return pickRight('Garde');"); await shoot("etape-13");
+  say(13, (r.held.join() === id("token", "guard")) && (r.portraits[0] === "Garde") && (!fr || (r.tip ?? "").includes(word("core:Menu.PortraitSelectionner"))), r);
+  await at(6, 6, hero); const unnamed = fr ? word("core:Menu.Creature") : "Creature", other2 = await player("return pickRight(args.name);", { name: unnamed }), own = await player("return pickRight('Familier');"); await shoot("etape-14", "player");
+  say(14, (other2.held.join() === hero) && (other2.tip === unnamed) && (own.held.join() === id("token", "tiny")), { theirs: other2, own });
+  await player("closeMenu(); return true;"); await gm("closeMenu(); canvas.tokens.releaseAll(); return true;");
 }
 
 async function lootWalk({ gm, player, say, id, put, fr, shoot }) {

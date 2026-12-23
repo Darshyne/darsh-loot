@@ -47,6 +47,18 @@ async function sphere({ gm, say, id, shoot }) {
   const plain = await menu(made.id), before = await bonus(), free = await go(made.id, 4), after = await bonus();
   const ended = await gm("const a = token(args.mage).actor; const n = a.concentration.effects.size; await a.endConcentration(); await wait(3000); return { had: n, left: a.concentration.effects.size, stays: !!token(args.id) };", { mage, id: made.id });
   say("14", !plain.some(l => /^(Renvoyer|Dismiss)/.test(l)) && (before === after) && (free.to - free.from === 400) && ended.had && !ended.left && ended.stays, { ended, plain, free, before, after });
+  await flying({ gm, say, mage, shoot });
+}
+
+/** The Flying condition and the height, by the token HUD: up it stays, the condition gone it falls. */
+async function flying({ gm, say, mage, shoot }) {
+  const HUD = `const t = token(args.mage); await right(center(t), t.id); closeMenu(); await canvas.hud.token.bind(t.object); const hud = await until(() => canvas.hud.token.element?.querySelector('input[name="elevation"]') && canvas.hud.token.element, 4000);
+    const icon = () => canvas.hud.token.element.querySelector('[data-status-id="flying"]'); const seen = () => ({ elevation: t._source.elevation, flying: t.actor.statuses.has("flying"), falling: t.actor.statuses.has("falling"), hp: hp(t.id) });`;
+  const up = await gm(`${HUD} const label = icon().dataset.tooltipText ?? icon().dataset.tooltip ?? icon().getAttribute("aria-label"); icon().click(); await until(() => t.actor.statuses.has("flying"), 4000);
+    const field = canvas.hud.token.element.querySelector('input[name="elevation"]'); field.value = "10"; field.dispatchEvent(new Event("change", { bubbles: true })); await wait(5000); return { hud: !!hud, label, ...seen() };`, { mage });
+  await shoot("etape-15"); say("15", up.flying && !up.falling && (up.elevation === 10), up);
+  const down = await gm(`return told(async () => { ${HUD} icon().click(); await until(() => !t.actor.statuses.has("flying"), 4000); await until(() => t._source.elevation === 0, 8000); await wait(1500); return seen(); });`, { mage });
+  await shoot("etape-16"); say("16", !down.result.flying && !down.result.falling && (down.result.elevation === 0) && down.chat.length > 0, down);
 }
 
 export const AFTER = { portes: lockedPath, combat: sphere };
