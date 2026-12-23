@@ -35,6 +35,7 @@ export const OUTRO = `## Après l'essai
 1. Remettez les réglages que vous avez changés.
 2. Relancez la macro et cliquez « Supprimer ». Les scènes, les fiches, les journaux et les dossiers de l'essai disparaissent. Le reste du monde n'est pas touché.
 3. Les pièges que vous avez créés vous-même à la scène 4 restent dans le dossier d'acteurs « {{TrapActor.Folder}} ». Supprimez-les à la main.
+4. À la scène 7, dnd5e ajoute une fiche « Sphère de feu » dans l'onglet Acteurs. Supprimez-la à la main, sauf si vous l'aviez déjà.
 
 ## Ce qui n'est pas couvert
 

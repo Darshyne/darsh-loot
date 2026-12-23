@@ -65,7 +65,7 @@ export default {
     if ( !start?.player ) { ctx.log("no user « claude player »: not applicable"); return; }
     const { shoot, ear, folder } = await witness(ctx.log), heard = (step, quiet) => ear?.mark(step, quiet);
     ctx.restore(() => ear?.close());
-    const before = await gm(COUNT);
+    const before = await gm(COUNT), LIST = "return ['scenes', 'actors', 'items', 'journal', 'folders'].flatMap(k => game[k].map(d => [d.id, k + ' « ' + d.name + ' », ' + (d.folder?.name ?? 'no folder') + ', ' + (d._stats?.compendiumSource ?? '')]));", known = new Set((await gm(LIST)).map(([id]) => id));
     const set = (module, key, value) => gm("await game.settings.set(args.module, args.key, args.value); return true;", { module, key, value });
 
     // The witness for the consoles: a plain scene on both clients, no step played.
@@ -187,7 +187,9 @@ export default {
     ctx.log(`counts: ${tell(built.all)} then ${tell(twice.all)}`);
     const removed = await long("return globalThis.dasEssai.removeEssai();"), after = await gm(COUNT);
     ctx.expect(!removed.error && !after.scenes.length && !after.actors.length && !after.items.length && !after.journals.length && !after.folders.length && (after.fights === before.fights), `removed: nothing left (${tell(removed)})`);
-    ctx.expect(["scenes", "actors", "items", "journals"].every(k => after.all[k] === before.all[k]), `and the world has as many documents as before (${tell(before.all)} → ${tell(after.all)})`);
+    // Left, and told in the protocol: the trap actors' folder (scene 4), the sphere's sheet dnd5e imports when it is summoned (scene 7).
+    const more = (await gm(LIST)).filter(([id]) => !known.has(id)).map(([, what]) => what);
+    ctx.expect(["scenes", "items", "journals"].every(k => after.all[k] === before.all[k]) && more.every(d => /phbsplFlamingSph$|^folders « DAS · Pièges »/.test(d)), `and nothing else is left in the world (${tell(before.all)} → ${tell(after.all)}; ${tell(more)})`);
     heard("built again, then removed");
     listened();
   }
