@@ -59,8 +59,12 @@ const TOOLS = `
       still = (now === last) ? still + 1 : 0; last = now; await wait(200);
     }
     await wait(400);
-    const r = { cursor, attack: targets().length || uses.length ? { targets: targets(), uses: [...uses] } : null, loot: lootWindows().length,
-      other: windows().filter(a => !a.id?.startsWith("darsh-loot-")).map(a => a.id), walked: (hero()._source.x !== from.x) || (hero()._source.y !== from.y),
+    // The loot window, when one opened: does it only let look (« too far »: its note, the grid and « Take all » disabled)?
+    const el = lootWindows()[0]?.element ?? null, others = windows().filter(a => !a.id?.startsWith("darsh-loot-"));
+    const look = el && { note: !!el.querySelector(".dlo-blocked"), grid: el.querySelector(".dlo-grid")?.classList.contains("disabled") ?? null, takeAll: el.querySelector('[data-action="takeAll"]')?.disabled ?? null };
+    const r = { cursor, attack: targets().length || uses.length ? { targets: targets(), uses: [...uses] } : null, loot: lootWindows().length, look,
+      // The Core's refusal window (« Use anyway » / « Give up », askAnyway in its runtime/turn/turn.mjs): its answer to a move it may not make.
+      other: others.map(a => a.id), anyway: others.some(a => !!a.element?.querySelector('button[data-action="go"]') && !!a.element.querySelector('button[data-action="cancel"]')), walked: (hero()._source.x !== from.x) || (hero()._source.y !== from.y),
       selected: canvas.tokens.controlled.map(t => Object.keys(args.tokens).find(k => args.tokens[k] === t.id) ?? t.id) };
     await closeAll();
     for ( const t of [...game.user.targets] ) t.setTarget(false, { releaseOthers: false });
@@ -233,17 +237,19 @@ export default {
           ctx.expect(!r?.attack, `${where}: nothing is attacked (${tell(r?.attack)})`);
           if ( loot === "off" ) {
             // 0.25.0, unchanged: in combat a chest out of reach leaves the click to the Core — its movement cursor shows beside ours, and
-            // the click is its own to answer (a walk, or its refusal window when the character may not move now).
-            if ( combat && (key === "farBox") ) ctx.expect(!!shows && !!r.cursor.core && !r.loot && (r.walked || (r.other.length > 0)),
-              `${where}: « Never », in combat and out of reach — the click stays the Core's: its cursor shows and it answers the click (${tell(r)})`);
+            // the click moves the character there, or opens the Core's own refusal window when its movement is spent (« Use anyway »).
+            if ( combat && (key === "farBox") ) ctx.expect(!!shows && !!r.cursor.core && !r.loot && (r.walked || r.anyway),
+              `${where}: « Never », in combat and out of reach — the click stays the Core's: its cursor shows, the character walks there or the Core's refusal window opens (${tell(r)})`);
             // The selection is Foundry's: a player keeps the character in hand; for a GM a click on the ground releases it, as anywhere.
             else ctx.expect(shows === ((key === "box") ? "loot" : "far") && !r.cursor.core && !r.loot && !r.walked && (isGM || r.selected?.includes("hero")),
               `${where}: « Never » — the ${shows} cursor shows without the Core's, the click opens nothing and the character does not walk (${tell(r)})`);
           }
-          else if ( key === "box" ) ctx.expect(shows === "loot" && (r.loot === 1) && !r.walked, `${where}: the click opens the chest (${tell(r)})`);
+          else if ( key === "box" ) ctx.expect(shows === "loot" && (r.loot === 1) && !r.walked && !r.look?.note && (r.look?.takeAll === false), `${where}: the click opens the chest, to take from (${tell(r)})`);
           else if ( !combat && (loot === "walk") ) ctx.expect(shows === "go" && (r.loot === 1) && r.walked, `${where}: the character walks within reach, then the chest opens (${tell(r)})`);
-          // Out of reach with click-to-loot on « In reach »: the click is ours, as before this change (what its window then allows is not this scenario's matter); no walk.
-          else if ( !combat ) ctx.expect(shows === "far" && !r.cursor.core && !r.walked, `${where}: « too far » — the click is ours, the character does not walk (${tell(r)})`);
+          // Out of reach with click-to-loot on « In reach » (as on main): the « too far » cursor, and the click opens the window to LOOK only
+          // — it says « too far », nothing can be taken (the grid and « Take all » are disabled) —; the character does not walk.
+          else if ( !combat ) ctx.expect(shows === "far" && !r.cursor.core && !r.walked && (r.loot === 1) && r.look?.note && (r.look.grid === true) && (r.look.takeAll === true),
+            `${where}: « too far » — the window opens to look only (its note, nothing to take), the character does not walk (${tell(r)})`);
         }
       }
       await run(`await game.settings.set("dnd5e-combat", "clickToMove", args.was); return true;`, { keep, was });

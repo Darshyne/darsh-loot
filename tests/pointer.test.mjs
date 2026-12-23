@@ -525,6 +525,29 @@ describe("the click does what the cursor shows (owner, 2026-12-23): a corpse und
     } finally { canvas.tokens.placeables.pop(); }
   });
 
+  it("fourth review: in a combat a Hostile merchant is an enemy like any other — standing on a lootable corpse within reach, it is attacked, the corpse is not searched", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5, combatLoot: "free" });
+    inHand();
+    const keeper = token("keeper", false, 100);
+    keeper.actor = new FakeActor({ id: "actor-keeper", name: "keeper", type: "npc", flags: { "darsh-loot": { merchant: { enabled: true } } } });
+    engine.attacks = vi.fn(doc => doc.id === "keeper");
+    engine.strikes = () => keeper;
+    canvas.tokens.placeables.push({ document: keeper, visible: true, center: { x: 150, y: 150 }, w: 100, h: 100, bounds: { contains: () => true } });
+    try {
+      game.combat = { started: true, combatants: [{ tokenId: "h" }] };
+      move();
+      expect(cursor()).toBe(null);          // the cursor and the click are the attack's
+      expect(coreKeeps()).toBe(true);
+      expect(taken()).toBe(false);
+      // Opposite, out of combat: its shop can be visited — never attacked at its own stall, and the corpse under it is searched.
+      game.combat = null;
+      move();
+      expect(cursor()).toBe("loot");
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(true);
+    } finally { canvas.tokens.placeables.pop(); game.combat = null; }
+  });
+
   it("third review, a hex grid: an enemy on the next hex, whose rectangle holds the mouse point but whose hexagon does not, does not stand on the corpse", () => {
     settings.reach = 5;
     inHand();

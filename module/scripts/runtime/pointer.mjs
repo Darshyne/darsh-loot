@@ -321,8 +321,7 @@ function heldBack(source) {
  * What a left press here is to us, or null when it is none of ours: `{ source, cursor }` when it opens the source (a plain press),
  * `{ source }` alone when it opens nothing but shows our cursor (`heldBack`) — a corpse or a chest to search with a right-click, a
  * corpse out of reach in combat: Foundry keeps that press, the Core is told not to attack nor to walk there (`onClaimClick`). And `{}`
- * when the Core's click attack would strike a merchant there, on top of an enemy or under a corpse: never at its own stall, while a
- * shop can be visited (not in a combat).
+ * when the Core's click attack would strike a merchant there, on top of an enemy or under a corpse: never at its own stall (`underMouse`).
  */
 function pressAt(event) {
   if ( !onBoard(event) || (event.button !== 0) || engineTargeting() || idle() ) return null;
@@ -331,7 +330,7 @@ function pressAt(event) {
   const cursor = (source && plain(event)) ? clickCursor(source) : null;
   if ( cursor ) return { source, cursor };
   if ( source && heldBack(source) ) return { source };
-  return (under.stall && !closedInCombat("merchant")) ? {} : null;
+  return under.stall ? {} : null;
 }
 
 /** La source que ce clic gauche ouvrirait (geste simple), ou null. */

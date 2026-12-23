@@ -8,7 +8,10 @@
  *    hexagon) Foundry hovers the corpse: the loot cursor shows, the click searches the corpse and attacks nobody;
  *  - `chest`: a chest on a hex within reach, and `guard`, a living enemy on a hex of the row above. At a point of the chest's hex inside
  *    the guard's rectangle (`Q`) nobody stands on the chest: the loot cursor shows and the click opens it;
- *  - the control: at the centre of its own hex `foe` is attacked by the click.
+ *  - the control: at the centre of its own hex `foe` is attacked by the click;
+ *  - `first`, then `second`, two living enemies created in that order on one hex with the same elevation and sort, then `husk`, an
+ *    empty corpse, on them: Foundry draws the later-created token on top. The click on that pile strikes `second` (the one drawn on
+ *    top under the corpse), not `first` (fourth review).
  * An attack is seen without being made: the Core targets the creature first, and `dnd5e.preUseActivity` is recorded and refused on the
  * player's client. Restored: the settings of both clients, the scenes, the pause; the test documents are deleted.
  *
@@ -79,6 +82,7 @@ export default {
       const cells = { hero: { i: 5, j: 5 }, corpse: { i: 5, j: 6 }, chest: { i: 5, j: 4 } };
       cells.foe = above(cells.corpse, true);
       cells.guard = above(cells.chest, false);
+      cells.first = cells.second = cells.husk = { i: 6, j: 5 };
       const data = model.toObject(); delete data._id; delete data.folder;
       const actor = await Actor.create({ ...data, name: "DAS hex hero", flags: TEST, ownership: { default: 0, [user.id]: 3 } });
       const npc = (name, items) => Actor.create({ name, type: "npc", img: "icons/svg/skull.svg", flags: TEST, ownership: { default: 0 },
@@ -88,7 +92,7 @@ export default {
       const actors = {}, tokens = {};
       const [heroToken] = await scene.createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, actorLink: true, ...at(cells.hero), disposition: F }]);
       tokens.hero = heroToken.id;
-      for ( const [k, items] of Object.entries({ corpse: ["DAS hex sword"], foe: ["DAS hex club"], guard: ["DAS hex spear"] }) ) {
+      for ( const [k, items] of Object.entries({ corpse: ["DAS hex sword"], foe: ["DAS hex club"], guard: ["DAS hex spear"], first: ["DAS hex mace"], second: ["DAS hex flail"], husk: [] }) ) {
         actors[k] = await npc("DAS hex " + k, items);
         const t = (await actors[k].getTokenDocument(at(cells[k]))).toObject(); delete t.level;
         const [doc] = await scene.createEmbeddedDocuments("Token", [{ ...t, actorLink: false, disposition: H }]);
@@ -97,20 +101,24 @@ export default {
       await scene.activate();
       await scene.view();
       for ( let i = 0; i < 60 && ((canvas.scene?.id !== scene.id) || !canvas.ready); i++ ) await new Promise(r => setTimeout(r, 250));
-      const dead = scene.tokens.get(tokens.corpse).actor;
-      await dead.update({ "system.attributes.hp.value": 0 });
-      for ( let i = 0; i < 12 && !dead.statuses.has("dead"); i++ ) await new Promise(r => setTimeout(r, 250));
-      if ( !dead.statuses.has("dead") ) await dead.toggleStatusEffect("dead", { active: true, overlay: true });
+      const dead = scene.tokens.get(tokens.corpse).actor, husk = scene.tokens.get(tokens.husk).actor;
+      for ( const a of [dead, husk] ) {
+        await a.update({ "system.attributes.hp.value": 0 });
+        for ( let i = 0; i < 12 && !a.statuses.has("dead"); i++ ) await new Promise(r => setTimeout(r, 250));
+        if ( !a.statuses.has("dead") ) await a.toggleStatusEffect("dead", { active: true, overlay: true });
+      }
+      const equal = ["first", "second", "husk"].map(k => scene.tokens.get(tokens[k])).every(d => (d.elevation === 0) && (d.sort === scene.tokens.get(tokens.first).sort));
       // The chest: a region that is exactly its hex.
       const [chest] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS hex chest", shapes: [{ type: "polygon", points: grid.getVertices(cells.chest).flatMap(p => [p.x, p.y]) }],
         behaviors: [{ type: "darsh-loot.container", name: "Chest", system: { label: "DAS hex chest" } }] }]);
       for ( let i = 0; i < 20 && !chest.behaviors.contents[0].system.actor; i++ ) await new Promise(done => setTimeout(done, 250));
       await fromUuidSync(chest.behaviors.contents[0].system.actor ?? "", { strict: false })?.createEmbeddedDocuments("Item", [{ name: "DAS hex lantern", type: "loot" }]);
       await new Promise(r => setTimeout(r, 1200));
-      return { before, scene: scene.id, hero: actor.id, npcs: Object.values(actors).map(a => a.id), tokens, cells, home: { x: heroToken._source.x, y: heroToken._source.y }, user: user.id, isDead: dead.statuses.has("dead"),
+      return { before, scene: scene.id, hero: actor.id, npcs: Object.values(actors).map(a => a.id), tokens, cells, home: { x: heroToken._source.x, y: heroToken._source.y }, user: user.id, isDead: dead.statuses.has("dead") && husk.statuses.has("dead"), equal,
         hex: grid.isHexagonal, keep: [...foundry.applications.instances.values()].filter(a => a.rendered).map(a => a.id) };`, {}, ""));
     if ( s.missing ) { ctx.log("no character owned by « claude player »: not applicable"); return; }
     if ( !ctx.expect(s.scene && s.hex && s.isDead && s.cells?.foe && s.cells.guard, `the hex test scene is ready (${tell({ hex: s.hex, dead: s.isDead, cells: s.cells })})`) ) return;
+    ctx.expect(s.equal, `the two enemies and the corpse on them have the same elevation and sort (${s.equal})`);
     ctx.restore(() => gm(`
       const b = args.before;
       const stores = game.actors.filter(a => (a.getFlag("darsh-loot", "containerOf") ?? "").startsWith(scene.uuid + ".")).map(a => a.id);
@@ -148,7 +156,7 @@ export default {
       const corpse = tok("corpse").object;
       return { gm: game.user.isGM, on: canvas.scene?.id === scene.id, owner: hero().isOwner, was,
         P: corner(args.cells.corpse, tok("foe"), p => inHex(corpse, p)), Q: corner(args.cells.chest, tok("guard")),
-        foe: canvas.grid.getCenterPoint(args.cells.foe), shape: tok("foe").object.hitArea?.constructor?.name ?? null,
+        foe: canvas.grid.getCenterPoint(args.cells.foe), pile: canvas.grid.getCenterPoint(args.cells.husk), shape: tok("foe").object.hitArea?.constructor?.name ?? null,
         keep: [...foundry.applications.instances.values()].filter(a => a.rendered).map(a => a.id) };`, { keep: [] });
     if ( !ctx.expect(there?.on && !there.gm && there.owner, `the player's client shows the hex scene (${tell({ on: there?.on, gm: there?.gm, owner: there?.owner, shape: there?.shape })})`) ) return;
     ctx.restorePlayer(TOOLS + `
@@ -182,5 +190,12 @@ export default {
     const foe = await at("reach", there.foe);
     ctx.log(`the foe's own hex: ${tell(foe)}`);
     ctx.expect(!foe?.cursor?.loot && foe?.cursor?.badge && foe.attack?.targets?.includes("foe") && !foe.loot, `on its own hex the enemy is attacked by the click (${tell(foe)})`);
+
+    // 4. Two equal enemies under an empty corpse: the one Foundry draws on top (the later-created) is struck.
+    const pile = await at("reach", there.pile);
+    ctx.log(`the pile of equal tokens: ${tell(pile)}`);
+    ctx.expect(pile?.cursor?.hover === "husk", `on the pile Foundry hovers the corpse, created last (${tell(pile?.cursor)})`);
+    ctx.expect(pile?.cursor?.badge && (pile.attack?.targets?.length === 1) && (pile.attack.targets[0] === "second") && !pile.loot,
+      `under that corpse the click strikes « second », drawn above « first » (${tell(pile)})`);
   }
 };
