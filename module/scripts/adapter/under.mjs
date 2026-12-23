@@ -15,16 +15,18 @@ export const tokenHolds = (t, point) => (t.hitArea ? t.hitArea.contains(point.x 
  * a player. A merchant keeps its click whatever its disposition (owner, 2026-12-23).
  */
 // Foundry calls a token of secret disposition not interactive (Token#isInteractable): the merchant exception asks the layer instead.
-const offered = t => !!t.visible && !!t.renderable
+export const offered = t => !!t.visible && !!t.renderable
   && (t.document.isSecret ? (!!t.layer?.active && !!merchantToken(t.document)) : !!t.interactive);
 
 /**
  * The tokens under this point, the one Foundry draws on top first: its layer's own order (elevation, sort, then the later one of the
  * layer), which is the order of the Core's portraits.
  * @param {{x: number, y: number}} point
- * @param {(t: Token) => boolean} [keep]  who counts; by default the tokens this user sees and may point at
+ * @param {(t: Token) => boolean} [keep]  who counts; by default the tokens this user sees and may point at (`offered`). `seen`: every
+ *   token they see, whatever the chosen tool lets them point at — with the ruler Foundry calls every token not interactive
  * @returns {Token[]}
  */
+export const seen = t => !!t.visible;
 export function tokensAt(point, keep=offered) {
   return (canvas.tokens?.placeables ?? []).filter(t => keep(t) && tokenHolds(t, point)).reverse();
 }

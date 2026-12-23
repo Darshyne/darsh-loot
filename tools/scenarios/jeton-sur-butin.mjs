@@ -2,7 +2,8 @@
  * The player's own token wins over click-to-loot, and a token may stand on a container. Played by the real player client, with mouse and
  * keyboard events on the canvas:
  *  1. OBJ-52: own token on a corpse, on a chest, on a pile, `clickToLoot` off / reach / walk: a press and drag moves the token, a plain
- *     click selects it and opens no loot window; the corpse alone still opens with a click;
+ *     click selects it and opens no loot window; the corpse alone still opens with a click; with the ruler tool (Foundry then calls
+ *     every token not interactive) the press on the own token still opens nothing (review of 2026-12-23);
  *  2. OBJ-53: the token moves onto a container's square by drag, by the keyboard (D: in V14 the arrow keys pan the map) and by the engine's « Move here », for a chest shown, still to
  *     be found, out of play (masked): it gets there, and the last two show nothing (no cursor, no notice, no message received, not found).
  * Everything is found by id. Restored: the settings, the viewed scene, the pause; the test documents are deleted.
@@ -106,6 +107,21 @@ export default {
         const moved = await player(`return drag(center(hero()), { x: center(hero()).x, y: center(hero()).y + 200 });`);
         ctx.expect(moved?.x === x && moved.y === y + 200 && !moved.windows, `${m}, on ${name}: a drag moves the token (${tell(moved)})`);
       }
+    }
+    // The ruler tool points at no token: the press on the own token is still not the chest's, the corpse's or the pile's under it.
+    await mode("reach");
+    for ( const [name, [x, y]] of Object.entries(places) ) {
+      await put(x, y);
+      const ruled = await player(`
+        await ui.controls.activate({ control: "tokens", tool: "ruler" }); await wait(400);
+        const tool = ui.controls.tool?.name ?? null, pointed = hero().object.interactive;
+        const p = center(hero()); const cursor = await hover(p);
+        send("pointerdown", p, 1); await wait(80); send("pointerup", p); await wait(1800);
+        const r = { tool, pointed, cursor, windows: windows().length }; await closeAll();
+        await ui.controls.activate({ control: "tokens", tool: "select" }); await wait(300);
+        return { ...r, back: ui.controls.tool?.name ?? null };`);
+      ctx.expect(ruled?.tool === "ruler" && ruled.back === "select", `the ruler tool is chosen, then the select tool again (${tell(ruled)})`);
+      ctx.expect(ruled?.cursor === null && !ruled.windows, `ruler tool, own token on ${name}: no loot cursor, a click opens no loot window (${tell(ruled)})`);
     }
     await put(400, 200);
     const alone = await player(`hero().object.control({ releaseOthers: true }); const p = center(scene.tokens.get(args.corpse)); const cursor = await hover(p);

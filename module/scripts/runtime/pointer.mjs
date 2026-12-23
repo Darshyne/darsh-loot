@@ -96,11 +96,12 @@ function regionAt(behaviors, point) {
 
 /**
  * What this token offers to a left click: a corpse that has a cursor (something to take, the right to search), a merchant's shop for a
- * plain click (§3.7); null for anything else — a dead creature with nothing to take, a creature one does not control.
+ * plain click (§3.7) while it has one (closed in a combat); null for anything else — a dead creature with nothing to take, a
+ * merchant whose shop is closed, a creature one does not control: the next one below is read.
  */
 function tokenSource(event, doc) {
-  if ( searchableCorpse(doc) ) { const corpse = corpseSource(doc); return cursorFor(corpse) ? corpse : null; }
-  return (plain(event) && merchantToken(doc)) ? merchantSource(doc) : null;
+  const source = searchableCorpse(doc) ? corpseSource(doc) : ((plain(event) && merchantToken(doc)) ? merchantSource(doc) : null);
+  return cursorFor(source) ? source : null;
 }
 
 /**
@@ -109,11 +110,11 @@ function tokenSource(event, doc) {
  * Otherwise the pile is read from the top, the order of the menu's portraits (owner, 2026-12-23): the first token with something to
  * offer, the next below when the top one has nothing (an empty corpse on a corpse to search, on a chest), then what lies on the ground.
  */
-function sourceAt(event, { point, tokens, enemy }=underMouse(event)) {
+function sourceAt(event, { point, tokens, own, enemy }=underMouse(event)) {
   if ( enemy ) return null;
   // 0.14.2 (retour de séance) : chez le MJ, le clic gauche sur un token reste celui du cœur — sélection, HUD. Fouiller un corps :
   // « Fouiller le corps » au clic droit (menu du moteur). OBJ-52: one's own token keeps its click, a chest or a corpse under it too.
-  if ( tokens.length && (game.user.isGM || tokens.some(inHand)) ) return null;
+  if ( own ) return null;
   for ( const t of tokens ) {
     const source = tokenSource(event, t.document);
     if ( source ) return marked(source, tokens.some(other => (other !== t) && standing(other)));

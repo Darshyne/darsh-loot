@@ -8,7 +8,7 @@
 import { corpseToken, searchableCorpse } from "../adapter/dnd5e.mjs";
 import { engineClickAttackAt } from "../adapter/engine.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
-import { tokensAt } from "../adapter/under.mjs";
+import { tokensAt, offered, seen } from "../adapter/under.mjs";
 import { closedInCombat } from "./thing-entries.mjs";
 
 /** Whose left press Foundry always keeps (OBJ-52): a player's own token, the one a GM has in hand. */
@@ -30,11 +30,14 @@ export function tokenAt(under) {
  * them. `enemy`: a living creature (owner, 2026-12-23) — the click and the cursor are that attack's, and what lies under it stays
  * within reach of the context menu and of its portraits. `stall`: a merchant whose shop can be visited — never attacked at its own
  * stall, whatever its disposition and whatever is drawn above or under it (pilot, same day): that click is kept from the Core. While
- * shops are closed (a combat), a merchant the Core strikes is an enemy like any other.
+ * shops are closed (a combat), a merchant the Core strikes is an enemy like any other. `own` (OBJ-52): Foundry keeps the press — one
+ * of the player's own tokens is there, any token for a GM. Asked of every token they see, before the filter of what they may point
+ * at: with a tool that points at no token (the ruler) the press on one's own token is still Foundry's, not the chest's under it.
  */
 export function underMouse(event) {
   const point = canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY });
   const struck = engineClickAttackAt(point);
   const stall = !!struck && merchantToken(struck) && !closedInCombat("merchant");
-  return { point, tokens: tokensAt(point), enemy: !!struck && !stall, stall };
+  const there = tokensAt(point, seen);
+  return { point, tokens: there.filter(offered), own: !!there.length && (game.user.isGM || there.some(inHand)), enemy: !!struck && !stall, stall };
 }

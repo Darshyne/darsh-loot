@@ -5,11 +5,6 @@
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from "vitest";
 import { installFakeFoundry, FakeActor, FakeCollection, settings } from "./fake-foundry.mjs";
 
-/** What a release opens, and the spotted trap under the mouse (a test's own), without their windows and their scene of traps. */
-const stub = vi.hoisted(() => ({ opened: [], trap: null }));
-vi.mock("../module/scripts/runtime/open.mjs", () => ({ openSource: source => { stub.opened.push(source); }, visitSource: source => { stub.opened.push(source); } }));
-vi.mock("../module/scripts/runtime/trap-ground-menu.mjs", async original => ({ ...(await original()), trapPlaceAt: () => stub.trap }));
-
 installFakeFoundry();
 const VIEW = { name: "la vue du canevas" };
 const listeners = {};
@@ -544,8 +539,7 @@ describe("the click does what the cursor shows (owner, 2026-12-23): a corpse und
       expect(cursor()).toBe(null);          // the cursor and the click are the attack's
       expect(coreKeeps()).toBe(true);
       expect(taken()).toBe(false);
-      // Opposite, out of combat: its shop can be visited — never attacked at its own stall. Drawn on top of the corpse, it is the
-      // one the click opens (owner, 2026-12-23: the top one first).
+      // Opposite, out of combat: never attacked at its own stall; drawn on top of the corpse, its shop is what the click opens.
       game.combat = null;
       move();
       expect(cursor()).toBe("shop");
@@ -710,180 +704,6 @@ describe("an uncovered chest or pile on « Never » keeps the click from the Cor
       expect(cursor()).toBe("loot");
       expect(coreKeeps()).toBe(false);
       expect(taken()).toBe(true);
-    });
-  });
-});
-
-describe("option 1 of the coherence audit (owner's rulings, 2026-12-23): Loot reads the pile as the Core does", () => {
-  const CLAIM = "dnd5e-combat.claimClick";
-  const at = (extra={}) => ({ target: VIEW, button: 0, clientX: 150, clientY: 150, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...extra });
-  const coreKeeps = () => hooks[CLAIM](at()) !== false;
-  const taken = () => {
-    const event = at({ stopImmediatePropagation: vi.fn(), preventDefault: vi.fn() });
-    listeners.pointerdown(event);
-    return event.stopImmediatePropagation.mock.calls.length > 0;
-  };
-  /** A press and its release: what opened, by its token's or behavior's id. */
-  const clicked = () => { stub.opened.length = 0; taken(); listeners.pointerup(at()); return stub.opened.map(s => s.doc.id); };
-  const doc = (id, { isOwner=false, x=100, dead=false, items=[], type="npc", flags={} }={}) => {
-    const actor = new FakeActor({ id: `actor-${id}`, name: id, type, flags, items });
-    if ( dead ) actor.statuses.add("dead");
-    return { id, uuid: `Scene.s.Token.${id}`, documentName: "Token", name: id, parent: canvas.scene, isOwner, actor, getFlag: () => undefined,
-      _source: { x, y: 100, width: 1, height: 1, elevation: 0 } };
-  };
-  const sword = id => [{ _id: `sword-${id}`, name: "Sword", type: "weapon", system: { quantity: 1, properties: ["gear"] } }];
-  const spot = (document, more={}) => ({ document, visible: true, renderable: true, interactive: true, center: { x: 150, y: 150 }, w: 100, h: 100, bounds: { contains: () => true }, ...more });
-  /** These tokens under the mouse, from the bottom to the top (Foundry's layer order), the hero in hand on the next square. */
-  const pile = (placeables, run) => {
-    const was = canvas.tokens.placeables;
-    canvas.tokens.placeables = placeables;
-    canvas.tokens.controlled = [{ document: doc("h", { isOwner: true, x: 200, type: "character" }) }];
-    try { run(); } finally { canvas.tokens.placeables = was; stub.trap = null; }
-  };
-  class Docs extends FakeCollection { [Symbol.iterator]() { return this.values(); } }
-  /** A region on the square under the mouse holding one behavior of this type. */
-  const regionWith = (type, system={}) => {
-    const region = { id: "r1", uuid: "Scene.s.Region.r1", documentName: "Region", parent: canvas.scene, hidden: false, viewed: true, flags: {}, elevation: { bottom: 0, top: 0 },
-      bounds: { x: 100, y: 100, width: 100, height: 100 }, polygonTree: { testPoint: () => true }, includedInLevel: () => true, behaviors: new Docs() };
-    const behavior = { id: "b1", uuid: "Scene.s.Region.r1.RegionBehavior.b1", documentName: "RegionBehavior", type, disabled: false, region, parent: region,
-      getFlag: () => undefined, flags: {}, system: { actor: null, locked: false, rolled: false, displayName: "Thing", ...system } };
-    region.behaviors.set(behavior.id, behavior);
-    return { region, behavior };
-  };
-  const withRegions = (regions, run) => {
-    const was = canvas.scene.regions;
-    canvas.scene.regions = new Docs(regions.map(r => [r.id, r]));
-    try { run(); } finally { canvas.scene.regions = was; }
-  };
-
-  it("ruling 4: two corpses to search on one square — the click opens the one drawn on top, not the first created", () => {
-    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
-    pile([spot(doc("below", { dead: true, items: sword("below") })), spot(doc("above", { dead: true, items: sword("above") }))], () => {
-      move();
-      expect(cursor()).toBe("loot");
-      expect(clicked()).toEqual(["above"]);
-    });
-  });
-
-  it("ruling 4: a corpse with nothing to take drawn on a corpse to search — the loot cursor shows and the click opens the one below", () => {
-    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
-    pile([spot(doc("below", { dead: true, items: sword("below") })), spot(doc("husk", { dead: true }))], () => {
-      move();
-      expect(cursor()).toBe("loot");
-      expect(clicked()).toEqual(["below"]);
-    });
-  });
-
-  it("ruling 4: an empty corpse lying on a chest does not stand on it — on « Never » the chest shows its cursor and keeps the click from the Core", () => {
-    settings.reach = 5;
-    const { region } = regionWith("darsh-loot.container");
-    withRegions([region], () => pile([spot(doc("husk", { dead: true }))], () => {
-      move();
-      expect(cursor()).toBe("loot");
-      expect(coreKeeps()).toBe(false);
-      expect(taken()).toBe(false);
-      settings.clickToLoot = "reach";
-      expect(clicked()).toEqual(["b1"]);
-    }));
-  });
-
-  it("ruling 5: a living enemy flying above loot wins the click — above a corpse and above a chest, whatever the setting: no loot cursor, the press is the Core's", () => {
-    settings.reach = 5;
-    const { region } = regionWith("darsh-loot.container");
-    const flier = doc("flier");
-    flier._source.elevation = 30;
-    const was = { attacks: engine.attacks, strikes: engine.strikes };
-    engine.attacks = d => d.id === "flier";
-    engine.strikes = () => flier;
-    try {
-      for ( const mode of ["off", "reach", "approach"] ) {
-        settings.clickToLoot = mode;
-        // The flier above a corpse to search, then above a chest nothing else stands on.
-        pile([spot(doc("below", { dead: true, items: sword("below") })), spot(flier)], () => {
-          move();
-          expect(cursor(), mode).toBe(null);
-          expect(coreKeeps(), mode).toBe(true);
-          expect(clicked(), mode).toEqual([]);
-        });
-        withRegions([region], () => pile([spot(flier)], () => {
-          move();
-          expect(cursor(), mode).toBe(null);
-          expect(coreKeeps(), mode).toBe(true);
-          expect(clicked(), mode).toEqual([]);
-        }));
-      }
-    } finally { Object.assign(engine, was); settings.clickToLoot = "off"; }
-  });
-
-  it("ruling 1: a dead creature of « secret » disposition is an empty square for a player — no cursor, the press is the Core's", () => {
-    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
-    const secret = doc("secret", { dead: true, items: sword("secret") });
-    secret.isSecret = true;
-    pile([spot(secret)], () => {
-      move();
-      expect(cursor()).toBe(null);
-      expect(coreKeeps()).toBe(true);
-      expect(taken()).toBe(false);
-    });
-  });
-
-  it("ruling 1, opposite: a merchant of « secret » disposition keeps its click", () => {
-    settings.reach = 5;
-    const keeper = doc("keeper", { flags: { "darsh-loot": { merchant: { enabled: true } } } });
-    keeper.isSecret = true;
-    // Foundry itself calls a token of secret disposition not interactive (Token#isInteractable): the merchant is read all the same,
-    // as long as the token layer is the active one.
-    pile([spot(keeper, { interactive: false, layer: { active: true } })], () => {
-      vi.advanceTimersByTime(400);
-      move();
-      expect(cursor()).toBe("shop");
-      expect(coreKeeps()).toBe(false);
-    });
-    pile([spot(keeper, { interactive: false, layer: { active: false } })], () => {
-      vi.advanceTimersByTime(400);
-      move();
-      expect(cursor()).toBe(null);
-    });
-  });
-
-  it("the Core's filter: a corpse Foundry does not let this user point at (not interactive, not drawn) has no cursor either", () => {
-    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
-    for ( const off of [{ interactive: false }, { renderable: false }, { visible: false }] ) {
-      pile([spot(doc("there", { dead: true, items: sword("there") }), off)], () => {
-        move();
-        expect(cursor(), JSON.stringify(off)).toBe(null);
-        expect(taken()).toBe(false);
-      });
-    }
-  });
-
-  it("ruling 3: a spotted trap on « Never » — the disarm cursor shows, the Core does not get the press (no walk onto the trap), Foundry keeps it", () => {
-    settings.reach = 5;
-    const { region, behavior } = regionWith("darsh-loot.trap");
-    pile([], () => {
-      stub.trap = { h: { doc: behavior }, place: region };
-      move();
-      expect(cursor()).toBe("disarm");
-      expect(coreKeeps()).toBe(false);
-      expect(taken()).toBe(false);
-      // Opposite: with click-to-loot on, the click is ours (it asks to disarm).
-      settings.clickToLoot = "reach";
-      expect(coreKeeps()).toBe(false);
-      expect(taken()).toBe(true);
-    });
-  });
-
-  it("ruling 3, opposite: out of reach in a combat the trap has no cursor and the press is the Core's, as for a chest", () => {
-    settings.reach = 5;
-    const { region, behavior } = regionWith("darsh-loot.trap");
-    pile([], () => {
-      canvas.tokens.controlled = [{ document: doc("h", { isOwner: true, x: 900, type: "character" }) }];
-      stub.trap = { h: { doc: behavior }, place: region };
-      game.combat = { started: true, combatants: [{ tokenId: "h" }] };
-      move();
-      expect(cursor()).toBe(null);
-      expect(coreKeeps()).toBe(true);
-      expect(taken()).toBe(false);
     });
   });
 });

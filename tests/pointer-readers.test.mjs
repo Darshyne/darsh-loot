@@ -62,6 +62,18 @@ describe("the tokens under a point (adapter/under.mjs)", () => {
     expect(receiverAt(giver, { x: 150, y: 157 })?.id).toBe("over");
     expect(receiverAt(giver, { x: 103, y: 103 })).toBe(null);   // inside both rectangles, outside both hexagons
   });
+
+  it("review: an item dropped on a friend's token is given whatever the chosen tool — the ruler makes every token not interactive, not unseen", () => {
+    const scene = {};
+    const giver = { parent: scene, actor: { isOwner: true, type: "character" } };
+    canvas.scene = scene;
+    game.settings.get = () => "free";
+    const friend = token("friend", { interactive: false, document: { id: "friend", isSecret: false, actor: { type: "character", hasPlayerOwner: true } } });
+    canvas.tokens.placeables = [friend];
+    expect(receiverAt(giver, { x: 150, y: 150 })?.id).toBe("friend");
+    friend.visible = false;
+    expect(receiverAt(giver, { x: 150, y: 150 })).toBe(null);
+  });
 });
 
 describe("a region under a point (adapter/under.mjs)", () => {
