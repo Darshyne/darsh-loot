@@ -119,7 +119,7 @@
       },
       "ClickToLoot": {
         "Name": "Revistar com clique esquerdo",
-        "Hint": "O que um clique esquerdo em um cadáver, baú, pilha, comerciante ou armadilha avistada faz. Em combate, se \"Saque durante o combate\" permitir, só um corpo, baú ou pilha ao alcance se abre; o resto, ou fora de alcance, continua com o clique do motor de combate. Nunca: o clique mantém o comportamento padrão do Foundry, e o menu de clique direito oferece \"Revistar\". Ao alcance: o clique abre o que estiver ao alcance. Aproximar-se e abrir: o personagem se aproxima até ficar ao alcance e então abre. Configuração deste computador. Zonas clicáveis (macro, cena, documento) sempre podem ser clicadas.",
+        "Hint": "O que um clique esquerdo em um cadáver, baú, pilha, comerciante ou armadilha avistada faz. Em combate, se \"Saque durante o combate\" permitir, só um corpo, baú ou pilha ao alcance se abre; o resto, ou fora de alcance, continua com o clique do motor de combate. Nunca: o clique mantém o comportamento padrão do Foundry, e o menu de clique direito oferece \"Revistar\". Ao alcance: o clique abre o que estiver ao alcance; mais longe, ele só mostra o conteúdo, e nada pode ser pego. Aproximar-se e abrir: o personagem se aproxima até ficar ao alcance e então abre. Configuração deste computador. Zonas clicáveis (macro, cena, documento) sempre podem ser clicadas.",
         "Off": "Nunca (clique direito)",
         "Reach": "Somente ao alcance",
         "Walk": "Aproximar-se e abrir"

@@ -91,7 +91,7 @@
       },
       "ClickToLoot": {
         "Name": "Perquisizione con il clic sinistro",
-        "Hint": "Che cosa fa un clic sinistro su un cadavere, un forziere, un mucchio, un mercante o una trappola individuata. In combattimento, se «Saccheggio durante il combattimento» lo consente, si aprono solo un corpo, un forziere o un mucchio a portata; il resto, o fuori portata, resta il clic del motore di combattimento. Mai: il clic resta quello di Foundry e il menu del clic destro propone «Perquisisci». A portata: il clic apre ciò che è a portata. Raggiungi: il personaggio cammina fino a portata, poi apre. Impostazione di questo computer. Le zone cliccabili (macro, scena, documento) si possono sempre cliccare.",
+        "Hint": "Che cosa fa un clic sinistro su un cadavere, un forziere, un mucchio, un mercante o una trappola individuata. In combattimento, se «Saccheggio durante il combattimento» lo consente, si aprono solo un corpo, un forziere o un mucchio a portata; il resto, o fuori portata, resta il clic del motore di combattimento. Mai: il clic resta quello di Foundry e il menu del clic destro propone «Perquisisci». A portata: il clic apre ciò che è a portata; più lontano, mostra solo il contenuto e non si può prendere nulla. Raggiungi: il personaggio cammina fino a portata, poi apre. Impostazione di questo computer. Le zone cliccabili (macro, scena, documento) si possono sempre cliccare.",
         "Off": "Mai (clic destro)",
         "Reach": "Solo a portata",
         "Walk": "Raggiungi, poi apri"
