@@ -42,10 +42,11 @@ describe("the tokens under a point (adapter/under.mjs)", () => {
   it("the Core's filter: not visible, not drawn, not interactive or of « secret » disposition — not there; a secret merchant stays", () => {
     const keeper = token("keeper");
     keeper.document.isSecret = true;
+    Object.assign(keeper, { interactive: false, layer: { active: true } });   // Foundry: a secret token is never interactive
     keeper.document.actor = new FakeActor({ id: "a-keeper", name: "keeper", type: "npc", flags: { [DAS]: { merchant: { enabled: true } } } });
     const secret = token("secret");
     secret.document.isSecret = true;
-    canvas.tokens.placeables = [token("hidden", { visible: false }), token("culled", { renderable: false }), token("locked", { interactive: false }), secret, keeper, token("plain")];
+    canvas.tokens.placeables = [token("hidden", { visible: false }), token("culled", { renderable: false }), token("inert", { interactive: false }), secret, keeper, token("plain")];
     expect(ids(tokensAt({ x: 150, y: 150 }))).toEqual(["plain", "keeper"]);
     // The GM's own tool reads every token.
     expect(tokensAt({ x: 150, y: 150 }, () => true)).toHaveLength(6);

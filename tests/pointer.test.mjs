@@ -831,11 +831,18 @@ describe("option 1 of the coherence audit (owner's rulings, 2026-12-23): Loot re
     settings.reach = 5;
     const keeper = doc("keeper", { flags: { "darsh-loot": { merchant: { enabled: true } } } });
     keeper.isSecret = true;
-    pile([spot(keeper)], () => {
+    // Foundry itself calls a token of secret disposition not interactive (Token#isInteractable): the merchant is read all the same,
+    // as long as the token layer is the active one.
+    pile([spot(keeper, { interactive: false, layer: { active: true } })], () => {
       vi.advanceTimersByTime(400);
       move();
       expect(cursor()).toBe("shop");
       expect(coreKeeps()).toBe(false);
+    });
+    pile([spot(keeper, { interactive: false, layer: { active: false } })], () => {
+      vi.advanceTimersByTime(400);
+      move();
+      expect(cursor()).toBe(null);
     });
   });
 

@@ -14,7 +14,9 @@ export const tokenHolds = (t, point) => (t.hitArea ? t.hitArea.contains(point.x 
  * not of « secret » disposition. Both modules agree on what stands there: a dead creature of secret disposition is an empty square for
  * a player. A merchant keeps its click whatever its disposition (owner, 2026-12-23).
  */
-const offered = t => !!t.visible && !!t.renderable && !!t.interactive && (!t.document.isSecret || merchantToken(t.document));
+// Foundry calls a token of secret disposition not interactive (Token#isInteractable): the merchant exception asks the layer instead.
+const offered = t => !!t.visible && !!t.renderable
+  && (t.document.isSecret ? (!!t.layer?.active && !!merchantToken(t.document)) : !!t.interactive);
 
 /**
  * The tokens under this point, the one Foundry draws on top first: its layer's own order (elevation, sort, then the later one of the
