@@ -195,9 +195,16 @@ describe("OBJ-52 — one's own token wins over click-to-loot", () => {
     });
   });
 
-  it("another player's token on the corpse: the click still opens the corpse", () => {
+  it("another player's token on the corpse: within reach, the click still opens the corpse", () => {
     Object.assign(settings, { clickToLoot: "reach", reach: 5 });
-    onCorpse(false, () => { move(); expect(press()).toBe(true); });
+    onCorpse(false, () => {
+      // One's own character in hand on the next square (2026-12-23: out of reach, a corpse under a creature is no longer « too far »).
+      const mine = { id: "m", uuid: "Scene.s.Token.m", documentName: "Token", name: "Mine", parent: canvas.scene, isOwner: true,
+        actor: new FakeActor({ id: "mine", name: "Mine", type: "character" }), getFlag: () => undefined, _source: { x: 200, y: 100, width: 1, height: 1, elevation: 0 } };
+      canvas.tokens.controlled = [{ document: mine }];
+      move();
+      expect(press()).toBe(true);
+    });
   });
 });
 
@@ -326,6 +333,60 @@ describe("the click does what the cursor shows (owner, 2026-12-23): a corpse und
       expect(cursor()).toBe("loot");
       expect(coreKeeps()).toBe(false);
       expect(coreKeeps({ altKey: true })).toBe(true);   // the Core's attack with advantage on the creature: not a plain click
+      expect(taken()).toBe(true);
+    });
+  });
+
+  it.each(["reach", "walk"])("a creature stands on the corpse, out of reach and out of combat, click-to-loot « %s »: no « too far » cursor, the press is the Core's", mode => {
+    settings.clickToLoot = mode;
+    standing(() => {
+      move();
+      expect(cursor()).toBe(null);
+      expect(coreKeeps()).toBe(true);
+      expect(taken()).toBe(false);
+    });
+  });
+
+  /** A living merchant on the square instead of the corpse, a creature overlapping it or not, for the time of `run`. */
+  const stall = (overlapped, run) => {
+    const was = canvas.tokens.placeables;
+    const keeper = token("keeper", false, 100);
+    keeper.actor = new FakeActor({ id: "actor-keeper", name: "keeper", type: "npc", flags: { "darsh-loot": { merchant: { enabled: true } } } });
+    const spot = document => ({ document, visible: true, center: { x: 150, y: 150 }, w: 100, h: 100, bounds: { contains: () => true } });
+    canvas.tokens.placeables = [spot(keeper), ...(overlapped ? [spot(token("rider", false, 100))] : [])];
+    vi.advanceTimersByTime(400);   // not the second press of a double click on the merchant (it opens the shop)
+    try { run(); } finally { canvas.tokens.placeables = was; }
+  };
+
+  it("a merchant alone, click-to-loot off: the shop cursor shows, the Core does not get the press", () => {
+    settings.reach = 5;
+    inHand();
+    stall(false, () => {
+      move();
+      expect(cursor()).toBe("shop");
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(false);
+    });
+  });
+
+  it("a creature overlaps the merchant, click-to-loot off: no shop cursor, the press is the Core's (it may attack the creature)", () => {
+    settings.reach = 5;
+    inHand();
+    stall(true, () => {
+      move();
+      expect(cursor()).toBe(null);
+      expect(coreKeeps()).toBe(true);
+      expect(taken()).toBe(false);
+    });
+  });
+
+  it("a creature overlaps the merchant, within reach with click-to-loot on: the shop cursor shows and the click opens the shop", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
+    inHand();
+    stall(true, () => {
+      move();
+      expect(cursor()).toBe("shop");
+      expect(coreKeeps()).toBe(false);
       expect(taken()).toBe(true);
     });
   });

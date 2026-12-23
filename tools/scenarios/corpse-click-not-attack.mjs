@@ -8,7 +8,10 @@
  *  - `bare`: a hostile corpse with nothing to take (no loot cursor: the click stays the Core's, as before);
  *  - `foe`: a living enemy (the control: the click attacks it whenever the Core's setting says so);
  *  - `rider`: a living enemy standing on a lootable corpse; `keeper`: a living enemy standing on a chest;
- *  - `pet`: a dead creature the player owns (OBJ-52: its click is Foundry's, never loot, never an attack).
+ *  - `farRider`: a living enemy standing on a lootable corpse 45 ft away (never « too far »: out of reach, the click is the enemy's);
+ *  - `pet`: a dead creature the player owns (OBJ-52: its click is Foundry's, never loot, never an attack);
+ *  - `victim`: a living enemy killed, then raised, under a mouse that does not move: the cursor and the Core's hit chance follow.
+ * And a walk (the Core's click-to-move) that a click on the corpse stops, although that click is not the Core's.
  * An attack is seen without being made: the Core targets the creature before anything else, and `dnd5e.preUseActivity` is recorded and
  * refused on the player's client. Restored: the settings of both clients, the scenes, the pause; the test documents are deleted.
  *
@@ -58,7 +61,7 @@ const TOOLS = `
 
 const ATTACK_MODES = ["always", "combat", "off"];
 const LOOT_MODES = ["off", "reach", "walk"];
-const KEYS = ["near", "far", "bare", "foe", "rider", "keeper", "pet"];
+const KEYS = ["near", "far", "bare", "foe", "rider", "keeper", "farRider", "pet"];
 
 export default {
   name: "loot — a click does what the cursor shows: a lootable corpse is searched, never attacked by the Core's click attack",
@@ -90,7 +93,7 @@ export default {
       const H = CONST.TOKEN_DISPOSITIONS.HOSTILE, F = CONST.TOKEN_DISPOSITIONS.FRIENDLY;
       const cast = { near: [500, 300, ["DAS test sword"], H, true], far: [1300, 300, ["DAS test axe"], H, true], bare: [300, 300, [], H, true], foe: [400, 400, ["DAS test club"], H, false],
         under: [500, 400, ["DAS test bow"], H, true], rider: [500, 400, ["DAS test spear"], H, false], keeper: [300, 400, ["DAS test whip"], H, false],
-        pet: [400, 200, ["DAS test collar"], F, true] };
+        farUnder: [1300, 500, ["DAS test dagger"], H, true], farRider: [1300, 500, ["DAS test pike"], H, false], victim: [300, 200, ["DAS test ring"], H, false], pet: [400, 200, ["DAS test collar"], F, true] };
       const actors = {}, tokens = {};
       const [heroToken] = await scene.createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, actorLink: true, x: 400, y: 300, disposition: F }]);
       tokens.hero = heroToken.id;
@@ -98,7 +101,7 @@ export default {
         actors[k] = await npc("DAS click " + k, items, (k === "pet") ? { [user.id]: 3 } : {});
         // The prototype's data without its level: getTokenDocument gives the level of the scene the GM views, not one of this scene.
         const data = (await actors[k].getTokenDocument({ x, y })).toObject(); delete data.level;
-        const [t] = await scene.createEmbeddedDocuments("Token", [{ ...data, actorLink: false, disposition, sort: (k === "under") ? -10 : 0 }]);
+        const [t] = await scene.createEmbeddedDocuments("Token", [{ ...data, actorLink: false, disposition, sort: ["under", "farUnder"].includes(k) ? -10 : 0 }]);
         tokens[k] = t.id;
       }
       await scene.activate();
@@ -120,7 +123,7 @@ export default {
       return { before, scene: scene.id, hero: actor.id, npcs: Object.values(actors).map(a => a.id), tokens, dead, chest: chest.id, user: user.id,
         keep: [...foundry.applications.instances.values()].filter(a => a.rendered).map(a => a.id) };`, {}, ""));
     if ( s.missing ) { ctx.log("no character owned by « claude player »: not applicable"); return; }
-    if ( !ctx.expect(s.scene && s.dead?.near && s.dead.far && s.dead.bare && s.dead.under && s.dead.pet && !s.dead.foe, `the test scene is ready (${tell(s.dead)})`) ) return;
+    if ( !ctx.expect(s.scene && s.dead?.near && s.dead.far && s.dead.bare && s.dead.under && s.dead.farUnder && s.dead.pet && !s.dead.foe && !s.dead.farRider, `the test scene is ready (${tell(s.dead)})`) ) return;
     ctx.restore(() => gm(`
       const b = args.before;
       for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
@@ -186,7 +189,8 @@ export default {
         if ( (key === "near") && (loot !== "off") && !isGM ) ctx.expect(lootCursor === "loot" && r.loot === 1, `${where}: the click opens the corpse (${tell(r)})`);
         if ( ["near", "far"].includes(key) && (loot === "off") && !isGM ) ctx.expect(!!lootCursor && !r.loot, `${where}: click-to-loot off — the cursor shows, the click opens nothing (${tell(r)})`);
         // A creature stands on it: our cursor only when the click opens what lies under, otherwise the click is that creature's.
-        if ( ["rider", "keeper"].includes(key) && !isGM ) ctx.expect(lootCursor ? (r.loot === 1) : (!!r?.attack === coreAttacks), `${where}: ${lootCursor ? "the click opens what lies under the creature" : `no loot cursor, the creature is ${coreAttacks ? "attacked" : "left alone"}`} (${tell(r)})`);
+        if ( ["rider", "keeper", "farRider"].includes(key) && !isGM ) ctx.expect(lootCursor ? (r.loot === 1) : (!!r?.attack === coreAttacks), `${where}: ${lootCursor ? "the click opens what lies under the creature" : `no loot cursor, the creature is ${coreAttacks ? "attacked" : "left alone"}`} (${tell(r)})`);
+        if ( key === "farRider" ) ctx.expect(lootCursor !== "far", `${where}: never « too far » under a creature (${tell(r?.cursor)})`);
         if ( key === "foe" ) ctx.expect(!!r?.attack === coreAttacks && !r.loot, `${where}: a living enemy is ${coreAttacks ? "attacked" : "left alone"} (${tell(r?.attack)})`);
         if ( key === "bare" ) ctx.expect(!lootCursor && !r.loot && (!!r?.attack === coreAttacks), `${where}: a corpse with nothing to take keeps the Core's click (${tell(r)})`);
         if ( key === "pet" ) ctx.expect(!lootCursor && !r?.attack && !r.loot, `${where}: one's own dead creature — no loot, no attack (${tell(r)})`);
@@ -203,10 +207,54 @@ export default {
     const gmOut = await table("GM, out of combat", gm, { attacks: ["always"], keys: ["near", "far", "bare", "foe"], keep: gmThere.keep });
     check("GM, out of combat", gmOut, { combat: false, isGM: true });
 
-    // 3. In combat, on the hero's turn.
+    // 3. Under a still mouse: the hovered enemy dies (our cursor, no hit chance of the Core's), then is raised (the Core's preview is back).
+    await player(MODES, { attack: "always", loot: "off", keep: there.keep });
+    await reset();
+    const alive = await player(`hero().object.control({ releaseOthers: true });
+      const p = center(tok("victim"));
+      send("pointermove", { x: 1550, y: 950 }); await wait(250);
+      send("pointermove", p); await wait(150); send("pointermove", { x: p.x + 2, y: p.y + 2 }); await wait(450);
+      return shown();`, { keep: there.keep });
+    ctx.expect(!alive?.loot && alive?.badge && (alive.core === "melee"), `a living enemy under the mouse: the Core's attack preview (${tell(alive)})`);
+    await gm(`const a = tok("victim").actor;
+      await a.update({ "system.attributes.hp.value": 0 });
+      for ( let i = 0; i < 12 && !a.statuses.has("dead"); i++ ) await wait(250);
+      if ( !a.statuses.has("dead") ) await a.toggleStatusEffect("dead", { active: true, overlay: true });
+      await wait(900); return true;`);
+    const killed = await player(`await wait(300); return shown();`, { keep: there.keep });
+    ctx.expect((killed?.loot === "loot") && !killed.badge && !killed.core, `it dies, the mouse does not move: the loot cursor, no attack preview left (${tell(killed)})`);
+    await gm(`const a = tok("victim").actor;
+      for ( const e of a.effects.filter(e => e.statuses.has("dead")) ) await e.delete();
+      await a.update({ "system.attributes.hp.value": 9 });
+      await wait(900); return a.statuses.has("dead");`);
+    const raised = await player(`await wait(300); return shown();`, { keep: there.keep });
+    ctx.expect(!raised?.loot && raised?.badge && (raised.core === "melee"), `it is raised, the mouse does not move: the Core's attack preview is back (${tell(raised)})`);
+
+    // 4. A walk (click-to-move) is stopped by a click on the corpse, although the Core does not get that click (§99).
+    const walk = await player(`await game.settings.set("dnd5e-combat", "clickToMove", "always"); await wait(150);
+      hero().object.control({ releaseOthers: true });
+      const to = { x: 1450, y: 850 }, corpse = center(tok("near"));
+      send("pointermove", to); await wait(200);
+      send("pointerdown", to, 1); await wait(60); send("pointerup", to);
+      for ( const end = Date.now() + 3000; (Date.now() < end) && (hero()._source.x === 400) && (hero()._source.y === 300); ) await wait(50);
+      const started = (hero()._source.x !== 400) || (hero()._source.y !== 300);
+      send("pointermove", corpse); await wait(80);
+      send("pointerdown", corpse, 1); await wait(60); send("pointerup", corpse);
+      for ( let last = null, still = 0, end = Date.now() + 12000; (Date.now() < end) && (still < 5); ) {
+        const now = hero()._source.x + "," + hero()._source.y + "," + !!hero().object?.animationContexts?.size;
+        still = (now === last) ? still + 1 : 0; last = now; await wait(200);
+      }
+      const r = { started, at: [hero()._source.x, hero()._source.y], attack: targets().length || uses.length, loot: lootWindows().length };
+      await closeAll();
+      await game.settings.set("dnd5e-combat", "clickToMove", args.was);
+      return r;`, { keep: there.keep, was: there.was.clickToMove });
+    ctx.log(`walk stopped by a click on the corpse: ${tell(walk)}`);
+    ctx.expect(walk?.started && ((walk.at[0] < 1300) || (walk.at[1] < 700)) && !walk.attack && !walk.loot, `the character was walking to (1400, 800): the click on the corpse stops it on the way, attacks nothing, opens nothing (${tell(walk)})`);
+
+    // 5. In combat, on the hero's turn.
     const fight = await gm(`
       const combat = await Combat.implementation.create({ scene: scene.id });
-      await combat.createEmbeddedDocuments("Combatant", ["hero", "foe", "rider", "keeper"].map(k => ({ tokenId: args.tokens[k], sceneId: scene.id })));
+      await combat.createEmbeddedDocuments("Combatant", ["hero", "foe", "rider", "keeper", "farRider"].map(k => ({ tokenId: args.tokens[k], sceneId: scene.id })));
       await combat.activate();
       await combat.startCombat();
       await combat.update({ turn: combat.turns.findIndex(c => c.tokenId === hero().id) });

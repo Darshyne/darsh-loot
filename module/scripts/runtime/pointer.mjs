@@ -4,12 +4,14 @@
  *
  * In combat the left click belongs to the Core (basic attack on a foe, moving on the ground — dnd5e-combat ui/pointer.mjs; SPEC §4),
  * except, since 0.25.0, on a corpse, a chest or a pile within reach when the world setting `combatLoot` lets them open
- * (core/combat-loot.mjs); out of reach the click stays the Core's (it moves the character). Listeners in the capture phase on the
- * document, before the canvas, like the Core. A token under the mouse comes before a region.
+ * (core/combat-loot.mjs); out of reach a chest or a pile leaves the click to the Core (it moves the character), a corpse opens nothing
+ * and still keeps the press from the Core's click attack. Listeners in the capture phase on the document, before the canvas, like the
+ * Core. A token under the mouse comes before a region.
  *
- * What the cursor shows is what the click does (owner, 2026-12-23): the hover and the press read the same `pressAt`. A corpse or a
- * merchant that shows our cursor is never the Core's to attack, even when this click does not open it (`clickToLoot` off, out of reach
- * in combat); and what lies under a creature shows a cursor only when the click opens it — otherwise the click is that creature's.
+ * What the cursor shows is what the click does (owner, 2026-12-23): the hover (`shownCursor`) and the press (`pressAt`) follow one rule.
+ * A corpse or a merchant that shows our cursor is never the Core's to attack, even when this click does not open it (`clickToLoot` off,
+ * out of reach in combat); and what lies under a creature shows a cursor only when the click opens it (never « too far ») — otherwise
+ * the click is that creature's.
  */
 import { route, routeClaim } from "./router.mjs";
 import { openSource, visitSource } from "./open.mjs";
@@ -60,7 +62,7 @@ function tokensAt(point) {
   return (canvas.tokens?.placeables ?? []).filter(t => t.visible && t.bounds.contains(point.x, point.y));
 }
 
-/** The source, marked when a creature stands on it: a living token there, over a corpse or over what lies on the ground. */
+/** The source, marked when a creature stands on it: a living token there, over a corpse, a merchant or what lies on the ground. */
 function marked(source, covered) {
   if ( source && covered ) source.covered = true;
   return source;
@@ -120,7 +122,7 @@ function sourceAt(event) {
     if ( game.user.isGM || inHand(token) ) return null;   // OBJ-52: one's own token keeps its click, a chest or a corpse under it too
     if ( searchableCorpse(token.document) ) return marked(corpseSource(token.document), tokens.some(t => !searchableCorpse(t.document)));
     // Un marchand qu'on ne tient pas : sa boutique (§3.7). Le MJ, qui tient tout, passe par le HUD ou le menu.
-    if ( plain(event) && merchantToken(token.document) ) return merchantSource(token.document);
+    if ( plain(event) && merchantToken(token.document) ) return marked(merchantSource(token.document), tokens.some(t => t !== token));
     // Un token qu'on ne contrôle pas laisse voir le conteneur dessous (un mort-vivant debout sur les affaires qu'il vient de laisser
     // tomber, §3.4).
   }
@@ -234,6 +236,7 @@ export function shownCursor(source) {
 export function clickCursor(source) {
   const cursor = openCursor(source);
   if ( inCombat() && ["far", "go"].includes(cursor) ) return null;
+  if ( source.covered && (cursor === "far") ) return null;   // under a creature, « too far » opens nothing: the click is that creature's
   if ( !cursor || ["zone", "lever"].includes(source.kind) ) return cursor;
   const mode = clickMode();
   if ( (mode === "walk") || (mode === "reach") ) return cursor;
