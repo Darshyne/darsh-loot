@@ -118,6 +118,15 @@ export function engineTargeting() {
 }
 
 /**
+ * Would a plain left click of this client on that token be the engine's click attack (`api.ui.clickAttacks`, its §813: a living enemy,
+ * while its setting allows it)? Without the engine, or with an older one: no.
+ */
+export function engineClickAttacks(token) {
+  const fn = engineApi()?.ui?.clickAttacks;
+  return (typeof fn === "function") && (fn(token) === true);
+}
+
+/**
  * La configuration d'utilisation qui fait passer une activité utilisée par un module sans le contrôle de légalité du moteur
  * (« confirmé » : un piège n'a ni tour ni budget).
  */

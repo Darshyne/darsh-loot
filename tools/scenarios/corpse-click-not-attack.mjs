@@ -5,9 +5,11 @@
  *
  * The scene (5 ft squares), « claude player »'s hero in hand:
  *  - `near`: a lootable hostile corpse on the next square; `far`: the same 40 ft away;
- *  - `bare`: a hostile corpse with nothing to take (no loot cursor: the click stays the Core's, as before);
+ *  - `bare`: a hostile corpse with nothing to take, `fallen`: a dead hostile character, which is no corpse to Loot (no loot cursor, and
+ *    no attack either: the Core never attacks a dead creature on a plain click, its §813);
  *  - `foe`: a living enemy (the control: the click attacks it whenever the Core's setting says so);
- *  - `rider`: a living enemy standing on a lootable corpse; `keeper`: a living enemy standing on a chest;
+ *  - `rider`: a living enemy standing on a lootable corpse; `keeper`: a living enemy standing on a chest — both within reach: when the
+ *    Core's click attacks them they win the click and the cursor (Core §813), otherwise the click opens what lies under them;
  *  - `farRider`: a living enemy standing on a lootable corpse 45 ft away (never « too far »: out of reach, the click is the enemy's);
  *  - `pet`: a dead creature the player owns (OBJ-52: its click is Foundry's, never loot, never an attack);
  *  - `victim`: a living enemy killed, then raised, under a mouse that does not move: the cursor and the Core's hit chance follow.
@@ -61,7 +63,7 @@ const TOOLS = `
 
 const ATTACK_MODES = ["always", "combat", "off"];
 const LOOT_MODES = ["off", "reach", "walk"];
-const KEYS = ["near", "far", "bare", "foe", "rider", "keeper", "farRider", "pet"];
+const KEYS = ["near", "far", "bare", "fallen", "foe", "rider", "keeper", "farRider", "pet"];
 
 export default {
   name: "loot — a click does what the cursor shows: a lootable corpse is searched, never attacked by the Core's click attack",
@@ -87,18 +89,18 @@ export default {
         tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
       const data = model.toObject(); delete data._id; delete data.folder;
       const actor = await Actor.create({ ...data, name: "DAS click hero", flags: TEST, ownership: { default: 0, [user.id]: 3 } });
-      const npc = (name, items, ownership={}) => Actor.create({ name, type: "npc", img: "icons/svg/skull.svg", flags: TEST, ownership: { default: 0, ...ownership },
-        system: { attributes: { hp: { value: 9, max: 9 } }, details: { cr: 0.25, type: { value: "humanoid" } } },
+      const npc = (name, items, ownership={}, type="npc") => Actor.create({ name, type, img: "icons/svg/skull.svg", flags: TEST, ownership: { default: 0, ...ownership },
+        system: { attributes: { hp: { value: 9, max: 9 } }, ...((type === "npc") ? { details: { cr: 0.25, type: { value: "humanoid" } } } : {}) },
         items: items.map(n => ({ name: n, type: "weapon", system: { quantity: 1, properties: ["gear"] } })) });
       const H = CONST.TOKEN_DISPOSITIONS.HOSTILE, F = CONST.TOKEN_DISPOSITIONS.FRIENDLY;
-      const cast = { near: [500, 300, ["DAS test sword"], H, true], far: [1300, 300, ["DAS test axe"], H, true], bare: [300, 300, [], H, true], foe: [400, 400, ["DAS test club"], H, false],
+      const cast = { near: [500, 300, ["DAS test sword"], H, true], far: [1300, 300, ["DAS test axe"], H, true], bare: [300, 300, [], H, true], fallen: [200, 300, ["DAS test helm"], H, true], foe: [400, 400, ["DAS test club"], H, false],
         under: [500, 400, ["DAS test bow"], H, true], rider: [500, 400, ["DAS test spear"], H, false], keeper: [300, 400, ["DAS test whip"], H, false],
         farUnder: [1300, 500, ["DAS test dagger"], H, true], farRider: [1300, 500, ["DAS test pike"], H, false], victim: [300, 200, ["DAS test ring"], H, false], pet: [400, 200, ["DAS test collar"], F, true] };
       const actors = {}, tokens = {};
       const [heroToken] = await scene.createEmbeddedDocuments("Token", [{ name: actor.name, actorId: actor.id, actorLink: true, x: 400, y: 300, disposition: F }]);
       tokens.hero = heroToken.id;
       for ( const [k, [x, y, items, disposition]] of Object.entries(cast) ) {
-        actors[k] = await npc("DAS click " + k, items, (k === "pet") ? { [user.id]: 3 } : {});
+        actors[k] = await npc("DAS click " + k, items, (k === "pet") ? { [user.id]: 3 } : {}, (k === "fallen") ? "character" : "npc");
         // The prototype's data without its level: getTokenDocument gives the level of the scene the GM views, not one of this scene.
         const data = (await actors[k].getTokenDocument({ x, y })).toObject(); delete data.level;
         const [t] = await scene.createEmbeddedDocuments("Token", [{ ...data, actorLink: false, disposition, sort: ["under", "farUnder"].includes(k) ? -10 : 0 }]);
@@ -123,7 +125,7 @@ export default {
       return { before, scene: scene.id, hero: actor.id, npcs: Object.values(actors).map(a => a.id), tokens, dead, chest: chest.id, user: user.id,
         keep: [...foundry.applications.instances.values()].filter(a => a.rendered).map(a => a.id) };`, {}, ""));
     if ( s.missing ) { ctx.log("no character owned by « claude player »: not applicable"); return; }
-    if ( !ctx.expect(s.scene && s.dead?.near && s.dead.far && s.dead.bare && s.dead.under && s.dead.farUnder && s.dead.pet && !s.dead.foe && !s.dead.farRider, `the test scene is ready (${tell(s.dead)})`) ) return;
+    if ( !ctx.expect(s.scene && s.dead?.near && s.dead.far && s.dead.bare && s.dead.fallen && s.dead.under && s.dead.farUnder && s.dead.pet && !s.dead.foe && !s.dead.farRider, `the test scene is ready (${tell(s.dead)})`) ) return;
     ctx.restore(() => gm(`
       const b = args.before;
       for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
@@ -187,12 +189,16 @@ export default {
         if ( lootCursor ) ctx.expect(!r.cursor.badge && !r.cursor.core, `${where}: no attack preview under the ${lootCursor} cursor (${tell(r.cursor)})`);
         if ( ["near", "far"].includes(key) ) ctx.expect(!r?.attack, `${where}: a lootable corpse is never attacked by a click (${tell(r?.attack)})`);
         if ( (key === "near") && (loot !== "off") && !isGM ) ctx.expect(lootCursor === "loot" && r.loot === 1, `${where}: the click opens the corpse (${tell(r)})`);
+        // Owner, 2026-12-23: with click-to-loot off the plain click does nothing — searching stays on the right click.
         if ( ["near", "far"].includes(key) && (loot === "off") && !isGM ) ctx.expect(!!lootCursor && !r.loot, `${where}: click-to-loot off — the cursor shows, the click opens nothing (${tell(r)})`);
-        // A creature stands on it: our cursor only when the click opens what lies under, otherwise the click is that creature's.
-        if ( ["rider", "keeper", "farRider"].includes(key) && !isGM ) ctx.expect(lootCursor ? (r.loot === 1) : (!!r?.attack === coreAttacks), `${where}: ${lootCursor ? "the click opens what lies under the creature" : `no loot cursor, the creature is ${coreAttacks ? "attacked" : "left alone"}`} (${tell(r)})`);
+        // A living enemy stands on it. The Core's click attacks it: it wins the click and the cursor, in reach of the loot or not (Core
+        // §813). Otherwise our cursor only when the click opens what lies under, and nobody is attacked.
+        if ( ["rider", "keeper", "farRider"].includes(key) && !isGM && coreAttacks ) ctx.expect(!lootCursor && !!r?.attack && !r.loot && !!r.cursor?.core, `${where}: the living enemy wins — the attack's cursor, the click attacks it, nothing opens (${tell(r)})`);
+        if ( ["rider", "keeper", "farRider"].includes(key) && !isGM && !coreAttacks ) ctx.expect(!r?.attack && (lootCursor ? (r.loot === 1) : !r.loot), `${where}: ${lootCursor ? "the click opens what lies under the creature" : "no loot cursor, nothing opens"}, the creature is left alone (${tell(r)})`);
         if ( key === "farRider" ) ctx.expect(lootCursor !== "far", `${where}: never « too far » under a creature (${tell(r?.cursor)})`);
         if ( key === "foe" ) ctx.expect(!!r?.attack === coreAttacks && !r.loot, `${where}: a living enemy is ${coreAttacks ? "attacked" : "left alone"} (${tell(r?.attack)})`);
-        if ( key === "bare" ) ctx.expect(!lootCursor && !r.loot && (!!r?.attack === coreAttacks), `${where}: a corpse with nothing to take keeps the Core's click (${tell(r)})`);
+        // Core §813: a dead creature is never attacked by a plain click, lootable or not — and shows no attack preview.
+        if ( ["bare", "fallen"].includes(key) ) ctx.expect(!lootCursor && !r.loot && !r?.attack && !r.cursor?.badge && !r.cursor?.core, `${where}: ${(key === "bare") ? "a corpse with nothing to take" : "a dead creature that is no corpse to Loot"} — no loot, no attack, no attack preview (${tell(r)})`);
         if ( key === "pet" ) ctx.expect(!lootCursor && !r?.attack && !r.loot, `${where}: one's own dead creature — no loot, no attack (${tell(r)})`);
       }
     };
@@ -204,7 +210,7 @@ export default {
     // 2. The GM, the hero in hand, out of combat (for a GM a left click on a token is Foundry's: it selects).
     const gmThere = await gm(READY, { keep: [] });
     ctx.restore(() => gm(RESTORE, { keep: [], was: gmThere.was }));
-    const gmOut = await table("GM, out of combat", gm, { attacks: ["always"], keys: ["near", "far", "bare", "foe"], keep: gmThere.keep });
+    const gmOut = await table("GM, out of combat", gm, { attacks: ["always"], keys: ["near", "far", "bare", "fallen", "foe"], keep: gmThere.keep });
     check("GM, out of combat", gmOut, { combat: false, isGM: true });
 
     // 3. Under a still mouse: the hovered enemy dies (our cursor, no hit chance of the Core's), then is raised (the Core's preview is back).

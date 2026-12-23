@@ -9,9 +9,9 @@
  * Core. A token under the mouse comes before a region.
  *
  * What the cursor shows is what the click does (owner, 2026-12-23): the hover (`shownCursor`) and the press (`pressAt`) follow one rule.
- * A corpse or a merchant that shows our cursor is never the Core's to attack, even when this click does not open it (`clickToLoot` off,
- * out of reach in combat); and what lies under a creature shows a cursor only when the click opens it (never « too far ») — otherwise
- * the click is that creature's.
+ * A corpse or a merchant that shows our cursor is never the Core's to attack, even when this click does not open it (`clickToLoot` off:
+ * searching stays on the right click, the owner again the same day; out of reach in combat); and what lies under a creature shows a cursor only when the click opens it (never « too far ») — otherwise the click is that creature's, and always
+ * when that creature is a living enemy the Core's click attacks (`sourceAt`).
  */
 import { route, routeClaim } from "./router.mjs";
 import { openSource, visitSource } from "./open.mjs";
@@ -25,7 +25,7 @@ import { trapHandle, anyKnown, isTrapToken, clickTrapsOn } from "../adapter/trap
 import { trapPlaceAt, disarmEntry, trapGroundEntries } from "./trap-ground-menu.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
-import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting } from "../adapter/engine.mjs";
+import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting, engineClickAttacks } from "../adapter/engine.mjs";
 import { sceneContainers } from "../adapter/container-behavior.mjs";
 import { sceneZones, MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
 import { activatesOn } from "../core/mechanisms.mjs";
@@ -115,6 +115,9 @@ function regionAt(behaviors, point) {
 function sourceAt(event) {
   const point = canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY });
   const tokens = tokensAt(point);
+  // Core §813 (owner, 2026-12-23): a living enemy the Core's click attacks stands here — the click and the cursor are that attack's.
+  // What lies under it stays within reach of the context menu and of its portraits.
+  if ( tokens.some(t => engineClickAttacks(t.document)) ) return null;
   const token = tokenAt(point, tokens);
   if ( token ) {
     // 0.14.2 (retour de séance) : chez le MJ, le clic gauche sur un token reste celui du cœur — sélection, HUD. Fouiller un corps :

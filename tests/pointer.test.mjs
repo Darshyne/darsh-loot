@@ -35,7 +35,7 @@ beforeAll(() => {
   vi.useFakeTimers();
   Object.assign(settings, { clickToLoot: "off", autoTreasure: false });
   game.user = { id: "joueur", isGM: false, character: null };
-  game.modules.get = id => ((id === "dnd5e-combat") ? { active: true, api: { ui: { targeting: () => engine.targeting } } } : null);
+  game.modules.get = id => ((id === "dnd5e-combat") ? { active: true, api: { ui: { targeting: () => engine.targeting, ...(engine.attacks ? { clickAttacks: engine.attacks } : {}) } } } : null);
   const scene = { grid: { size: 100, distance: 5, units: "ft" },
     regions: new FakeCollection(), walls: new FakeCollection(), tokens: new FakeCollection(), tiles: new FakeCollection() };
   const corpse = new FakeActor({ id: "mort", name: "Garde", type: "npc",
@@ -235,7 +235,7 @@ describe("the click does what the cursor shows (owner, 2026-12-23): a corpse und
     try { run(); } finally { items.set("epee", sword); }
   };
 
-  it("click-to-loot off, within reach: the loot cursor shows, the Core does not get the press, Foundry keeps it", () => {
+  it("click-to-loot off, within reach: the loot cursor shows, the Core does not get the press, Foundry keeps it (searching stays on the right click)", () => {
     settings.reach = 5;
     inHand();
     move();
@@ -245,6 +245,14 @@ describe("the click does what the cursor shows (owner, 2026-12-23): a corpse und
   });
 
   it("click-to-loot off, out of reach: « too far » shows, and the Core does not get the press either", () => {
+    move();
+    expect(cursor()).toBe("far");
+    expect(coreKeeps()).toBe(false);
+    expect(taken()).toBe(false);
+  });
+
+  it("click-to-loot off, in combat and out of reach: « too far » shows, the press is neither the Core's nor ours", () => {
+    game.combat = { started: true, combatants: [{ tokenId: "t9" }] };
     move();
     expect(cursor()).toBe("far");
     expect(coreKeeps()).toBe(false);
@@ -335,6 +343,40 @@ describe("the click does what the cursor shows (owner, 2026-12-23): a corpse und
       expect(coreKeeps({ altKey: true })).toBe(true);   // the Core's attack with advantage on the creature: not a plain click
       expect(taken()).toBe(true);
     });
+  });
+
+  it("a living enemy the Core's click attacks stands on the corpse, within reach with click-to-loot on: no loot cursor, the press is the Core's (Core §813)", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
+    inHand();
+    engine.attacks = vi.fn(doc => doc.id === "rider");
+    standing(() => {
+      move();
+      expect(cursor()).toBe(null);
+      expect(coreKeeps()).toBe(true);
+      expect(taken()).toBe(false);
+      expect(engine.attacks.mock.calls.some(([doc]) => doc.id === "rider")).toBe(true);   // asked with the token document
+    });
+  });
+
+  it("opposite: the creature standing there is one the Core's click does not attack (an ally, click attack off): the click opens the corpse", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
+    inHand();
+    engine.attacks = vi.fn(() => false);
+    standing(() => {
+      move();
+      expect(cursor()).toBe("loot");
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(true);
+    });
+  });
+
+  it("opposite: the corpse itself is never what the Core's click attacks — alone, it keeps our cursor and our click", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
+    inHand();
+    engine.attacks = vi.fn(doc => doc.id === "rider");
+    move();
+    expect(cursor()).toBe("loot");
+    expect(taken()).toBe(true);
   });
 
   it.each(["reach", "walk"])("a creature stands on the corpse, out of reach and out of combat, click-to-loot « %s »: no « too far » cursor, the press is the Core's", mode => {
