@@ -4,8 +4,14 @@
  *
  * In combat the left click belongs to the Core (basic attack on a foe, moving on the ground — dnd5e-combat ui/pointer.mjs; SPEC §4),
  * except, since 0.25.0, on a corpse, a chest or a pile within reach when the world setting `combatLoot` lets them open
- * (core/combat-loot.mjs); out of reach the click stays the Core's (it moves the character). Listeners in the capture phase on the
- * document, before the canvas, like the Core. A token under the mouse comes before a region.
+ * (core/combat-loot.mjs); out of reach a chest or a pile leaves the click to the Core (it moves the character), a corpse opens nothing
+ * and still keeps the press from the Core's click attack. Listeners in the capture phase on the document, before the canvas, like the
+ * Core. A token under the mouse comes before a region.
+ *
+ * What the cursor shows is what the click does (owner, 2026-12-23): the hover (`shownCursor`) and the press (`pressAt`) follow one rule.
+ * A corpse or a merchant that shows our cursor is never the Core's to attack, even when this click does not open it (`clickToLoot` off:
+ * searching stays on the right click, the owner again the same day; out of reach in combat); and what lies under a creature shows a cursor only when the click opens it (never « too far ») — otherwise the click is that creature's, and always
+ * when that creature is a living enemy the Core's click attacks (`sourceAt`).
  */
 import { route, routeClaim } from "./router.mjs";
 import { openSource, visitSource } from "./open.mjs";
@@ -19,7 +25,7 @@ import { trapHandle, anyKnown, isTrapToken, clickTrapsOn } from "../adapter/trap
 import { trapPlaceAt, disarmEntry, trapGroundEntries } from "./trap-ground-menu.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
-import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting } from "../adapter/engine.mjs";
+import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting, engineClickAttacks } from "../adapter/engine.mjs";
 import { sceneContainers } from "../adapter/container-behavior.mjs";
 import { sceneZones, MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
 import { activatesOn } from "../core/mechanisms.mjs";
@@ -47,9 +53,26 @@ const inHand = t => game.user.isGM ? !!t.controlled : t.document.isOwner;
  * The visible token under this point of the scene: one's own first (a character standing on a corpse is dragged and selected as anywhere
  * else), then a corpse. The point is tested rather than `canvas.tokens.hover`, which can stay on a token already left.
  */
-function tokenAt(point) {
-  const under = (canvas.tokens?.placeables ?? []).filter(t => t.visible && t.bounds.contains(point.x, point.y));
+function tokenAt(point, under=tokensAt(point)) {
   return under.find(inHand) ?? under.find(t => searchableCorpse(t.document)) ?? under[0] ?? null;
+}
+
+/** Every visible token under this point of the scene. */
+function tokensAt(point) {
+  return (canvas.tokens?.placeables ?? []).filter(t => t.visible && t.bounds.contains(point.x, point.y));
+}
+
+/**
+ * Core §813 (owner, 2026-12-23): does a living enemy the Core's click attacks stand among these tokens? The click and the cursor are then
+ * that attack's; what lies under it stays within reach of the context menu and of its portraits. A merchant is never that enemy at its
+ * own stall, whatever its disposition (pilot, same day): one click opens its shop.
+ */
+const enemyWins = tokens => tokens.some(t => !merchantToken(t.document) && engineClickAttacks(t.document));
+
+/** The source, marked when a creature stands on it: a living token there, over a corpse, a merchant or what lies on the ground. */
+function marked(source, covered) {
+  if ( source && covered ) source.covered = true;
+  return source;
 }
 
 /**
@@ -98,18 +121,25 @@ function regionAt(behaviors, point) {
  */
 function sourceAt(event) {
   const point = canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY });
-  const token = tokenAt(point);
+  const tokens = tokensAt(point);
+  if ( enemyWins(tokens) ) return null;
+  const token = tokenAt(point, tokens);
   if ( token ) {
     // 0.14.2 (retour de séance) : chez le MJ, le clic gauche sur un token reste celui du cœur — sélection, HUD. Fouiller un corps :
     // « Fouiller le corps » au clic droit (menu du moteur).
     if ( game.user.isGM || inHand(token) ) return null;   // OBJ-52: one's own token keeps its click, a chest or a corpse under it too
-    if ( searchableCorpse(token.document) ) return corpseSource(token.document);
+    if ( searchableCorpse(token.document) ) return marked(corpseSource(token.document), tokens.some(t => !searchableCorpse(t.document)));
     // Un marchand qu'on ne tient pas : sa boutique (§3.7). Le MJ, qui tient tout, passe par le HUD ou le menu.
-    if ( plain(event) && merchantToken(token.document) ) return merchantSource(token.document);
+    if ( plain(event) && merchantToken(token.document) ) return marked(merchantSource(token.document), tokens.some(t => t !== token));
     // Un token qu'on ne contrôle pas laisse voir le conteneur dessous (un mort-vivant debout sur les affaires qu'il vient de laisser
     // tomber, §3.4).
   }
   if ( !tokenLayer() ) return null;
+  return marked(groundSourceAt(point), !!token);
+}
+
+/** What lies on the ground under this point: a container, a zone, a lever, a spotted trap. */
+function groundSourceAt(point) {
   const behavior = containerAt(point);
   if ( behavior ) return containerSource(behavior);
   const zone = zoneAt(point);
@@ -195,16 +225,26 @@ function clickMode() {
   return ["off", "reach", "walk"].includes(mode) ? mode : "off";
 }
 
-/** Le curseur au survol. */
-export function shownCursor(source) {
+/** The hover cursor of a source nothing stands on. */
+function openCursor(source) {
   const cursor = cursorFor(source);
   if ( !cursor || ["zone", "lever"].includes(source.kind) ) return cursor;
   return ((cursor === "go") && (clickMode() !== "walk")) ? "far" : cursor;
 }
 
-/** Ce que le clic gauche fera sur cette source : le curseur du survol si le réglage le permet, sinon null (clic laissé au cœur). */
+/** Le curseur au survol. Under a creature, only what the click opens: otherwise the click, and so the cursor, are that creature's. */
+export function shownCursor(source) {
+  return source?.covered ? clickCursor(source) : openCursor(source);
+}
+
+/**
+ * Ce que le clic gauche fera sur cette source : le curseur du survol si le réglage le permet, sinon null (clic laissé au cœur).
+ * 0.25.0: in combat, out of reach, the click is never ours (the Core moves the character to a chest) — never « too far » here.
+ */
 export function clickCursor(source) {
-  const cursor = shownCursor(source);
+  const cursor = openCursor(source);
+  if ( inCombat() && ["far", "go"].includes(cursor) ) return null;
+  if ( source.covered && (cursor === "far") ) return null;   // under a creature, « too far » opens nothing: the click is that creature's
   if ( !cursor || ["zone", "lever"].includes(source.kind) ) return cursor;
   const mode = clickMode();
   if ( (mode === "walk") || (mode === "reach") ) return cursor;
@@ -271,9 +311,10 @@ function onPointerMove(event) {
 
 /** Survol d'un token : le curseur change aussi sans bouger la souris (token qui meurt sous le pointeur). */
 function onHoverToken(token, hovered) {
-  const point = (hovered && lastMove) ? canvas.canvasCoordinatesFromClient({ x: lastMove.clientX, y: lastMove.clientY }) : null;
-  // One's own token on that corpse: the click is the token's, so is the cursor.
-  if ( !hovered || (point && token.bounds.contains(point.x, point.y) && (tokenAt(point) !== token)) ) return showSource(null);
+  if ( !hovered ) return showSource(null);
+  const point = lastMove ? canvas.canvasCoordinatesFromClient({ x: lastMove.clientX, y: lastMove.clientY }) : null;
+  // The mouse is on it: what the scan finds at that point decides (one's own token on that corpse, a creature standing on it).
+  if ( point && token.bounds.contains(point.x, point.y) ) return recheck();
   showSource(searchableCorpse(token.document) && !inHand(token) ? corpseSource(token.document) : null);
 }
 
@@ -281,20 +322,27 @@ function onHoverToken(token, hovered) {
 
 let down = null;
 
+/** A corpse or a merchant: the source is the token under the mouse, the one the Core's click attack would strike. */
+const isToken = source => ["corpse", "merchant"].includes(source.kind);
+
 /**
- * Appui gauche simple sur une source, hors combat : on le garde pour nous (ni sélection ni glisser du token par le
- * cœur ; le MJ déplace un cadavre avec Maj).
+ * What a left press here is to us, or null when it is none of ours: `{ source, cursor }` when it opens the source (a plain press),
+ * `{ source }` alone when it opens nothing but the token under the mouse shows our cursor — a corpse to search with a right-click,
+ * a corpse out of reach in combat: Foundry keeps that press, the Core is told not to attack (`onClaimClick`).
  */
-/** La source que ce clic gauche ouvrirait (hors combat, geste simple ou Alt pour les poches), ou null. */
-function clickedSource(event) {
-  if ( !onBoard(event) || (event.button !== 0) || !plain(event) || engineTargeting() ) return null;
-  if ( idle() ) return null;
+function pressAt(event) {
+  if ( !onBoard(event) || (event.button !== 0) || engineTargeting() || idle() ) return null;
   const source = sourceAt(event);
   if ( !source ) return null;
-  const cursor = clickCursor(source);
-  // 0.25.0: in combat, out of reach, the click is the Core's (it moves the character there) — never « too far » here.
-  if ( inCombat() && ["far", "go"].includes(cursor) ) return null;
-  return cursor ? source : null;
+  const cursor = plain(event) ? clickCursor(source) : null;
+  if ( cursor ) return { source, cursor };
+  return (isToken(source) && !source.covered && shownCursor(source)) ? { source } : null;
+}
+
+/** La source que ce clic gauche ouvrirait (geste simple), ou null. */
+function clickedSource(event) {
+  const press = pressAt(event);
+  return press?.cursor ? press.source : null;
 }
 
 /**
@@ -309,8 +357,8 @@ let lastPress = null;
 function onDoublePress(event) {
   if ( !onBoard(event) || (event.button !== 0) || !plain(event) ) { lastPress = null; return false; }
   const point = canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY });
-  const token = tokenAt(point);
-  const merchant = token && merchantToken(token.document) && (game.user.isGM || !inCombat()) && !engineTargeting();
+  const tokens = tokensAt(point), token = tokenAt(point, tokens);
+  const merchant = token && merchantToken(token.document) && (game.user.isGM || !inCombat()) && !engineTargeting() && !enemyWins(tokens);
   const previous = lastPress;
   lastPress = merchant ? { at: Date.now(), id: token.id, x: event.clientX, y: event.clientY } : null;
   if ( !merchant || !previous || (previous.id !== token.id) || ((Date.now() - previous.at) > DOUBLE_MS)
@@ -324,6 +372,10 @@ function onDoublePress(event) {
   return true;
 }
 
+/**
+ * Appui gauche simple sur une source, hors combat : on le garde pour nous (ni sélection ni glisser du token par le
+ * cœur ; le MJ déplace un cadavre avec Maj).
+ */
 function onPointerDown(event) {
   down = null;
   if ( onDoublePress(event) ) return;
@@ -337,9 +389,11 @@ function onPointerDown(event) {
 /**
  * Le moteur demande s'il peut prendre ce clic (son SPEC §39.3) : non, s'il ouvre une source de butin — sinon le moteur
  * ferait aussi marcher le personnage au point cliqué (clic-déplacement hors combat), quel que soit l'ordre des écouteurs.
+ * Nor may it take the press on a corpse that shows our cursor without opening (`pressAt`): its « Basic attack on enemy click » would
+ * strike the corpse under a loot cursor. The Core asks the same question while hovering, to preview only what its click will do.
  */
 function onClaimClick(event) {
-  return clickedSource(event) ? false : undefined;
+  return pressAt(event) ? false : undefined;
 }
 
 function onPointerUp(event) {
