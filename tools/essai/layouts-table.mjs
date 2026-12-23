@@ -10,6 +10,8 @@ const TRAP_WINDOW_PLAN = {
   spots: [spot("1–5", "Coffre", 1, 1), spot("6", "Porte", 5, 1), spot("7", "Tas", 9, 1), spot("8–9", "Token piège", 1, 5), spot("10–12", "Zone piégée", 9, 5), spot("13", "Rien à lancer", 12, 5)]
 };
 
+/** Foundry's icons are all white: stacked, a tint tells one from the other. */
+const tinted = tint => ({ texture: { src: "icons/svg/shield.svg", tint } });
 const MENU_PLAN = {
   key: "menu", cols: 22, rows: 12,
   walls: [door("stack door", 13.5, 9)],
@@ -17,8 +19,8 @@ const MENU_PLAN = {
     chest("masked", "Coffre secret", 9, 6, { hidden: hidden(false, 40) }), chest("away", "Coffre hors jeu", 12, 6, {}, { hide: true })],
   tokens: [token("guard", 2, 2), token("flier", 2, 2, { elevation: 10 }), token("hero", 6, 2), token("small", 9, 6), token("tiny", 6, 6),
     token("guard", 6, 6, { key: "unnamed", name: "Espionne masquée", displayName: 0, disposition: -1 }),
-    token("guard", 2, 9, { key: "low", name: "Garde du bas" }), token("flier", 2, 9, { key: "middle", name: "Volante du milieu", elevation: 10 }), token("guard", 2, 9, { key: "high", name: "Garde du haut", elevation: 20 }),
-    token("rat", 6, 10, { sort: 10 }), token("ogre", 5, 9), token("guard", 10, 9, { key: "corpse", name: "Garde mort", dead: true }), token("small", 10, 9, { key: "looter", sort: 10 }),
+    token("guard", 2, 9, { key: "low", name: "Garde du bas", ...tinted("#6fa8dc") }), token("flier", 2, 9, { key: "middle", name: "Volante du milieu", elevation: 10 }), token("guard", 2, 9, { key: "high", name: "Garde du haut", elevation: 20, ...tinted("#e0b050") }),
+    token("rat", 6, 10, { sort: 10 }), token("ogre", 5, 9), token("guard", 10, 9, { key: "corpse", name: "Garde mort", dead: true, ...tinted("#9a5a5a") }), token("small", 10, 9, { key: "looter", sort: 10 }),
     token("guard", 13, 9, { key: "at door", name: "Garde de la porte" }), token("mount", 15, 9), token("hero", 17, 9, { key: "rider", name: "Cavalière" }),
     token("guard", 19, 9, { key: "unseen", name: "Garde caché", hide: true }), token("tiny", 19, 9, { key: "over", name: "Familier du dessus", sort: 10 })],
   piles: [[15, 2]],
