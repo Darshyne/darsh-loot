@@ -26,8 +26,25 @@ import { closeLidHere } from "./trap-lid.mjs";
 import { gmOpensAnyway } from "./trap-release.mjs";
 import { requestFreeSpring, freeTrapGate } from "./free-trap.mjs";
 
-const HANDLERS = { onTake: requestTake, onUnlock: requestUnlock, onShareCoins: requestShareCoins,
-  canDeposit: source => acceptsDeposit(source), onDeposit: depositDropped };
+/**
+ * 2026-12-23: containers this client only looked at from afar — shown, not opened. The first thing the character does with one once
+ * within reach opens it (its trap, its sound).
+ */
+const unopened = new Set();
+
+/** A player's character out of reach of this source: its window only shows (the window's own « too far », apps/loot-window.mjs). */
+const fromAfar = (source, looter) => !game.user.isGM && !!looter?.parent && !freeSource(source, game.user)
+  && (source.distance(looter) > sceneSetting("reach", looter.parent));
+
+/** Before a gesture on a container only looked at so far: open it. False: it stays closed (its trap went off, or the player gave up). */
+async function opened(source, looter) {
+  if ( !unopened.has(source.doc?.uuid) || fromAfar(source, looter) ) return true;   // still too far: the GM refuses the gesture itself
+  return prepareLoot(source, looter);
+}
+const acting = run => async (source, looter, ...rest) => ((await opened(source, looter)) ? run(source, looter, ...rest) : null);
+
+const HANDLERS = { onTake: acting(requestTake), onUnlock: requestUnlock, onShareCoins: acting(requestShareCoins),
+  canDeposit: source => acceptsDeposit(source), onDeposit: acting(depositDropped) };
 
 /**
  * Ouvre la fenêtre d'une source pour le token qui agit : fouille (cadavre, conteneur, après le tirage la première fois),
@@ -49,7 +66,8 @@ export async function openSource(source, looter=actingToken()) {
     return StealWindow.show(source, looter, requestSteal);
   }
   if ( source.kind === "merchant" ) return ShopWindow.show(source, looter, SHOP_ACTIONS);
-  if ( !(await prepareLoot(source, looter)) ) return null;
+  const look = (source.kind === "container") && fromAfar(source, looter);
+  if ( !(await prepareLoot(source, looter, { look })) ) return null;
   return LootWindow.show(source, looter, HANDLERS);
 }
 
@@ -57,13 +75,18 @@ export async function openSource(source, looter=actingToken()) {
  * What happens when a corpse or a container is opened, before anything is shown or taken: the treasure is rolled (once), a
  * trapped chest goes off or asks first, the chest gets its contents, and it is heard. Returns false when the player gave up
  * (a spotted trap). Lot 1: also the first step of a gesture made from the menu, without the window (« Share the coins »).
+ * `look` (2026-12-23): a container looked at from afar is not opened — it gets its contents to show, and nothing else happens.
  */
-export async function prepareLoot(source, looter) {
+export async function prepareLoot(source, looter, { look=false }={}) {
   if ( source.kind === "corpse" ) {
     // Lot 3: a corpse held for the end-of-combat loot — the player is told the GM is preparing it, and may force.
     if ( !(await passHold(source.doc)) ) return false;
     await ensureRolled(source.doc);
     playForAll(SOUNDS.rummage, 0.6);   // 2026-10-28 : la fouille d'un cadavre s'entend
+  }
+  else if ( look ) {
+    await ensureContainer(source.doc);
+    if ( !source.locked() ) unopened.add(source.doc.uuid);   // locked: its trap waits for the lock to give, as within reach
   }
   else {
     // 0.16.0 : un coffre piégé part quand on l'ouvre (s'il n'est pas verrouillé : sinon, quand la serrure cède). Repéré, le joueur
@@ -80,6 +103,7 @@ export async function prepareLoot(source, looter) {
     await ensureContainer(source.doc);
     // 2026-10-28 : le coffre s'ouvre avec le son choisi dans sa configuration (ceux des portes) ; verrouillé, la serrure parle à sa place.
     if ( !source.locked() ) playForAll(containerSounds(source.doc)?.open);
+    unopened.delete(source.doc.uuid);
   }
   return true;
 }
