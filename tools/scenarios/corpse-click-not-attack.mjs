@@ -13,6 +13,9 @@
  *  - `farRider`: a living enemy standing on a lootable corpse 45 ft away (never « too far »: out of reach, the click is the enemy's);
  *  - `lower`: a living enemy under a lootable corpse created after it (`upper`) and drawn above it, with no `sort` to help: Foundry
  *    hovers the corpse, and the enemy still wins the click when the Core attacks;
+ *  - `box`: a chest nothing stands on, within reach; `farBox`: the same 20 ft away. With click-to-loot on « Never » they show the loot
+ *    cursor and the click does nothing — the Core's click-to-move does not walk the character onto them (owner, 2026-12-23: « Rien,
+ *    comme un cadavre »); in combat and out of reach the click stays the Core's, which moves the character there (0.25.0);
  *  - `pet`: a dead creature the player owns (OBJ-52: its click is Foundry's, never loot, never an attack);
  *  - `victim` (lootable) and `husk` (nothing to take): a living enemy killed, then raised, under a mouse that does not move: the cursor
  *    and the Core's hit chance follow.
@@ -41,7 +44,7 @@ const TOOLS = `
     badge: [...document.querySelectorAll(".dnd5e-combat-hitchance")].some(b => !b.hidden) });
   /** Hover the point, read the cursors, click, and say what happened: an attack (target, use), a loot window, a walk. */
   const probe = async key => {
-    const p = center(tok(key)), from = { x: hero()._source.x, y: hero()._source.y };
+    const p = args.points?.[key] ?? center(tok(key)), from = { x: hero()._source.x, y: hero()._source.y };
     uses.length = 0;
     for ( const t of [...game.user.targets] ) t.setTarget(false, { releaseOthers: false });
     hero().object.control({ releaseOthers: true });
@@ -120,13 +123,20 @@ export default {
         for ( let i = 0; i < 12 && !a.statuses.has("dead"); i++ ) await new Promise(r => setTimeout(r, 250));   // the engine marks it dead
         if ( !a.statuses.has("dead") ) await a.toggleStatusEffect("dead", { active: true, overlay: true });
       }
-      const [chest] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS click chest", shapes: [{ type: "rectangle", x: 300, y: 400, width: 100, height: 100 }],
-        behaviors: [{ type: "darsh-loot.container", name: "Chest", system: { label: "DAS click chest" } }] }]);
-      for ( let i = 0; i < 20 && !chest.behaviors.contents[0].system.actor; i++ ) await new Promise(done => setTimeout(done, 250));
-      await fromUuidSync(chest.behaviors.contents[0].system.actor ?? "", { strict: false })?.createEmbeddedDocuments("Item", [{ name: "DAS test lantern", type: "loot" }]);
+      // Three chests: under the keeper, and two that nothing stands on (box within reach of the hero, farBox 20 ft away).
+      const boxes = { keeper: [300, 400], box: [600, 300], farBox: [900, 300] };
+      let chest = null;
+      for ( const [k, [x, y]] of Object.entries(boxes) ) {
+        const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS click chest " + k, shapes: [{ type: "rectangle", x, y, width: 100, height: 100 }],
+          behaviors: [{ type: "darsh-loot.container", name: "Chest", system: { label: "DAS click chest " + k } }] }]);
+        for ( let i = 0; i < 20 && !region.behaviors.contents[0].system.actor; i++ ) await new Promise(done => setTimeout(done, 250));
+        await fromUuidSync(region.behaviors.contents[0].system.actor ?? "", { strict: false })?.createEmbeddedDocuments("Item", [{ name: "DAS test lantern " + k, type: "loot" }]);
+        chest ??= region;
+      }
       await new Promise(r => setTimeout(r, 1200));
       const dead = Object.fromEntries(Object.keys(cast).map(k => [k, scene.tokens.get(tokens[k]).actor.statuses.has("dead")]));
       return { before, scene: scene.id, hero: actor.id, npcs: Object.values(actors).map(a => a.id), tokens, dead, chest: chest.id, user: user.id,
+        points: { box: { x: 650, y: 350 }, farBox: { x: 950, y: 350 } },
         keep: [...foundry.applications.instances.values()].filter(a => a.rendered).map(a => a.id) };`, {}, ""));
     if ( s.missing ) { ctx.log("no character owned by « claude player »: not applicable"); return; }
     if ( !ctx.expect(s.scene && s.dead?.near && s.dead.far && s.dead.bare && s.dead.fallen && s.dead.under && s.dead.farUnder && s.dead.pet && !s.dead.foe && !s.dead.farRider && !s.dead.lower && s.dead.upper, `the test scene is ready (${tell(s.dead)})`) ) return;
@@ -207,6 +217,34 @@ export default {
       }
     };
 
+    /**
+     * A chest nothing stands on, the Core's click-to-move on (« always ») and its click attack too: for every value of click-to-loot,
+     * what the click on `box` and on `farBox` does. On « Never » the cursor shows and the click does nothing — no walk.
+     */
+    const chests = async (label, run, { combat, loots=LOOT_MODES, keys=["box", "farBox"], keep, was }) => {
+      for ( const loot of loots ) {
+        await run(`await game.settings.set("dnd5e-combat", "clickToMove", "always"); ${MODES}`, { attack: "always", loot, keep });
+        for ( const key of keys ) {
+          await reset();
+          const r = await run(`return probe(args.key);`, { key, keep });
+          const where = `${label}, loot ${loot}, ${key}`;
+          ctx.log(`${where}: cursor ${tell(r?.cursor)} → loot windows ${r?.loot}, walked ${r?.walked}, attack ${tell(r?.attack)}, in hand ${tell(r?.selected)}`);
+          const shows = r?.cursor?.loot ?? null;
+          ctx.expect(!r?.attack, `${where}: nothing is attacked (${tell(r?.attack)})`);
+          if ( loot === "off" ) {
+            // 0.25.0, unchanged: in combat a chest out of reach leaves the click to the Core, which moves the character there.
+            if ( combat && (key === "farBox") ) ctx.expect(!!shows && !r.loot && r.walked, `${where}: « Never », in combat and out of reach — the click stays the Core's, the character walks there (${tell(r)})`);
+            else ctx.expect(shows === ((key === "box") ? "loot" : "far") && !r.cursor.core && !r.loot && !r.walked && r.selected?.includes("hero"),
+              `${where}: « Never » — the ${shows} cursor shows without the Core's, the click opens nothing and the character does not walk (${tell(r)})`);
+          }
+          else if ( key === "box" ) ctx.expect(shows === "loot" && (r.loot === 1) && !r.walked, `${where}: the click opens the chest (${tell(r)})`);
+          else if ( !combat && (loot === "walk") ) ctx.expect(shows === "go" && (r.loot === 1) && r.walked, `${where}: the character walks within reach, then the chest opens (${tell(r)})`);
+          else if ( !combat ) ctx.expect(shows === "far" && !r.loot && !r.walked, `${where}: « too far » — nothing opens, no walk (${tell(r)})`);
+        }
+      }
+      await run(`await game.settings.set("dnd5e-combat", "clickToMove", args.was); return true;`, { keep, was });
+    };
+
     // 1. The player, out of combat.
     const out = await table("player, out of combat", player, { keep: there.keep });
     check("player, out of combat", out, { combat: false });
@@ -216,6 +254,10 @@ export default {
     ctx.restore(() => gm(RESTORE, { keep: [], was: gmThere.was }));
     const gmOut = await table("GM, out of combat", gm, { attacks: ["always"], keys: ["near", "far", "bare", "fallen", "foe"], keep: gmThere.keep });
     check("GM, out of combat", gmOut, { combat: false, isGM: true });
+
+    // 2 bis. A chest nothing stands on: the player for every value of click-to-loot; the GM with the hero in hand, on « Never ».
+    await chests("player, out of combat", player, { combat: false, keep: there.keep, was: there.was.clickToMove });
+    await chests("GM, out of combat", gm, { combat: false, loots: ["off"], keys: ["box"], keep: gmThere.keep, was: gmThere.was.clickToMove });
 
     // 3. Under a still mouse: the hovered enemy dies, then is raised — the cursor and the Core's attack preview follow. `victim` leaves a
     // lootable corpse (our cursor appears), `husk` an empty one (nothing of ours: the Core alone must drop its preview, its §813).
@@ -278,5 +320,6 @@ export default {
     check("player, in combat", inFight, { combat: true });
     const gmFight = await table("GM, in combat", gm, { attacks: ["always"], loots: ["walk"], keys: ["near", "far", "foe"], keep: gmThere.keep });
     check("GM, in combat", gmFight, { combat: true, isGM: true });
+    await chests("player, in combat", player, { combat: true, keep: there.keep, was: there.was.clickToMove });
   }
 };

@@ -478,3 +478,117 @@ describe("the click does what the cursor shows (owner, 2026-12-23): a corpse und
     expect(cursor()).toBe("loot");
   });
 });
+
+describe("an uncovered chest or pile on « Never » keeps the click from the Core (owner, 2026-12-23: « Rien, comme un cadavre »)", () => {
+  const CLAIM = "dnd5e-combat.claimClick";
+  const at = (extra={}) => ({ target: VIEW, button: 0, clientX: 150, clientY: 150, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...extra });
+  const coreKeeps = () => hooks[CLAIM](at()) !== false;
+  const taken = () => {
+    const event = at({ stopImmediatePropagation: vi.fn(), preventDefault: vi.fn() });
+    listeners.pointerdown(event);
+    return event.stopImmediatePropagation.mock.calls.length > 0;
+  };
+  const token = (id, isOwner, x) => ({ id, uuid: `Scene.s.Token.${id}`, documentName: "Token", name: id, parent: canvas.scene, isOwner,
+    actor: new FakeActor({ id: `actor-${id}`, name: id, type: "character" }), getFlag: () => undefined, _source: { x, y: 100, width: 1, height: 1, elevation: 0 } });
+  /** The player's character in hand: next to the chest, or eight squares away. */
+  const inHand = (x=200) => { canvas.tokens.controlled = [{ document: token("h", true, x) }]; };
+  /**
+   * A chest (a pile is the same container) on the square under the mouse instead of the corpse, for the time of `run`; `rider`: a
+   * living creature that is not the player's stands on it.
+   */
+  /** A collection that iterates its documents, as Foundry's does (the fake one is a plain Map). */
+  class Docs extends FakeCollection { [Symbol.iterator]() { return this.values(); } }
+  const chest = (run, { locked=false, rider=false }={}) => {
+    const scene = canvas.scene, was = { placeables: canvas.tokens.placeables, regions: scene.regions };
+    scene.regions = new Docs();
+    const region = { id: "r1", uuid: "Scene.s.Region.r1", parent: scene, hidden: false, viewed: true, flags: {}, elevation: { bottom: 0, top: 0 },
+      bounds: { x: 100, y: 100, width: 100, height: 100 }, polygonTree: { testPoint: () => true }, includedInLevel: () => true,
+      behaviors: new Docs() };
+    const behavior = { id: "b1", uuid: "Scene.s.Region.r1.RegionBehavior.b1", type: "darsh-loot.container", disabled: false, region, parent: region,
+      getFlag: () => undefined, flags: {}, system: { actor: null, locked, rolled: false, displayName: "Chest" } };
+    region.behaviors.set(behavior.id, behavior);
+    scene.regions.set(region.id, region);
+    canvas.tokens.placeables = rider
+      ? [{ document: token("rider", false, 100), visible: true, center: { x: 150, y: 150 }, w: 100, h: 100, bounds: { contains: () => true } }] : [];
+    try { run(); } finally { scene.regions = was.regions; canvas.tokens.placeables = was.placeables; }
+  };
+
+  it("within reach: the loot cursor shows, the Core does not get the press (no walk onto the chest), Foundry keeps it", () => {
+    settings.reach = 5;
+    inHand();
+    chest(() => {
+      move();
+      expect(cursor()).toBe("loot");
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(false);
+    });
+  });
+
+  it("a locked chest within reach: the same under the lock cursor", () => {
+    settings.reach = 5;
+    inHand();
+    chest(() => {
+      move();
+      expect(cursor()).toBe("locked");
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(false);
+    }, { locked: true });
+  });
+
+  it("out of reach, out of combat: « too far » shows, and the Core does not get the press either", () => {
+    settings.reach = 5;
+    inHand(900);
+    chest(() => {
+      move();
+      expect(cursor()).toBe("far");
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(false);
+    });
+  });
+
+  it("in combat and within reach: the loot cursor shows, the Core does not get the press", () => {
+    settings.reach = 5;
+    inHand();
+    game.combat = { started: true, combatants: [{ tokenId: "h" }] };
+    chest(() => {
+      move();
+      expect(cursor()).toBe("loot");
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(false);
+    });
+  });
+
+  it("opposite, unchanged since 0.25.0: in combat and out of reach the Core keeps the press (it moves the character there)", () => {
+    settings.reach = 5;
+    inHand(900);
+    game.combat = { started: true, combatants: [{ tokenId: "h" }] };
+    chest(() => {
+      move();
+      expect(cursor()).toBe("far");
+      expect(coreKeeps()).toBe(true);
+      expect(taken()).toBe(false);
+    });
+  });
+
+  it("opposite: a creature stands on the chest — no cursor, the click is that creature's and the Core keeps it", () => {
+    settings.reach = 5;
+    inHand();
+    chest(() => {
+      move();
+      expect(cursor()).toBe(null);
+      expect(coreKeeps()).toBe(true);
+      expect(taken()).toBe(false);
+    }, { rider: true });
+  });
+
+  it("opposite: click-to-loot « In reach » — the press is ours, the chest opens at the release", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
+    inHand();
+    chest(() => {
+      move();
+      expect(cursor()).toBe("loot");
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(true);
+    });
+  });
+});

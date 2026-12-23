@@ -10,8 +10,11 @@
  *
  * What the cursor shows is what the click does (owner, 2026-12-23): the hover (`shownCursor`) and the press (`pressAt`) follow one rule.
  * A corpse or a merchant that shows our cursor is never the Core's to attack, even when this click does not open it (`clickToLoot` off:
- * searching stays on the right click, the owner again the same day; out of reach in combat); and what lies under a creature shows a cursor only when the click opens it (never « too far ») — otherwise the click is that creature's, and always
- * when that creature is a living enemy the Core's click attacks (`sourceAt`).
+ * searching stays on the right click, the owner again the same day; out of reach in combat). A chest or a pile that shows our cursor
+ * is never the Core's to walk onto either (« Rien, comme un cadavre », the owner, same day) — except in combat and out of reach, where
+ * the Core moves the character there since 0.25.0. What lies under a creature shows a cursor only when the click opens it (never
+ * « too far ») — otherwise the click is that creature's, and always when that creature is a living enemy the Core's click attacks
+ * (`sourceAt`).
  */
 import { route, routeClaim } from "./router.mjs";
 import { openSource, visitSource } from "./open.mjs";
@@ -326,9 +329,21 @@ let down = null;
 const isToken = source => ["corpse", "merchant"].includes(source.kind);
 
 /**
+ * Does this source keep the press from the Core although this click opens nothing? Nothing stands on it, it shows our cursor, and it
+ * is a corpse or a merchant (never attacked), or a chest or a pile (never walked onto). 0.25.0 stays: in combat a chest or a pile out
+ * of reach leaves the click to the Core, which moves the character there.
+ */
+function heldBack(source) {
+  const cursor = source.covered ? null : shownCursor(source);
+  if ( !cursor ) return false;
+  if ( isToken(source) ) return true;
+  return (source.kind === "container") && !(inCombat() && ["far", "go"].includes(cursor));
+}
+
+/**
  * What a left press here is to us, or null when it is none of ours: `{ source, cursor }` when it opens the source (a plain press),
- * `{ source }` alone when it opens nothing but the token under the mouse shows our cursor — a corpse to search with a right-click,
- * a corpse out of reach in combat: Foundry keeps that press, the Core is told not to attack (`onClaimClick`).
+ * `{ source }` alone when it opens nothing but shows our cursor (`heldBack`) — a corpse or a chest to search with a right-click, a
+ * corpse out of reach in combat: Foundry keeps that press, the Core is told not to attack nor to walk there (`onClaimClick`).
  */
 function pressAt(event) {
   if ( !onBoard(event) || (event.button !== 0) || engineTargeting() || idle() ) return null;
@@ -336,7 +351,7 @@ function pressAt(event) {
   if ( !source ) return null;
   const cursor = plain(event) ? clickCursor(source) : null;
   if ( cursor ) return { source, cursor };
-  return (isToken(source) && !source.covered && shownCursor(source)) ? { source } : null;
+  return heldBack(source) ? { source } : null;
 }
 
 /** La source que ce clic gauche ouvrirait (geste simple), ou null. */
@@ -389,8 +404,8 @@ function onPointerDown(event) {
 /**
  * Le moteur demande s'il peut prendre ce clic (son SPEC §39.3) : non, s'il ouvre une source de butin — sinon le moteur
  * ferait aussi marcher le personnage au point cliqué (clic-déplacement hors combat), quel que soit l'ordre des écouteurs.
- * Nor may it take the press on a corpse that shows our cursor without opening (`pressAt`): its « Basic attack on enemy click » would
- * strike the corpse under a loot cursor. The Core asks the same question while hovering, to preview only what its click will do.
+ * Nor may it take the press on a corpse, a chest or a pile that shows our cursor without opening (`pressAt`): its « Basic attack on enemy
+ * click » would strike the corpse under a loot cursor, its click-to-move would walk the character onto the chest. The Core asks the same question while hovering, to preview only what its click will do.
  */
 function onClaimClick(event) {
   return pressAt(event) ? false : undefined;
