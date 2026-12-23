@@ -72,12 +72,12 @@ const FIGHT = {
     { who: "MJ", do: "Finissez le tour du Garde F. Sous lui, un Garde que le MJ a caché.", see: NOBODY_FALLS },
     { who: "MJ", do: "Finissez le tour du Garde G. Sous lui, l'objet d'un sort.", see: NOBODY_FALLS },
     { who: "MJ", set: "DAS · Core, cochez « {{core:Reglages.Vue.Avance}} » en haut, onglet « {{core:Reglages.Onglet.movement}} » : décochez « {{core:Reglage.sharedSpaceProne.Nom}} ».", do: "Finissez le tour du Garde H, posé sur un autre Garde.", see: `${NOBODY_FALLS} Recochez le réglage.` },
-    { who: "MJ", do: "C'est au Mage. Avec sa feuille, lisez le parchemin de sphère de feu (il n'y en a qu'un). Posez la sphère à trois cases de lui.", see: "La sphère apparaît. Le parchemin disparaît de la feuille." },
+    { who: "MJ", do: "C'est au Mage. Avec sa feuille, lisez le parchemin de sphère de feu (il n'y en a qu'un). Posez la sphère à trois cases de lui.", see: "La sphère apparaît. Le parchemin disparaît de la feuille. Si une fenêtre propose une autre apparence, gardez celle affichée." },
     { who: "MJ", do: "Passez les tours jusqu'au tour suivant du Mage. Sélectionnez la sphère et faites un clic droit dessus. Puis déplacez-la de 4 cases.", see: "Le menu propose « {{core:Menu.Renvoyer|name=Sphère de feu}} ». La déplacer coûte l'Action Bonus du Mage. La sphère n'a pas de tour à elle : si le sien s'affiche, il passe tout seul." },
     { who: "MJ", do: "Cliquez « {{core:Menu.Renvoyer|name=Sphère de feu}} ». Attendez le tour suivant du Mage. Dans la barre du Mage, clic droit sur le sort de sphère de feu, puis « {{core:SansDAS.Menu}} ». Posez-la.", see: "La sphère apparaît, posée par dnd5e seul. C'est un token ordinaire." },
     { who: "MJ", do: "Sélectionnez cette nouvelle sphère, clic droit dessus, puis déplacez-la.", see: "Le menu ne propose pas « {{core:Menu.Renvoyer|name=Sphère de feu}} ». La déplacer ne coûte rien au Mage : DAS n'y touche pas. Si le Mage perd sa concentration, elle reste sur la carte : supprimez-la à la main." },
     { who: "MJ", do: "C'est toujours au Mage. Clic droit sur lui, puis « {{core:Menu.Hud}} ». Dans les états, cliquez « Vol » (l'icône avec des ailes). Puis écrivez 10 dans l'élévation et validez avec Entrée.", see: "Le Mage reste en l'air, à 10 pieds. Il ne tombe pas." },
-    { who: "MJ", do: "Toujours dans son HUD, cliquez encore « Vol » pour retirer l'état. Attendez 3 secondes.", see: "Le Mage tombe : son élévation revient à 0. Le tchat propose les dégâts de la chute." }
+    { who: "MJ", do: "Toujours dans son HUD, cliquez encore « Vol » pour retirer l'état. Attendez 3 secondes.", see: "Le Mage tombe : son élévation revient à 0. Le tchat montre les dégâts de la chute." }
   ]
 };
 
