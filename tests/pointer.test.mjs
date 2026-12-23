@@ -139,7 +139,7 @@ describe("0.25.0 — looting during a combat (world setting combatLoot, on by de
     expect(cursor()).toBe("far");
   });
 
-  it("in combat, out of reach, a left click stays the Core's (it moves the character), even with click-to-loot on", () => {
+  it("in combat, out of reach, a left click does not open the corpse (the press stays Foundry's), even with click-to-loot on", () => {
     settings.clickToLoot = "walk";
     game.combat = { started: true };
     move();
@@ -198,5 +198,155 @@ describe("OBJ-52 — one's own token wins over click-to-loot", () => {
   it("another player's token on the corpse: the click still opens the corpse", () => {
     Object.assign(settings, { clickToLoot: "reach", reach: 5 });
     onCorpse(false, () => { move(); expect(press()).toBe(true); });
+  });
+});
+
+describe("the click does what the cursor shows (owner, 2026-12-23): a corpse under our cursor is never the Core's to attack", () => {
+  const CLAIM = "dnd5e-combat.claimClick";
+  const at = (extra={}) => ({ target: VIEW, button: 0, clientX: 150, clientY: 150, shiftKey: false, ctrlKey: false, altKey: false, metaKey: false, ...extra });
+  /** The Core asks before it handles a left press (attack, move): does it keep it? */
+  const coreKeeps = extra => hooks[CLAIM](at(extra)) !== false;
+  /** The press itself: do we take it from Foundry (to open the corpse at the release)? */
+  const taken = () => {
+    const event = at({ stopImmediatePropagation: vi.fn(), preventDefault: vi.fn() });
+    listeners.pointerdown(event);
+    return event.stopImmediatePropagation.mock.calls.length > 0;
+  };
+  const token = (id, isOwner, x) => ({ id, uuid: `Scene.s.Token.${id}`, documentName: "Token", name: id, parent: canvas.scene, isOwner,
+    actor: new FakeActor({ id: `actor-${id}`, name: id, type: "character" }), getFlag: () => undefined, _source: { x, y: 100, width: 1, height: 1, elevation: 0 } });
+  /** The player's character in hand, on the square next to the corpse. */
+  const inHand = () => { canvas.tokens.controlled = [{ document: token("h", true, 200) }]; };
+  /** A living creature that is not the player's, standing on the corpse's square, for the time of `run`. */
+  const standing = run => {
+    canvas.tokens.placeables.push({ document: token("rider", false, 100), visible: true, center: { x: 150, y: 150 }, w: 100, h: 100, bounds: { contains: () => true } });
+    try { run(); } finally { canvas.tokens.placeables.pop(); }
+  };
+  /** The corpse with nothing left to take, for the time of `run`. */
+  const emptied = run => {
+    const items = canvas.scene.tokens.get("t1").actor.items, sword = items.get("epee");
+    items.delete("epee");
+    try { run(); } finally { items.set("epee", sword); }
+  };
+
+  it("click-to-loot off, within reach: the loot cursor shows, the Core does not get the press, Foundry keeps it", () => {
+    settings.reach = 5;
+    inHand();
+    move();
+    expect(cursor()).toBe("loot");
+    expect(coreKeeps()).toBe(false);
+    expect(taken()).toBe(false);
+  });
+
+  it("click-to-loot off, out of reach: « too far » shows, and the Core does not get the press either", () => {
+    move();
+    expect(cursor()).toBe("far");
+    expect(coreKeeps()).toBe(false);
+    expect(taken()).toBe(false);
+  });
+
+  it("the keys of the Core's attack click (Alt, Ctrl: advantage, disadvantage) change nothing", () => {
+    settings.reach = 5;
+    inHand();
+    move();
+    expect(coreKeeps({ altKey: true })).toBe(false);
+    expect(coreKeeps({ ctrlKey: true })).toBe(false);
+  });
+
+  it("in combat, out of reach, click-to-loot on: « too far » shows, the press is neither the Core's nor ours", () => {
+    settings.clickToLoot = "walk";
+    game.combat = { started: true };
+    move();
+    expect(cursor()).toBe("far");
+    expect(coreKeeps()).toBe(false);
+    expect(taken()).toBe(false);
+  });
+
+  it("within reach with click-to-loot on: ours, as before", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
+    inHand();
+    move();
+    expect(cursor()).toBe("loot");
+    expect(coreKeeps()).toBe(false);
+    expect(taken()).toBe(true);
+  });
+
+  it("opposite: a corpse with nothing to take shows no cursor, and its press stays the Core's", () => {
+    settings.reach = 5;
+    inHand();
+    emptied(() => {
+      move();
+      expect(cursor()).toBe(null);
+      expect(coreKeeps()).toBe(true);
+      expect(taken()).toBe(false);
+    });
+  });
+
+  it("opposite: in combat with « Loot during combat » off, no cursor: the Core's", () => {
+    settings.combatLoot = "off";
+    game.combat = { started: true };
+    move();
+    expect(cursor()).toBe(null);
+    expect(coreKeeps()).toBe(true);
+  });
+
+  it("opposite: while the Core aims, no cursor: the corpse is the Core's target", () => {
+    engine.targeting = { activity: "a spell" };
+    move();
+    expect(cursor()).toBe(null);
+    expect(coreKeeps()).toBe(true);
+  });
+
+  it("a creature stands on the corpse, click-to-loot off: no loot cursor, the press is the Core's (it may attack the creature)", () => {
+    settings.reach = 5;
+    inHand();
+    standing(() => {
+      move();
+      expect(cursor()).toBe(null);
+      expect(coreKeeps()).toBe(true);
+      expect(coreKeeps({ altKey: true })).toBe(true);
+      expect(taken()).toBe(false);
+    });
+  });
+
+  it("a creature stands on the corpse, in combat and out of reach: the same, even with click-to-loot on", () => {
+    settings.clickToLoot = "walk";
+    game.combat = { started: true };
+    standing(() => {
+      move();
+      expect(cursor()).toBe(null);
+      expect(coreKeeps()).toBe(true);
+    });
+  });
+
+  it("a creature stands on the corpse, within reach with click-to-loot on: the loot cursor shows and the click opens the corpse", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
+    inHand();
+    standing(() => {
+      move();
+      expect(cursor()).toBe("loot");
+      expect(coreKeeps()).toBe(false);
+      expect(coreKeeps({ altKey: true })).toBe(true);   // the Core's attack with advantage on the creature: not a plain click
+      expect(taken()).toBe(true);
+    });
+  });
+
+  it("Foundry hovers the creature standing on the corpse: the cursor is the one the mouse position gives (none)", () => {
+    settings.reach = 5;
+    inHand();
+    standing(() => {
+      move();
+      hooks.hoverToken(canvas.tokens.placeables[0], true);   // the corpse below
+      expect(cursor()).toBe(null);
+      hooks.hoverToken(canvas.tokens.placeables.at(-1), true);   // the creature
+      expect(cursor()).toBe(null);
+    });
+  });
+
+  it("the Core's question while hovering (a press it describes, not a DOM event) gets the same answer and takes nothing", () => {
+    settings.reach = 5;
+    inHand();
+    move();
+    expect(hooks[CLAIM](at(), { hover: true })).toBe(false);
+    expect(cursor()).toBe("loot");
   });
 });
