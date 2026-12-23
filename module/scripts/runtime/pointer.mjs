@@ -62,6 +62,13 @@ function tokensAt(point) {
   return (canvas.tokens?.placeables ?? []).filter(t => t.visible && t.bounds.contains(point.x, point.y));
 }
 
+/**
+ * Core §813 (owner, 2026-12-23): does a living enemy the Core's click attacks stand among these tokens? The click and the cursor are then
+ * that attack's; what lies under it stays within reach of the context menu and of its portraits. A merchant is never that enemy at its
+ * own stall, whatever its disposition (pilot, same day): one click opens its shop.
+ */
+const enemyWins = tokens => tokens.some(t => !merchantToken(t.document) && engineClickAttacks(t.document));
+
 /** The source, marked when a creature stands on it: a living token there, over a corpse, a merchant or what lies on the ground. */
 function marked(source, covered) {
   if ( source && covered ) source.covered = true;
@@ -115,9 +122,7 @@ function regionAt(behaviors, point) {
 function sourceAt(event) {
   const point = canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY });
   const tokens = tokensAt(point);
-  // Core §813 (owner, 2026-12-23): a living enemy the Core's click attacks stands here — the click and the cursor are that attack's.
-  // What lies under it stays within reach of the context menu and of its portraits.
-  if ( tokens.some(t => engineClickAttacks(t.document)) ) return null;
+  if ( enemyWins(tokens) ) return null;
   const token = tokenAt(point, tokens);
   if ( token ) {
     // 0.14.2 (retour de séance) : chez le MJ, le clic gauche sur un token reste celui du cœur — sélection, HUD. Fouiller un corps :
@@ -317,10 +322,6 @@ function onHoverToken(token, hovered) {
 
 let down = null;
 
-/**
- * Appui gauche simple sur une source, hors combat : on le garde pour nous (ni sélection ni glisser du token par le
- * cœur ; le MJ déplace un cadavre avec Maj).
- */
 /** A corpse or a merchant: the source is the token under the mouse, the one the Core's click attack would strike. */
 const isToken = source => ["corpse", "merchant"].includes(source.kind);
 
@@ -356,8 +357,8 @@ let lastPress = null;
 function onDoublePress(event) {
   if ( !onBoard(event) || (event.button !== 0) || !plain(event) ) { lastPress = null; return false; }
   const point = canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY });
-  const token = tokenAt(point);
-  const merchant = token && merchantToken(token.document) && (game.user.isGM || !inCombat()) && !engineTargeting();
+  const tokens = tokensAt(point), token = tokenAt(point, tokens);
+  const merchant = token && merchantToken(token.document) && (game.user.isGM || !inCombat()) && !engineTargeting() && !enemyWins(tokens);
   const previous = lastPress;
   lastPress = merchant ? { at: Date.now(), id: token.id, x: event.clientX, y: event.clientY } : null;
   if ( !merchant || !previous || (previous.id !== token.id) || ((Date.now() - previous.at) > DOUBLE_MS)
@@ -371,6 +372,10 @@ function onDoublePress(event) {
   return true;
 }
 
+/**
+ * Appui gauche simple sur une source, hors combat : on le garde pour nous (ni sélection ni glisser du token par le
+ * cœur ; le MJ déplace un cadavre avec Maj).
+ */
 function onPointerDown(event) {
   down = null;
   if ( onDoublePress(event) ) return;

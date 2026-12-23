@@ -433,6 +433,31 @@ describe("the click does what the cursor shows (owner, 2026-12-23): a corpse und
     });
   });
 
+  it("a merchant the Core's click would attack (a Hostile one), alone: one click still opens its shop (pilot, 2026-12-23)", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
+    inHand();
+    engine.attacks = vi.fn(doc => doc.id === "keeper");
+    stall(false, () => {
+      move();
+      expect(cursor()).toBe("shop");
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(true);
+    });
+  });
+
+  it("an enemy the Core's click attacks overlaps the merchant: the enemy wins, as over anything else — a double click is not the shop's either", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
+    inHand();
+    engine.attacks = vi.fn(doc => doc.id === "rider");
+    stall(true, () => {
+      move();
+      expect(cursor()).toBe(null);
+      expect(coreKeeps()).toBe(true);
+      expect(taken()).toBe(false);
+      expect(taken()).toBe(false);   // the second press of a double click, at once: left to the Core as well
+    });
+  });
+
   it("Foundry hovers the creature standing on the corpse: the cursor is the one the mouse position gives (none)", () => {
     settings.reach = 5;
     inHand();
