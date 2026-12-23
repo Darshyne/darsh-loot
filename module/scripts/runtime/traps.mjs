@@ -348,13 +348,13 @@ export const wentOff = h => (h?.kind === "container") && Number.isFinite(h.trap.
 
 /**
  * Demander au MJ de faire partir le piège de ce coffre ou de cette porte, ouvert par ce token.
- * @returns {Promise<{ fired: boolean, playing?: boolean }|null>}  `playing`: gone off a moment ago, not played to its end (TRP-113)
+ * @returns {Promise<{ fired: boolean, playing?: boolean }|null>}  `playing`: gone off a moment ago, not played to its end (TRP-113); null: asked, no answer
  */
 export function requestSpring(target, looter, moment) {
   const h = asHandle(target);
-  if ( !h || !looter ) return Promise.resolve(null);
+  if ( !h || !looter ) return Promise.resolve({ fired: false });
   const again = (moment === "open") && wentOff(h) && !!game.users.activeGM;
-  if ( !again && (!armedNow(h) || !triggersOn(h.trap, moment)) ) return Promise.resolve(null);
+  if ( !again && (!armedNow(h) || !triggersOn(h.trap, moment)) ) return Promise.resolve({ fired: false });
   return askGM(TRIGGER_QUERY, handleTrigger, { target: h.uuid, looter: looter.uuid, moment }).catch(err => {
     log.warn("trap:", err.message);
     return null;

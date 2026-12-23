@@ -24,6 +24,7 @@ import { askQuantity } from "../apps/quantity-dialog.mjs";
 import { askCoins } from "../apps/coins-dialog.mjs";
 import { freeSource, looterActor, speakerOf } from "../adapter/free-mode.mjs";
 import { refuseWhilePlaying } from "./trap-playing.mjs";
+import { openFirst } from "./opening.mjs";
 
 const DEPOSIT_QUERY = `${MODULE_ID}.deposit`;
 
@@ -87,7 +88,10 @@ export async function depositDropped(source, looter, data) {
   return depositItem(source, depositorFor(item.parent, scene, looter, free), item);
 }
 
-/** An item dropped onto a container: how many, then the request. */
+/**
+ * An item dropped onto a container (its window, or the container on the map): how many, then the chest is opened by the one who
+ * deposits if it is not open in front of this user (runtime/opening.mjs: its trap first), then the request.
+ */
 export async function depositItem(source, depositor, item) {
   if ( !depositor ) { ui.notifications.warn(loc("Drop.NotOnScene")); return true; }
   if ( !acceptsDeposit(source) ) { ui.notifications.warn(loc("Deposit.Off")); return true; }
@@ -95,12 +99,12 @@ export async function depositItem(source, depositor, item) {
   const quantity = await askQuantity({ title: loc("Deposit.QuantityTitle", { name: item.name, container: source.name }),
     label: loc("Deposit.Quantity"), max: (item.type === "container") ? 1 : (item.system.quantity ?? 1), ok: loc("Deposit.Confirm"),
     icon: "fa-solid fa-box-open" });
-  if ( !quantity ) return true;
+  if ( !quantity || !(await openFirst(source, depositor)) ) return true;
   await requestDeposit(source, depositor, { item: item.id, quantity });
   return true;
 }
 
-/** Coins dropped onto a container: how many of each, then the request. `key`: the coin that was dragged, filled in. */
+/** Coins dropped onto a container: how many of each, the chest opened as for an item, then the request. `key`: the coin that was dragged, filled in. */
 export async function depositCoins(source, depositor, key=null) {
   if ( !depositor ) { ui.notifications.warn(loc("Drop.NotOnScene")); return true; }
   if ( !acceptsDeposit(source) ) { ui.notifications.warn(loc("Deposit.Off")); return true; }
@@ -109,7 +113,7 @@ export async function depositCoins(source, depositor, key=null) {
   if ( !Object.keys(have).length ) { ui.notifications.info(loc("Drop.NoCoins")); return true; }
   const coins = await askCoins({ title: loc("Deposit.CoinsTitle", { container: source.name }), have, ok: loc("Deposit.Confirm"),
     preset: (key && have[key]) ? { [key]: have[key] } : {}, icon: "fa-solid fa-box-open" });
-  if ( !coins ) return true;
+  if ( !coins || !(await openFirst(source, depositor)) ) return true;
   await requestDeposit(source, depositor, { coins });
   return true;
 }

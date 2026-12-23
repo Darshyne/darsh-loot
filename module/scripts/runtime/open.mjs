@@ -5,10 +5,8 @@ import { route } from "./router.mjs";
 import { requestTake } from "./take.mjs";
 import { requestShareCoins } from "./share.mjs";
 import { acceptsDeposit, depositDropped } from "./deposit.mjs";
-import { ensureRolled } from "./treasure.mjs";
-import { passHold } from "./end-loot.mjs";
-import { ensureContainer, requestUnlock } from "./containers.mjs";
-import { trapGate, requestSpring } from "./traps.mjs";
+import { requestUnlock } from "./containers.mjs";
+import { prepareLoot, openFirst, openIfForced, fromAfar } from "./opening.mjs";
 import { requestSteal, preparePocket } from "./theft.mjs";
 import { actingToken } from "../adapter/dnd5e.mjs";
 import { LootWindow } from "../apps/loot-window.mjs";
@@ -18,51 +16,19 @@ import { ShopWindow } from "../apps/shop-window.mjs";
 import { SHOP_ACTIONS } from "./shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
 import { sceneSetting, loc } from "../shared.mjs";
-import { playForAll, SOUNDS, tellStaysClosed } from "./feedback.mjs";
-import { containerSounds } from "../adapter/container-behavior.mjs";
 import { freeSource, freeLooter } from "../adapter/free-mode.mjs";
 import { sceneOfSource } from "../adapter/party.mjs";
 import { closeLidHere } from "./trap-lid.mjs";
-import { gmOpensAnyway } from "./trap-release.mjs";
-import { requestFreeSpring, freeTrapGate } from "./free-trap.mjs";
 import { onForced } from "./force.mjs";
 
 /**
- * 2026-12-23: the containers this client only looked at — shown, not opened —, by uuid. The first thing a character really does with
- * one opens it (its trap, its sound): a gesture within reach, or one forced from afar (« do it anyway »).
+ * A take and sharing the coins are made by the window's character: the chest is opened first (runtime/opening.mjs). A deposit opens
+ * it itself, once it knows who deposits (runtime/deposit.mjs).
  */
-const unopened = new Map();
-
-/**
- * A player who only looks at this source: no character in hand, or one out of reach (the window's own « too far »,
- * apps/loot-window.mjs). The GM opens from anywhere; free mode has no reach.
- */
-const fromAfar = (source, looter) => !game.user.isGM && !freeSource(source, game.user)
-  && (!looter?.parent || (source.distance(looter) > sceneSetting("reach", looter.parent)));
-
-/**
- * Before a gesture on a container only looked at so far: open it. False: it stays closed (its trap went off, or the player gave up).
- * Still too far: the gesture goes to the GM client as it is, which refuses it — and `openIfForced` opens the chest if the player
- * overrides that refusal.
- */
-async function opened(source, looter) {
-  if ( !unopened.has(source.doc?.uuid) || fromAfar(source, looter) ) return true;
-  return prepareLoot(source, looter);
-}
-const acting = run => async (source, looter, ...rest) => ((await opened(source, looter)) ? run(source, looter, ...rest) : null);
-
-/**
- * « Do it anyway » on a container only looked at so far (runtime/force.mjs; sharing the coins and a deposit may be forced from afar):
- * the gesture goes through, so the chest is opened first, by the character the request names. False: it stays closed, nothing is done.
- */
-async function openIfForced(payload) {
-  const source = unopened.get(payload?.source?.uuid);
-  const looter = source ? fromUuidSync(payload.looter, { strict: false }) : null;
-  return !looter || prepareLoot(source, looter);
-}
+const acting = run => async (source, looter, ...rest) => ((await openFirst(source, looter)) ? run(source, looter, ...rest) : null);
 
 const HANDLERS = { onTake: acting(requestTake), onUnlock: requestUnlock, onShareCoins: acting(requestShareCoins),
-  canDeposit: source => acceptsDeposit(source), onDeposit: acting(depositDropped) };
+  canDeposit: source => acceptsDeposit(source), onDeposit: depositDropped };
 
 /**
  * Ouvre la fenêtre d'une source pour le token qui agit : fouille (cadavre, conteneur, après le tirage la première fois),
@@ -87,43 +53,6 @@ export async function openSource(source, looter=actingToken()) {
   const look = (source.kind === "container") && fromAfar(source, looter);
   if ( !(await prepareLoot(source, looter, { look })) ) return null;
   return LootWindow.show(source, looter, HANDLERS);
-}
-
-/**
- * What happens when a corpse or a container is opened, before anything is shown or taken: the treasure is rolled (once), a
- * trapped chest goes off or asks first, the chest gets its contents, and it is heard. Returns false when the player gave up
- * (a spotted trap). Lot 1: also the first step of a gesture made from the menu, without the window (« Share the coins »).
- * `look` (2026-12-23): a container looked at from afar is not opened — it gets its contents to show, and nothing else happens.
- */
-export async function prepareLoot(source, looter, { look=false }={}) {
-  if ( source.kind === "corpse" ) {
-    // Lot 3: a corpse held for the end-of-combat loot — the player is told the GM is preparing it, and may force.
-    if ( !(await passHold(source.doc)) ) return false;
-    await ensureRolled(source.doc);
-    playForAll(SOUNDS.rummage, 0.6);   // 2026-10-28 : la fouille d'un cadavre s'entend
-  }
-  else if ( look ) {
-    await ensureContainer(source.doc);
-    if ( !source.locked() ) unopened.set(source.doc.uuid, source);   // locked: its trap waits for the lock to give, as within reach
-  }
-  else {
-    // 0.16.0 : un coffre piégé part quand on l'ouvre (s'il n'est pas verrouillé : sinon, quand la serrure cède). Repéré, le joueur
-    // choisit d'abord : désamorcer, ouvrir quand même, renoncer.
-    if ( looter && !source.locked() ) {
-      // Lot 6 (TRP-58): in free mode the GM decides who opened; a character with no token cannot disarm from here.
-      const free = !game.user.isGM && freeSource(source, game.user);
-      const gate = game.user.isGM || ((looter instanceof Actor) ? freeTrapGate(source.doc, ["open"]) : trapGate(source.doc, looter, ["open"]));
-      if ( !(await gate) ) return false;
-      const trap = await (free ? requestFreeSpring(source.doc) : requestSpring(source.doc, looter, "open"));
-      const anyway = game.user.isGM && !trap?.fired && trap?.playing && (await gmOpensAnyway(source));
-      if ( !anyway && (trap?.fired || trap?.playing) ) { tellStaysClosed(source.name, trap); return false; }   // TRP-113
-    }
-    await ensureContainer(source.doc);
-    // 2026-10-28 : le coffre s'ouvre avec le son choisi dans sa configuration (ceux des portes) ; verrouillé, la serrure parle à sa place.
-    if ( !source.locked() ) playForAll(containerSounds(source.doc)?.open);
-    unopened.delete(source.doc.uuid);
-  }
-  return true;
 }
 
 /**

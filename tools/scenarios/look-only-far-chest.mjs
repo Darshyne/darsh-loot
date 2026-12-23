@@ -13,7 +13,12 @@
  *     warning window; given up, nothing changes (no trap, no sound, no coin shared); forced, the trap goes off and no coin is shared;
  *     with no trap, the forced share plays the opening sound once and shares the coins;
  *  6. the same for an item dropped on the window from afar: forced, the trap goes off and the item stays with the character; with no
- *     trap, the opening sound is played once and the item is in the chest.
+ *     trap, the opening sound is played once and the item is in the chest;
+ *  7. second review — the one who deposits opens the chest. The window is the far character's (look only); an item is dragged from
+ *     the sheet of another owned character who stands beside the chest: no « too far » warning, the trap goes off and the item stays
+ *     with that character; with no trap, the opening sound is played once and the item is in the chest;
+ *  8. an item dropped on the chest on the map, no window open: within reach the trap goes off and the item stays; with no trap the
+ *     opening sound is played once and the item is in the chest; from afar, forced, the trap goes off first.
  * Restored: the player's client setting, the world's trap mode, sharing and deposit settings, the primary party, the viewed scene; the
  * test documents are deleted.
  *
@@ -28,6 +33,8 @@ const TOOLS = `
   const chest = () => fromUuidSync(args.chest);
   const trap = () => chest().system.trap;
   const hero = () => scene.tokens.get(args.token);
+  const other = () => scene.tokens.get(args.other);
+  const ropeOf = token => token.actor.items.getName("DAS test rope");
   const win = () => [...LootWindow.open.values()].find(a => a.rendered && (a.source.doc?.uuid === args.chest)) ?? null;
   const closeAll = async () => { for ( const a of [...LootWindow.open.values()] ) await a.close(); };
   const send = (type, p, buttons=0) => { const c = canvas.clientCoordinatesFromCanvas(p);
@@ -46,6 +53,7 @@ const TOOLS = `
     return { window: !!w, note: !!el?.querySelector(".dlo-blocked"), takeAll: el?.querySelector('[data-action="takeAll"]')?.disabled ?? null,
       fired: trap()?.triggeredAt ?? null, heard: heard(), gp: store()?.system.currency.gp ?? null,
       rope: hero().actor.items.filter(i => i.name === "DAS test rope").length,
+      otherRope: other().actor.items.filter(i => i.name === "DAS test rope").length,
       left: store()?.items.size ?? null, cursor: document.body.dataset.darshLootCursor ?? null }; };
   /** The warning window of a refusal that may be forced: its reason read, then « do it anyway » or « give up ». Null: no window came. */
   const answer = async force => {
@@ -97,13 +105,17 @@ const SETUP = `
   const group = await Actor.create({ name: "DAS far party", type: "group", flags: TEST, system: { members: [{ actor: hero.id }, { actor: friend.id }] } });
   await game.settings.set("dnd5e", "primaryParty", { actor: group.id });
   const [token] = await scene.createEmbeddedDocuments("Token", [{ name: hero.name, actorId: hero.id, actorLink: true, x: args.far.x, y: args.far.y }]);
+  // Step 7: a second character of the same player, kept far from the chest until then.
+  const second = await Actor.create({ name: "DAS far depositor", type: "character", flags: TEST, ownership: { default: 0, [user.id]: 3 },
+    system: { attributes: { hp: { value: 200, max: 200 } } } });
+  const [other] = await scene.createEmbeddedDocuments("Token", [{ name: second.name, actorId: second.id, actorLink: true, x: args.aside.x, y: args.aside.y }]);
   const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "Far chest", shapes: [{ type: "rectangle", x: args.at.x, y: args.at.y, width: 100, height: 100 }],
     behaviors: [{ type: "darsh-loot.container", name: "Far chest", system: { label: "Far chest", sound: Object.keys(CONFIG.Wall.doorSounds ?? {})[0] ?? "" } }] }]);
   const trapActor = (await Actor.create({ name: "DAS dart trap", type: "npc", flags: TEST, items: [args.DART] })).uuid;
   await new Promise(r => setTimeout(r, 1000));
   const behavior = region.behaviors.contents[0];
   return { previous, active, advanced, was, party: game.actors.party?.id === group.id, friend: friend.id,
-    scene: scene.id, user: user.id, hero: hero.id, token: token.id, chest: behavior.uuid, trapActor, sound: behavior.system.sound,
+    scene: scene.id, user: user.id, hero: hero.id, token: token.id, other: other.id, chest: behavior.uuid, trapActor, sound: behavior.system.sound,
     reach: game.settings.get("darsh-loot", "reach"), paused: game.paused };`;
 
 const CLEAN = `
@@ -133,7 +145,7 @@ export default {
   players: true,
 
   async run(ctx) {
-    const s = { at: { x: 1100, y: 400 }, far: { x: 200, y: 400 }, near: { x: 1000, y: 400 } };
+    const s = { at: { x: 1100, y: 400 }, far: { x: 200, y: 400 }, near: { x: 1000, y: 400 }, aside: { x: 200, y: 700 }, below: { x: 1100, y: 500 } };
     const gm = async (code, extra, tools=TOOLS) => (await ctx.call("run-script", { code: tools + code, args: { ...s, ...extra }, waitMs: 30000 }))?.result;
     const player = (code, extra) => ctx.asPlayer(TOOLS + code, { ...s, ...extra });
     const tell = r => JSON.stringify(r);
@@ -149,7 +161,7 @@ export default {
       return true;`, { was: there.was });
 
     /** The chest as new: its content, its trap (or none), the hero at this place, nothing open. */
-    const stage = (trapped, where) => gm(`
+    const stage = (trapped, where, whereOther=s.aside) => gm(`
       const { resetTrap } = await import(S + "runtime/traps.mjs");
       const { ensureContainer } = await import(S + "runtime/containers.mjs");
       if ( game.paused ) await game.togglePause(false, { broadcast: true });
@@ -167,12 +179,15 @@ export default {
       await held.update({ "system.currency": { pp: 0, gp: 10, ep: 0, sp: 0, cp: 0 } });
       // The character: one rope to put into the chest, an empty purse; the friend's purse empty too.
       const mine = hero().actor;
-      const ropes = mine.items.filter(i => i.name === "DAS test rope").map(i => i.id);
-      if ( ropes.length ) await mine.deleteEmbeddedDocuments("Item", ropes);
-      await mine.createEmbeddedDocuments("Item", [{ name: "DAS test rope", type: "loot" }]);
+      for ( const a of [mine, other().actor] ) {
+        const ropes = a.items.filter(i => i.name === "DAS test rope").map(i => i.id);
+        if ( ropes.length ) await a.deleteEmbeddedDocuments("Item", ropes);
+        await a.createEmbeddedDocuments("Item", [{ name: "DAS test rope", type: "loot" }]);
+      }
       for ( const a of [mine, game.actors.get(args.friend)] ) await a.update({ "system.currency": { pp: 0, gp: 0, ep: 0, sp: 0, cp: 0 } });
       await hero().update(args.where, { animate: false, teleport: true });
-      await wait(600); return true;`, { trapped, where });
+      await other().update(args.whereOther, { animate: false, teleport: true });
+      await wait(600); return true;`, { trapped, where, whereOther });
     const reset = () => player(`await closeAll(); played.length = 0; await wait(300); return true;`);
     const look = () => player(`const cursor = await click(); return { ...state(), hover: cursor };`);
     const read = () => player(`await wait(800); return state();`);
@@ -193,6 +208,21 @@ export default {
       win()?.element?.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true }));
       const warned = await answer(args.force);
       if ( args.force ) await until(() => (trap()?.triggeredAt ?? null) || !state().rope, 6000);
+      await wait(1500); return { ...state(), warned };`, { force });
+    /** The other character's rope dragged from its sheet onto the window: no warning window is expected. */
+    const depositByOther = () => player(`
+      const data = new DataTransfer();
+      data.setData("text/plain", JSON.stringify({ type: "Item", uuid: ropeOf(other()).uuid }));
+      win()?.element?.dispatchEvent(new DragEvent("drop", { dataTransfer: data, bubbles: true, cancelable: true }));
+      await until(() => (trap()?.triggeredAt ?? null) || !state().otherRope || document.querySelector(".dlo-force-reason"), 6000);
+      const warned = document.querySelector(".dlo-force-reason")?.innerText ?? null;
+      await wait(1500); return { ...state(), warned };`);
+    /** The hero's rope dropped on the chest on the map (the canvas gesture's hook), then the warning window answered when one is expected. */
+    const mapDrop = force => player(`
+      hero().object.control({ releaseOthers: true });
+      Hooks.call("dropCanvasData", canvas, { type: "Item", uuid: ropeOf(hero()).uuid, x: args.at.x + 50, y: args.at.y + 50 }, null);
+      const warned = args.force ? await answer(true) : null;
+      await until(() => (trap()?.triggeredAt ?? null) || !state().rope, 6000);
       await wait(1500); return { ...state(), warned };`, { force });
     const step = async near => { await gm(`await hero().update(args.where, { animate: false, teleport: true }); await wait(800); return true;`, { where: near }); return read(); };
 
@@ -259,5 +289,33 @@ export default {
     const plainDrop = await deposit(true);
     ctx.log(`no trap, an item dropped from afar, forced: ${tell(plainDrop)}`);
     ctx.expect(!!plainDrop?.warned && plainDrop.heard === 1 && plainDrop.rope === 0 && plainDrop.left === 2, `no trap, forced from afar: the opening sound is played once and the item is in the chest (${tell(plainDrop)})`);
+
+    // 7. The one who deposits opens the chest: the window is the far character's, the item comes from another one's sheet, beside the chest.
+    await stage(true, s.far, s.below); await reset();
+    const watched = await look();
+    ctx.expect(watched?.window && watched.note && watched.fired === null, `the far character looks at the trapped chest, another owned character stands beside it (${tell(watched)})`);
+    const byOther = await depositByOther();
+    ctx.log(`an item dragged from the sheet of the character beside the chest: ${tell(byOther)}`);
+    ctx.expect(byOther?.warned === null && byOther.fired !== null, `no « too far » warning, and the chest is opened by the one who deposits — its trap goes off (${tell(byOther)})`);
+    ctx.expect(byOther?.otherRope === 1 && byOther.left === 1, `the trap went off: the item stays with that character (${tell(byOther)})`);
+    await stage(false, s.far, s.below); await reset();
+    await look();
+    const plainOther = await depositByOther();
+    ctx.log(`no trap, the same deposit: ${tell(plainOther)}`);
+    ctx.expect(plainOther?.warned === null && plainOther.heard === 1 && plainOther.otherRope === 0 && plainOther.left === 2, `no trap: the opening sound is played once and the item is in the chest (${tell(plainOther)})`);
+
+    // 8. An item dropped on the chest on the map, no window open: a deposit opens the chest too.
+    await stage(true, s.near); await reset();
+    const onMap = await mapDrop(false);
+    ctx.log(`an item dropped on the trapped chest on the map, within reach: ${tell(onMap)}`);
+    ctx.expect(!onMap?.window && onMap?.fired !== null && onMap.rope === 1 && onMap.left === 1, `within reach: the trap goes off and the item stays with the character (${tell(onMap)})`);
+    await stage(false, s.near); await reset();
+    const plainMap = await mapDrop(false);
+    ctx.log(`no trap, the same drop: ${tell(plainMap)}`);
+    ctx.expect(plainMap?.heard === 1 && plainMap.rope === 0 && plainMap.left === 2, `no trap: the opening sound is played once and the item is in the chest (${tell(plainMap)})`);
+    await stage(true, s.far); await reset();
+    const farMap = await mapDrop(true);
+    ctx.log(`an item dropped on the trapped chest on the map, from afar, forced: ${tell(farMap)}`);
+    ctx.expect(!!farMap?.warned && farMap.fired !== null && farMap.rope === 1 && farMap.left === 1, `from afar, forced: the chest is opened first — its trap goes off, the item stays (${tell(farMap)})`);
   }
 };

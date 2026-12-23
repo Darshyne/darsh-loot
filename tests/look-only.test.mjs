@@ -7,7 +7,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-const stub = vi.hoisted(() => ({ calls: [], distance: 45, free: false, spring: null, gate: true, shown: null, force: false }));
+const stub = vi.hoisted(() => ({ windows: new Map(), sources: new Map(), calls: [], distance: 45, free: false, spring: { fired: false }, gate: true, shown: null, force: false }));
 const note = name => (...args) => { stub.calls.push(name); return args; };
 
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: () => {} }));
@@ -39,12 +39,14 @@ vi.mock("../module/scripts/runtime/feedback.mjs", () => ({ playForAll: note("sou
 vi.mock("../module/scripts/runtime/trap-lid.mjs", () => ({ closeLidHere: () => {} }));
 vi.mock("../module/scripts/runtime/trap-release.mjs", () => ({ gmOpensAnyway: async () => false }));
 vi.mock("../module/scripts/runtime/free-trap.mjs", () => ({ requestFreeSpring: async () => null, freeTrapGate: async () => true }));
-vi.mock("../module/scripts/apps/loot-window.mjs", () => ({ LootWindow: { open: new Map(), show: (source, looter, handlers) => (stub.shown = { source, looter, handlers }) } }));
+vi.mock("../module/scripts/apps/loot-window.mjs", () => ({ LootWindow: { open: stub.windows,
+  show: (source, looter, handlers) => { stub.windows.set(source.key, { source, looter }); return (stub.shown = { source, looter, handlers }); } } }));
 vi.mock("../module/scripts/apps/steal-window.mjs", () => ({ StealWindow: { open: new Map() } }));
 vi.mock("../module/scripts/apps/npc-steal-window.mjs", () => ({ NpcStealWindow: { open: new Map() } }));
 vi.mock("../module/scripts/apps/shop-window.mjs", () => ({ ShopWindow: { open: new Map() } }));
 vi.mock("../module/scripts/adapter/dnd5e.mjs", () => ({ actingToken: () => null }));
 vi.mock("../module/scripts/adapter/container-behavior.mjs", () => ({ containerSounds: () => ({ open: "lid.ogg" }) }));
+vi.mock("../module/scripts/adapter/sources.mjs", () => ({ resolveSource: ref => stub.sources.get(ref?.uuid) ?? null }));
 vi.mock("../module/scripts/adapter/free-mode.mjs", () => ({ freeSource: () => stub.free, freeLooter: () => null }));
 vi.mock("../module/scripts/adapter/party.mjs", () => ({ sceneOfSource: () => null }));
 vi.mock("../module/scripts/shared.mjs", () => ({ MODULE_ID: "darsh-loot", sceneSetting: () => 5, loc: key => key }));
@@ -54,8 +56,12 @@ registerWindows();
 
 let serial = 0;
 /** An unlocked chest, `stub.distance` feet from the character. */
-const chest = (locked=false) => ({ kind: "container", name: "Chest", doc: { uuid: `Scene.s.Region.r.RegionBehavior.b${++serial}`, system: {} },
-  exists: () => true, locked: () => locked, distance: () => stub.distance });
+const chest = (locked=false) => {
+  const source = { kind: "container", key: `container-b${++serial}`, name: "Chest", doc: { uuid: `Scene.s.Region.r.RegionBehavior.b${serial}`, system: {} },
+    exists: () => true, locked: () => locked, distance: () => stub.distance };
+  stub.sources.set(source.doc.uuid, source);
+  return source;
+};
 const hero = { uuid: "Scene.s.Token.hero", parent: {}, actor: {} };
 const done = () => stub.calls.splice(0);
 
@@ -64,10 +70,11 @@ beforeEach(() => {
   globalThis.game = { user: { isGM: false } };
   globalThis.ui = { notifications: { warn: () => {} } };
   globalThis.fromUuidSync = uuid => ((uuid === hero.uuid) ? hero : null);
+  stub.windows.clear();
   // The warning window of a refusal that may be forced: « do it anyway » (`stub.force`) or give up.
   globalThis.foundry = { utils: { escapeHTML: s => s },
     applications: { api: { DialogV2: { confirm: async () => { stub.calls.push("warning"); return stub.force; } } } } };
-  Object.assign(stub, { distance: 45, free: false, spring: null, gate: true, shown: null, force: false });
+  Object.assign(stub, { distance: 45, free: false, spring: { fired: false }, gate: true, shown: null, force: false });
   stub.calls.length = 0;
 });
 
@@ -101,7 +108,7 @@ describe("a chest looked at from afar is not opened", () => {
     done();
     await stub.shown.handlers.onTake(source, hero, { coins: true });
     expect(done()).toEqual(["gate", "spring", "closed"]);
-    stub.spring = null;
+    stub.spring = { fired: false };
     await stub.shown.handlers.onShareCoins(source, hero);
     expect(done()).toEqual(["gate", "spring", "contents", "sound", "share"]);
   });
@@ -158,7 +165,7 @@ describe("a chest looked at from afar is not opened", () => {
     await stub.shown.handlers.onShareCoins(source, hero);
     expect(done()).toEqual(["warning", "gate", "spring", "closed"]);
     // A spotted trap the player gives up on: nothing either.
-    Object.assign(stub, { spring: null, gate: false });
+    Object.assign(stub, { spring: { fired: false }, gate: false });
     await stub.shown.handlers.onShareCoins(source, hero);
     expect(done()).toEqual(["warning", "gate"]);
   });
@@ -191,6 +198,40 @@ describe("a chest looked at from afar is not opened", () => {
     expect(done()).toEqual(["contents"]);
     await openSource(source, hero);
     expect(done()).toEqual(["gate", "spring", "contents", "sound"]);
+  });
+
+  it("second review (b): its trap could not be asked (no answer from the GM client) — nothing is taken, and the chest is still to open", async () => {
+    const source = chest();
+    await openSource(source, hero);
+    done();
+    Object.assign(stub, { distance: 5, spring: null });
+    await stub.shown.handlers.onTake(source, hero, { coins: true });
+    expect(done()).toEqual(["gate", "spring"]);
+    stub.spring = { fired: false };
+    await stub.shown.handlers.onTake(source, hero, { coins: true });
+    expect(done()).toEqual(["gate", "spring", "contents", "sound", "take"]);
+  });
+
+  it("second review (b): locked by the GM after the look — the gesture opens nothing, and the chest is still to open once it is unlocked", async () => {
+    const source = chest();
+    await openSource(source, hero);
+    done();
+    stub.distance = 5;
+    source.locked = () => true;
+    await stub.shown.handlers.onTake(source, hero, { coins: true });
+    expect(done()).toEqual(["contents", "take"]);   // no trap, no opening sound: the lock is the GM client's to refuse
+    source.locked = () => false;
+    await stub.shown.handlers.onTake(source, hero, { coins: true });
+    expect(done()).toEqual(["gate", "spring", "contents", "sound", "take"]);
+  });
+
+  it("second review (c): two quick gestures before the first opening ends — one opening: one question, one trap, one sound", async () => {
+    const source = chest();
+    await openSource(source, hero);
+    done();
+    stub.distance = 5;
+    await Promise.all([stub.shown.handlers.onTake(source, hero, { coins: true }), stub.shown.handlers.onTake(source, hero, { itemIds: ["a"] })]);
+    expect(done()).toEqual(["gate", "spring", "contents", "sound", "take", "take"]);
   });
 
   it("looked at from afar, then opened anew within reach (the window closed meanwhile): opened once, not twice", async () => {
