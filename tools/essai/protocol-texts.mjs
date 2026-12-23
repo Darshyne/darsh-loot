@@ -1,4 +1,4 @@
-/** What the protocol says before and after the seven scenes. */
+/** What the protocol says before and after the eight scenes. */
 export const INTRO = `# Essai à l'œil — DAS · Loot & Trade et DAS · Core
 
 Du 22 décembre 2026. Comptez environ une heure. Les scènes vont de la plus importante à la moins importante : vous pouvez vous arrêter quand vous voulez.
@@ -10,7 +10,7 @@ Pour chaque étape : faites le geste, comparez avec le résultat attendu, cochez
 1. Lancez Foundry et ouvrez un monde **sur votre ordinateur** (par exemple « dnd-6 »). Jamais votre campagne « dandd » : la macro la refuse, comme The Forge.
 2. Créez une macro : cliquez une case vide de la barre de macros, en bas. Mettez le type sur « Script ».
 3. Ouvrez le fichier \`E:\\Darsh MJ\\Dev Foundry\\tri-demandes\\MACRO-SCENES-ESSAI.js\` avec le Bloc-notes. Copiez tout (Ctrl + A, Ctrl + C). Collez dans la macro. Enregistrez.
-4. Cliquez la macro. Vérifiez le nom du monde dans la fenêtre. Choisissez votre compte joueur. Cliquez « Créer ». Attendez « 7 scènes d'essai sont prêtes ».
+4. Cliquez la macro. Vérifiez le nom du monde dans la fenêtre. Choisissez votre compte joueur. Cliquez « Créer ». Attendez « 8 scènes d'essai sont prêtes ».
 5. Enlevez la pause du jeu (barre Espace).
 
 **Le joueur.** Ouvrez un second navigateur (par exemple Edge, si Foundry est dans l'application ou dans Chrome). Allez à \`http://localhost:30000\` et connectez-vous avec le compte joueur choisi. Mettez les deux fenêtres côte à côte.

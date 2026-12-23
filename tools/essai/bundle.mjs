@@ -9,7 +9,7 @@ import { fill, inSource } from "./words.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 /** In the order they need each other. */
-export const PARTS = ["kit.mjs", "layouts-doors.mjs", "layouts-table.mjs", "steps-doors.mjs", "steps-table.mjs", "build.mjs", "entry.mjs"];
+export const PARTS = ["kit.mjs", "layouts-doors.mjs", "layouts-table.mjs", "layouts-levels.mjs", "steps-doors.mjs", "steps-table.mjs", "steps-levels.mjs", "build.mjs", "entry.mjs"];
 
 const plain = file => fill(readFileSync(join(HERE, file), "utf8").replaceAll("\r\n", "\n")
   .replace(/^import \{[^}]*\} from "[^"]+";\n/gm, "").replace(/^export (?=const|function|async|class)/gm, ""), inSource);

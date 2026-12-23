@@ -1,16 +1,18 @@
 /**
- * Creates the seven test scenes in the open world, and removes them. Runs in Foundry, on the active GM's client: as a macro (entry.mjs), or on
+ * Creates the eight test scenes in the open world, and removes them. Runs in Foundry, on the active GM's client: as a macro (entry.mjs), or on
  * the bench. « Remove » deletes what carries the mark (`flags.darsh-loot.essai`), the fights on those scenes and the stores Loot made for their
  * chests; nothing else. Building removes first, and gives the same ids again: no duplicate.
  */
 import { ACTORS, CORE, LANTERN, LOOT, MARK, PREFIX, ROPE, SQUARE, idOf } from "./kit.mjs";
 import { DOOR_LAYOUTS } from "./layouts-doors.mjs";
+import { LEVEL_LAYOUTS } from "./layouts-levels.mjs";
 import { TABLE_LAYOUTS } from "./layouts-table.mjs";
 import { DOOR_STEPS } from "./steps-doors.mjs";
+import { LEVEL_STEPS } from "./steps-levels.mjs";
 import { TABLE_STEPS } from "./steps-table.mjs";
 
-export const LAYOUTS = [...DOOR_LAYOUTS, ...TABLE_LAYOUTS];
-export const STEPS = [...DOOR_STEPS, ...TABLE_STEPS];
+export const LAYOUTS = [...DOOR_LAYOUTS, ...TABLE_LAYOUTS, ...LEVEL_LAYOUTS];
+export const STEPS = [...DOOR_STEPS, ...TABLE_STEPS, ...LEVEL_STEPS];
 const FOLDER = "DAS · Essai";
 const FOLDER_TYPES = ["Scene", "Actor", "Item", "JournalEntry"];
 
@@ -69,24 +71,31 @@ function journalHtml(sheet) {
   return `<p>${esc(sheet.checks)}</p><p>${esc(sheet.need)}</p>${sheet.before ? `<p><strong>Avant de commencer.</strong> ${esc(sheet.before)}</p>` : ""}<ol>${sheet.steps.map(line).join("")}</ol>`;
 }
 
+/* The floors (V14 levels) of a scene that has them. A thing without `level` is on every floor; a token must be on one. */
+const levelId = key => idOf(`level ${key}`);
+const floorOf = (layout, thing) => layout.levels?.find(l => l.key === thing.level) ?? null;
+/** What a wall, a tile or a drawing of that floor carries. */
+const onFloor = (floor, wall=false) => floor ? { levels: [levelId(floor.key)], ...(wall ? {} : { elevation: floor.bottom }) } : {};
+const levelsData = layout => layout.levels ? { initialLevel: levelId(layout.levels[0].key), levels: layout.levels.map((l, i) => ({ _id: levelId(l.key), name: l.name, sort: i * 1000, elevation: { bottom: l.bottom, top: l.top }, background: { color: l.color } })) } : {};
+
 const text = (string, x, y, width, more={}) => ({ x, y, shape: { type: "r", width, height: 34 }, fillType: 1, fillColor: "#1d2b2f", fillAlpha: 0.85, strokeWidth: 2, strokeColor: "#e8d9b0",
   strokeAlpha: 1, text: string, fontSize: 20, textColor: "#ffffff", textAlpha: 1, interface: true, locked: true, ...more });
-const spotDrawing = s => text(`${s.steps}  ${s.text}`, (s.col * SQUARE) + 4, (s.row * SQUARE) + 60, 40 + (11 * (s.steps.length + s.text.length)));
+const spotDrawing = (s, floor) => text(`${s.steps}  ${s.text}`, (s.col * SQUARE) + 4, (s.row * SQUARE) + 60, 40 + (11 * (s.steps.length + s.text.length)), onFloor(floor));
 
 /** The walls and the places of the scene drawn on its floor: without a map picture, nothing else shows them. A secret door is drawn as wall. */
 const painted = (x, y, width, height, more) => ({ x, y, shape: { type: "r", width, height }, strokeWidth: 0, locked: true, sort: -10, ...more });
-const secret = r => r.behaviors.some(b => b.system.hidden?.enabled && !b.system.hidden.found);   // the frame of a secret place: the GM's only
+const secret = r => (r.behaviors ?? []).some(b => b.system.hidden?.enabled && !b.system.hidden.found);   // the frame of a secret place: the GM's only
 function floorDrawings(layout) {
-  const walls = (layout.walls ?? []).filter(w => w.door !== 1).map(({ c: [x1, y1, x2, y2] }) => painted(x1 - 5, y1 - 5, x2 - x1 + 10, y2 - y1 + 10, { fillType: 1, fillColor: "#22272b", fillAlpha: 1 }));
-  const places = (layout.regions ?? []).map(r => painted(r.col * SQUARE, r.row * SQUARE, SQUARE, SQUARE, { fillType: 1, fillColor: "#d9c58b", fillAlpha: 0.25, strokeWidth: 3, strokeColor: "#d9c58b", strokeAlpha: 0.8, hidden: r.hide || secret(r) }));
+  const walls = (layout.walls ?? []).filter(w => w.door !== 1).map(({ c: [x1, y1, x2, y2], ...w }) => painted(x1 - 5, y1 - 5, x2 - x1 + 10, y2 - y1 + 10, { fillType: 1, fillColor: "#22272b", fillAlpha: 1, ...onFloor(floorOf(layout, w)) }));
+  const places = [...(layout.regions ?? []), ...(layout.marks ?? [])].map(r => painted(r.col * SQUARE, r.row * SQUARE, SQUARE, SQUARE, { fillType: 1, fillColor: "#d9c58b", fillAlpha: 0.25, strokeWidth: 3, strokeColor: "#d9c58b", strokeAlpha: 0.8, hidden: (r.hide === true) || secret(r), ...onFloor(floorOf(layout, r)) }));
   return [...walls, ...places];
 }
 
-function tokenData(t, sceneKey) {
-  const { key, actor, col, row, hide, dead, flags, ...own } = t;
+function tokenData(t, layout) {
+  const { key, actor, col, row, hide, dead, flags, level, ...own } = t, floor = floorOf(layout, t);
   const spec = ACTORS[actor], proto = foundry.utils.deepClone(spec.prototypeToken);
   const inset = (proto.width < 1) ? SQUARE / 4 : 0;
-  return { ...proto, ...own, _id: idOf(`token ${sceneKey} ${key}`), actorId: idOf(`actor ${actor}`), x: (col * SQUARE) + inset, y: (row * SQUARE) + inset, hidden: hide === true,
+  return { ...proto, ...(floor ? { level: levelId(floor.key), elevation: floor.bottom } : {}), ...own, _id: idOf(`token ${layout.key} ${key}`), actorId: idOf(`actor ${actor}`), x: (col * SQUARE) + inset, y: (row * SQUARE) + inset, hidden: hide === true,
     flags: { ...foundry.utils.deepClone(MARK), ...(flags ?? {}) } };
 }
 
@@ -94,9 +103,9 @@ function sceneData(layout, sheet, index, players) {
   const id = idOf(`scene ${layout.key}`);
   return { _id: id, name: `${PREFIX}${sheet.title}`, folder: essaiFolder("Scene"), sort: (index + 1) * 1000, navigation: true, navOrder: index, width: layout.cols * SQUARE, height: layout.rows * SQUARE,
     padding: 0, backgroundColor: "#4a5a55", grid: { size: SQUARE, distance: 5, units: "ft" }, tokenVision: false, fog: { exploration: false },
-    environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: players ? 2 : 0 }, flags: MARK,
-    walls: (layout.walls ?? []).map(({ key, ...w }) => ({ ...w, _id: idOf(`wall ${key}`) })),
-    drawings: [...floorDrawings(layout), text(`${PREFIX}${sheet.title}`, 110, 12, 640, { fontSize: 28, shape: { type: "r", width: 640, height: 44 } }), ...layout.spots.map(spotDrawing)],
+    environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: players ? 2 : 0 }, flags: MARK, ...levelsData(layout),
+    walls: (layout.walls ?? []).map(({ key, level, ...w }) => ({ ...w, ...onFloor(floorOf(layout, { level }), true), _id: idOf(`wall ${key}`) })),
+    drawings: [...floorDrawings(layout), text(`${PREFIX}${sheet.title}`, 110, 12, 640, { fontSize: 28, shape: { type: "r", width: 640, height: 44 } }), ...layout.spots.map(s => spotDrawing(s, floorOf(layout, s)))],
     notes: [{ entryId: idOf(`journal ${layout.key}`), x: 50, y: 40, iconSize: 48, texture: { src: "icons/svg/book.svg" }, text: "Étapes (MJ)", fontSize: 20 }] };
 }
 
@@ -127,9 +136,10 @@ async function makeActors(playerId) {
 async function makeRegions(scene, layout) {
   if ( !layout.regions?.length ) return;
   const at = r => ({ x: r.col * SQUARE, y: r.row * SQUARE, width: SQUARE, height: SQUARE });
+  const band = floor => floor ? { levels: [levelId(floor.key)], elevation: { bottom: floor.bottom, top: floor.top } } : layout.levels ? { levels: layout.levels.map(l => levelId(l.key)) } : {};
   const pictured = layout.regions.filter(r => r.img), middle = r => ({ ...at(r), x: (r.col + 0.5) * SQUARE, y: (r.row + 0.5) * SQUARE });   // V14: a tile's x, y is its middle
-  await scene.createEmbeddedDocuments("Tile", pictured.map(r => ({ _id: idOf(`tile ${r.key}`), ...middle(r), texture: { src: r.img }, hidden: r.hide })), { keepId: true });
-  await scene.createEmbeddedDocuments("Region", layout.regions.map(r => ({ _id: idOf(`region ${r.key}`), name: r.name, hidden: r.hide, shapes: [{ type: "rectangle", ...at(r) }],
+  await scene.createEmbeddedDocuments("Tile", pictured.map(r => ({ _id: idOf(`tile ${r.key}`), ...middle(r), texture: { src: r.img }, hidden: r.hide, ...onFloor(floorOf(layout, r)) })), { keepId: true });
+  await scene.createEmbeddedDocuments("Region", layout.regions.map(r => ({ _id: idOf(`region ${r.key}`), name: r.name, hidden: r.hide, shapes: [{ type: "rectangle", ...at(r) }], ...band(floorOf(layout, r)),
     flags: { [LOOT]: { essai: true, ...(r.img ? { tile: idOf(`tile ${r.key}`) } : {}) } }, behaviors: r.behaviors })), { keepId: true });
   for ( const r of layout.regions ) {
     const behavior = scene.regions.get(idOf(`region ${r.key}`)).behaviors.contents[0];
@@ -167,25 +177,38 @@ async function makeFight(scene, layout) {
   }));
 }
 
+const journalData = (sheet, i) => ({ _id: idOf(`journal ${sheet.key}`), name: `${PREFIX}${i + 1}. ${sheet.title}`, folder: essaiFolder("JournalEntry"),
+  sort: (i + 1) * 1000, ownership: { default: 0 }, flags: MARK, pages: [{ name: sheet.title, type: "text", text: { format: 1, content: journalHtml(sheet) } }] });
+
+async function makeScene(layout, i) {
+  const sheet = STEPS.find(s => s.key === layout.key);
+  const scene = await Scene.implementation.create(sceneData(layout, sheet, i, sheet.steps.some(s => s.who === "J")), { keepId: true, keepEmbeddedIds: true });
+  await scene.createEmbeddedDocuments("Token", layout.tokens.map(t => tokenData(t, layout)), { keepId: true });
+  await makeRegions(scene, layout);
+  await makeCorpses(scene, layout);
+  await makePiles(scene, layout);
+  await makeFight(scene, layout);
+  return { key: layout.key, id: scene.id, name: scene.name };
+}
+
+/** One scene more, where the others are already: they are left as they stand. Not from the macro's window: tools only. */
+export async function addScene(key) {
+  const i = LAYOUTS.findIndex(l => l.key === key);
+  if ( (i < 0) || game.scenes.has(idOf(`scene ${key}`)) ) throw new Error(`« ${key} » is unknown, or already there`);
+  if ( !LAYOUTS[i].tokens.every(t => game.actors.has(idOf(`actor ${t.actor}`))) ) throw new Error("the test actors are not there: build everything");
+  if ( !game.journal.has(idOf(`journal ${key}`)) ) await JournalEntry.implementation.createDocuments([journalData(STEPS[i], i)], { keepId: true });
+  return makeScene(LAYOUTS[i], i);
+}
+
 /** @param {{playerId?: string|null}} options   Who owns the player's characters. */
 export async function buildEssai({ playerId=null }={}) {
   const removed = await removeEssai(), home = canvas.scene?.id ?? null;
   await makeFolders();
   await makeActors(playerId);
   const sphere = await giveSphere();
-  await JournalEntry.implementation.createDocuments(STEPS.map((sheet, i) => ({ _id: idOf(`journal ${sheet.key}`), name: `${PREFIX}${i + 1}. ${sheet.title}`, folder: essaiFolder("JournalEntry"),
-    sort: (i + 1) * 1000, ownership: { default: 0 }, flags: MARK, pages: [{ name: sheet.title, type: "text", text: { format: 1, content: journalHtml(sheet) } }] })), { keepId: true });
+  await JournalEntry.implementation.createDocuments(STEPS.map(journalData), { keepId: true });
   const scenes = [];
-  for ( const [i, layout] of LAYOUTS.entries() ) {
-    const sheet = STEPS.find(s => s.key === layout.key);
-    const scene = await Scene.implementation.create(sceneData(layout, sheet, i, sheet.steps.some(s => s.who === "J")), { keepId: true, keepEmbeddedIds: true });
-    await scene.createEmbeddedDocuments("Token", layout.tokens.map(t => tokenData(t, layout.key)), { keepId: true });
-    await makeRegions(scene, layout);
-    await makeCorpses(scene, layout);
-    await makePiles(scene, layout);
-    await makeFight(scene, layout);
-    scenes.push({ key: layout.key, id: scene.id, name: scene.name });
-  }
+  for ( const [i, layout] of LAYOUTS.entries() ) scenes.push(await makeScene(layout, i));
   if ( home && (canvas.scene?.id !== home) ) await game.scenes.get(home)?.view();
   return { removed, scenes, sphere };
 }

@@ -1,7 +1,7 @@
 /**
  * The owner's test scenes (tools/essai/): the very macro they paste, run as they run it, then the protocol played on it by the GM's client and a
  * real PLAYER client, in the order of the protocol's steps.
- *  1. the macro: its window, « Créer »; seven scenes, each opens on both clients, every wall, token, chest, trap and spot where the layouts say;
+ *  1. the macro: its window, « Créer »; eight scenes, each opens on both clients, every wall, token, chest, trap and spot where the layouts say;
  *  2. the steps: named here « <scene> <step> »; what they expect is what the protocol says (steps-*.mjs);
  *  3. run again: the same ids, no duplicate; « remove »: nothing of it left, and nothing else gone.
  * French sentences are compared only when the clients are in French (`LANGUE=fr`). Pictures go to the bench's `preuves/scenes-essai/`.

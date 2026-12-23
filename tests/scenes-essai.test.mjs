@@ -28,6 +28,14 @@ describe("test scenes for the owner's eye check", () => {
     }
   });
 
+  it("a scene with floors: every token, wall and spot on one of them, the stairs on all", () => {
+    for ( const l of LAYOUTS.filter(l => l.levels) ) {
+      const keys = l.levels.map(f => f.key);
+      for ( const t of [...l.tokens, ...l.walls, ...l.spots] ) expect(keys, `${l.key} ${t.key ?? t.text}`).toContain(t.level);
+      for ( const r of l.regions ) expect(r.behaviors[0].type === "changeLevel", r.key).toBe(r.level === undefined);
+    }
+  });
+
   it("ids: Foundry's shape, always the same, all different", () => {
     const names = LAYOUTS.flatMap(l => [`scene ${l.key}`, ...l.tokens.map(t => `token ${l.key} ${t.key}`)]);
     for ( const n of names ) expect(idOf(n)).toMatch(/^[A-Za-z0-9]{16}$/);
@@ -52,7 +60,7 @@ describe("test scenes for the owner's eye check", () => {
     walk(CORE_WORDS ?? {});
     const shapes = own.filter(v => v.replace(/\{\w+\}/g, "").length > 14).map(v => new RegExp(`^${v.split(/\{\w+\}/).map(p => p.replace(/[.*+?^$()|[\]\\{}]/g, "\\$&")).join(".+")}$`));
     const copied = [];
-    for ( const file of ["steps-doors", "steps-table", "protocol-texts", "bench-plays-doors", "bench-plays-table", "bench-plays-after"] ) {
+    for ( const file of ["steps-doors", "steps-table", "steps-levels", "protocol-texts", "bench-plays-doors", "bench-plays-table", "bench-plays-after", "bench-plays-levels"] ) {
       const text = readFileSync(`tools/essai/${file}.mjs`, "utf8").replace(/title: "[^"]+"/g, "");   // a scene's own title
       for ( const [, a, b] of text.matchAll(/« ([^«»{}]+) »|"([^"\n]+)"/g) ) if ( shapes.some(s => s.test(a ?? b)) ) copied.push(`${file}: ${a ?? b}`);
     }
