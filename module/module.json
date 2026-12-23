@@ -31,7 +31,7 @@
         "id": "dnd5e-combat",
         "type": "module",
         "compatibility": {
-          "minimum": "0.303.0"
+          "minimum": "0.308.0"
         }
       }
     ],
