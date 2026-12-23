@@ -4,18 +4,21 @@
  * combat, for every value of the Core's `clickToAttack` (always / combat / off) and of `clickToLoot` (off / reach / walk).
  *
  * The scene (5 ft squares), « claude player »'s hero in hand:
- *  - `near`: a lootable hostile corpse on the next square; `far`: the same 40 ft away;
+ *  - `near`: a lootable hostile corpse on the next square; `far`: the same 45 ft away — out of combat « In reach » opens its window to
+ *    look only and « Walk there » walks then opens; in combat it shows « too far » and the click does nothing;
  *  - `bare`: a hostile corpse with nothing to take, `fallen`: a dead hostile character, which is no corpse to Loot (no loot cursor, and
  *    no attack either: the Core never attacks a dead creature on a plain click, its §813);
  *  - `foe`: a living enemy (the control: the click attacks it whenever the Core's setting says so);
  *  - `rider`: a living enemy standing on a lootable corpse; `keeper`: a living enemy standing on a chest — both within reach: when the
- *    Core's click attacks them they win the click and the cursor (Core §813), otherwise the click opens what lies under them;
+ *    Core's click attacks them they win the click and the cursor (Core §813), otherwise the click opens what lies under them on
+ *    « In reach » and « Walk there », and on « Never » nothing shows and nothing opens;
  *  - `farRider`: a living enemy standing on a lootable corpse 45 ft away (never « too far »: out of reach, the click is the enemy's);
  *  - `lower`: a living enemy under a lootable corpse created after it (`upper`) and drawn above it, with no `sort` to help: Foundry
  *    hovers the corpse, and the enemy still wins the click when the Core attacks;
  *  - `box`: a chest nothing stands on, within reach; `farBox`: the same 20 ft away. With click-to-loot on « Never » they show the loot
  *    cursor and the click does nothing — the Core's click-to-move does not walk the character onto them (owner, 2026-12-23: « Rien,
- *    comme un cadavre »); in combat and out of reach the click stays the Core's, which moves the character there (0.25.0);
+ *    comme un cadavre »); in combat and out of reach the click stays the Core's whatever the setting (0.25.0): with movement left the
+ *    character walks there, with none left the Core's refusal window opens;
  *  - `pet`: a dead creature the player owns (OBJ-52: its click is Foundry's, never loot, never an attack);
  *  - `victim` (lootable) and `husk` (nothing to take): a living enemy killed, then raised, under a mouse that does not move: the cursor
  *    and the Core's hit chance follow.
@@ -176,10 +179,11 @@ export default {
     if ( !ctx.expect(there?.on && !there.gm && there.owner && there.pet && !there.near, `the player's client shows the scene (${tell(there)})`) ) return;
     ctx.restorePlayer(TOOLS + RESTORE, { ...s, keep: [], was: there.was });
     ctx.log(`player's settings before: ${tell(there.was)}`);
-    const reset = () => gm(`if ( (hero()._source.x !== 400) || (hero()._source.y !== 300) ) await hero().move({ x: 400, y: 300, elevation: 0, action: "displace" }, { animate: false });
+    const reset = (fresh=false) => gm(`if ( (hero()._source.x !== 400) || (hero()._source.y !== 300) ) await hero().move({ x: 400, y: 300, elevation: 0, action: "displace" }, { animate: false });
+      if ( args.fresh ) await hero().clearMovementHistory();   // its movement of the turn, whole again
       const c = game.combats.find(c => c.scene?.id === scene.id);
       if ( c && (c.combatant?.tokenId !== hero().id) ) await c.update({ turn: c.turns.findIndex(t => t.tokenId === hero().id) });
-      await wait(500); return true;`);
+      await wait(500); return true;`, { fresh });
 
     /** One table: every target for every pair of settings, on one client. */
     const table = async (label, run, { attacks=ATTACK_MODES, loots=LOOT_MODES, keys=KEYS, keep }) => {
@@ -207,12 +211,28 @@ export default {
         if ( lootCursor ) ctx.expect(!r.cursor.badge && !r.cursor.core, `${where}: no attack preview under the ${lootCursor} cursor (${tell(r.cursor)})`);
         if ( ["near", "far"].includes(key) ) ctx.expect(!r?.attack, `${where}: a lootable corpse is never attacked by a click (${tell(r?.attack)})`);
         if ( (key === "near") && (loot !== "off") && !isGM ) ctx.expect(lootCursor === "loot" && r.loot === 1, `${where}: the click opens the corpse (${tell(r)})`);
+        // Out of reach. Out of combat: « In reach » opens the window to look only, « Walk there » walks first. In combat: « too far »,
+        // and the click does nothing — it opens nothing and the character does not walk.
+        if ( (key === "far") && (loot !== "off") && !isGM ) {
+          if ( combat ) ctx.expect(lootCursor === "far" && !r.cursor.core && !r.loot && !r.walked, `${where}: in combat a corpse out of reach — « too far », the click opens nothing and the character does not walk (${tell(r)})`);
+          else if ( loot === "reach" ) ctx.expect(lootCursor === "far" && (r.loot === 1) && r.look?.note && (r.look.takeAll === true) && !r.walked, `${where}: a corpse out of reach — the window opens to look only, the character does not walk (${tell(r)})`);
+          else ctx.expect(lootCursor === "go" && (r.loot === 1) && r.walked && !r.look?.note, `${where}: a corpse out of reach — the character walks within reach, then the corpse opens (${tell(r)})`);
+        }
         // Owner, 2026-12-23: with click-to-loot off the plain click does nothing — searching stays on the right click.
         if ( ["near", "far"].includes(key) && (loot === "off") && !isGM ) ctx.expect(!!lootCursor && !r.loot, `${where}: click-to-loot off — the cursor shows, the click opens nothing (${tell(r)})`);
         // A living enemy stands on it. The Core's click attacks it: it wins the click and the cursor, in reach of the loot or not (Core
         // §813). Otherwise our cursor only when the click opens what lies under, and nobody is attacked.
         if ( ["rider", "keeper", "farRider", "lower"].includes(key) && !isGM && coreAttacks ) ctx.expect(!lootCursor && !!r?.attack && !r.loot && !!r.cursor?.core, `${where}: the living enemy wins — the attack's cursor, the click attacks it, nothing opens (${tell(r)})`);
-        if ( ["rider", "keeper", "farRider", "lower"].includes(key) && !isGM && !coreAttacks ) ctx.expect(!r?.attack && (lootCursor ? (r.loot === 1) : !r.loot), `${where}: ${lootCursor ? "the click opens what lies under the creature" : "no loot cursor, nothing opens"}, the creature is left alone (${tell(r)})`);
+        if ( ["rider", "keeper", "lower"].includes(key) && !isGM && !coreAttacks ) {
+          // Within reach: « Never » shows nothing and opens nothing; « In reach » and « Walk there » open what lies under the creature.
+          if ( loot === "off" ) ctx.expect(!r?.attack && !lootCursor && !r.loot && !r.walked, `${where}: click-to-loot off — no loot cursor under a creature, nothing opens, the creature is left alone (${tell(r)})`);
+          else ctx.expect(!r?.attack && (lootCursor === "loot") && (r.loot === 1) && !r.walked && !r.look?.note, `${where}: within reach, the click opens what lies under the creature, to take from; the creature is left alone (${tell(r)})`);
+        }
+        if ( (key === "farRider") && !isGM && !coreAttacks ) {
+          // Out of reach: only « Walk there », out of combat, opens it (the character walks first); otherwise nothing shows, nothing opens.
+          if ( !combat && (loot === "walk") ) ctx.expect(!r?.attack && (lootCursor === "go") && (r.loot === 1) && r.walked, `${where}: the character walks within reach, then what lies under the creature opens (${tell(r)})`);
+          else ctx.expect(!r?.attack && !lootCursor && !r.loot && !r.walked, `${where}: out of reach under a creature — no loot cursor, nothing opens, the character does not walk (${tell(r)})`);
+        }
         if ( key === "farRider" ) ctx.expect(lootCursor !== "far", `${where}: never « too far » under a creature (${tell(r?.cursor)})`);
         if ( key === "foe" ) ctx.expect(!!r?.attack === coreAttacks && !r.loot, `${where}: a living enemy is ${coreAttacks ? "attacked" : "left alone"} (${tell(r?.attack)})`);
         // Core §813: a dead creature is never attacked by a plain click, lootable or not — and shows no attack preview.
@@ -229,19 +249,29 @@ export default {
       for ( const loot of loots ) {
         await run(`await game.settings.set("dnd5e-combat", "clickToMove", "always"); ${MODES}`, { attack: "always", loot, keep });
         for ( const key of keys ) {
-          await reset();
+          await reset(combat);   // in combat, the hero's movement of the turn is whole again
           const r = await run(`return probe(args.key);`, { key, keep });
           const where = `${label}, loot ${loot}, ${key}`;
           ctx.log(`${where}: cursor ${tell(r?.cursor)} → loot windows ${r?.loot}, walked ${r?.walked}, attack ${tell(r?.attack)}, in hand ${tell(r?.selected)}`);
           const shows = r?.cursor?.loot ?? null;
           ctx.expect(!r?.attack, `${where}: nothing is attacked (${tell(r?.attack)})`);
-          if ( loot === "off" ) {
-            // 0.25.0, unchanged: in combat a chest out of reach leaves the click to the Core — its movement cursor shows beside ours, and
-            // the click moves the character there, or opens the Core's own refusal window when its movement is spent (« Use anyway »).
-            if ( combat && (key === "farBox") ) ctx.expect(!!shows && !!r.cursor.core && !r.loot && (r.walked || r.anyway),
-              `${where}: « Never », in combat and out of reach — the click stays the Core's: its cursor shows, the character walks there or the Core's refusal window opens (${tell(r)})`);
+          // 0.25.0, unchanged: in combat a chest out of reach leaves the click to the Core, whatever click-to-loot says — its movement
+          // cursor shows beside our « too far », and the click moves the character there: with its movement whole it walks, nothing opens.
+          if ( combat && (key === "farBox") ) {
+            ctx.expect(shows === "far" && !!r.cursor.core && !r.loot && r.walked && !r.anyway,
+              `${where}: in combat and out of reach, movement left — the click stays the Core's: its cursor shows beside « too far », the character walks there, nothing opens (${tell(r)})`);
+            if ( loot !== "off" ) continue;
+            // The same click with that movement spent (the hero is put back, its walk still counts): the Core's own refusal window
+            // (« Use anyway » / « Give up »), no walk.
+            await reset();
+            const spent = await run(`return probe(args.key);`, { key, keep });
+            ctx.log(`${where}, movement spent: cursor ${tell(spent?.cursor)} → loot windows ${spent?.loot}, walked ${spent?.walked}, refusal window ${spent?.anyway}`);
+            ctx.expect(!!spent?.cursor?.loot && !spent.loot && !spent.walked && spent.anyway && !spent.attack,
+              `${where}: the same click with no movement left — the Core's refusal window opens, the character does not walk, nothing opens (${tell(spent)})`);
+          }
+          else if ( loot === "off" ) {
             // The selection is Foundry's: a player keeps the character in hand; for a GM a click on the ground releases it, as anywhere.
-            else ctx.expect(shows === ((key === "box") ? "loot" : "far") && !r.cursor.core && !r.loot && !r.walked && (isGM || r.selected?.includes("hero")),
+            ctx.expect(shows === ((key === "box") ? "loot" : "far") && !r.cursor.core && !r.loot && !r.walked && (isGM || r.selected?.includes("hero")),
               `${where}: « Never » — the ${shows} cursor shows without the Core's, the click opens nothing and the character does not walk (${tell(r)})`);
           }
           else if ( key === "box" ) ctx.expect(shows === "loot" && (r.loot === 1) && !r.walked && !r.look?.note && (r.look?.takeAll === false), `${where}: the click opens the chest, to take from (${tell(r)})`);
