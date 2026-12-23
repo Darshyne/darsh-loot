@@ -1,5 +1,6 @@
 /** Bench only: scenes 4 to 7 as played by the scenario `scenes-essai`. The number is the protocol's step. */
 import { ALARM } from "./bench-console.mjs";
+import { stacks } from "./bench-plays-stack.mjs";
 import { part, word } from "./words.mjs";
 
 const heard = (r, words) => [...(r?.said ?? []), ...(r?.chat ?? [])].some(s => s.includes(words));
@@ -59,7 +60,7 @@ async function menus({ gm, player, set, say, id, put, fr, shoot }) {
   say(13, (r.held.join() === id("token", "guard")) && (r.portraits[0] === "Garde") && (!fr || (r.tip ?? "").includes(word("core:Menu.PortraitSelectionner"))), r);
   await at(6, 6, hero); const unnamed = fr ? word("core:Menu.Creature") : "Creature", other2 = await player("return pickRight(args.name);", { name: unnamed }), own = await player("return pickRight('Familier');"); await shoot("etape-14", "player");
   say(14, (other2.held.join() === hero) && (other2.tip === unnamed) && (own.held.join() === id("token", "tiny")), { theirs: other2, own });
-  await player("closeMenu(); return true;"); await gm("closeMenu(); canvas.tokens.releaseAll(); return true;");
+  await stacks({ gm, player, say, id, fr, shoot });
 }
 
 async function lootWalk({ gm, player, say, id, put, fr, shoot }) {

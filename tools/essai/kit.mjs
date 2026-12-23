@@ -58,6 +58,8 @@ export const ACTORS = {
   guard: creature("Garde", "icons/svg/shield.svg", { hp: 50, items: [{ name: "Épée du garde", type: "weapon", img: "icons/svg/sword.svg", system: { quantity: 1, properties: ["gear"] } }] }),
   rat: creature("Rat", "icons/svg/mole.svg", { hp: 50, size: "tiny" }),
   ogre: creature("Ogre", "icons/svg/terror.svg", { hp: 80, size: "lg" }),
+  // The Core reads the rule on the creature's own item: any bigger creature that carries it may be ridden.
+  mount: creature("Monture", "icons/svg/pawprint.svg", { hp: 50, size: "lg", items: [{ name: "Selle (essai)", type: "feat", img: "icons/svg/upgrade.svg", flags: { [CORE]: { mount: { controlled: true } } } }] }),
   dart: creature("Piège à fléchettes", "icons/svg/trap.svg", { items: [dart("Fléchette")] }),
   flame: creature("Flammes", "icons/svg/fire.svg", { items: [dart("Brûlure", "fire")] })
 };

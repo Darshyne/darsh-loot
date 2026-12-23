@@ -11,14 +11,20 @@ const TRAP_WINDOW_PLAN = {
 };
 
 const MENU_PLAN = {
-  key: "menu", cols: 18, rows: 9,
-  regions: [chest("chest", "Coffre du menu", 6, 2), zone("found", "Nom secret du piège", 9, 2, { found: true, minSize: "grg" }), lever("lever", "Vieux levier", 12, 2, []),
+  key: "menu", cols: 22, rows: 12,
+  walls: [door("stack door", 13.5, 9)],
+  regions: [chest("under", "Coffre du dessous", 10, 9), chest("chest", "Coffre du menu", 6, 2), zone("found", "Nom secret du piège", 9, 2, { found: true, minSize: "grg" }), lever("lever", "Vieux levier", 12, 2, []),
     chest("masked", "Coffre secret", 9, 6, { hidden: hidden(false, 40) }), chest("away", "Coffre hors jeu", 12, 6, {}, { hide: true })],
   tokens: [token("guard", 2, 2), token("flier", 2, 2, { elevation: 10 }), token("hero", 6, 2), token("small", 9, 6), token("tiny", 6, 6),
-    token("guard", 6, 6, { key: "unnamed", name: "Espionne masquée", displayName: 0, disposition: -1 })],
+    token("guard", 6, 6, { key: "unnamed", name: "Espionne masquée", displayName: 0, disposition: -1 }),
+    token("guard", 2, 9, { key: "low", name: "Garde du bas" }), token("flier", 2, 9, { key: "middle", name: "Volante du milieu", elevation: 10 }), token("guard", 2, 9, { key: "high", name: "Garde du haut", elevation: 20 }),
+    token("rat", 6, 10), token("ogre", 5, 9), token("guard", 10, 9, { key: "corpse", name: "Garde mort", dead: true }), token("small", 10, 9, { key: "looter" }),
+    token("guard", 13, 9, { key: "at door", name: "Garde de la porte" }), token("mount", 15, 9), token("hero", 17, 9, { key: "rider", name: "Cavalière" }),
+    token("guard", 19, 9, { key: "unseen", name: "Garde caché", hide: true }), token("tiny", 19, 9, { key: "over", name: "Familier du dessus" })],
   piles: [[15, 2]],
   spots: [spot("1–5 · 13", "Garde et Volante", 1, 1), spot("6", "Coffre", 5, 1), spot("7", "Piège repéré", 8, 1), spot("7", "Levier", 11, 1), spot("7", "Tas", 14, 1),
-    spot("8", "Case du Halfelin", 8, 5), spot("9", "Case vide ?", 11, 5), spot("10 · 14", "Créature sans nom", 5, 5), spot("11–12", "Case vide", 14, 5)]
+    spot("8", "Case du Halfelin", 8, 5), spot("9", "Case vide ?", 11, 5), spot("10 · 14", "Créature sans nom", 5, 5), spot("11–12", "Case vide", 14, 5),
+    spot("15", "Trois hauteurs", 1, 8), spot("16", "Ogre et Rat", 5, 8), spot("17", "Vivant et mort", 9, 8), spot("18", "Porte", 13, 8), spot("19–20", "Monture", 15, 8), spot("21", "Dessous ?", 19, 8)]
 };
 
 const LOOT_WALK_PLAN = {
@@ -45,7 +51,7 @@ const FIGHT_PLAN = {
   initiative: { hero: 25, A: 22, B: 20, C: 18, D: 16, E: 14, F: 12, G: 10, H: 8, mage: 5 },
   scroll: "mage",
   spots: [spot("1–2", "Corps au sol", 1, 1), spot("3", "Garde A", 1, 4), spot("4", "Rat", 5, 4), spot("5", "Ogre", 9, 4), spot("6", "Garde D", 13, 4), spot("7", "Volante", 16, 4),
-    spot("8", "Garde F", 1, 7), spot("9", "Garde G", 5, 7), spot("10", "Garde H", 9, 7), spot("11–16", "Mage", 13, 7)]
+    spot("8", "Garde F", 1, 7), spot("9", "Garde G", 5, 7), spot("10", "Garde H", 9, 7), spot("11–19", "Mage", 13, 7)]
 };
 
 export const TABLE_LAYOUTS = [TRAP_WINDOW_PLAN, MENU_PLAN, LOOT_WALK_PLAN, FIGHT_PLAN];

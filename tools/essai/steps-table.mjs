@@ -36,7 +36,14 @@ const MENU = {
     { who: "MJ", do: "Clic droit sur la case vide « 11–12 ». Fermez le menu. Puis cliquez le bouton « Créer sur la scène », en bas des outils de tokens.", see: "D'abord aucune entrée de création. Après le bouton : « {{core:CreerScene.Actif}} »" },
     { who: "MJ", do: "Refaites un clic droit sur la même case vide. Puis coupez le bouton.", see: "Le menu propose « {{PlaceMenu.CreateTrap}} » et « {{PlaceMenu.CreateChest}} »." },
     { who: "MJ", do: "Clic droit sur le Garde et la Volante, au point « 1–5 · 13 ». Survolez le portrait du Garde, puis faites un clic droit sur ce portrait.", see: "L'infobulle dit « {{core:Menu.PortraitSelectionner}} ». Le Garde est sélectionné, et le menu devient le sien." },
-    { who: "J", do: "Clic droit sur le Familier, au point « 10 · 14 ». Faites un clic droit sur le portrait de la créature sans nom, puis sur celui du Familier.", see: "Le premier ne fait rien : cette créature n'est pas au joueur. Le second sélectionne le Familier." }
+    { who: "J", do: "Clic droit sur le Familier, au point « 10 · 14 ». Faites un clic droit sur le portrait de la créature sans nom, puis sur celui du Familier.", see: "Le premier ne fait rien : cette créature n'est pas au joueur. Le second sélectionne le Familier." },
+    { who: "MJ", do: "Clic droit sur la pile « 15 ». Trois tokens y sont, à trois hauteurs. Cliquez chaque portrait.", see: "Trois portraits : Garde du bas, Volante du milieu, Garde du haut. Chaque clic donne le menu de ce token, avec son nom en haut." },
+    { who: "MJ", do: "Clic droit sur le Rat, au point « 16 ». Il est dans la case de l'Ogre, un token plus grand.", see: "Deux portraits : le Rat et l'Ogre. Chacun donne son menu." },
+    { who: "J", do: "Clic droit sur le Halfelin, au point « 17 ». Il est debout sur un mort, lui-même posé sur un coffre. Cliquez chaque portrait.", see: "Trois portraits. Le menu du mort propose de le fouiller, celui du coffre propose « {{Window.SearchContainer}} ». Le menu du Halfelin ne mélange pas les deux." },
+    { who: "MJ", do: "Clic droit sur l'icône de la porte « 18 ». Un Garde est posé dessus.", see: "Deux portraits : « {{core:Menu.Porte}} » et « Garde de la porte »." },
+    { who: "J", do: "Sélectionnez la Cavalière, au point « 19–20 ». Clic droit sur la Monture, puis « {{core:Monture.Monter|name=Monture}} ».", see: "La Cavalière se place au milieu de la Monture." },
+    { who: "MJ", do: "Clic droit sur la Cavalière en selle. Faites un clic droit sur le portrait de la Monture, puis sur celui de la Cavalière.", see: "Deux portraits. Chaque clic droit sélectionne la bonne créature." },
+    { who: "J", do: "Clic droit sur le Familier, au point « 21 ». Le MJ a caché un Garde dessous. Puis refaites-le côté MJ.", see: "Côté joueur, aucun portrait : rien ne trahit le Garde. Côté MJ, deux portraits." }
   ]
 };
 
@@ -59,7 +66,7 @@ const LOOT_WALK = {
 const NOBODY_FALLS = "Personne ne tombe. Aucune ligne dans le tchat.";
 const FIGHT = {
   key: "combat", title: "Déplacement et combat", checks: "Un corps ne ralentit pas. Finir son tour dans la case d'une autre créature fait tomber À terre, avec des exceptions.",
-  need: "Le MJ. Le joueur ne sert qu'à la première étape.",
+  need: "Le MJ. Le joueur sert aux étapes 1, 2, 18 et 19.",
   before: "Le combat est prêt, avec l'ordre des tours. Ouvrez l'onglet Combat et cliquez « Commencer le combat » (« Start Combat »). Les créatures sont déjà posées l'une sur l'autre : vous n'avez qu'à passer les tours.",
   steps: [
     { who: "J", do: "C'est le tour de l'Aventurière. Faites-la glisser dans le couloir, par-dessus les deux corps, 5 cases à droite. Ne lâchez pas encore.", see: "Le trajet affiche « 25 ft » (ou « 25 pi ») au bout : les cases des corps ne coûtent rien de plus." },
@@ -77,7 +84,10 @@ const FIGHT = {
     { who: "MJ", do: "Cliquez « {{core:Menu.Renvoyer|name=Sphère de feu}} ». Attendez le tour suivant du Mage. Dans la barre du Mage, clic droit sur le sort de sphère de feu, puis « {{core:SansDAS.Menu}} ». Posez-la.", see: "La sphère apparaît, posée par dnd5e seul. C'est un token ordinaire." },
     { who: "MJ", do: "Sélectionnez cette nouvelle sphère, clic droit dessus, puis déplacez-la.", see: "Le menu ne propose pas « {{core:Menu.Renvoyer|name=Sphère de feu}} ». La déplacer ne coûte rien au Mage : DAS n'y touche pas. Si le Mage perd sa concentration, elle reste sur la carte : supprimez-la à la main." },
     { who: "MJ", do: "C'est toujours au Mage. Clic droit sur lui, puis « {{core:Menu.Hud}} ». Dans les états, cliquez « Vol » (l'icône avec des ailes). Puis écrivez 10 dans l'élévation et validez avec Entrée.", see: "Le Mage reste en l'air, à 10 pieds. Il ne tombe pas." },
-    { who: "MJ", do: "Toujours dans son HUD, cliquez encore « Vol » pour retirer l'état. Attendez 3 secondes.", see: "Le Mage tombe : son élévation revient à 0. Le tchat montre les dégâts de la chute." }
+    { who: "MJ", do: "Toujours dans son HUD, cliquez encore « Vol » pour retirer l'état. Attendez 3 secondes.", see: "Le Mage tombe : son élévation revient à 0. Le tchat montre les dégâts de la chute." },
+    { who: "MJ", do: "Terminez le combat. Dans le HUD du Mage, retirez « À terre » s'il est mis. Cliquez « Vol stationnaire », écrivez 10 dans l'élévation, puis cliquez « À terre ».", see: "Le Mage reste en l'air, à 10 pieds, même À terre." },
+    { who: "J", do: "Faites glisser le Mage d'une case. Dans la fenêtre, choisissez « {{core:Renoncer}} ».", see: "« {{core:Deplacement.ATerreEnLAir|name=Mage}} » Le Mage n'a pas bougé." },
+    { who: "J", do: "Clic droit sur le Mage, puis « {{core:Menu.SeRelever}} ». Faites-le glisser d'une case.", see: "Il se déplace, toujours à 10 pieds. Aucune fenêtre." }
   ]
 };
 
