@@ -118,12 +118,13 @@ export function engineTargeting() {
 }
 
 /**
- * Would a plain left click of this client on that token be the engine's click attack (`api.ui.clickAttacks`, its §813: a living enemy,
- * while its setting allows it)? Without the engine, or with an older one: no.
+ * The token (its document) that a plain left click of this client at this point of the scene would attack with the engine's click
+ * attack (`api.ui.clickAttackAt`, its §813: a living enemy while its setting allows it — the hovered one, or the one under a hovered
+ * corpse); null when that click attacks nobody. Without the engine, or with an older one: null.
  */
-export function engineClickAttacks(token) {
-  const fn = engineApi()?.ui?.clickAttacks;
-  return (typeof fn === "function") && (fn(token) === true);
+export function engineClickAttackAt(point) {
+  const fn = engineApi()?.ui?.clickAttackAt;
+  return ((typeof fn === "function") && fn(point)) || null;
 }
 
 /**

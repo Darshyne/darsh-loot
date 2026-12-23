@@ -35,7 +35,12 @@ beforeAll(() => {
   vi.useFakeTimers();
   Object.assign(settings, { clickToLoot: "off", autoTreasure: false });
   game.user = { id: "joueur", isGM: false, character: null };
-  game.modules.get = id => ((id === "dnd5e-combat") ? { active: true, api: { ui: { targeting: () => engine.targeting, ...(engine.attacks ? { clickAttacks: engine.attacks } : {}) } } } : null);
+  // The Core's two answers (its §813). `clickAttacks(token)`: would its click attack apply to that token (`engine.attacks`)?
+  // `clickAttackAt(point)`: the token its click strikes at that point — the test's own answer (`engine.strikes`), else the first
+  // token there that `engine.attacks` names.
+  const struckAt = () => (engine.strikes ? engine.strikes() : (canvas.tokens.placeables.map(p => p.document).find(d => engine.attacks?.(d)) ?? null));
+  game.modules.get = id => ((id === "dnd5e-combat") ? { active: true, api: { ui: { targeting: () => engine.targeting,
+    clickAttacks: doc => !!engine.attacks?.(doc), clickAttackAt: struckAt } } } : null);
   const scene = { grid: { size: 100, distance: 5, units: "ft" },
     regions: new FakeCollection(), walls: new FakeCollection(), tokens: new FakeCollection(), tiles: new FakeCollection() };
   const corpse = new FakeActor({ id: "mort", name: "Garde", type: "npc",
@@ -456,6 +461,93 @@ describe("the click does what the cursor shows (owner, 2026-12-23): a corpse und
       expect(taken()).toBe(false);
       expect(taken()).toBe(false);   // the second press of a double click, at once: left to the Core as well
     });
+  });
+
+  it("third review (a): an ally drawn above a living enemy on the corpse — the Core strikes nobody there, so the click is still the corpse's", () => {
+    Object.assign(settings, { clickToLoot: "reach", reach: 5 });
+    inHand();
+    engine.attacks = vi.fn(doc => doc.id === "rider");   // the enemy under the ally is one the click attack applies to…
+    engine.strikes = () => null;                         // …but at this point the Core's click strikes nothing: the ally is on top
+    standing(() => {
+      move();
+      expect(cursor()).toBe("loot");
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(true);
+    });
+  });
+
+  it("third review (b): a Hostile merchant drawn above an enemy — the Core would strike the merchant: never at its own stall, we keep that click", () => {
+    settings.reach = 5;
+    inHand();
+    engine.attacks = vi.fn(() => true);
+    stall(true, () => {
+      engine.strikes = () => canvas.tokens.placeables[0].document;   // the merchant, on top
+      move();
+      expect(cursor()).toBe(null);          // « Never », a creature overlaps the merchant: no shop cursor
+      expect(coreKeeps()).toBe(false);      // and no attack on the merchant either
+      expect(taken()).toBe(false);
+      settings.clickToLoot = "reach";
+      move();
+      expect(cursor()).toBe("shop");
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(true);
+    });
+  });
+
+  it("third review (b): the same stack, a double click opens the shop", () => {
+    Object.assign(settings, { clickToLoot: "off", reach: 5 });
+    inHand();
+    engine.attacks = vi.fn(() => true);
+    stall(true, () => {
+      engine.strikes = () => canvas.tokens.placeables[0].document;
+      expect(taken()).toBe(false);
+      expect(taken()).toBe(true);   // the second press, at once: ours, the shop opens
+    });
+  });
+
+  it("third review (c): a corpse drawn above a Hostile merchant, click-to-loot off — the Core would strike the merchant under it: we keep that click", () => {
+    settings.reach = 5;
+    inHand();
+    const keeper = token("keeper", false, 100);
+    keeper.actor = new FakeActor({ id: "actor-keeper", name: "keeper", type: "npc", flags: { "darsh-loot": { merchant: { enabled: true } } } });
+    engine.attacks = vi.fn(doc => doc.id === "keeper");
+    engine.strikes = () => keeper;
+    canvas.tokens.placeables.push({ document: keeper, visible: true, center: { x: 150, y: 150 }, w: 100, h: 100, bounds: { contains: () => true } });
+    try {
+      move();
+      expect(cursor()).toBe(null);
+      expect(coreKeeps()).toBe(false);
+      expect(taken()).toBe(false);
+      // Opposite: in a combat a shop is closed — a Hostile merchant is fought as anyone else.
+      game.combat = { started: true, combatants: [{ tokenId: "h" }] };
+      settings.combatLoot = "off";
+      expect(coreKeeps()).toBe(true);
+    } finally { canvas.tokens.placeables.pop(); }
+  });
+
+  it("third review, a hex grid: an enemy on the next hex, whose rectangle holds the mouse point but whose hexagon does not, does not stand on the corpse", () => {
+    settings.reach = 5;
+    inHand();
+    canvas.tokens.placeables.push({ document: token("rider", false, 200), visible: true, x: 200, y: 100, w: 100, h: 100,
+      hitArea: { contains: () => false }, bounds: { contains: () => true } });
+    try {
+      move();
+      expect(cursor()).toBe("loot");      // nothing stands on the corpse: its cursor shows on « Never »
+      expect(coreKeeps()).toBe(false);
+    } finally { canvas.tokens.placeables.pop(); }
+  });
+
+  it("opposite, a hex grid: the mouse is inside the hexagon of a creature (read in the token's own coordinates) — it stands on the corpse", () => {
+    settings.reach = 5;
+    inHand();
+    const asked = [];
+    canvas.tokens.placeables.push({ document: token("rider", false, 100), visible: true, x: 100, y: 100, w: 100, h: 100,
+      hitArea: { contains: (x, y) => { asked.push([x, y]); return true; } }, bounds: { contains: () => false } });
+    try {
+      move();
+      expect(cursor()).toBe(null);
+      expect(asked[0]).toEqual([50, 50]);   // the mouse (150, 150), from the token's corner (100, 100)
+    } finally { canvas.tokens.placeables.pop(); }
   });
 
   it("Foundry hovers the creature standing on the corpse: the cursor is the one the mouse position gives (none)", () => {

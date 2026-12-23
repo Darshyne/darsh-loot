@@ -20,6 +20,7 @@ import { route, routeClaim } from "./router.mjs";
 import { openSource, visitSource } from "./open.mjs";
 import { setting, sceneSetting, loc } from "../shared.mjs";
 import { searchableCorpse, actingToken, lootView } from "../adapter/dnd5e.mjs";
+import { inHand, holds, tokenAt, underMouse } from "./pointer-tokens.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { corpseSource, containerSource, merchantSource, zoneSource, trapSource, leverSource } from "../adapter/sources.mjs";
 import { requestDisarm, gmTrapEntries } from "./traps.mjs";
@@ -28,7 +29,7 @@ import { trapHandle, anyKnown, isTrapToken, clickTrapsOn } from "../adapter/trap
 import { trapPlaceAt, disarmEntry, trapGroundEntries } from "./trap-ground-menu.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
-import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting, engineClickAttacks } from "../adapter/engine.mjs";
+import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting } from "../adapter/engine.mjs";
 import { sceneContainers } from "../adapter/container-behavior.mjs";
 import { sceneZones, MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
 import { activatesOn } from "../core/mechanisms.mjs";
@@ -47,30 +48,7 @@ const plain = event => !event.shiftKey && !event.ctrlKey && !event.altKey && !ev
 const tokenLayer = () => canvas.activeLayer === canvas.tokens;
 const LONG_PRESS_MS = 350;
 
-/* ---- ce qui est sous la souris ---- */
-
-/** Whose left press Foundry always keeps (OBJ-52): a player's own token, the one a GM has in hand. */
-const inHand = t => game.user.isGM ? !!t.controlled : t.document.isOwner;
-
-/**
- * The visible token under this point of the scene: one's own first (a character standing on a corpse is dragged and selected as anywhere
- * else), then a corpse. The point is tested rather than `canvas.tokens.hover`, which can stay on a token already left.
- */
-function tokenAt(point, under=tokensAt(point)) {
-  return under.find(inHand) ?? under.find(t => searchableCorpse(t.document)) ?? under[0] ?? null;
-}
-
-/** Every visible token under this point of the scene. */
-function tokensAt(point) {
-  return (canvas.tokens?.placeables ?? []).filter(t => t.visible && t.bounds.contains(point.x, point.y));
-}
-
-/**
- * Core §813 (owner, 2026-12-23): does a living enemy the Core's click attacks stand among these tokens? The click and the cursor are then
- * that attack's; what lies under it stays within reach of the context menu and of its portraits. A merchant is never that enemy at its
- * own stall, whatever its disposition (pilot, same day): one click opens its shop.
- */
-const enemyWins = tokens => tokens.some(t => !merchantToken(t.document) && engineClickAttacks(t.document));
+/* ---- ce qui est sous la souris (the tokens: runtime/pointer-tokens.mjs) ---- */
 
 /** The source, marked when a creature stands on it: a living token there, over a corpse, a merchant or what lies on the ground. */
 function marked(source, covered) {
@@ -121,11 +99,10 @@ function regionAt(behaviors, point) {
 /**
  * La source sous la souris : un cadavre, un marchand ; sinon, s'il n'y a pas de token dessus, un conteneur ou une zone ;
  * sinon null. Le vol à la tire n'est plus un geste de souris (« Voler » au menu contextuel, SPEC §3.3).
+ * Nothing when a living enemy that the Core's click attacks is struck there (`underMouse`): the click and the cursor are its own.
  */
-function sourceAt(event) {
-  const point = canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY });
-  const tokens = tokensAt(point);
-  if ( enemyWins(tokens) ) return null;
+function sourceAt(event, { point, tokens, enemy }=underMouse(event)) {
+  if ( enemy ) return null;
   const token = tokenAt(point, tokens);
   if ( token ) {
     // 0.14.2 (retour de séance) : chez le MJ, le clic gauche sur un token reste celui du cœur — sélection, HUD. Fouiller un corps :
@@ -317,7 +294,7 @@ function onHoverToken(token, hovered) {
   if ( !hovered ) return showSource(null);
   const point = lastMove ? canvas.canvasCoordinatesFromClient({ x: lastMove.clientX, y: lastMove.clientY }) : null;
   // The mouse is on it: what the scan finds at that point decides (one's own token on that corpse, a creature standing on it).
-  if ( point && token.bounds.contains(point.x, point.y) ) return recheck();
+  if ( point && holds(token, point) ) return recheck();
   showSource(searchableCorpse(token.document) && !inHand(token) ? corpseSource(token.document) : null);
 }
 
@@ -343,15 +320,18 @@ function heldBack(source) {
 /**
  * What a left press here is to us, or null when it is none of ours: `{ source, cursor }` when it opens the source (a plain press),
  * `{ source }` alone when it opens nothing but shows our cursor (`heldBack`) — a corpse or a chest to search with a right-click, a
- * corpse out of reach in combat: Foundry keeps that press, the Core is told not to attack nor to walk there (`onClaimClick`).
+ * corpse out of reach in combat: Foundry keeps that press, the Core is told not to attack nor to walk there (`onClaimClick`). And `{}`
+ * when the Core's click attack would strike a merchant there, on top of an enemy or under a corpse: never at its own stall, while a
+ * shop can be visited (not in a combat).
  */
 function pressAt(event) {
   if ( !onBoard(event) || (event.button !== 0) || engineTargeting() || idle() ) return null;
-  const source = sourceAt(event);
-  if ( !source ) return null;
-  const cursor = plain(event) ? clickCursor(source) : null;
+  const under = underMouse(event);
+  const source = sourceAt(event, under);
+  const cursor = (source && plain(event)) ? clickCursor(source) : null;
   if ( cursor ) return { source, cursor };
-  return heldBack(source) ? { source } : null;
+  if ( source && heldBack(source) ) return { source };
+  return (under.stall && !closedInCombat("merchant")) ? {} : null;
 }
 
 /** La source que ce clic gauche ouvrirait (geste simple), ou null. */
@@ -371,9 +351,9 @@ let lastPress = null;
 
 function onDoublePress(event) {
   if ( !onBoard(event) || (event.button !== 0) || !plain(event) ) { lastPress = null; return false; }
-  const point = canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY });
-  const tokens = tokensAt(point), token = tokenAt(point, tokens);
-  const merchant = token && merchantToken(token.document) && (game.user.isGM || !inCombat()) && !engineTargeting() && !enemyWins(tokens);
+  const { point, tokens, enemy } = underMouse(event);
+  const token = tokenAt(point, tokens);
+  const merchant = token && merchantToken(token.document) && (game.user.isGM || !inCombat()) && !engineTargeting() && !enemy;
   const previous = lastPress;
   lastPress = merchant ? { at: Date.now(), id: token.id, x: event.clientX, y: event.clientY } : null;
   if ( !merchant || !previous || (previous.id !== token.id) || ((Date.now() - previous.at) > DOUBLE_MS)
