@@ -1225,8 +1225,8 @@
       "ConfigureNoTrap": "Réglages du piège (hors jeu : aucun piège choisi)",
       "Release": "Son piège a fini : rouvrir le conteneur",
       "ReleaseDoor": "Son piège a fini : laisser ouvrir la porte",
-      "Lock": "Verrouiller le piège",
-      "Unlock": "Déverrouiller le piège",
+      "Lock": "Verrouiller les éléments du piège",
+      "Unlock": "Déverrouiller les éléments du piège",
       "LockDone": "{name} : piège verrouillé — ses éléments (déclencheur, zone d’effet, origine) se déplacent ensemble.",
       "UnlockDone": "{name} : piège déverrouillé — chaque élément se déplace seul."
     },

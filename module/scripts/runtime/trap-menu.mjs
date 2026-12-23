@@ -1,5 +1,5 @@
 /**
- * Lot 3b (TRP-08): the GM's « Lock / Unlock the trap » entry, added to the trap entries of the right-click menu (runtime/traps.mjs
+ * Lot 3b (TRP-08): the GM's « Lock / Unlock the trap elements » entry, added to the trap entries of the right-click menu (runtime/traps.mjs
  * `gmTrapEntries`, which already shows nothing to a player).
  *
  * Locked (the default, and every trap made before lot 3b): moving one of its elements — trigger, effect area, origin — moves the others

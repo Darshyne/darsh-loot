@@ -1225,8 +1225,8 @@
       "ConfigureNoTrap": "Trap settings (out of play: no trap chosen)",
       "Release": "Its trap is over: let the container open",
       "ReleaseDoor": "Its trap is over: let the door open",
-      "Lock": "Lock the trap",
-      "Unlock": "Unlock the trap",
+      "Lock": "Lock the trap elements",
+      "Unlock": "Unlock the trap elements",
       "LockDone": "{name}: locked — its elements (trigger, effect area, origin) move together.",
       "UnlockDone": "{name}: unlocked — each element moves alone."
     },

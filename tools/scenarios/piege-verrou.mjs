@@ -1,6 +1,6 @@
 /**
  * Lot 3b (2026-12-21) — a locked trap moves as one block (TRP-08, TRP-12, TRP-85). On a temporary two-level scene, at the GM:
- *  1. the GM's right-click menu on a trap offers « Unlock the trap » (traps are locked by default, nothing written on them);
+ *  1. the GM's right-click menu on a trap offers « Unlock the trap elements » (traps are locked by default, nothing written on them);
  *  2. moving the trigger slab moves the effect area and the origin tile by the same amount, and the slab's image (lot 1a) once;
  *  3. moving the origin tile moves the slab, its image and the area; moving the area moves the slab and the origin;
  *  4. unlocked through the menu: the slab moves alone (its image still follows it); locked again through the menu;
@@ -96,7 +96,7 @@ export default {
       return { unlock: labels.includes(game.i18n.localize("DLO.TrapMenu.Unlock")), lock: labels.includes(game.i18n.localize("DLO.TrapMenu.Lock")),
         stored: foundry.utils.hasProperty(fromUuidSync(args.trap)._source, "system.linked") ? fromUuidSync(args.trap)._source.system.linked : "absent",
         linked: await linked(args.trap), labels };`, setup);
-    ctx.expect(menu?.unlock && !menu.lock && menu.linked, `the GM's menu offers « Unlock the trap »; the trap reads locked (${JSON.stringify(menu)})`);
+    ctx.expect(menu?.unlock && !menu.lock && menu.linked, `the GM's menu offers « Unlock the trap elements »; the trap reads locked (${JSON.stringify(menu)})`);
 
     // 2. Move the trigger slab.
     const s0 = await gm(`return state();`, setup);
@@ -130,10 +130,10 @@ export default {
       const alone = state();
       const relocked = await run("DLO.TrapMenu.Lock");
       return { unlocked, after, before, alone, relocked, again: await linked(args.trap) };`, setup);
-    ctx.expect(s4?.unlocked && s4.after === false, `« Unlock the trap » from the menu (${JSON.stringify(s4)})`);
+    ctx.expect(s4?.unlocked && s4.after === false, `« Unlock the trap elements » from the menu (${JSON.stringify(s4)})`);
     ctx.expect(s4 && moved(s4.before.slab, s4.alone.slab, 0, -100) && moved(s4.before.area, s4.alone.area, 0, 0) && moved(s4.before.origin, s4.alone.origin, 0, 0)
       && moved(s4.before.slabImg, s4.alone.slabImg, 0, -100), "unlocked: the slab moves alone (its image still follows it)");
-    ctx.expect(s4?.relocked && s4.again === true, "« Lock the trap » from the menu: locked again");
+    ctx.expect(s4?.relocked && s4.again === true, "« Lock the trap elements » from the menu: locked again");
 
     // 5. Two elements dragged together.
     const s5 = await gm(`
