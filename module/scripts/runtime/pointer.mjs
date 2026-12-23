@@ -357,9 +357,10 @@ let lastPress = null;
 
 function onDoublePress(event) {
   if ( !onBoard(event) || (event.button !== 0) || !plain(event) ) { lastPress = null; return false; }
-  const { tokens, enemy } = underMouse(event);
+  const { tokens, own, enemy } = underMouse(event);
   const token = tokenAt(tokens);
-  const merchant = token && merchantToken(token.document) && (game.user.isGM || !inCombat()) && !engineTargeting() && !enemy;
+  const kept = !game.user.isGM && own && !!token && !inHand(token);   // OBJ-52: the player's own token is there, whatever the tool
+  const merchant = token && !kept && merchantToken(token.document) && (game.user.isGM || !inCombat()) && !engineTargeting() && !enemy;
   const previous = lastPress;
   lastPress = merchant ? { at: Date.now(), id: token.id, x: event.clientX, y: event.clientY } : null;
   if ( !merchant || !previous || (previous.id !== token.id) || ((Date.now() - previous.at) > DOUBLE_MS)

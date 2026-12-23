@@ -121,6 +121,7 @@ export default {
         await ui.controls.activate({ control: "tokens", tool: "select" }); await wait(300);
         return { ...r, back: ui.controls.tool?.name ?? null };`);
       ctx.expect(ruled?.tool === "ruler" && ruled.back === "select", `the ruler tool is chosen, then the select tool again (${tell(ruled)})`);
+      ctx.expect(ruled?.pointed === false, `with the ruler Foundry calls the own token not interactive: the case does test a token that may not be pointed at (${tell(ruled)})`);
       ctx.expect(ruled?.cursor === null && !ruled.windows, `ruler tool, own token on ${name}: no loot cursor, a click opens no loot window (${tell(ruled)})`);
     }
     await put(400, 200);

@@ -1,7 +1,7 @@
 /**
  * The pile under the mouse, read as the Core reads it (runtime/pointer.mjs, adapter/under.mjs) — the owner's rulings of 2026-12-23
  * (option 1 of the coherence audit) and the points of the review that followed: stacked lootables, a flier above loot, the secret
- * disposition, a spotted trap on « Never », a tool that points at no token, a merchant whose shop is closed.
+ * disposition, a spotted trap on « Never », a tool that points at no token, a merchant whose shop is closed, the double press.
  * On the fake Foundry of tests/fake-foundry.mjs, as tests/pointer.test.mjs (whose older cases stay there).
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from "vitest";
@@ -269,6 +269,29 @@ describe("option 1 of the coherence audit (owner's rulings, 2026-12-23): Loot re
     withRegions([region], () => pile([spot(doc("husk", { dead: true }), { interactive: false })], () => {
       expect(clicked()).toEqual(["b1"]);
     }));
+  });
+
+  it("second review (a): with the ruler, a player's own token on a merchant of « secret » disposition — the double press is Foundry's, the shop does not open", () => {
+    Object.assign(settings, { clickToLoot: "off", reach: 5 });
+    const keeper = doc("keeper", { flags: { "darsh-loot": { merchant: { enabled: true } } } });
+    keeper.isSecret = true;
+    const stall = spot(keeper, { interactive: false, layer: { active: true } });
+    // The ruler: the player's token is seen there and may not be pointed at; the secret merchant is still read (ruling 1).
+    pile([stall, spot(doc("mine", { isOwner: true, type: "character" }), { interactive: false })], () => {
+      vi.advanceTimersByTime(400);
+      stub.opened.length = 0;
+      expect(taken()).toBe(false);
+      expect(taken()).toBe(false);   // the second press, at once: still not ours
+      expect(stub.opened).toEqual([]);
+    });
+    // Opposite: the merchant alone — the second press is ours, the shop opens.
+    pile([stall], () => {
+      vi.advanceTimersByTime(400);
+      stub.opened.length = 0;
+      expect(taken()).toBe(false);
+      expect(taken()).toBe(true);
+      expect(stub.opened.map(s => s.doc.id)).toEqual(["keeper"]);
+    });
   });
 
   it("review B3 (ruling 4): in a combat a merchant's shop is closed — drawn on top of a corpse to search, it is passed like an empty corpse", () => {
