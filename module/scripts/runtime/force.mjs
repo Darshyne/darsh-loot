@@ -22,6 +22,13 @@ export async function confirmForce(reason) {
 }
 
 /**
+ * What a forced gesture does first (2026-12-23: a chest only looked at from afar is opened, runtime/open.mjs): each step gets the
+ * request's payload once the player has chosen « do it anyway », before the forced request is sent; false gives the gesture up.
+ */
+const beforeForced = [];
+export const onForced = step => { beforeForced.push(step); };
+
+/**
  * `askGM`, for a request whose handler throws forceable refusals: on such a refusal the player is asked, and the request is
  * sent again with `force: true`. Any other refusal is shown as usual.
  */
@@ -34,6 +41,7 @@ export async function askForce(name, handler, payload, options={}) {
   } });
   if ( reason === null ) return answer;
   if ( !(await confirmForce(reason)) ) return null;
+  for ( const step of beforeForced ) if ( !(await step(payload)) ) return null;
   return askGM(name, handler, { ...payload, force: true }, options);
 }
 

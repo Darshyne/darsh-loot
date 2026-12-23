@@ -25,23 +25,41 @@ import { sceneOfSource } from "../adapter/party.mjs";
 import { closeLidHere } from "./trap-lid.mjs";
 import { gmOpensAnyway } from "./trap-release.mjs";
 import { requestFreeSpring, freeTrapGate } from "./free-trap.mjs";
+import { onForced } from "./force.mjs";
 
 /**
- * 2026-12-23: containers this client only looked at from afar — shown, not opened. The first thing the character does with one once
- * within reach opens it (its trap, its sound).
+ * 2026-12-23: the containers this client only looked at — shown, not opened —, by uuid. The first thing a character really does with
+ * one opens it (its trap, its sound): a gesture within reach, or one forced from afar (« do it anyway »).
  */
-const unopened = new Set();
+const unopened = new Map();
 
-/** A player's character out of reach of this source: its window only shows (the window's own « too far », apps/loot-window.mjs). */
-const fromAfar = (source, looter) => !game.user.isGM && !!looter?.parent && !freeSource(source, game.user)
-  && (source.distance(looter) > sceneSetting("reach", looter.parent));
+/**
+ * A player who only looks at this source: no character in hand, or one out of reach (the window's own « too far »,
+ * apps/loot-window.mjs). The GM opens from anywhere; free mode has no reach.
+ */
+const fromAfar = (source, looter) => !game.user.isGM && !freeSource(source, game.user)
+  && (!looter?.parent || (source.distance(looter) > sceneSetting("reach", looter.parent)));
 
-/** Before a gesture on a container only looked at so far: open it. False: it stays closed (its trap went off, or the player gave up). */
+/**
+ * Before a gesture on a container only looked at so far: open it. False: it stays closed (its trap went off, or the player gave up).
+ * Still too far: the gesture goes to the GM client as it is, which refuses it — and `openIfForced` opens the chest if the player
+ * overrides that refusal.
+ */
 async function opened(source, looter) {
-  if ( !unopened.has(source.doc?.uuid) || fromAfar(source, looter) ) return true;   // still too far: the GM refuses the gesture itself
+  if ( !unopened.has(source.doc?.uuid) || fromAfar(source, looter) ) return true;
   return prepareLoot(source, looter);
 }
 const acting = run => async (source, looter, ...rest) => ((await opened(source, looter)) ? run(source, looter, ...rest) : null);
+
+/**
+ * « Do it anyway » on a container only looked at so far (runtime/force.mjs; sharing the coins and a deposit may be forced from afar):
+ * the gesture goes through, so the chest is opened first, by the character the request names. False: it stays closed, nothing is done.
+ */
+async function openIfForced(payload) {
+  const source = unopened.get(payload?.source?.uuid);
+  const looter = source ? fromUuidSync(payload.looter, { strict: false }) : null;
+  return !looter || prepareLoot(source, looter);
+}
 
 const HANDLERS = { onTake: acting(requestTake), onUnlock: requestUnlock, onShareCoins: acting(requestShareCoins),
   canDeposit: source => acceptsDeposit(source), onDeposit: acting(depositDropped) };
@@ -86,7 +104,7 @@ export async function prepareLoot(source, looter, { look=false }={}) {
   }
   else if ( look ) {
     await ensureContainer(source.doc);
-    if ( !source.locked() ) unopened.add(source.doc.uuid);   // locked: its trap waits for the lock to give, as within reach
+    if ( !source.locked() ) unopened.set(source.doc.uuid, source);   // locked: its trap waits for the lock to give, as within reach
   }
   else {
     // 0.16.0 : un coffre piégé part quand on l'ouvre (s'il n'est pas verrouillé : sinon, quand la serrure cède). Repéré, le joueur
@@ -138,6 +156,7 @@ function refreshForDoc(doc) {
 }
 
 export function registerWindows() {
+  onForced(openIfForced);
   for ( const hook of ["createItem", "updateItem", "deleteItem"] ) {
     route(hook, "search windows", item => { if ( item.parent ) refreshForActor(item.parent); });
   }

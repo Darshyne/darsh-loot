@@ -1,17 +1,31 @@
 /**
  * A chest looked at from afar is not opened (2026-12-23). A player's character out of reach gets the window to look only: that look
  * neither sets off the chest's trap « on opening », nor asks about a spotted one, nor plays the opening sound. The chest is opened by
- * the first thing the character does with it once within reach.
+ * the first thing the character does with it once within reach — or from afar, when the player forces a gesture the GM client refused
+ * as too far (« do it anyway »: sharing the coins, a deposit). The real runtime/force.mjs is played here, against a GM that refuses
+ * « too far » with a reason that may be forced.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-const stub = vi.hoisted(() => ({ calls: [], distance: 45, free: false, spring: null, gate: true, shown: null }));
+const stub = vi.hoisted(() => ({ calls: [], distance: 45, free: false, spring: null, gate: true, shown: null, force: false }));
 const note = name => (...args) => { stub.calls.push(name); return args; };
 
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: () => {} }));
-vi.mock("../module/scripts/runtime/take.mjs", () => ({ requestTake: async () => { stub.calls.push("take"); } }));
-vi.mock("../module/scripts/runtime/share.mjs", () => ({ requestShareCoins: async () => { stub.calls.push("share"); } }));
-vi.mock("../module/scripts/runtime/deposit.mjs", () => ({ acceptsDeposit: () => true, depositDropped: async () => { stub.calls.push("deposit"); } }));
+/** The GM client: « too far » is a refusal the player may force (runtime/take.mjs `checkAccess`, `canForce`); forced, it carries the gesture out. */
+vi.mock("../module/scripts/runtime/take.mjs", async () => {
+  const { forceableRefusal } = await import("../module/scripts/core/force.mjs");
+  return { requestTake: async () => { stub.calls.push("take"); },
+    askGM: async (name, handler, payload, { onRefusal }={}) => {
+      if ( (stub.distance > 5) && !payload.force ) { onRefusal?.(forceableRefusal("Too far")); return null; }
+      stub.calls.push(payload.force ? `${name}, forced` : name);
+      return true;
+    } };
+});
+/** The two gestures whose « too far » may be forced, sent as the real ones are: through `askForce`, with the source and the character. */
+const forced = name => async (source, looter) => (await import("../module/scripts/runtime/force.mjs"))
+  .askForce(name, null, { source: { kind: source.kind, uuid: source.doc.uuid }, looter: looter?.uuid ?? null });
+vi.mock("../module/scripts/runtime/share.mjs", () => ({ requestShareCoins: forced("share") }));
+vi.mock("../module/scripts/runtime/deposit.mjs", () => ({ acceptsDeposit: () => true, depositDropped: forced("deposit") }));
 vi.mock("../module/scripts/runtime/treasure.mjs", () => ({ ensureRolled: async () => {} }));
 vi.mock("../module/scripts/runtime/end-loot.mjs", () => ({ passHold: async () => true }));
 vi.mock("../module/scripts/runtime/containers.mjs", () => ({ ensureContainer: async () => { stub.calls.push("contents"); }, requestUnlock: async () => {} }));
@@ -21,7 +35,7 @@ vi.mock("../module/scripts/runtime/traps.mjs", () => ({
 vi.mock("../module/scripts/runtime/theft.mjs", () => ({ requestSteal: async () => {}, preparePocket: async () => {} }));
 vi.mock("../module/scripts/runtime/shop.mjs", () => ({ SHOP_ACTIONS: {} }));
 vi.mock("../module/scripts/runtime/approach.mjs", () => ({ canApproach: () => false, approachSource: async () => {} }));
-vi.mock("../module/scripts/runtime/feedback.mjs", () => ({ playForAll: note("sound"), SOUNDS: {}, tellStaysClosed: note("closed") }));
+vi.mock("../module/scripts/runtime/feedback.mjs", () => ({ playForAll: note("sound"), SOUNDS: {}, tellStaysClosed: note("closed"), tellGMs: () => {} }));
 vi.mock("../module/scripts/runtime/trap-lid.mjs", () => ({ closeLidHere: () => {} }));
 vi.mock("../module/scripts/runtime/trap-release.mjs", () => ({ gmOpensAnyway: async () => false }));
 vi.mock("../module/scripts/runtime/free-trap.mjs", () => ({ requestFreeSpring: async () => null, freeTrapGate: async () => true }));
@@ -33,9 +47,10 @@ vi.mock("../module/scripts/adapter/dnd5e.mjs", () => ({ actingToken: () => null 
 vi.mock("../module/scripts/adapter/container-behavior.mjs", () => ({ containerSounds: () => ({ open: "lid.ogg" }) }));
 vi.mock("../module/scripts/adapter/free-mode.mjs", () => ({ freeSource: () => stub.free, freeLooter: () => null }));
 vi.mock("../module/scripts/adapter/party.mjs", () => ({ sceneOfSource: () => null }));
-vi.mock("../module/scripts/shared.mjs", () => ({ sceneSetting: () => 5, loc: key => key }));
+vi.mock("../module/scripts/shared.mjs", () => ({ MODULE_ID: "darsh-loot", sceneSetting: () => 5, loc: key => key }));
 
-const { openSource } = await import("../module/scripts/runtime/open.mjs");
+const { openSource, registerWindows } = await import("../module/scripts/runtime/open.mjs");
+registerWindows();
 
 let serial = 0;
 /** An unlocked chest, `stub.distance` feet from the character. */
@@ -48,7 +63,11 @@ beforeEach(() => {
   globalThis.Actor = class {};
   globalThis.game = { user: { isGM: false } };
   globalThis.ui = { notifications: { warn: () => {} } };
-  Object.assign(stub, { distance: 45, free: false, spring: null, gate: true, shown: null });
+  globalThis.fromUuidSync = uuid => ((uuid === hero.uuid) ? hero : null);
+  // The warning window of a refusal that may be forced: « do it anyway » (`stub.force`) or give up.
+  globalThis.foundry = { utils: { escapeHTML: s => s },
+    applications: { api: { DialogV2: { confirm: async () => { stub.calls.push("warning"); return stub.force; } } } } };
+  Object.assign(stub, { distance: 45, free: false, spring: null, gate: true, shown: null, force: false });
   stub.calls.length = 0;
 });
 
@@ -98,12 +117,80 @@ describe("a chest looked at from afar is not opened", () => {
     expect(done()).toEqual(["gate", "gate"]);
   });
 
-  it("still out of reach, a gesture opens nothing: it goes to the GM, who refuses it as too far", async () => {
+  it("still out of reach, a gesture the GM refuses as too far and the player does not force: nothing changes, the chest is still to open", async () => {
     const source = chest();
     await openSource(source, hero);
     done();
     await stub.shown.handlers.onDeposit(source, hero, {});
-    expect(done()).toEqual(["deposit"]);
+    await stub.shown.handlers.onShareCoins(source, hero);
+    expect(done()).toEqual(["warning", "warning"]);
+    stub.distance = 5;
+    await stub.shown.handlers.onTake(source, hero, { coins: true });
+    expect(done()).toEqual(["gate", "spring", "contents", "sound", "take"]);
+  });
+
+  it("review B1: « Share the coins » forced from afar opens the chest first — its trap is asked about and set off, its sound is played, then the coins are shared", async () => {
+    const source = chest();
+    await openSource(source, hero);
+    done();
+    stub.force = true;
+    await stub.shown.handlers.onShareCoins(source, hero);
+    expect(done()).toEqual(["warning", "gate", "spring", "contents", "sound", "share, forced"]);
+    // Opened once: the next forced gesture goes straight through.
+    await stub.shown.handlers.onDeposit(source, hero, {});
+    expect(done()).toEqual(["warning", "deposit, forced"]);
+  });
+
+  it("review B1: a deposit forced from afar likewise", async () => {
+    const source = chest();
+    await openSource(source, hero);
+    done();
+    stub.force = true;
+    await stub.shown.handlers.onDeposit(source, hero, {});
+    expect(done()).toEqual(["warning", "gate", "spring", "contents", "sound", "deposit, forced"]);
+  });
+
+  it("review B1: the trap goes off at the forced gesture — nothing is shared, and the chest is still to open", async () => {
+    const source = chest();
+    await openSource(source, hero);
+    done();
+    Object.assign(stub, { force: true, spring: { fired: true } });
+    await stub.shown.handlers.onShareCoins(source, hero);
+    expect(done()).toEqual(["warning", "gate", "spring", "closed"]);
+    // A spotted trap the player gives up on: nothing either.
+    Object.assign(stub, { spring: null, gate: false });
+    await stub.shown.handlers.onShareCoins(source, hero);
+    expect(done()).toEqual(["warning", "gate"]);
+  });
+
+  it("review B1, opposite: a forced gesture on a chest opened within reach beforehand opens nothing twice", async () => {
+    stub.distance = 5;
+    const source = chest();
+    await openSource(source, hero);
+    done();
+    Object.assign(stub, { distance: 45, force: true });
+    await stub.shown.handlers.onShareCoins(source, hero);
+    expect(done()).toEqual(["warning", "share, forced"]);
+  });
+
+  it("review m1: looked at from afar, then clicked again with no character in hand — still not opened; the character's first gesture within reach opens it", async () => {
+    const source = chest();
+    await openSource(source, hero);
+    done();
+    await openSource(source, null);
+    expect(done()).toEqual(["contents"]);
+    stub.distance = 5;
+    await stub.shown.handlers.onTake(source, hero, { coins: true });
+    expect(done()).toEqual(["gate", "spring", "contents", "sound", "take"]);
+  });
+
+  it("review m1: a player with no character in hand only looks, whatever the distance — no opening sound; a character within reach opens it", async () => {
+    stub.distance = 5;
+    const source = chest();
+    await openSource(source, null);
+    expect(done()).toEqual(["contents"]);
+    await openSource(source, hero);
+    expect(done()).toEqual(["gate", "spring", "contents", "sound"]);
   });
 
   it("looked at from afar, then opened anew within reach (the window closed meanwhile): opened once, not twice", async () => {
