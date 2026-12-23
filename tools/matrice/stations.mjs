@@ -96,8 +96,9 @@ export const PLAYER = {
   a:  ["attack",  "attack foe",   "- []",                "foe",     "foe"],
   // A lootable corpse is searched, never attacked.
   b:  ["loot",    "open corpse",  "- [search]",          "corpse",  "corpse"],
-  // Ruling 6: with nothing selected the click searches with the player's character, and the right click offers « Search » too.
-  b0: ["loot",    "open corpse",  "- [search]"],
+  // Ruling 6 (owner, 2026-12-23): with nothing selected the left click searches with the player's character; the right click needs
+  // a token in hand and stays without a menu (MNU-65 / MNU-70 kept). Stations b0 and k0.
+  b0: ["loot",    "open corpse",  "none"],
   // A dead creature is never attacked by a plain click. « Search » on a body with nothing to take: no rule, either is accepted.
   c:  ["-",       "nothing",      "- []|- [search]",     "husk",    "husk"],
   // A living enemy standing on loot wins the click, drawn above or under it. MNU-144, MNU-158: the token Foundry highlights first.
@@ -120,7 +121,7 @@ export const PLAYER = {
   j1: ["-",       "walk|nothing", "=z",                  "none",    "-",                      "-"],
   j2: ["shop",    "shop merchant", null],
   k1: ["loot",    "open chest",   "- [search]",          "none",    "-"],
-  k0: ["loot",    "open chest",   "- [search]"],
+  k0: ["loot",    "open chest",   "none"],
   k2: SECRET,
   k3: SECRET,
   // Defect 6: a trap out of play offers no « Disarm », spotted or not.
@@ -229,7 +230,6 @@ const DEFECTS = [
   [4, (c) => ["j1", "j2"].includes(c.station)],
   [5, (c) => ["g1", "g2"].includes(c.station)],
   [6, (c) => ["k4", "m5"].includes(c.station)],
-  [8, (c) => ["b0", "k0"].includes(c.station)],
   [9, (c) => c.station === "f2"],
   ["chest on « Never »", (c) => ["k1", "e1"].includes(c.station) && c.loot === "off"]
 ];
