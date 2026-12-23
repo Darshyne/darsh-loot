@@ -49,12 +49,13 @@ export async function openFirst(source, looter) {
 
 /**
  * « Do it anyway » on a refused gesture (runtime/force.mjs; sharing the coins and a deposit may be forced from afar): the gesture
- * goes through, so a container that is not open in front of this user is opened first, by the character the request names.
+ * goes through, so a container that is not open in front of this user is opened first, by the character the request names — when
+ * that character is too far. Within reach `openFirst` opened it before the request (a wall, a combat cost forced: not twice).
  */
 export async function openIfForced(payload) {
   const source = (payload?.source?.kind === "container") ? resolveSource(payload.source) : null;
   const looter = (gated(source) && payload.looter) ? fromUuidSync(payload.looter, { strict: false }) : null;
-  return !looter || prepareLoot(source, looter);
+  return !looter || !fromAfar(source, looter) || prepareLoot(source, looter);
 }
 
 /**
@@ -91,7 +92,8 @@ async function prepare(source, looter, look) {
       const gate = game.user.isGM || ((looter instanceof Actor) ? freeTrapGate(source.doc, ["open"]) : trapGate(source.doc, looter, ["open"]));
       if ( !(await gate) ) return false;
       const trap = await (free ? requestFreeSpring(source.doc) : requestSpring(source.doc, looter, "open"));
-      if ( !trap && !free ) return false;   // asked, not answered (no GM, no answer): its trap first, so it stays closed
+      // A player's request left without an answer (no GM, no answer, refused): its trap first, so it stays closed. A GM is never kept out.
+      if ( !trap && !free && !game.user.isGM ) return false;
       const anyway = game.user.isGM && !trap?.fired && trap?.playing && (await gmOpensAnyway(source));
       if ( !anyway && (trap?.fired || trap?.playing) ) { tellStaysClosed(source.name, trap); return false; }   // TRP-113
     }

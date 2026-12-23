@@ -8,7 +8,7 @@
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 
-const stub = vi.hoisted(() => ({ calls: [], free: false, spring: { fired: false }, gate: true, shown: null, force: false, quantity: 1, windows: new Map(), sources: new Map() }));
+const stub = vi.hoisted(() => ({ wall: false, calls: [], free: false, spring: { fired: false }, gate: true, shown: null, force: false, quantity: 1, windows: new Map(), sources: new Map() }));
 const note = name => (...args) => { stub.calls.push(name); return args; };
 
 vi.mock("../module/scripts/runtime/router.mjs", () => ({ route: () => {} }));
@@ -20,6 +20,7 @@ vi.mock("../module/scripts/runtime/take.mjs", async () => {
     askGM: async (name, handler, payload, { onRefusal }={}) => {
       const who = globalThis.fromUuidSync(payload.looter);
       if ( who?.far && !payload.force ) { onRefusal?.(forceableRefusal("Too far")); return null; }
+      if ( stub.wall && !payload.force ) { onRefusal?.(forceableRefusal("A wall is in the way")); return null; }
       stub.calls.push(`${name.split(".").pop()} by ${who?.name}${payload.force ? ", forced" : ""}`);
       return true;
     } };
@@ -101,7 +102,7 @@ beforeEach(() => {
   globalThis.foundry = { utils: { escapeHTML: s => s },
     applications: { api: { DialogV2: { confirm: async () => { stub.calls.push("warning"); return stub.force; } } } } };
   stub.windows.clear();
-  Object.assign(stub, { free: false, spring: { fired: false }, gate: true, shown: null, force: false, quantity: 1 });
+  Object.assign(stub, { wall: false, free: false, spring: { fired: false }, gate: true, shown: null, force: false, quantity: 1 });
   done();
 });
 
@@ -187,6 +188,13 @@ describe("a deposit dropped on the chest on the map: it opens the chest too", ()
     stub.force = true;
     await depositItem(source, far, far.actor.rope);
     expect(done()).toEqual(["how many", "warning", ...OPENED("Far"), "deposit by Far, forced"]);
+  });
+
+  it("third review: within reach, refused for another reason than the distance (a wall), then forced — the chest was opened by the drop already, it is not opened twice", async () => {
+    const source = chest();
+    Object.assign(stub, { wall: true, force: true });
+    await depositItem(source, near, near.actor.rope);
+    expect(done()).toEqual(["how many", ...OPENED("Near"), "warning", "deposit by Near, forced"]);
   });
 
   it("the chest open in front of the player (its window, opened within reach): a drop on the map opens nothing twice", async () => {

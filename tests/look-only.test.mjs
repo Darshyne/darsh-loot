@@ -212,6 +212,15 @@ describe("a chest looked at from afar is not opened", () => {
     expect(done()).toEqual(["gate", "spring", "contents", "sound", "take"]);
   });
 
+  it("third review: a GM is never kept out — a spring request left without an answer does not hold the chest closed for a GM", async () => {
+    game.user.isGM = true;
+    stub.spring = null;
+    const source = chest();
+    expect(await openSource(source, hero)).toBeTruthy();
+    expect(done()).toEqual(["spring", "contents", "sound"]);
+    expect(stub.shown?.source).toBe(source);
+  });
+
   it("second review (b): locked by the GM after the look — the gesture opens nothing, and the chest is still to open once it is unlocked", async () => {
     const source = chest();
     await openSource(source, hero);
