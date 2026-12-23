@@ -127,7 +127,7 @@ function drawDoor(g, wall, color) {
 /** Les cadavres qu'on peut fouiller, visibles pour ce client. */
 function corpsesToDraw() {
   if ( !game.user.isGM && (setting("whoLoots") === "gm") ) return [];
-  return (canvas.tokens?.placeables ?? []).filter(t => t.visible && searchableCorpse(t.document) && t.actor
+  return (canvas.tokens?.placeables ?? []).filter(t => t.visible && !t.document.isSecret && searchableCorpse(t.document) && t.actor
     && (!lootView(t.actor).empty || (setting("autoTreasure") && mayHaveTreasure(t.actor))));
 }
 
