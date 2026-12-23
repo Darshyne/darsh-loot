@@ -6,16 +6,17 @@
 import { sceneSetting, loc } from "../shared.mjs";
 import { trapSource } from "../adapter/sources.mjs";
 import { trapsUnder } from "../adapter/trap-place.mjs";
-import { pointSeen, regionFloor } from "../adapter/sight.mjs";
+import { pointSeen } from "../adapter/sight.mjs";
+import { tokenHolds, regionUnder } from "../adapter/under.mjs";
 import { knownTrapPlaces, requestDisarm, gmTrapEntries } from "./traps.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
 
-/** Is this spotted place (a region of the viewed level, or a visible tile or token) under this point, and seen? */
+/** Is this spotted place (a region of the viewed level, or a visible tile or token) under this point, and seen? A token: by its shape. */
 function placeUnder({ place }, point) {
-  if ( ["Tile", "Token"].includes(place.documentName) ) {
-    return !!place.object?.visible && place.object.bounds.contains(point.x, point.y) && pointSeen(point, place.elevation ?? 0);
-  }
-  return place.viewed && place.polygonTree.testPoint(point) && pointSeen(point, regionFloor(place));
+  if ( place.documentName === "Region" ) return regionUnder(place, point);
+  const object = place.object;
+  if ( !object?.visible || !pointSeen(point, place.elevation ?? 0) ) return false;
+  return (place.documentName === "Token") ? tokenHolds(object, point) : object.bounds.contains(point.x, point.y);
 }
 
 /** The spotted place of a trap under this point, or null. */

@@ -6,6 +6,7 @@
  */
 import { allTraps } from "./trapped.mjs";
 import { sceneContainers } from "./container-behavior.mjs";
+import { tokenHolds, regionUnder } from "./under.mjs";
 
 /** Is this tile or token on the viewed level? A V14 token stands on one level (`level`, an id); a tile on a set (`levels`, none: every one). */
 function onViewedLevel(doc) {
@@ -14,13 +15,12 @@ function onViewedLevel(doc) {
   return !doc.levels?.size || doc.levels.has(canvas.level.id);
 }
 
-/** Is the point inside this element of the viewed scene (a region of the viewed level, a tile or a token drawn there)? */
+/** Is the point inside this element of the viewed scene (a region of the viewed level, a tile or a token drawn there: a token by its shape)? */
 export function elementUnder(place, point) {
   if ( !place ) return false;
-  if ( ["Tile", "Token"].includes(place.documentName) ) {
-    return onViewedLevel(place) && !!place.object?.bounds?.contains(point.x, point.y);
-  }
-  return !!place.viewed && !!place.polygonTree?.testPoint(point);
+  if ( place.documentName === "Token" ) return onViewedLevel(place) && !!place.object && tokenHolds(place.object, point);
+  if ( place.documentName === "Tile" ) return onViewedLevel(place) && !!place.object?.bounds?.contains(point.x, point.y);
+  return regionUnder(place, point, { sight: false });
 }
 
 /**
@@ -40,7 +40,7 @@ export function trapsUnder(point) {
 
 /** The container (« DAS · Container » behavior) under this point of the viewed scene, on the viewed level, or null. */
 export function containerUnder(point) {
-  const under = sceneContainers(canvas.scene).filter(b => b.region?.viewed && b.region.polygonTree?.testPoint(point));
+  const under = sceneContainers(canvas.scene).filter(b => regionUnder(b.region, point, { sight: false }));
   return under.sort((a, b) => area(a.region) - area(b.region))[0] ?? null;
 }
 

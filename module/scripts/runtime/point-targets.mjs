@@ -4,7 +4,8 @@
  * standing on a chest opens it.
  *
  * The owner's rule: « un loot masqué aux joueurs (hors jeu) ne peut pas être vu avec cette méthode ». A portrait is an existence: for a
- * player, nothing is pushed for a thing out of play, to be found, or out of their sight, nor for a trap not spotted. Not declared
+ * player, nothing is pushed for a thing out of play, to be found, or out of their sight, nor for a trap not spotted — but a lever
+ * that only holds such a trap is a lever everywhere, its portrait included (owner, 2026-12-23). Not declared
  * either: what has its own portrait already — a trapped door, a corpse, a merchant, a trap token. A trapped chest is one portrait.
  * Asked several times per right-click: nothing here but reading.
  */
@@ -13,14 +14,13 @@ import { route } from "./router.mjs";
 import { POINT_TARGETS_HOOK } from "../adapter/engine.mjs";
 import { containerSource } from "../adapter/sources.mjs";
 import { sceneContainers } from "../adapter/container-behavior.mjs";
-import { behaviorConcealed } from "../adapter/hidden.mjs";
-import { clickTrapsOn, anyKnown } from "../adapter/trapped.mjs";
+import { clickTrapsOn } from "../adapter/trapped.mjs";
 import { trapsUnder, elementUnder } from "../adapter/trap-place.mjs";
-import { pointSeen, regionFloor } from "../adapter/sight.mjs";
+import { regionUnder } from "../adapter/under.mjs";
 import { trapPlacesAt, disarmEntry } from "./trap-ground-menu.mjs";
 import { trapChestEntries } from "./place-menu.mjs";
 import { gmTrapEntries } from "./traps.mjs";
-import { mechanismsOn, actuatedName } from "./mechanisms.mjs";
+import { actuatedName } from "./mechanisms.mjs";
 import { containerEntries, mechanismEntries } from "./thing-entries.mjs";
 
 /** The frame on the map: the box of a region, a tile or a token, in scene pixels. */
@@ -39,7 +39,7 @@ function tileImage(region) {
 /** The chests and piles there, as the cursor finds them: `sceneContainers` leaves out for a player what is out of play or to be found. */
 function chestTargets(token, point) {
   return sceneContainers(canvas.scene)
-    .filter(b => b.region?.viewed && b.region.polygonTree.testPoint(point) && pointSeen(point, regionFloor(b.region)))
+    .filter(b => regionUnder(b.region, point))
     .map(b => ({ id: b.uuid, name: containerSource(b).name || loc("Window.Container"), img: tileImage(b.region), icon: "fa-solid fa-box", bounds: boundsOf(b.region),
       entries: () => [...containerEntries(b, token), ...trapChestEntries(b)] }));
 }
@@ -63,10 +63,13 @@ function trapTargets(token, point, chests) {
   return out;
 }
 
-/** The levers and mechanisms there. For a player, a region that only holds a trap not spotted yet is not one. */
+/**
+ * The levers and mechanisms there: every region with a lever's entries (runtime/thing-entries.mjs, which reads what this user sees).
+ * A region that only holds a trap not spotted yet has the portrait of a lever, as it has a lever's cursor and « Use » entry: its
+ * absence told a trapped lever from a true one.
+ */
 function leverTargets(token, point, done) {
-  const shown = region => game.user.isGM || mechanismsOn(region, "click").some(b => !behaviorConcealed(b)) || clickTrapsOn(region).some(anyKnown);
-  return canvas.scene.regions.filter(r => !done.has(r) && r.viewed && r.polygonTree.testPoint(point) && shown(r) && mechanismEntries(r, token, point).length)
+  return canvas.scene.regions.filter(r => !done.has(r) && mechanismEntries(r, token, point).length)
     .map(r => ({ id: `${r.uuid}#lever`, name: actuatedName(r), icon: "fa-solid fa-hand", bounds: boundsOf(r), entries: () => mechanismEntries(r, token, point) }));
 }
 

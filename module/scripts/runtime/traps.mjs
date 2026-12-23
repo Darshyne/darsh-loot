@@ -27,7 +27,7 @@ import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { haltScene } from "./hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf, trapFx } from "../adapter/trap-behavior.mjs";
 import { setsOff } from "../adapter/trap-reach.mjs";
-import { trapHandle, handleKnown, sourceKnown, anyKnown, trapDistance, allTraps,
+import { trapHandle, handleKnown, sourceKnown, anyKnown, disarmOffered, trapDistance, allTraps,
   isTrapToken, sceneTrapTokens, enterActivated, trapMasked, publicTrapName } from "../adapter/trapped.mjs";
 import { trapReplacing } from "../adapter/trap-backup.mjs";
 import { trapChecks, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
@@ -669,12 +669,12 @@ export async function resetTrap(target) {
   ui.notifications.info(sentence(loc("TrapMenu.ResetDone", { name: h.name || loc("TrapZone.ThisTrap") })));
 }
 
-/** Le menu de la porte du moteur (hook public `doorMenu`) : « Désamorcer le piège » sur une porte au piège repéré. */
+/** Le menu de la porte du moteur (hook public `doorMenu`) : « Désamorcer le piège » sur une porte au piège repéré, et en jeu. */
 function onDoorMenu(entries, { token, wall }={}) {
   const h = trapHandle(wall?.document ?? wall);
   const looter = token?.document ?? token;
   if ( !h ) return;
-  if ( anyKnown(h) && looter?.actor ) entries.push({ group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"), run: () => requestDisarm(h, looter) });
+  if ( disarmOffered(h) && looter?.actor ) entries.push({ group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"), run: () => requestDisarm(h, looter) });
   entries.push(...gmTrapEntries(h));   // 0.17.0
 }
 

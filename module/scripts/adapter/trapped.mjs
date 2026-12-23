@@ -201,6 +201,9 @@ export const maskingRegions = h => [h?.region, h?.triggerRegion].filter(Boolean)
  */
 export const trapMasked = h => !!h && (maskingRegions(h).some(r => r.hidden) || (h.trap?.masked === true));
 
+/** May this user be offered « Disarm the trap »: a spotted trap, in play for them (one out of play: the GM alone)? */
+export const disarmOffered = h => anyKnown(h) && (game.user.isGM || !trapMasked(h));
+
 /** Tous les pièges d'une scène, sous forme de poignées : zones, coffres, portes, et (0.17.0) tokens pièges. */
 export function allTraps(scene) {
   if ( !scene ) return [];

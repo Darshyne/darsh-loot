@@ -17,6 +17,7 @@ import { inTurn, operation } from "../adapter/ledger.mjs";
 import { moveItemNow, moveCoinsNow, canHandOver, COIN_PILE_IMG } from "../adapter/drop.mjs";
 import { tokenDistance } from "../adapter/dnd5e.mjs";
 import { boxInSight } from "../adapter/hidden.mjs";
+import { tokensAt } from "../adapter/under.mjs";
 import { coinsLabel } from "../adapter/party.mjs";
 import { askQuantity } from "../apps/quantity-dialog.mjs";
 import { askCoins } from "../apps/coins-dialog.mjs";
@@ -43,8 +44,7 @@ export function canGive(giver, receiver) {
 /** The token under a point of the viewed scene that `giver` may give to (the topmost one), or null. */
 export function receiverAt(giver, point) {
   if ( !canvas?.ready || (giver?.parent !== canvas.scene) || !Number.isFinite(point?.x) || !Number.isFinite(point?.y) ) return null;
-  const under = canvas.tokens.placeables.filter(t => t.visible && t.bounds.contains(point.x, point.y) && canGive(giver, t.document));
-  return under.at(-1)?.document ?? null;
+  return tokensAt(point).find(t => canGive(giver, t.document))?.document ?? null;
 }
 
 /**

@@ -10,6 +10,7 @@
 import { loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
+import { tokensAt, regionUnder } from "../adapter/under.mjs";
 import { pointSegmentDistance } from "../core/hidden.mjs";
 
 /** Les champs qui désignent un endroit, par type de comportement : nom du champ → types de documents acceptés. */
@@ -40,7 +41,7 @@ function objectAt(point, types) {
     if ( light ) return light;
   }
   if ( types.includes("Token") ) {
-    const token = (canvas.tokens?.placeables ?? []).find(t => t.bounds.contains(point.x, point.y));
+    const token = tokensAt(point, () => true)[0];   // the GM's own tool: every token, the one drawn on top
     if ( token ) return token.document;
   }
   return null;
@@ -53,7 +54,7 @@ function placeAt(point, types) {
   if ( object ) return object;
   const found = [];
   if ( types.includes("Region") ) {
-    for ( const region of scene.regions ) if ( region.viewed && region.polygonTree.testPoint(point) ) found.push(region);
+    for ( const region of scene.regions ) if ( regionUnder(region, point, { sight: false }) ) found.push(region);
   }
   if ( types.includes("Tile") ) {
     for ( const tile of scene.tiles ) {

@@ -11,9 +11,9 @@ import { aimedSearchEntries } from "./aimed-search.mjs";
 import { gmContainerEntries } from "./container-menu.mjs";
 import { actuate, mechanismsOn, actuatedName, gmMechanismEntries } from "./mechanisms.mjs";
 import { containerSource, leverSource } from "../adapter/sources.mjs";
-import { trapHandle, anyKnown, clickTrapsOn } from "../adapter/trapped.mjs";
+import { trapHandle, disarmOffered, clickTrapsOn } from "../adapter/trapped.mjs";
 import { behaviorConcealed } from "../adapter/hidden.mjs";
-import { pointSeen, regionFloor } from "../adapter/sight.mjs";
+import { regionUnder } from "../adapter/under.mjs";
 import { lootableInCombat } from "../core/combat-loot.mjs";
 
 /** 0.25.0: during a combat, only the kinds `combatLoot` opens (corpses, containers); none when it is off. */
@@ -33,8 +33,8 @@ export function containerEntries(behavior, token) {
   const aimed = aimedSearchEntries(behavior, token);   // TRP-114, in combat too, trapped or not
   if ( closedInCombat("container") ) return [...aimed, ...gmEntries];
   const entries = [];
-  // 0.16.0: a chest whose trap is spotted is disarmed from here (one walks there first).
-  if ( trap && anyKnown(trap) ) entries.push({ group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"),
+  // 0.16.0: a chest whose trap is spotted is disarmed from here (one walks there first); not one the GM put out of play.
+  if ( trap && disarmOffered(trap) ) entries.push({ group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"),
     run: async () => { await withinReach(containerSource(behavior), looter); await requestDisarm(trap, looter); } });
   if ( trap ) entries.push(...gmTrapEntries(trap));   // 0.17.0
   entries.push({ group: "container", icon: "fa-solid fa-box-open", label: loc("Window.SearchContainer"),
@@ -44,8 +44,7 @@ export function containerEntries(behavior, token) {
 
 /** A lever's or a mechanism's entries: « Use » for the character in hand, reset and settings for the GM; none when this user does not see it. */
 export function mechanismEntries(region, token, point) {
-  if ( !region.viewed || !region.polygonTree.testPoint(point) ) return [];
-  if ( !game.user.isGM && (region.hidden || !pointSeen(point, regionFloor(region))) ) return [];
+  if ( (region.hidden && !game.user.isGM) || !regionUnder(region, point) ) return [];
   const gmEntries = gmMechanismEntries(region);
   const usable = mechanismsOn(region, "click").some(b => game.user.isGM || !behaviorConcealed(b)) || (clickTrapsOn(region).length > 0);
   if ( !usable || !token?.actor ) return gmEntries;

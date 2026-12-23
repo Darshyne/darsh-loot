@@ -5,27 +5,23 @@
  * rectangle, which reaches into the neighbouring hexes. Whose click: the Core answers for the point (`api.ui.clickAttackAt`, its §813)
  * with the token its click attack strikes there, so that both modules read one stack the same way.
  */
-import { searchableCorpse } from "../adapter/dnd5e.mjs";
+import { corpseToken, searchableCorpse } from "../adapter/dnd5e.mjs";
 import { engineClickAttackAt } from "../adapter/engine.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
+import { tokensAt } from "../adapter/under.mjs";
 import { closedInCombat } from "./thing-entries.mjs";
 
 /** Whose left press Foundry always keeps (OBJ-52): a player's own token, the one a GM has in hand. */
 export const inHand = t => game.user.isGM ? !!t.controlled : t.document.isOwner;
 
-/** Does this token's shape hold that point of the scene? `hitArea` is in the token's own coordinates; a token not drawn yet has none. */
-export const holds = (t, point) => (t.hitArea ? t.hitArea.contains(point.x - t.x, point.y - t.y) : t.bounds.contains(point.x, point.y));
-
-/** Every visible token under this point of the scene. */
-export function tokensAt(point) {
-  return (canvas.tokens?.placeables ?? []).filter(t => t.visible && holds(t, point));
-}
+/** A creature standing there: any token but a dead one lying on the ground (the Core's click never attacks the dead). */
+export const standing = t => !corpseToken(t.document);
 
 /**
- * The visible token under this point of the scene: one's own first (a character standing on a corpse is dragged and selected as anywhere
- * else), then a corpse. The point is tested rather than `canvas.tokens.hover`, which can stay on a token already left.
+ * The token of a merchant's double click, among the tokens under the mouse (adapter/under.mjs `tokensAt`, the top one first): one's own
+ * first (a character standing on a corpse is dragged and selected as anywhere else), then a corpse, then the top one.
  */
-export function tokenAt(point, under=tokensAt(point)) {
+export function tokenAt(under) {
   return under.find(inHand) ?? under.find(t => searchableCorpse(t.document)) ?? under[0] ?? null;
 }
 

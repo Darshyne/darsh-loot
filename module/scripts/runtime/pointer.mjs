@@ -20,12 +20,13 @@ import { route, routeClaim } from "./router.mjs";
 import { openSource, visitSource } from "./open.mjs";
 import { setting, sceneSetting, loc } from "../shared.mjs";
 import { searchableCorpse, actingToken, lootView } from "../adapter/dnd5e.mjs";
-import { inHand, holds, tokenAt, underMouse } from "./pointer-tokens.mjs";
+import { inHand, standing, tokenAt, underMouse } from "./pointer-tokens.mjs";
+import { tokenHolds, regionUnder } from "../adapter/under.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { corpseSource, containerSource, merchantSource, zoneSource, trapSource, leverSource } from "../adapter/sources.mjs";
 import { requestDisarm, gmTrapEntries } from "./traps.mjs";
 import { closedInCombat, containerEntries, mechanismEntries } from "./thing-entries.mjs";
-import { trapHandle, anyKnown, isTrapToken, clickTrapsOn } from "../adapter/trapped.mjs";
+import { trapHandle, disarmOffered, isTrapToken, clickTrapsOn } from "../adapter/trapped.mjs";
 import { trapPlaceAt, disarmEntry, trapGroundEntries } from "./trap-ground-menu.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
@@ -37,7 +38,6 @@ import { throttleLatest } from "../core/pace.mjs";
 import { runZone } from "./zones.mjs";
 import { actuate } from "./mechanisms.mjs";
 import { setHover } from "./highlight.mjs";
-import { pointSeen, regionFloor } from "../adapter/sight.mjs";
 import { combatLootMode } from "../core/combat-loot.mjs";
 import { freeHere } from "../adapter/free-mode.mjs";
 
@@ -77,8 +77,7 @@ function zoneAt(point) {
  */
 function leverAt(point) {
   for ( const region of canvas.scene?.regions ?? [] ) {
-    if ( !region.viewed || (region.hidden && !game.user.isGM) || !region.polygonTree.testPoint(point) ) continue;
-    if ( !pointSeen(point, regionFloor(region)) ) continue;
+    if ( (region.hidden && !game.user.isGM) || !regionUnder(region, point) ) continue;
     if ( clickTrapsOn(region).length ) return region;
   }
   return null;
@@ -89,33 +88,40 @@ const gmPreparing = () => game.user.isGM && !gmToken();
 
 function regionAt(behaviors, point) {
   for ( const behavior of behaviors ) {
-    const region = behavior.region;
     // 0.17.0 : un joueur ne trouve pas un coffre à travers le brouillard, un mur ou un toit (adapter/sight.mjs).
-    if ( region.viewed && region.polygonTree.testPoint(point) && pointSeen(point, regionFloor(region)) ) return behavior;
+    if ( regionUnder(behavior.region, point) ) return behavior;
   }
   return null;
 }
 
 /**
- * La source sous la souris : un cadavre, un marchand ; sinon, s'il n'y a pas de token dessus, un conteneur ou une zone ;
- * sinon null. Le vol à la tire n'est plus un geste de souris (« Voler » au menu contextuel, SPEC §3.3).
+ * What this token offers to a left click: a corpse that has a cursor (something to take, the right to search), a merchant's shop for a
+ * plain click (§3.7); null for anything else — a dead creature with nothing to take, a creature one does not control.
+ */
+function tokenSource(event, doc) {
+  if ( searchableCorpse(doc) ) { const corpse = corpseSource(doc); return cursorFor(corpse) ? corpse : null; }
+  return (plain(event) && merchantToken(doc)) ? merchantSource(doc) : null;
+}
+
+/**
+ * La source sous la souris. Le vol à la tire n'est plus un geste de souris (« Voler » au menu contextuel, SPEC §3.3).
  * Nothing when a living enemy that the Core's click attacks is struck there (`underMouse`): the click and the cursor are its own.
+ * Otherwise the pile is read from the top, the order of the menu's portraits (owner, 2026-12-23): the first token with something to
+ * offer, the next below when the top one has nothing (an empty corpse on a corpse to search, on a chest), then what lies on the ground.
  */
 function sourceAt(event, { point, tokens, enemy }=underMouse(event)) {
   if ( enemy ) return null;
-  const token = tokenAt(point, tokens);
-  if ( token ) {
-    // 0.14.2 (retour de séance) : chez le MJ, le clic gauche sur un token reste celui du cœur — sélection, HUD. Fouiller un corps :
-    // « Fouiller le corps » au clic droit (menu du moteur).
-    if ( game.user.isGM || inHand(token) ) return null;   // OBJ-52: one's own token keeps its click, a chest or a corpse under it too
-    if ( searchableCorpse(token.document) ) return marked(corpseSource(token.document), tokens.some(t => !searchableCorpse(t.document)));
-    // Un marchand qu'on ne tient pas : sa boutique (§3.7). Le MJ, qui tient tout, passe par le HUD ou le menu.
-    if ( plain(event) && merchantToken(token.document) ) return marked(merchantSource(token.document), tokens.some(t => t !== token));
-    // Un token qu'on ne contrôle pas laisse voir le conteneur dessous (un mort-vivant debout sur les affaires qu'il vient de laisser
-    // tomber, §3.4).
+  // 0.14.2 (retour de séance) : chez le MJ, le clic gauche sur un token reste celui du cœur — sélection, HUD. Fouiller un corps :
+  // « Fouiller le corps » au clic droit (menu du moteur). OBJ-52: one's own token keeps its click, a chest or a corpse under it too.
+  if ( tokens.length && (game.user.isGM || tokens.some(inHand)) ) return null;
+  for ( const t of tokens ) {
+    const source = tokenSource(event, t.document);
+    if ( source ) return marked(source, tokens.some(other => (other !== t) && standing(other)));
   }
+  // Un token qu'on ne contrôle pas laisse voir le conteneur dessous (un mort-vivant debout sur les affaires qu'il vient de laisser
+  // tomber, §3.4).
   if ( !tokenLayer() ) return null;
-  return marked(groundSourceAt(point), !!token);
+  return marked(groundSourceAt(point), tokens.some(standing));
 }
 
 /** What lies on the ground under this point: a container, a zone, a lever, a spotted trap. */
@@ -294,7 +300,7 @@ function onHoverToken(token, hovered) {
   if ( !hovered ) return showSource(null);
   const point = lastMove ? canvas.canvasCoordinatesFromClient({ x: lastMove.clientX, y: lastMove.clientY }) : null;
   // The mouse is on it: what the scan finds at that point decides (one's own token on that corpse, a creature standing on it).
-  if ( point && holds(token, point) ) return recheck();
+  if ( point && tokenHolds(token, point) ) return recheck();
   showSource(searchableCorpse(token.document) && !inHand(token) ? corpseSource(token.document) : null);
 }
 
@@ -307,14 +313,14 @@ const isToken = source => ["corpse", "merchant"].includes(source.kind);
 
 /**
  * Does this source keep the press from the Core although this click opens nothing? Nothing stands on it, it shows our cursor, and it
- * is a corpse or a merchant (never attacked), or a chest or a pile (never walked onto). 0.25.0 stays: in combat a chest or a pile out
- * of reach leaves the click to the Core, which moves the character there.
+ * is a corpse or a merchant (never attacked), or a chest, a pile or a spotted trap (never walked onto: disarming stays on the right
+ * click). 0.25.0 stays: in combat a chest, a pile or a trap out of reach leaves the click to the Core, which moves the character.
  */
 function heldBack(source) {
   const cursor = source.covered ? null : shownCursor(source);
   if ( !cursor ) return false;
   if ( isToken(source) ) return true;
-  return (source.kind === "container") && !(inCombat() && ["far", "go"].includes(cursor));
+  return ["container", "trap"].includes(source.kind) && !(inCombat() && ["far", "go"].includes(cursor));
 }
 
 /**
@@ -350,8 +356,8 @@ let lastPress = null;
 
 function onDoublePress(event) {
   if ( !onBoard(event) || (event.button !== 0) || !plain(event) ) { lastPress = null; return false; }
-  const { point, tokens, enemy } = underMouse(event);
-  const token = tokenAt(point, tokens);
+  const { tokens, enemy } = underMouse(event);
+  const token = tokenAt(tokens);
   const merchant = token && merchantToken(token.document) && (game.user.isGM || !inCombat()) && !engineTargeting() && !enemy;
   const previous = lastPress;
   lastPress = merchant ? { at: Date.now(), id: token.id, x: event.clientX, y: event.clientY } : null;
@@ -428,7 +434,7 @@ function onTokenMenu(entries, { token, target }) {
   if ( target && isTrapToken(target) ) {
     const h = trapHandle(target);
     const looter = (token && (token !== target)) ? token : null;
-    if ( h && looter?.actor && anyKnown(h) && !h.trap.disarmed ) entries.push(disarmEntry(h, looter));
+    if ( h && looter?.actor && disarmOffered(h) && !h.trap.disarmed ) entries.push(disarmEntry(h, looter));
     entries.push(...gmTrapEntries(h));
     return;
   }
