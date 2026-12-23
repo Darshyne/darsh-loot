@@ -3,9 +3,11 @@
  * stands in turn on: nothing; a chest (shown, still to be found, out of play); a trap (spotted, not spotted, out of play); a lever (plain, out
  * of play, holding only a trap a click sets off: spotted, not spotted, two of which only the second is spotted).
  *  1. player, their own token on it: the shown chest is reached by its portrait and « Search » opens it; the spotted trap offers « Disarm » and
- *     does not tell its own name; the plain lever offers « Use ». For everything else the menu is, to the letter, the one on an empty square, and
- *     nothing is declared;
- *  2. player, another creature on it: two portraits for the shown chest, the same menu as on an empty square for the rest;
+ *     does not tell its own name; the plain lever offers « Use »; the lever holding only a trap not spotted is a lever like any other (owner's
+ *     ruling of 2026-12-23): a lever's portrait with « Use », nothing that tells a trap is there. For everything else the menu is, to the
+ *     letter, the one on an empty square, and nothing is declared;
+ *  2. player, another creature on it: two portraits for the shown chest and for the lever with a trap not spotted, the same menu as on an
+ *     empty square for the rest;
  *  3. GM, with no token in hand: everything is declared, by its own name; the trapped chest is one portrait, and holds its trap's entries.
  *  4. player: a trapped lever pulled and a trap disarmed. The menu, the windows and the chat of the whole table say « this mechanism », « this
  *     trap », never the trap's own name (TRP-119);
@@ -41,7 +43,9 @@ const TOOLS = `
 
 const LEVER_TRAPS = ["leverFound", "leverTwo"];
 const SHOWN = ["chest", "trapFound", "lever", ...LEVER_TRAPS];
-const SECRET = ["chestToFind", "chestOut", "trapToFind", "trapOut", "leverOut", "leverTrap"];
+/** A lever holding only a trap not spotted: a lever to the player (owner's ruling of 2026-12-23), its trap to the GM. */
+const LEVER_UNSPOTTED = "leverTrap";
+const SECRET = ["chestToFind", "chestOut", "trapToFind", "trapOut", "leverOut"];
 
 export default {
   name: "loot — portraits of the chests, traps and levers under a token, and nothing of what a player may not see",
@@ -129,7 +133,7 @@ export default {
     };
     const look = (key, extra="") => player(`const p = { x: args.at[args.key].x + 50, y: args.at[args.key].y + 50 }; const seen = declared(p, args.token); let menu = await press(p, args.token); const first = menu; ${extra}
       const r = { seen, menu, first }; closeMenu(); return r;`, { key });
-    const words = await player(`return { search: loc("Window.SearchContainer"), disarm: loc("TrappedTrap.Disarm"), trap: loc("PointTargets.Trap"), use: loc("Mechanism.Use", { name: "Old lever" }), useTrap: loc("Mechanism.Use", { name: loc("Mechanism.ThisLever") }) };`);
+    const words = await player(`return { search: loc("Window.SearchContainer"), disarm: loc("TrappedTrap.Disarm"), trap: loc("PointTargets.Trap"), use: loc("Mechanism.Use", { name: "Old lever" }), useTrap: loc("Mechanism.Use", { name: loc("Mechanism.ThisLever") }), thisLever: loc("Mechanism.ThisLever") };`);
 
     // 1. The player's own token.
     await put(s.token, "empty");
@@ -154,6 +158,14 @@ export default {
         `${key}: one portrait, « ${words.trap} », with « ${words.useTrap} » and « ${words.disarm} » (${tell([r.seen, r.menu.labels])})`);
       ctx.expect(!(r.menu.html + r.first.html + tell(r.seen)).includes("SECRET"), `${key}: no trap's own name, spotted or not`);
     }
+    // A lever holding only a trap not spotted: a lever's portrait with « Use », and nothing tells a trap is there — neither its own
+    // name, nor « Trap », nor « Disarm ».
+    await put(s.token, LEVER_UNSPOTTED);
+    const snare = await look(LEVER_UNSPOTTED, `if ( menu.portraits.length ) menu = await pick(loc("Mechanism.ThisLever"));`);
+    ctx.expect(snare.seen.length === 1 && snare.seen[0].name === words.thisLever && snare.menu.labels.includes(words.useTrap) && !snare.menu.labels.includes(words.disarm),
+      `own token on ${LEVER_UNSPOTTED}: one portrait, a lever's (« ${words.thisLever} »), with « ${words.useTrap} » and no « ${words.disarm} » (${tell([snare.seen, snare.menu.labels])})`);
+    ctx.expect(!(snare.menu.html + snare.first.html + tell(snare.seen)).includes("SECRET") && snare.seen.every(t => t.name !== words.trap) && snare.menu.portraits.every(p => p.name !== words.trap),
+      `own token on ${LEVER_UNSPOTTED}: neither the trap's own name nor « ${words.trap} » (${tell(snare.menu.portraits)})`);
     for ( const key of SECRET ) {
       await put(s.token, key);
       const r = await look(key);
@@ -169,6 +181,10 @@ export default {
     await put(s.guard, "chest");
     const over = await look("chest");
     ctx.expect(over.menu.portraits.map(p => p.kind).join() === "token,declared", `a creature on the shown chest: its portrait and the chest's (${tell(over.menu.portraits)})`);
+    await put(s.guard, LEVER_UNSPOTTED);
+    const guarded = await look(LEVER_UNSPOTTED);
+    ctx.expect(guarded.menu.portraits.map(p => p.kind).join() === "token,declared" && guarded.seen[0]?.name === words.thisLever && !guarded.menu.html.includes("SECRET"),
+      `a creature on ${LEVER_UNSPOTTED}: its portrait and a lever's, no trap's name (${tell([guarded.seen, guarded.menu.portraits])})`);
     for ( const key of SECRET ) {
       await put(s.guard, key);
       const r = await look(key);
@@ -177,7 +193,7 @@ export default {
 
     // 3. The GM.
     const all = await gm(`const out = {}; for ( const key of Object.keys(args.regions) ) out[key] = declared({ x: args.at[key].x + 50, y: args.at[key].y + 50 }, null); return out;`);
-    for ( const key of [...SHOWN, ...SECRET] ) ctx.expect(all?.[key]?.length === ((key === "leverTwo") ? 2 : 1) && all[key].every(t => t.labels.length > 0), `GM, ${key}: each thing declared once, with entries (${tell(all?.[key]?.map(t => [t.name, t.labels.length]))})`);
+    for ( const key of [...SHOWN, ...SECRET, LEVER_UNSPOTTED] ) ctx.expect(all?.[key]?.length === ((key === "leverTwo") ? 2 : 1) && all[key].every(t => t.labels.length > 0), `GM, ${key}: each thing declared once, with entries (${tell(all?.[key]?.map(t => [t.name, t.labels.length]))})`);
     ctx.expect(all?.trapToFind?.[0]?.name === "SECRET-trapToFind", `the GM reads the trap's own name (${all?.trapToFind?.[0]?.name})`);
     const both = await gm(`
       const chest = scene.regions.get(args.regions.chest).behaviors.contents[0];

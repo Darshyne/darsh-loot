@@ -261,11 +261,14 @@ export default {
             ctx.expect(shows === "far" && !!r.cursor.core && !r.loot && r.walked && !r.anyway,
               `${where}: in combat and out of reach, movement left — the click stays the Core's: its cursor shows beside « too far », the character walks there, nothing opens (${tell(r)})`);
             if ( loot !== "off" ) continue;
-            // The same click with that movement spent (the hero is put back, its walk still counts): the Core's own refusal window
-            // (« Use anyway » / « Give up »), no walk.
-            await reset();
-            const spent = await run(`return probe(args.key);`, { key, keep });
-            ctx.log(`${where}, movement spent: cursor ${tell(spent?.cursor)} → loot windows ${spent?.loot}, walked ${spent?.walked}, refusal window ${spent?.anyway}`);
+            // The same click once that movement is spent (the hero is put back each time, its walks still count; a fast character needs
+            // more than one): the Core's own refusal window (« Use anyway » / « Give up »), no walk.
+            let spent = r, walks = 1;
+            for ( ; (walks < 6) && spent?.walked; walks++ ) {
+              await reset();
+              spent = await run(`return probe(args.key);`, { key, keep });
+            }
+            ctx.log(`${where}, movement spent after ${walks - 1} walk(s): cursor ${tell(spent?.cursor)} → loot windows ${spent?.loot}, walked ${spent?.walked}, refusal window ${spent?.anyway}`);
             ctx.expect(!!spent?.cursor?.loot && !spent.loot && !spent.walked && spent.anyway && !spent.attack,
               `${where}: the same click with no movement left — the Core's refusal window opens, the character does not walk, nothing opens (${tell(spent)})`);
           }

@@ -114,9 +114,10 @@ export default {
     ctx.restore(() => gm(CLEAN).catch(err => ctx.log(`cleanup: ${err.message}`)));
     const there = await ctx.asPlayer(VIEW, s);
     if ( !ctx.expect(there?.on && !there.gm, `the player's client shows the scene, « Left click searches » on « In reach » (${tell(there)})`) ) return;
-    ctx.restore(() => ctx.asPlayer(`await game.settings.set("darsh-loot", "clickToLoot", args.was);
+    // On the player's client, before it is closed: its setting, and the audio helper as it was.
+    ctx.restorePlayer(`await game.settings.set("darsh-loot", "clickToLoot", args.was);
       if ( globalThis.dasLookAudio ) { foundry.audio.AudioHelper.play = globalThis.dasLookAudio; delete globalThis.dasLookAudio; delete globalThis.dasLookPlayed; }
-      return true;`, { was: there.was }).catch(err => ctx.log(`cleanup (player): ${err.message}`)));
+      return true;`, { was: there.was });
 
     /** The chest as new: its content, its trap (or none), the hero at this place, nothing open. */
     const stage = (trapped, where) => gm(`

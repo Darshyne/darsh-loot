@@ -55,10 +55,15 @@ const left = c => ({ col: c.col - 1, row: c.row });
 /** The hex of the row above that also touches the hero's standing hex. */
 const up = c => { const o = grid.getAdjacentOffsets(off(c)).filter(o => o.i === c.row - 1).sort((a, b) => a.j - b.j)[0]; return { col: o.j, row: o.i }; };
 const inCell = (p, c) => { const o = grid.getOffset(p); return (o.i === c.row) && (o.j === c.col); };
-/** A point of the hex c inside the rectangle of the token of the hex n, as deep in it as can be. */
+/**
+ * A point of the hex c inside the rectangle of the token of the hex n, as deep in it as can be — and 3 pixels clear of the edge the two
+ * hexes share: the deepest point lies on that very edge, where the grid and a token's outline may differ by a pixel, and the hover is
+ * read one pixel beside the click.
+ */
+const CLEAR = [[0, 0], [-3, 0], [3, 0], [0, -3], [0, 3]];
 const corner = (c, n) => { const b = tl(n), m = mid(c); let best = null;
   for ( let y = m.y - 70; y <= m.y; y += 2 ) for ( let x = m.x - 60; x <= m.x + 60; x += 2 ) {
-    if ( !inCell({ x, y }, c) || (x < b.x) || (x >= b.x + W) || (y < b.y) || (y >= b.y + H) ) continue;
+    if ( !CLEAR.every(([dx, dy]) => inCell({ x: x + dx, y: y + dy }, c)) || (x < b.x) || (x >= b.x + W) || (y < b.y) || (y >= b.y + H) ) continue;
     const depth = Math.min((b.y + H) - y, x - b.x, (b.x + W) - x);
     if ( !best || (depth > best.depth) ) best = { x, y, depth }; }
   return best && { x: best.x, y: best.y }; };
