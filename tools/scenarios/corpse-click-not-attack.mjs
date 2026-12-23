@@ -221,7 +221,7 @@ export default {
      * A chest nothing stands on, the Core's click-to-move on (« always ») and its click attack too: for every value of click-to-loot,
      * what the click on `box` and on `farBox` does. On « Never » the cursor shows and the click does nothing — no walk.
      */
-    const chests = async (label, run, { combat, loots=LOOT_MODES, keys=["box", "farBox"], keep, was }) => {
+    const chests = async (label, run, { combat, isGM=false, loots=LOOT_MODES, keys=["box", "farBox"], keep, was }) => {
       for ( const loot of loots ) {
         await run(`await game.settings.set("dnd5e-combat", "clickToMove", "always"); ${MODES}`, { attack: "always", loot, keep });
         for ( const key of keys ) {
@@ -232,14 +232,18 @@ export default {
           const shows = r?.cursor?.loot ?? null;
           ctx.expect(!r?.attack, `${where}: nothing is attacked (${tell(r?.attack)})`);
           if ( loot === "off" ) {
-            // 0.25.0, unchanged: in combat a chest out of reach leaves the click to the Core, which moves the character there.
-            if ( combat && (key === "farBox") ) ctx.expect(!!shows && !r.loot && r.walked, `${where}: « Never », in combat and out of reach — the click stays the Core's, the character walks there (${tell(r)})`);
-            else ctx.expect(shows === ((key === "box") ? "loot" : "far") && !r.cursor.core && !r.loot && !r.walked && r.selected?.includes("hero"),
+            // 0.25.0, unchanged: in combat a chest out of reach leaves the click to the Core — its movement cursor shows beside ours, and
+            // the click is its own to answer (a walk, or its refusal window when the character may not move now).
+            if ( combat && (key === "farBox") ) ctx.expect(!!shows && !!r.cursor.core && !r.loot && (r.walked || (r.other.length > 0)),
+              `${where}: « Never », in combat and out of reach — the click stays the Core's: its cursor shows and it answers the click (${tell(r)})`);
+            // The selection is Foundry's: a player keeps the character in hand; for a GM a click on the ground releases it, as anywhere.
+            else ctx.expect(shows === ((key === "box") ? "loot" : "far") && !r.cursor.core && !r.loot && !r.walked && (isGM || r.selected?.includes("hero")),
               `${where}: « Never » — the ${shows} cursor shows without the Core's, the click opens nothing and the character does not walk (${tell(r)})`);
           }
           else if ( key === "box" ) ctx.expect(shows === "loot" && (r.loot === 1) && !r.walked, `${where}: the click opens the chest (${tell(r)})`);
           else if ( !combat && (loot === "walk") ) ctx.expect(shows === "go" && (r.loot === 1) && r.walked, `${where}: the character walks within reach, then the chest opens (${tell(r)})`);
-          else if ( !combat ) ctx.expect(shows === "far" && !r.loot && !r.walked, `${where}: « too far » — nothing opens, no walk (${tell(r)})`);
+          // Out of reach with click-to-loot on « In reach »: the click is ours, as before this change (what its window then allows is not this scenario's matter); no walk.
+          else if ( !combat ) ctx.expect(shows === "far" && !r.cursor.core && !r.walked, `${where}: « too far » — the click is ours, the character does not walk (${tell(r)})`);
         }
       }
       await run(`await game.settings.set("dnd5e-combat", "clickToMove", args.was); return true;`, { keep, was });
@@ -257,7 +261,7 @@ export default {
 
     // 2 bis. A chest nothing stands on: the player for every value of click-to-loot; the GM with the hero in hand, on « Never ».
     await chests("player, out of combat", player, { combat: false, keep: there.keep, was: there.was.clickToMove });
-    await chests("GM, out of combat", gm, { combat: false, loots: ["off"], keys: ["box"], keep: gmThere.keep, was: gmThere.was.clickToMove });
+    await chests("GM, out of combat", gm, { combat: false, isGM: true, loots: ["off"], keys: ["box"], keep: gmThere.keep, was: gmThere.was.clickToMove });
 
     // 3. Under a still mouse: the hovered enemy dies, then is raised — the cursor and the Core's attack preview follow. `victim` leaves a
     // lootable corpse (our cursor appears), `husk` an empty one (nothing of ours: the Core alone must drop its preview, its §813).

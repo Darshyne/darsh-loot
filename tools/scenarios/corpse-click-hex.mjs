@@ -107,7 +107,7 @@ export default {
       for ( let i = 0; i < 20 && !chest.behaviors.contents[0].system.actor; i++ ) await new Promise(done => setTimeout(done, 250));
       await fromUuidSync(chest.behaviors.contents[0].system.actor ?? "", { strict: false })?.createEmbeddedDocuments("Item", [{ name: "DAS hex lantern", type: "loot" }]);
       await new Promise(r => setTimeout(r, 1200));
-      return { before, scene: scene.id, hero: actor.id, npcs: Object.values(actors).map(a => a.id), tokens, cells, home: at(cells.hero), user: user.id, isDead: dead.statuses.has("dead"),
+      return { before, scene: scene.id, hero: actor.id, npcs: Object.values(actors).map(a => a.id), tokens, cells, home: { x: heroToken._source.x, y: heroToken._source.y }, user: user.id, isDead: dead.statuses.has("dead"),
         hex: grid.isHexagonal, keep: [...foundry.applications.instances.values()].filter(a => a.rendered).map(a => a.id) };`, {}, ""));
     if ( s.missing ) { ctx.log("no character owned by « claude player »: not applicable"); return; }
     if ( !ctx.expect(s.scene && s.hex && s.isDead && s.cells?.foe && s.cells.guard, `the hex test scene is ready (${tell({ hex: s.hex, dead: s.isDead, cells: s.cells })})`) ) return;
