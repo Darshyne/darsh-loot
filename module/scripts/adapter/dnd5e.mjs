@@ -3,6 +3,7 @@
  */
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { isCorpse, gearEntries, coinsOf, hasLoot, stackTarget, edgeDistance, addCoins, takenQuantity, COINS } from "../core/loot.mjs";
+import { joinsLine } from "../core/same-weapon.mjs";
 import { sizeOfSpan } from "../core/traps.mjs";
 import { nextStolenMark } from "../core/theft.mjs";
 import { inTurn, operation } from "./ledger.mjs";
@@ -163,6 +164,15 @@ export function clearAttunement(data) {
 }
 
 /**
+ * The line of `actor` that a weapon about to be created there joins (core/same-weapon.mjs), or null: it gets its own line.
+ * @param {Actor} actor
+ * @param {object} data  Creation data, as the weapon would arrive (stolen mark, attunement and stall flags already settled).
+ */
+export function weaponLine(actor, data) {
+  return actor.items.find(i => (i.type === "weapon") && joinsLine(i.toObject(), data))?.id ?? null;
+}
+
+/**
  * The transfer itself, for a gesture that already holds its turn on both actors (`inTurn`, adapter/ledger.mjs): what is left at
  * the source is read here, once the turn has come — a take that arrived just before may have emptied it.
  * Lot 0 (audit of 2026-11-26, defect 4): each write registers its undo. Without `op` the transfer is its own operation: a
@@ -198,14 +208,10 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
     if ( moved < have ) partial.push({ _id: id, moved });
     else whole.push(id);
     const incoming = { type: gear.type, name: gear.name, source: gear._stats?.compendiumSource ?? null };
-    const stackOn = ((gear.type !== "container") && !stolen) ? stackTarget(owned, incoming) : null;
-    if ( stackOn ) {
-      const current = recipient.items.get(stackOn);
-      const pending = toUpdate.find(u => u._id === stackOn);
-      if ( pending ) { pending.quantity += moved; pending.added += moved; }
-      else toUpdate.push({ _id: stackOn, quantity: (current.system.quantity ?? 0) + moved, added: moved });
-    } else {
-      const created = await Item5e.createWithContents([gear]);
+    let stackOn = ((gear.type !== "container") && !stolen) ? stackTarget(owned, incoming) : null;
+    let created = null;
+    if ( !stackOn ) {
+      created = await Item5e.createWithContents([gear]);
       if ( moved < have ) foundry.utils.setProperty(created[0], "system.quantity", moved);
       // 0.21.0 (issue #5): an item that comes back to the one it was stolen from loses its mark, even taken back by stealing.
       for ( const data of created ) {
@@ -214,8 +220,18 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
         else if ( data.flags?.[MODULE_ID] ) delete data.flags[MODULE_ID].stolen;
         clearAttunement(data);
       }
-      toCreate.push({ top: created[0]._id, data: created });
+      // A weapon joins the identical line of the receiver, or the identical one that arrives with it.
+      if ( gear.type === "weapon" ) {
+        stackOn = weaponLine(recipient, created[0]);
+        const twin = stackOn ? null : toCreate.find(c => joinsLine(c.data[0], created[0]));
+        if ( twin ) { twin.data[0].system.quantity += moved; created = null; }
+      }
     }
+    if ( stackOn ) {
+      const pending = toUpdate.find(u => u._id === stackOn);
+      if ( pending ) pending.added += moved;
+      else toUpdate.push({ _id: stackOn, added: moved });
+    } else if ( created ) toCreate.push({ top: created[0]._id, data: created });
     taken.names.push(((moved > 1) || (moved < have)) ? `${gear.name} (${moved})` : gear.name);
   }
   const what = taken.names.join(", ");
@@ -228,7 +244,9 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
     });
   }
   if ( toUpdate.length ) {
-    await recipient.updateEmbeddedDocuments("Item", toUpdate.map(u => ({ _id: u._id, "system.quantity": u.quantity })));
+    // The count is read at the last moment: dnd5e spends a thrown weapon on the player's client, outside this turn.
+    await recipient.updateEmbeddedDocuments("Item", toUpdate
+      .map(u => ({ _id: u._id, "system.quantity": (recipient.items.get(u._id)?.system.quantity ?? 0) + u.added })));
     op.did(loc("Op.Step.Received", { who: recipient.name, what }), () => recipient.updateEmbeddedDocuments("Item", toUpdate
       .filter(u => recipient.items.has(u._id))
       .map(u => ({ _id: u._id, "system.quantity": Math.max(0, (recipient.items.get(u._id).system.quantity ?? 0) - u.added) }))));

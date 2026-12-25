@@ -9,7 +9,7 @@ import { stackTarget, canLeaveOwner, addCoins, clampCoins, COINS } from "../core
 import { PILE_FRACTION, pileSpot, pileLevelFix, choosePile } from "../core/drop.mjs";
 import { levelBase } from "./sight.mjs";
 import { inTurn, operation } from "./ledger.mjs";
-import { snapshotWithContents, clearAttunement } from "./dnd5e.mjs";
+import { snapshotWithContents, clearAttunement, weaponLine } from "./dnd5e.mjs";
 
 /** Icône d'un tas de plusieurs objets différents. */
 export const MIXED_PILE_IMG = "icons/containers/bags/sack-cloth-stitched-brown.webp";
@@ -239,7 +239,7 @@ export async function clearIfEmpty(region) {
 
 /**
  * Déplace `quantity` exemplaires d'un objet d'un acteur à un autre (le contenu d'un sac suit), en le déséquipant ; un
- * consommable ou un objet de butin identique déjà présent reçoit la quantité. À appeler chez le MJ.
+ * consommable, un objet de butin ou une arme (core/same-weapon.mjs) identique déjà présent reçoit la quantité. À appeler chez le MJ.
  * Options (marchands, §3.7) : `anyType` — empiler aussi armes, outils… identiques (l'étal d'un marchand) ; `launder` — la
  * marque de vol est ôtée (un objet revendu) ; `shop` — drapeaux `flags.darsh-loot.shop` posés sur l'objet créé (rien : ceux
  * de la source sont retirés) ; `copy` — la source garde sa quantité (stock infini).
@@ -295,18 +295,12 @@ async function moveItemSteps(from, to, itemId, quantity, { anyType=false, launde
   const owned = to.items.map(i => ({ id: i.id, type: i.type, name: i.name,
     source: i._stats?.compendiumSource ?? null, container: to.items.has(i.system.container) ? i.system.container : null, price: priceOf(i) }));
   const stolen = !launder && !!item.getFlag(MODULE_ID, "stolen");
-  const stackOn = ((item.type !== "container") && !stolen)
+  let stackOn = ((item.type !== "container") && !stolen)
     ? stackTarget(owned, { type: item.type, name: item.name, source: item._stats?.compendiumSource ?? null, price: priceOf(item) }, { anyType }) : null;
   const what = moved > 1 ? `${item.name} (${moved})` : item.name;
-  if ( stackOn ) {
-    const target = to.items.get(stackOn);
-    await target.update({ "system.quantity": (target.system.quantity ?? 0) + moved });
-    op.did(loc("Op.Step.Received", { who: to.name, what }), async () => {
-      const stack = to.items.get(stackOn);
-      if ( stack ) await stack.update({ "system.quantity": Math.max(0, (stack.system.quantity ?? 0) - moved) });
-    });
-  } else {
-    const data = await Item5e.createWithContents([item]);
+  let data = null;
+  if ( !stackOn ) {
+    data = await Item5e.createWithContents([item]);
     // The « gear » version of an NPC item keeps the id of the NPC's item (`keepId`): no clash at the taker's.
     foundry.utils.setProperty(data[0], "system.quantity", moved);
     if ( foundry.utils.hasProperty(data[0], "system.equipped") ) foundry.utils.setProperty(data[0], "system.equipped", false);
@@ -318,6 +312,17 @@ async function moveItemSteps(from, to, itemId, quantity, { anyType=false, launde
       clearAttunement(d);
     }
     if ( shop ) foundry.utils.setProperty(data[0], `flags.${MODULE_ID}.shop`, shop);
+    // A weapon joins the identical line of the taker; a stall keeps its own looser rule (`anyType`, above).
+    if ( (item.type === "weapon") && !anyType ) stackOn = weaponLine(to, data[0]);
+  }
+  if ( stackOn ) {
+    const target = to.items.get(stackOn);
+    await target.update({ "system.quantity": (target.system.quantity ?? 0) + moved });
+    op.did(loc("Op.Step.Received", { who: to.name, what }), async () => {
+      const stack = to.items.get(stackOn);
+      if ( stack ) await stack.update({ "system.quantity": Math.max(0, (stack.system.quantity ?? 0) - moved) });
+    });
+  } else {
     await Item5e.createDocuments(data, { keepId: true, parent: to });
     const top = data[0]._id;
     op.did(loc("Op.Step.Received", { who: to.name, what }), async () => {

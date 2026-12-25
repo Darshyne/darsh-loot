@@ -83,7 +83,8 @@ export class FakeItem {
 
   toObject() {
     const system = { ...structuredClone({ ...this.system, properties: undefined }), properties: [...this.system.properties] };
-    return { _id: this.id, name: this.name, type: this.type, img: this.img, flags: structuredClone(this.flags), system };
+    return { _id: this.id, name: this.name, type: this.type, img: this.img, flags: structuredClone(this.flags), system,
+      ...(this._stats ? { _stats: structuredClone(this._stats) } : {}), ...(this.effects ? { effects: structuredClone(this.effects) } : {}) };
   }
 
   async update(changes) {

@@ -57,7 +57,7 @@ describe("stackTarget", () => {
   it("pas dans un contenant", () => {
     expect(stackTarget(owned, { type: "consumable", name: "Potion de soins", source: "Compendium.x.Item.pot" })).toBeNull();
   });
-  it("pas les armes, ni sans source", () => {
+  it("pas les armes (core/same-weapon.mjs), ni sans source", () => {
     expect(stackTarget(owned, { type: "weapon", name: "Dague", source: "Compendium.x.Item.dagger" })).toBeNull();
     expect(stackTarget(owned, { type: "consumable", name: "Flèches", source: null })).toBeNull();
   });

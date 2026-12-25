@@ -9,7 +9,7 @@ export const COINS_DRAG = "darsh-loot.coins";
 /** Types d'objets dnd5e qui existent physiquement (dnd5e 6, data/item/). */
 export const PHYSICAL_TYPES = new Set(["weapon", "equipment", "consumable", "tool", "loot", "container"]);
 
-/** Types qu'on empile sur un objet identique du receveur plutôt que d'en créer un second. */
+/** Types qu'on empile sur un objet identique du receveur plutôt que d'en créer un second. Weapons: core/same-weapon.mjs, stricter. */
 export const STACKABLE_TYPES = new Set(["consumable", "loot"]);
 
 /** Ordre des pièces, de la plus précieuse à la moins précieuse (CONFIG.DND5E.currencies). */
