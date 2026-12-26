@@ -37,7 +37,9 @@ export function containerEntries(behavior, token) {
   if ( trap && disarmOffered(trap) ) entries.push({ group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"),
     run: async () => { await withinReach(containerSource(behavior), looter); await requestDisarm(trap, looter); } });
   if ( trap ) entries.push(...gmTrapEntries(trap));   // 0.17.0
-  entries.push({ group: "container", icon: "fa-solid fa-box-open", label: loc("Window.SearchContainer"),
+  // EXPERIMENTAL (branch experimental/stack-unfold, with the Core's branch of the same name): `primary` — what a left click on the chest's
+  // or the pile's chip of the Core's unfolded stack does at once (its hook `pointTargets`); ignored everywhere else.
+  entries.push({ group: "container", icon: "fa-solid fa-box-open", label: loc("Window.SearchContainer"), primary: true,
     run: () => visitSource(containerSource(behavior), token) });
   return [...entries, ...aimed, ...gmEntries];
 }
