@@ -1,17 +1,17 @@
 <section class="tab {{tabs.advanced.cssClass}}" data-group="view" data-tab="advanced">
 
   <div class="dlo-trap-chain">
-    <a data-action="goCard" data-card="trigger"><i class="fa-solid fa-shoe-prints" inert></i> {{localize "DLO.TrapEditor.Card.Trigger"}}</a>
+    <a class="dlo-part-trigger" data-action="goCard" data-card="trigger"><i class="fa-solid fa-shoe-prints" inert></i> {{localize "DLO.TrapEditor.Card.Trigger"}}</a>
     <span class="dlo-trap-link-word">{{localize "DLO.TrapEditor.Card.Sets"}}</span>
-    <a data-action="goCard" data-card="origin"><i class="fa-solid fa-crosshairs" inert></i> {{localize "DLO.TrapEditor.Card.Origin"}}</a>
+    <a class="dlo-part-origin" data-action="goCard" data-card="origin"><i class="fa-solid fa-crosshairs" inert></i> {{localize "DLO.TrapEditor.Card.Origin"}}</a>
     <span class="dlo-trap-link-word">{{localize "DLO.TrapEditor.Card.Strikes"}}</span>
-    <a data-action="goCard" data-card="area"><i class="fa-solid fa-bullseye" inert></i> {{localize "DLO.TrapEditor.Card.Area"}}</a>
+    <a class="dlo-part-area" data-action="goCard" data-card="area"><i class="fa-solid fa-bullseye" inert></i> {{localize "DLO.TrapEditor.Card.Area"}}</a>
   </div>
 
   {{> "modules/darsh-loot/templates/trap-editor/kind.hbs"}}
 
   {{!-- Card 1: the trigger --}}
-  <fieldset class="card dlo-trap-el" data-card="trigger">
+  <fieldset class="card dlo-trap-el dlo-trap-part dlo-part-trigger" data-card="trigger">
     <legend><i class="fa-solid fa-shoe-prints" inert></i> {{localize "DLO.TrapEditor.Card.Trigger"}} <small>{{localize "DLO.TrapEditor.Card.TriggerHint"}}</small></legend>
     {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.trigger pickLabel="DLO.TrapEditor.Element.PickOther" clearHint="DLO.TrapEditor.Element.ClearTrigger"}}
     {{#if has.activation}}
@@ -50,7 +50,7 @@
   </fieldset>
 
   {{!-- Card 2: the origin --}}
-  <fieldset class="card dlo-trap-el" data-card="origin">
+  <fieldset class="card dlo-trap-el dlo-trap-part dlo-part-origin" data-card="origin">
     <legend><i class="fa-solid fa-crosshairs" inert></i> {{localize "DLO.TrapEditor.Card.Origin"}} <small>{{localize "DLO.TrapEditor.Card.OriginHint"}}</small></legend>
     {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.origin pickLabel="DLO.TrapEditor.Element.Pick" clearHint="DLO.TrapEditor.Element.ClearOrigin"}}
     <p class="hint">{{localize "DLO.TrapEditor.Card.OriginKinds"}}</p>
@@ -62,14 +62,14 @@
   </fieldset>
 
   {{!-- Card 3: the effect area --}}
-  <fieldset class="card dlo-trap-el" data-card="area">
+  <fieldset class="card dlo-trap-el dlo-trap-part dlo-part-area" data-card="area">
     <legend><i class="fa-solid fa-bullseye" inert></i> {{localize "DLO.TrapEditor.Card.Area"}} <small>{{localize "DLO.TrapEditor.Card.AreaHint"}}</small></legend>
     {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.area pickLabel="DLO.TrapEditor.Element.Pick" clearHint="DLO.TrapEditor.Element.ClearArea"}}
     {{#if is.opener}}<p class="hint">{{localize "DLO.TrapEditor.Card.AreaOpener"}}</p>{{/if}}
   </fieldset>
 
   {{!-- What strikes --}}
-  <fieldset>
+  <fieldset class="dlo-trap-part dlo-part-strike">
     <legend><i class="fa-solid fa-burst" inert></i> {{localize "DLO.TrapEditor.Strike.Legend"}}</legend>
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Strike.Actor"}}</label>
@@ -101,7 +101,7 @@
   </fieldset>
 
   {{!-- Disarm and rearm --}}
-  <fieldset>
+  <fieldset class="dlo-trap-part dlo-part-arming">
     <legend><i class="fa-solid fa-screwdriver-wrench" inert></i> {{localize "DLO.TrapEditor.Arming.Legend"}}</legend>
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Difficulty.Disarm"}}</label>
@@ -131,7 +131,7 @@
 
   {{!-- The state at this moment (TRP-67); a prototype is a model and has none --}}
   {{#if has.armed}}
-  <fieldset>
+  <fieldset class="dlo-trap-part dlo-part-state">
     <legend><i class="fa-solid fa-circle-half-stroke" inert></i> {{localize "DLO.TrapEditor.State.Legend"}}</legend>
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.State.Armed"}}</label>

@@ -33,3 +33,27 @@
 .dlo-trap-editor .dlo-simple-trap { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; }
 .dlo-trap-editor .dlo-simple-problem, .dlo-trap-editor .dlo-simple-shared { color: var(--dlo-warn); }
 .dlo-trap-editor .dlo-strike-summary { margin: 4px 0 0; padding-left: 18px; }
+
+/* The parts of the trap window: a title that stands above everything inside its part, and one colour per element of the trap —
+   the colours of the settings sheets' sections (`--dlo-section-*`, darsh-loot.css). The ink is the colour pulled towards the
+   text colour, so that it reads on the paper of the light theme and on the dark one. */
+.dlo-trap-editor .tab > fieldset > legend { font-family: var(--dnd5e-font-roboto-slab, inherit); font-size: var(--font-size-18, 18px);
+  font-weight: bold; line-height: 1.3; padding: 0 6px; }
+.dlo-trap-editor .tab > fieldset > legend small { font-size: var(--font-size-13, 13px); }
+.dlo-trap-editor .dlo-trap-part { --dlo-part-ink: color-mix(in srgb, var(--dlo-part) 70%, var(--dlo-text));
+  border-left: 4px solid var(--dlo-part); }
+.dlo-trap-editor .dlo-trap-part > legend, .dlo-trap-editor .dlo-trap-part > legend > i { color: var(--dlo-part-ink); }
+.dlo-trap-editor .dlo-part-trigger { --dlo-part: var(--dlo-section-trigger); }
+.dlo-trap-editor .dlo-part-origin { --dlo-part: var(--dlo-section-source); }
+.dlo-trap-editor .dlo-part-area { --dlo-part: var(--dlo-section-area); }
+.dlo-trap-editor .dlo-part-strike { --dlo-part: var(--dlo-section-trap); }
+.dlo-trap-editor .dlo-part-arming { --dlo-part: var(--dlo-section-arming); }
+.dlo-trap-editor .dlo-part-state { --dlo-part: var(--dlo-edge); --dlo-part-ink: var(--dlo-title); }
+.dlo-trap-editor .dlo-trap-chain a[class*="dlo-part-"] { border-color: var(--dlo-part); border-width: 2px;
+  color: color-mix(in srgb, var(--dlo-part) 70%, var(--dlo-text)); font-weight: bold; }
+
+/* « To discover »: a box nested in its part, its title one step under the part's. */
+.dlo-trap-editor fieldset.dlo-trap-sub { margin: 10px 0 2px; padding: 4px 10px 8px; border: 1px solid var(--dlo-part, var(--dlo-edge));
+  border-radius: 4px; background: var(--dlo-row); }
+.dlo-trap-editor fieldset.dlo-trap-sub > legend { font-family: var(--dnd5e-font-roboto-slab, inherit); font-size: var(--font-size-14, 14px);
+  font-weight: bold; padding: 0 6px; color: var(--dlo-part-ink, var(--dlo-title)); }

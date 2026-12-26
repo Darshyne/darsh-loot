@@ -574,8 +574,6 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-trap-editor details.dlo-trap-id { margin-bottom: 6px; color: var(--dlo-muted); }
 .dlo-trap-editor details.dlo-trap-id summary { cursor: pointer; }
 .dlo-trap-editor details.dlo-trap-id code { display: block; margin: 4px 0; word-break: break-all; }
-.dlo-trap-editor .dlo-trap-sub { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--dlo-edge); }
-.dlo-trap-editor .dlo-trap-sub h4 { margin: 0 0 4px; font-family: var(--dnd5e-font-roboto-slab, inherit); }
 .dlo-trap-editor .dlo-trap-state { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .dlo-trap-editor .dlo-trap-state button { flex: 0 0 auto; width: auto; padding: 0 12px; }
 /* Lot 4a-4: « Trapped » + « Trap… » in the core's windows; the bar of « Edit on the scene » (top of the scene, never over the bottom bar). */

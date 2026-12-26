@@ -1,6 +1,7 @@
-{{!-- A « To discover » block (TRP-61, TRP-73): the box, then the rest, folded while the box is unticked. --}}
-<div class="dlo-trap-sub">
-  <h4><i class="fa-solid fa-eye-slash" inert></i> {{localize title}}</h4>
+{{!-- A « To discover » block (TRP-61, TRP-73): a box nested in its part, with a title smaller than the part's; the tick box, then
+     the rest, folded while the box is unticked. --}}
+<fieldset class="dlo-trap-sub">
+  <legend><i class="fa-solid fa-eye-slash" inert></i> {{localize title}}</legend>
   <div class="form-group">
     <label>{{localize "DLO.TrapEditor.Detect.Enabled"}}</label>
     <div class="form-fields"><input type="checkbox" data-draft="{{prefix}}.enabled" {{checked block.enabled}}></div>
@@ -35,4 +36,4 @@
       <div class="form-fields"><input type="text" data-draft="{{prefix}}.text" value="{{block.text}}" placeholder="{{localize textHint}}"></div>
     </div>
   </div>
-</div>
+</fieldset>
