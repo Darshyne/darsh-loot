@@ -112,7 +112,8 @@ export default {
       if ( args.paused ) await game.togglePause(true, { broadcast: true });
       return true;`));
     const SET = `const before = {};
-      for ( const [key, value] of [["menuPortraits", true], ["actorMenuGesture", "right"]] ) { before[key] = game.settings.get("dnd5e-combat", key); await game.settings.set("dnd5e-combat", key, value); }`;
+      // The Core's dynamic stack, on by default, takes the portraits' place where a creature is among the elements: off here.
+      for ( const [key, value] of [["menuPortraits", true], ["stackUnfold", false], ["actorMenuGesture", "right"]] ) { if ( !game.settings.settings.has("dnd5e-combat." + key) ) continue; before[key] = game.settings.get("dnd5e-combat", key); await game.settings.set("dnd5e-combat", key, value); }`;
     const BACK = `document.querySelector(".dnd5e-combat-menu")?.remove(); canvas.tokens.releaseAll(); for ( const [key, value] of Object.entries(args.before) ) await game.settings.set("dnd5e-combat", key, value); return true;`;
     const gmBefore = await gm(`${SET} return before;`);
     ctx.restore(() => gm(BACK, { before: gmBefore }));

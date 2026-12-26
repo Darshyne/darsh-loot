@@ -274,7 +274,8 @@ install();
 if ( canvas.scene?.id !== A.scene ) await sc.view();
 await until(() => (canvas.scene?.id === A.scene) && canvas.ready, 25000); await wait(1200);
 canvas.tokens.activate();
-const WANT = { "darsh-loot": { clickToLoot: "reach" }, "dnd5e-combat": { clickToAttack: "always", clickToMove: "always", situationalCursor: true, menuPortraits: true, actorMenuGesture: "right" } };
+const WANT = { "darsh-loot": { clickToLoot: "reach" }, "dnd5e-combat": { clickToAttack: "always", clickToMove: "always", situationalCursor: true, menuPortraits: true, actorMenuGesture: "right",
+  stackUnfold: false } };   // the Core's dynamic stack, on by default, takes the place of the portraits and of the aim's Tab this matrix reads
 const was = {};
 for ( const [module, keys] of Object.entries(WANT) ) for ( const [key, value] of Object.entries(keys) ) {
   if ( !game.settings.settings.has(module + "." + key) ) continue;
