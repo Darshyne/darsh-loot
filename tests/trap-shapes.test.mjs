@@ -1,6 +1,6 @@
 /**
  * Lot 3c (TRP-07, TRP-11): the shapes of a new trap's effect area (core/trap-shapes.mjs), for n = 0, 1, 2 on square and hex
- * grids, and the documents `trapPlan` (runtime/trap-create.mjs) asks for: three elements, the origin tile hidden with its memo,
+ * grids, and the documents `trapPlan` (runtime/trap-create.mjs) asks for: three regions and the origin's image (TRP-124), a tile hidden with its memo,
  * nothing written about the lock.
  */
 import { describe, it, expect } from "vitest";
@@ -68,10 +68,10 @@ function fakeScene(hexagonal=false) {
 const place = { offset: { i: 7, j: 5 }, center: { x: 550, y: 750 } };
 
 describe("the documents of a new trap (trapPlan)", () => {
-  it("one around: trigger square, 3 × 3 effect area carrying the trap, origin tile hidden on the trigger", () => {
+  it("one around: trigger square, 3 × 3 effect area carrying the trap, source region on the trigger with its hidden image", () => {
     const { tile, regions, ids } = trapPlan(fakeScene(), { place, n: 1, level: "L1", name: "Darts", img: "a.webp", actor: { uuid: "Actor.A" } });
-    expect(regions).toHaveLength(2);
-    const [trigger, effect] = regions;
+    expect(regions).toHaveLength(3);
+    const [trigger, effect, source] = regions;
     expect(trigger._id).toBe(ids.trigger);
     expect(trigger.shapes).toEqual([{ type: "rectangle", x: 500, y: 700, width: 100, height: 100 }]);
     expect(trigger.behaviors).toEqual([]);
@@ -79,7 +79,11 @@ describe("the documents of a new trap (trapPlan)", () => {
     const [behavior] = effect.behaviors;
     expect(behavior.type).toBe(TRAP_ZONE);
     expect(behavior.system).toEqual({ label: "Darts", actor: "Actor.A", triggerRegion: `Scene.S.Region.${ids.trigger}`,
-      source: { uuid: `Scene.S.Tile.${ids.tile}` } });
+      source: { uuid: `Scene.S.Region.${ids.source}` } });
+    // TRP-124: the image is the source region's, the trigger has none.
+    expect(source).toMatchObject({ _id: ids.source, color: "#8e6fc8", shapes: trigger.shapes, behaviors: [],
+      flags: { "darsh-loot": { createdTrap: true, trapSource: true, tile: ids.tile } } });
+    expect([trigger, effect].some(r => r.flags["darsh-loot"].tile)).toBe(false);
     // Born locked: nothing written about the lock (absent reads as locked, lot 3b). Born hidden: the schema's own default.
     expect(JSON.stringify(behavior)).not.toMatch(/linked|hidden/);
     expect(tile).toMatchObject({ _id: ids.tile, x: 550, y: 750, width: 100, height: 100, hidden: true, elevation: 20, levels: ["L1"],
@@ -91,19 +95,20 @@ describe("the documents of a new trap (trapPlan)", () => {
     const { regions, ids } = trapPlan(fakeScene(), { place, n: 1, level: null, name: "Net", img: TRAP_ICON, actor: { uuid: "Actor.A" }, system });
     const b = regions[1].behaviors[0];
     expect(b.system).toMatchObject({ disarmDc: 17, actor: "Actor.A", hidden: { dc: 14 },
-      source: { uuid: `Scene.S.Tile.${ids.tile}`, hidden: { dc: 11 } } });
+      source: { uuid: `Scene.S.Region.${ids.source}`, hidden: { dc: 11 } } });
     expect(system.source.uuid).toBe("Scene.S.Tile.other");   // the given object is not written into
   });
   it("lot 5 (TRP-42): a gesture's trap is born out of play — its regions hidden; otherwise shown", () => {
     const out = trapPlan(fakeScene(), { place, n: 1, level: null, name: "Net", img: TRAP_ICON, actor: null, outOfPlay: true });
-    expect(out.regions.map(r => r.hidden)).toEqual([true, true]);
+    expect(out.regions.map(r => r.hidden)).toEqual([true, true, true]);
     const live = trapPlan(fakeScene(), { place, n: 1, level: null, name: "Net", img: TRAP_ICON, actor: null });
-    expect(live.regions.map(r => r.hidden)).toEqual([false, false]);
+    expect(live.regions.map(r => r.hidden)).toEqual([false, false, false]);
   });
 
-  it("the square alone: one region, trigger and effect area at once, no relay needed", () => {
+  it("the square alone: one region for trigger and effect area, no relay needed, and a source region of its own", () => {
     const { regions, ids } = trapPlan(fakeScene(), { place, n: 0, level: null, name: "Pit", img: TRAP_ICON, actor: null });
-    expect(regions).toHaveLength(1);
+    expect(regions).toHaveLength(2);
+    expect([regions[1]._id, regions[1].shapes]).toEqual([ids.source, regions[0].shapes]);
     expect(ids.effect).toBe(ids.trigger);
     expect(regions[0].behaviors[0].system.triggerRegion).toBeNull();
     expect(regions[0].levels).toEqual([]);

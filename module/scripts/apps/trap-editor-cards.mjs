@@ -4,6 +4,8 @@
  * trap's state (TRP-67). Read from the window's draft only: what « Pick on the scene » chose shows before anything is saved.
  */
 import { loc } from "../shared.mjs";
+import { sourceTile } from "../adapter/trap-origin.mjs";
+import { docName } from "../adapter/trap-group.mjs";
 import { describeElement, ELEMENT_TYPES } from "../core/trap-elements.mjs";
 
 const ICONS = { Region: "fa-solid fa-draw-polygon", Tile: "fa-solid fa-image", Token: "fa-solid fa-user", Wall: "fa-solid fa-door-closed" };
@@ -29,6 +31,13 @@ function described(uuid) {
 function editable(uuid) {
   const doc = uuid ? fromUuidSync(uuid, { strict: false }) : null;
   return (["Region", "Tile"].includes(doc?.documentName) && doc.object) ? uuid : "";
+}
+
+/** TRP-129: the image of a source region, named beside it, with « Move the image »; null when the origin is a tile, or has none. */
+function imageLine(uuid) {
+  const origin = uuid ? fromUuidSync(uuid, { strict: false }) : null;
+  const tile = (origin?.documentName === "Region") ? sourceTile(origin) : null;
+  return tile ? { uuid: editable(tile.uuid), name: loc("TrapEditor.Element.Named", { name: docName(tile) }) } : null;
 }
 
 /** A line saying the element is the carrier itself, or nothing set. */
@@ -62,6 +71,7 @@ export function cardsContext(app) {
   const noOrigin = ((kind === "token") && d.triggerRegion) ? itself("fa-solid fa-user", "TrapEditor.Element.TheToken")
     : itself("fa-solid fa-rotate-left", "TrapEditor.Element.NoOrigin");
   const origin = card(onScene ? "source.uuid" : null, d.source.uuid, noOrigin, { pick: true, clear: true, types: ELEMENT_TYPES.origin });
+  if ( onScene ) origin.image = imageLine(d.source.uuid);
 
   let area;
   if ( kind === "zone" ) area = card(null, null, ownRegion(), { edit: own });

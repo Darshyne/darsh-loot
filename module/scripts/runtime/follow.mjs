@@ -8,13 +8,14 @@
  * options to every client, and applied by the active GM only (several GMs: one write). Every write made to follow carries
  * `dloNoFollow`, so the other side does not answer it: no loop. No active GM: nothing follows.
  * Lot 3b: the same planner moves a locked trap as one block (last section).
+ * TRP-125: the image of a trap's source region goes with its region, never the other way: moved by itself, it moves alone.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { fitsTile, shiftElevation, sameLevels } from "../core/tile-link.mjs";
-import { tileBounds, tileTransform, transformShapes, shapesShift, elevationShift, noteFollow, notedFollow } from "../core/shape-follow.mjs";
+import { tileBounds, tileTransform, transformShapes, shapesShift, elevationShift, floorShift, noteFollow, notedFollow } from "../core/shape-follow.mjs";
 import { addEdge, trapEdges, groupFollow, alsoMoved, cutNames } from "../core/trap-group.mjs";
 import { sceneTrapGroups } from "../adapter/trap-group.mjs";
-import { isTrapToken } from "../adapter/trapped.mjs";
+import { isTrapToken, createdSource } from "../adapter/trapped.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 
 /**
@@ -40,6 +41,12 @@ export const linkedTileId = region => region.getFlag(MODULE_ID, "pile")?.tile ??
 
 /** The regions linked to a tile. */
 export const linkedRegions = tile => tile.parent?.regions.filter(r => linkedTileId(r) === tile.id) ?? [];
+
+/** TRP-125: a source region's image, and nothing else's: what the GM does to it concerns it alone. */
+function freeImage(tile) {
+  const regions = linkedRegions(tile);
+  return (regions.length > 0) && regions.every(createdSource);
+}
 
 /** The tile linked to a region, or null. */
 export function linkedTile(region) {
@@ -78,6 +85,11 @@ export function noteTileChange(tile, changes, options) {
   const src = tile._source;
   const levels = changedLevels(src, changes);
   if ( !TILE_KEYS.some(k => (k in changes) && (changes[k] !== src[k])) && !levels ) return;
+  if ( freeImage(tile) ) {
+    // Noted as a move of nothing: dragged with another trap's image, it is of the batch and is not moved a second time.
+    noteFollow(options, FOLLOW_GROUP, tile.id, { uuid: tile.uuid, dx: 0, dy: 0, dz: 0, levels: null });
+    return;
+  }
   const before = tileState(src);
   if ( linkedRegions(tile).length ) noteFollow(options, FOLLOW_TILE, tile.id, before);
   const tr = tileTransform(before, tileState({ ...src, ...changes, texture: src.texture }));
@@ -88,7 +100,7 @@ export function noteTileChange(tile, changes, options) {
 
 /**
  * TRP-123 (owner, 2026-12-26): an ungrouped trap's elements move one by one — its origin too when that origin is the image its
- * trigger zone was made with (every trap made by the creation tool). The tile must be the origin of every trap it shares with the
+ * trigger zone was made with (a trap made by the creation tool and not converted yet, TRP-130). The tile must be the origin of every trap it shares with the
  * region, all of them ungrouped. An image that is only a zone's picture (a slab's drawing) still goes with its zone, and a trapped
  * container is left alone: its zone and its image are the chest itself.
  */
@@ -124,7 +136,7 @@ function regionUpdate(region, before, tile, tr) {
 /** `updateTile`, active GM: the linked zones follow their image. */
 export async function followTile(tile, changes, options, userId) {
   await followGroup(tile, options, userId);
-  if ( !isActiveGM() || options?.dloNoFollow ) return;
+  if ( !isActiveGM() || options?.dloNoFollow || freeImage(tile) ) return;
   const before = notedFollow(options, FOLLOW_TILE, tile.id);
   const levelsChanged = "levels" in changes;
   if ( !before && !levelsChanged ) return;
@@ -155,7 +167,10 @@ export function noteRegionChange(region, changes, options) {
   const shift = ("shapes" in changes) ? shapesShift(src.shapes, changes.shapes) : null;
   const dz = ("elevation" in changes) ? elevationShift(src.elevation, { ...src.elevation, ...changes.elevation }) : null;
   const move = { dx: shift?.dx ?? 0, dy: shift?.dy ?? 0, dz: dz ?? 0 };
-  if ( (shift || dz) && linkedTileId(region) ) noteFollow(options, FOLLOW_REGION, region.id, move);
+  const image = linkedTile(region);
+  const lift = (createdSource(region) && ("elevation" in changes))
+    ? floorShift(src.elevation, { ...src.elevation, ...changes.elevation }, image?._source.elevation ?? 0) : move.dz;
+  if ( (shift || lift) && image ) noteFollow(options, FOLLOW_REGION, region.id, { ...move, dz: lift });
   noteGroup(region, { ...move, levels: changedLevels(src, changes) }, options);
 }
 
@@ -196,7 +211,7 @@ const doneBatches = [];
 /** The image ↔ zone partners of a document: the writes the two sections above make. */
 function directPartners(doc) {
   if ( doc?.documentName === "Region" ) return [linkedTile(doc)].filter(Boolean);
-  if ( doc?.documentName === "Tile" ) return linkedRegions(doc);
+  if ( doc?.documentName === "Tile" ) return freeImage(doc) ? [] : linkedRegions(doc);
   return [];
 }
 

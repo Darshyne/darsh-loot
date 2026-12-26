@@ -62,6 +62,37 @@ export const TRAP_PIECE_COLORS = Object.freeze({ trigger: 0xe0312b, origin: 0x8e
 /** A piece colour as the `#rrggbb` a Region document takes. */
 export const pieceCss = role => `#${TRAP_PIECE_COLORS[role].toString(16).padStart(6, "0")}`;
 
+/** TRP-128: how far inside its squares the origin's line goes when the trigger stands on the same ones (px). */
+export const ORIGIN_INSET = 6;
+
+/** Whether two places cover the same squares: the same corners, whatever their order (polygons: flat point lists). */
+export function sameSquares(a, b) {
+  const corners = polygons => polygons.flatMap(p => p.flatMap((v, i) => ((i % 2) ? [] : [`${Math.round(v)},${Math.round(p[i + 1])}`]))).sort().join(" ");
+  return !!a?.length && (corners(a) === corners(b ?? []));
+}
+
+/** The same outline drawn `px` inside its box, around its centre; one too small for it is left as it is. */
+export function insetPolygons(polygons, px=ORIGIN_INSET) {
+  const span = axis => {
+    const values = polygons.flatMap(p => p.filter((_, i) => (i % 2) === axis));
+    const min = Math.min(...values), size = Math.max(...values) - min;
+    return { middle: min + (size / 2), scale: (size - (2 * px)) / size };
+  };
+  const spans = [span(0), span(1)];
+  if ( !spans.every(s => s.scale > 0) ) return polygons;
+  return polygons.map(p => p.map((v, i) => { const s = spans[i % 2]; return s.middle + ((v - s.middle) * s.scale); }));
+}
+
+/**
+ * TRP-128: a trap's origin region on the same squares as a trigger is drawn a little inside, so that both lines are seen side by side.
+ * An origin that is a tile or a token keeps its own outline.
+ */
+export function insetOrigins(pieces, px=ORIGIN_INSET) {
+  const triggers = pieces.filter(p => p.role === "trigger").map(p => p.polygons);
+  return pieces.map(p => (((p.role === "origin") && (p.place?.documentName === "Region") && triggers.some(t => sameSquares(p.polygons, t)))
+    ? { ...p, polygons: insetPolygons(p.polygons, px) } : p));
+}
+
 /**
  * The colours the module gave an effect area before (orange at creation, dark red from the « Effect area » block, the two fuchsias
  * of TRP-122, too close to the trigger's red): a region still wearing one is repainted at the next « Save » of its trap; any other

@@ -179,6 +179,15 @@ export function elevationShift(before, after) {
   return dz;
 }
 
+/**
+ * TRP-125: how much a source region's image is raised with its region. A source region has no top, so its floor alone tells the move;
+ * one with no floor yet starts from its image's own height. No floor any more: the image stays where it is.
+ */
+export function floorShift(before, after, imageElevation=0) {
+  if ( !Number.isFinite(after?.bottom) ) return 0;
+  return after.bottom - (Number.isFinite(before?.bottom) ? before.bottom : imageElevation);
+}
+
 /* -------------------------------------------- */
 /*  The note carried by an update's options     */
 /* -------------------------------------------- */

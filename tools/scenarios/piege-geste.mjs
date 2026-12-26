@@ -32,7 +32,9 @@ const TOOLS = `
   const scene = game.scenes.get(args.scene);
   const count = () => ({ regions: scene.regions.size, tiles: scene.tiles.size, tokens: scene.tokens.size });
   const editorOf = uuid => TrapEditor.open.get(uuid) ?? null;
-  const dialogs = () => [...foundry.applications.instances.values()].filter(a => a instanceof foundry.applications.api.DialogV2 && a.rendered);
+  /** This module's own dialogs: another module may keep one of its own open (BBMM's « New modules detected », 2026-12-26). */
+  const dialogs = () => [...foundry.applications.instances.values()].filter(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered
+    && a.element?.classList.contains("dlo-loot"));
   /** The newest warning window: its buttons' actions, then a click on one of them. */
   const answer = async action => {
     const d = await until(() => dialogs().at(-1), 5000);
@@ -73,7 +75,7 @@ async function gestureBase(ctx, gm, setup) {
     if ( app ) app.draft.actor = await dartTrap();   // a trap chosen: « Save » asks nothing (TRP-111)
     await app?.submit(); await closed(app);
     await new Promise(r => setTimeout(r, 1500));
-    out.afterSave = count(); out.kept = !!scene.regions.get(made?.effect?.id) && !!scene.tiles.get(made?.origin?.id);
+    out.afterSave = count(); out.kept = !!scene.regions.get(made?.effect?.id) && !!scene.regions.get(made?.origin?.id) && !!scene.tiles.get(made?.image?.id);
     out.inPlay = !scene.regions.get(made?.trigger?.id)?.hidden && !scene.regions.get(made?.effect?.id)?.hidden;
     // The same square again: asked first. Giving up makes nothing; « Create anyway » makes it.
     let pending = createAndOpen({ point: { x: 850, y: 450 } });
@@ -83,19 +85,19 @@ async function gestureBase(ctx, gm, setup) {
     await answer("create");
     const again = await pending;
     app = await until(() => editorOf(again?.behavior?.uuid)?.rendered && editorOf(again.behavior.uuid));
-    out.anyway = !!again && (count().regions === out.afterSave.regions + 2);
+    out.anyway = !!again && (count().regions === out.afterSave.regions + 3);
     await app?.close(); await closed(app);
     out.afterAnyway = await until(() => (count().regions === out.afterSave.regions) && count(), 5000) || count();
     return out;`, setup);
   ctx.log(`base: ${JSON.stringify(r)}`);
   const s = r?.start;
-  ctx.expect(r?.opened && r.afterCreate.regions === s.regions + 2 && r.afterCreate.tiles === s.tiles + 1 && r.afterCreate.tokens === s.tokens,
-    `a trap made (2 regions, 1 tile, no token) and its window open (${JSON.stringify(r?.afterCreate)})`);
+  ctx.expect(r?.opened && r.afterCreate.regions === s.regions + 3 && r.afterCreate.tiles === s.tiles + 1 && r.afterCreate.tokens === s.tokens,
+    `a trap made (3 regions, 1 tile, no token) and its window open (${JSON.stringify(r?.afterCreate)})`);
   ctx.expect(r?.level?.length === 1 && r.level[0] === setup.upper, `made on the viewed level (${r?.level})`);
   ctx.expect(r?.bornOut && !r.pill, `born out of play (its regions hidden), and its window does not show it as out of play`);
   ctx.expect(r?.afterCross?.regions === s?.regions && r.afterCross.tiles === s.tiles, `the cross leaves nothing (${JSON.stringify(r?.afterCross)})`);
   ctx.expect(r?.afterCancel?.regions === s?.regions && r.afterCancel.tiles === s.tiles, `« Cancel » leaves nothing (${JSON.stringify(r?.afterCancel)})`);
-  ctx.expect(r?.kept && r.afterSave.regions === s.regions + 2, `« Save » unchanged keeps the trap (${JSON.stringify(r?.afterSave)})`);
+  ctx.expect(r?.kept && r.afterSave.regions === s.regions + 3, `« Save » unchanged keeps the trap (${JSON.stringify(r?.afterSave)})`);
   ctx.expect(r?.inPlay, `« Save » unchanged puts it in play (its regions shown)`);
   ctx.expect(r?.occupiedButtons?.includes("create") && r.gaveUp && r.afterGiveUp.regions === r.afterSave.regions,
     `an occupied square asks first; giving up makes nothing (${JSON.stringify(r?.occupiedButtons)})`);
@@ -153,8 +155,8 @@ async function reviewCases(ctx, gm, setup) {
     await keptApp?.submit(); await closed(keptApp);
     await new Promise(r => setTimeout(r, 1500));
     out.savedChange = { kept: !!scene.regions.get(kept?.effect?.id), disarmDc: kept?.behavior?.system?.disarmDc ?? null };
-    if ( kept?.effect ) await scene.deleteEmbeddedDocuments("Region", [kept.trigger.id, kept.effect.id].filter(id => scene.regions.has(id)), { dloTrapDelete: true });
-    if ( kept?.origin && scene.tiles.has(kept.origin.id) ) await scene.deleteEmbeddedDocuments("Tile", [kept.origin.id], { dloTrapDelete: true });
+    if ( kept?.effect ) await scene.deleteEmbeddedDocuments("Region", [kept.trigger.id, kept.effect.id, kept.origin.id].filter(id => scene.regions.has(id)), { dloTrapDelete: true });
+    if ( kept?.image && scene.tiles.has(kept.image.id) ) await scene.deleteEmbeddedDocuments("Tile", [kept.image.id], { dloTrapDelete: true });
     return out;`, setup);
   ctx.log(`review: ${JSON.stringify(r)}`);
   ctx.expect(r?.collision && r.chestSame && r.stillPlain, `a window open on the chest: a creation on it makes nothing, the window stays (${JSON.stringify(r)})`);
@@ -185,7 +187,7 @@ async function outOfPlayUntilSave(ctx, gm, setup) {
       const [w] = await scene.createEmbeddedDocuments("Token", [{ name: npc.name, actorId: npc.id, actorLink: false, x: 100, y: 1400, level: args.upper }]);
       const made = await createAndOpen({ point: { x: 450, y: 1450 }, force: true });
       const app = await until(() => editorOf(made?.behavior?.uuid)?.rendered && editorOf(made.behavior.uuid));
-      return { wasPaused: game.paused, actor: npc.id, walker: w.id, made: made?.behavior?.uuid ?? null, ids: [made?.trigger?.id, made?.effect?.id, made?.origin?.id], opened: !!app };`);
+      return { wasPaused: game.paused, actor: npc.id, walker: w.id, made: made?.behavior?.uuid ?? null, ids: [made?.trigger?.id, made?.effect?.id, made?.origin?.id, made?.image?.id], opened: !!app };`);
     Object.assign(step, made ?? {});
     const before = await run(`
       await walker().update({ x: 400, y: 1400 }); await pause(2500);
@@ -214,7 +216,7 @@ async function outOfPlayUntilSave(ctx, gm, setup) {
       if ( app ) { app.created = false; await app.close(); await closed(app); }
       await pause(1500);
       const b = fromUuidSync(lost?.behavior?.uuid ?? "", { strict: false });
-      return { lostIds: [lost?.trigger?.id, lost?.effect?.id, lost?.origin?.id], there: !!scene.regions.get(lost?.trigger?.id),
+      return { lostIds: [lost?.trigger?.id, lost?.effect?.id, lost?.origin?.id, lost?.image?.id], there: !!scene.regions.get(lost?.trigger?.id),
         masked: !!b && trapMasked(trapHandle(b)) };`);
     step.lostIds = lost?.lostIds ?? [];
     ctx.expect(lost?.there && lost.masked === true, `a window lost before « Save » (a reload): the trap stays, out of play (${JSON.stringify(lost)})`);
@@ -346,7 +348,7 @@ async function actorDrop(ctx, gm, setup) {
     const hazard = pack ? await drop(DMG + "dmgWebs000000000", 1050, 850) : null;
     return { own, npc, dmg, hazard, pack: !!pack };`, setup);
   ctx.log(`actor drop: ${JSON.stringify(r)}`);
-  ctx.expect(r?.own?.vetoed && r.own.made && r.own.tokens === 0 && r.own.regions === 2,
+  ctx.expect(r?.own?.vetoed && r.own.made && r.own.tokens === 0 && r.own.regions === 3,
     `a trap actor of the world: an image trap, no token (${JSON.stringify(r?.own)})`);
   ctx.expect(r?.own?.disarmDc === 19 && r.own.rearm === "time" && r.own.armed === true && r.own.found === false,
     `its prototype token settings carried over; born armed and undiscovered`);
@@ -474,7 +476,7 @@ async function placeMenu(ctx, gm, setup) {
     let start = count();
     await run(entries, "PlaceMenu.CreateTrap");
     let made = await until(() => [...TrapEditor.open.values()].find(a => a.rendered && a.created));
-    out.created = !!made && (count().regions === start.regions + 2);
+    out.created = !!made && (count().regions === start.regions + 3);
     await made?.close(); await closed(made);
     out.createdAfter = (await until(() => count().regions === start.regions, 4000)) ? 0 : count().regions - start.regions;
     entries = ui5.groundMenu({ x: 250, y: 250 });

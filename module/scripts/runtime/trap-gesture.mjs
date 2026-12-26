@@ -66,8 +66,8 @@ export async function undoCreate(made) {
     if ( doc && fromUuidSync(doc.uuid, { strict: false }) ) await restore(doc, made.before);
   } else {
     const scene = made.origin?.parent ?? made.trigger?.parent ?? made.effect?.parent;
-    const regions = [...new Set([made.trigger?.id, made.effect?.id])].filter(id => id && scene?.regions.has(id));
-    const tiles = [made.origin?.id].filter(id => id && scene?.tiles.has(id));
+    const regions = [...new Set([made.trigger?.id, made.effect?.id, made.origin?.id])].filter(id => id && scene?.regions.has(id));
+    const tiles = [made.image?.id].filter(id => id && scene?.tiles.has(id));
     if ( regions.length ) await scene.deleteEmbeddedDocuments("Region", regions, UNDO());
     if ( tiles.length ) await scene.deleteEmbeddedDocuments("Tile", tiles, UNDO());
   }
@@ -137,7 +137,7 @@ async function restore(doc, updates) {
 
 /**
  * « Save » of a creation's window (TRP-42): the new trap goes in play. A zone or a door through lot 3a's group mask (regions shown,
- * the origin tile given back to adapter/trap-origin.mjs); a container through its own `trap.masked` (its region stays as the GM left it).
+ * the origin's image given back to adapter/trap-origin.mjs); a container through its own `trap.masked` (its region stays as the GM left it).
  */
 export async function putInPlay(made) {
   if ( made?.kind === "container" ) {

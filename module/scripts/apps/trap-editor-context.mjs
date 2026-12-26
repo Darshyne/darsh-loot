@@ -8,6 +8,7 @@ import { fieldsFor, spotDc, hasOwnOrigin } from "../core/trap-draft.mjs";
 import { HIDDEN_SKILLS } from "../core/hidden.mjs";
 import { disarmCheckChoices } from "../core/trap-disarm.mjs";
 import { dmgTraps, isDmgActor, activitiesOf, autoBand } from "../adapter/trap-carrier.mjs";
+import { sourceTile } from "../adapter/trap-origin.mjs";
 import { cardsContext } from "./trap-editor-cards.mjs";
 import { areaContext } from "./trap-editor-area.mjs";
 import { groupContext } from "./trap-editor-group.mjs";
@@ -56,12 +57,12 @@ async function actorOf(app) {
   return app.actorCache.get(uuid);
 }
 
-/** The banner (TRP-40): image (decision 7: the origin's tile, else the trap actor), name, pills. */
+/** The banner (TRP-40): image (decision 7: the origin's tile or its region's image, else the trap actor), name, pills. */
 function headerContext(app, actor) {
   const { kind } = app.carrier;
   const d = app.draft;
   const origin = d.source.uuid ? fromUuidSync(d.source.uuid, { strict: false }) : null;
-  const tileImg = (origin?.documentName === "Tile") ? origin.texture?.src : null;
+  const tileImg = sourceTile(origin)?.texture?.src ?? null;
   return {
     img: tileImg || actor?.img || CARRIER[kind].img,
     imgEditable: !!tileImg,   // TRP-93 (lot 4c): a click changes the origin tile's image

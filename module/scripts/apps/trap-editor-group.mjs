@@ -7,6 +7,7 @@
 import { MODULE_ID, loc } from "../shared.mjs";
 import { trapLinked } from "../core/traps.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
+import { sourceTile } from "../adapter/trap-origin.mjs";
 import { makingSimple } from "./trap-editor-simple.mjs";
 
 /** What « Trap / Hazard » writes again in the draft (core/hazards.mjs `toHazard`, `toTrap`): read back from the carrier after it. */
@@ -181,13 +182,14 @@ export async function applyNow(app, el) {
 }
 
 /**
- * TRP-93: a click on the banner's image when the origin is a tile — the core's file picker, then the tile takes the image at once;
+ * TRP-93: a click on the banner's image when the origin is a tile, or a region with its image (TRP-129) — the core's file picker, then the tile takes the image at once;
  * « Cancel » (or the cross) puts the old one back, « Save » keeps it.
  */
 function onChangeImage() {
-  const uuid = this.draft.source?.uuid;
-  const tile = uuid ? fromUuidSync(uuid, { strict: false }) : null;
-  if ( tile?.documentName !== "Tile" ) return;
+  const origin = this.draft.source?.uuid ? fromUuidSync(this.draft.source.uuid, { strict: false }) : null;
+  const tile = sourceTile(origin);
+  if ( !tile ) return;
+  const uuid = tile.uuid;
   const key = BANNER_KEY + uuid;
   const FilePicker = foundry.applications.apps.FilePicker.implementation;
   const picker = new FilePicker({ type: "imagevideo", current: tile.texture.src, callback: async src => {

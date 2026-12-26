@@ -27,7 +27,7 @@ import { tileShape } from "../adapter/tile-outline.mjs";
 import { searchableCorpse, lootView } from "../adapter/dnd5e.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { trappedThings, handleKnown, sourceKnown, allTraps, wallEnds, clickTrapsOn, trapMasked } from "../adapter/trapped.mjs";
-import { trapsToDraw as trapDrawPlan, TRAP_DRAW_COLORS, trapPiecesToDraw, pieceState, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
+import { trapsToDraw as trapDrawPlan, TRAP_DRAW_COLORS, trapPiecesToDraw, insetOrigins, pieceState, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 import { isHazard } from "../core/hazards.mjs";
 import { trapPieceGraphics } from "./trap-piece-draw.mjs";
 import { refreshAreaPreview, areaPreviewState } from "./trap-area.mjs";
@@ -105,8 +105,8 @@ const keyHeld = () => active && !inCombat() && game.user.isGM;
 
 /**
  * TRP-121, TRP-122: every trap piece of the viewed level — regions, tiles and tokens (with their polygons), then the trapped doors. A region
- * keeps its own shape here, never the outline of the tile inside it: a created trap has its origin tile inside its trigger and its
- * area, and the three would be drawn on one another.
+ * keeps its own shape here, never the outline of the tile inside it: a created trap has its origin's image inside its trigger and its
+ * area, and the three would be drawn on one another. An origin region on its trigger's squares is drawn a little inside (TRP-128).
  */
 const PIECE_NAMES = Object.freeze({ trigger: "TrapEditor.Card.Trigger", origin: "TrapEditor.Card.Origin", area: "TrapEditor.Card.Area" });
 
@@ -114,8 +114,8 @@ function piecesToDraw() {
   // TRP-123: each piece of the trap whose window is open is named on the scene; with the highlight key, every trap's.
   const named = p => (((p.state === "edit") || keyHeld()) ? loc(PIECE_NAMES[p.role]) : null);
   const own = place => ((place.documentName === "Region") ? (place.polygons ?? []).map(p => p.points) : placePolygons(place));
-  const pieces = trapPiecesToDraw(trapStates(), { visible: place => placeViewed(place) && placeSeen(place) })
-    .map(p => ({ ...p, polygons: own(p.place), label: named(p) }));
+  const pieces = insetOrigins(trapPiecesToDraw(trapStates(), { visible: place => placeViewed(place) && placeSeen(place) })
+    .map(p => ({ ...p, polygons: own(p.place), label: named(p) })));
   const doors = [];
   for ( const h of trappedThings(canvas.scene) ) {
     if ( !h.wall || !wallViewed(h.wall) || !doorSeen(h.wall) ) continue;

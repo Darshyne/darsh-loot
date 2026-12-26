@@ -17,6 +17,7 @@ import { TRAP_ZONE, TRAP_RELAY } from "./trap-behavior.mjs";
 import { concealed } from "../core/hidden.mjs";
 import { allTraps, trapMasked } from "./trapped.mjs";
 import { linkedTileId } from "./trap-group.mjs";
+import { sourceTile } from "./trap-origin.mjs";
 
 const BACKING = "#1c1813";
 const FOLLOW_MAX = 1024;     // longest side of a map image's copy (lot 1 study, decision 6)
@@ -64,7 +65,7 @@ function sceneIndex(scene) {
     tileOfRegion.set(r, id);
   }
   for ( const h of allTraps(scene) ) {
-    const sourceId = (h.source?.doc?.documentName === "Tile") ? h.source.doc.id : null;
+    const sourceId = sourceTile(h.source?.doc)?.id ?? null;
     if ( sourceId ) entry(sourceId).traps.push(rawTrap(h, true));
     const placeIds = new Set([tileOfRegion.get(h.region), tileOfRegion.get(h.triggerRegion)].filter(Boolean));
     for ( const id of placeIds ) if ( id !== sourceId ) entry(id).traps.push(rawTrap(h, false));

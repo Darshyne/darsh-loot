@@ -17,6 +17,16 @@
   </button>
   {{/if}}
 </div>
+{{#if el.image}}
+<div class="dlo-trap-where">
+  <span class="dlo-trap-what"><i class="fa-solid fa-image" inert></i> {{localize "DLO.TrapEditor.Element.Image"}} <b>{{el.image.name}}</b></span>
+  {{#if el.image.uuid}}
+  <button type="button" data-action="editOnScene" data-uuid="{{el.image.uuid}}">
+    <i class="fa-solid fa-image" inert></i> {{localize "DLO.TrapEditor.Element.MoveImage"}}
+  </button>
+  {{/if}}
+</div>
+{{/if}}
 {{#if el.showId}}
 <details class="dlo-trap-id">
   <summary>{{localize "DLO.TrapEditor.Element.Id"}}</summary>

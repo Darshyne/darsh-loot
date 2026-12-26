@@ -11,6 +11,7 @@ import { MACRO_ZONE, SCENE_ZONE, DOCUMENT_ZONE, MECHANISM_ZONE } from "../adapte
 import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
 import { tileShape } from "../adapter/tile-outline.mjs";
 import { prettyName } from "../core/outline.mjs";
+import { createdTrapRegion } from "../adapter/trap-origin.mjs";
 import { fitsTile } from "../core/tile-link.mjs";
 import { tileBounds } from "../core/shape-follow.mjs";
 import { linkedTileId, noteTileChange, followTile, noteRegionChange, followRegion, noteTokenChange, followGroup } from "./follow.mjs";
@@ -132,7 +133,8 @@ async function linkOldZones() {
     const linked = new Set(scene.regions.map(linkedTileId).filter(Boolean));
     const updates = [];
     for ( const region of scene.regions ) {
-      if ( linkedTileId(region) || !hasDasZone(region) ) continue;
+      // A region the creation tool made has no image of its own (TRP-124): a tile standing on it is a decoration.
+      if ( linkedTileId(region) || !hasDasZone(region) || createdTrapRegion(region) ) continue;
       const bounds = region.bounds;
       const fits = scene.tiles.filter(t => !linked.has(t.id) && fitsTile(bounds, tileBounds(t._source)));
       if ( fits.length !== 1 ) continue;

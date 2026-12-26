@@ -2,8 +2,8 @@
  * Lot 3c (2026-12-21) — create a trap with its three elements, and its red effect area (TRP-07, TRP-11, TRP-13, TRP-21, TRP-86).
  * On a temporary ACTIVE scene with two levels (ground 0–20, upper 20–40), a token of « claude player »'s character on the ground:
  *  1. the GM views the upper level and calls `api.createTrap` with no level and no size: a one-square trigger, a 3 × 3 effect area
- *     carrying the « DAS · Trap » behavior (trigger and origin named), an origin TILE (no token) on the trigger, hidden, with its
- *     memo; everything on the viewed level, the tile on its floor; the trap born hidden and locked (`linked` absent or true);
+ *     carrying the « DAS · Trap » behavior (trigger and origin named), an origin region on the trigger's square whose image is a
+ *     TILE (no token), hidden, with its memo (TRP-124); everything on the viewed level, the tile on its floor; the trap born hidden and locked (`linked` absent or true);
  *  2. `area: "cell"` gives one region (trigger = effect area), `"two"` a 5 × 5 area; the world setting `trapArea` exists, « one »;
  *  3. on a hex scene (never viewed), « one » gives a grid shape of 7 hexes, the trigger one hex;
  *  4. a container as carrier: its trap is switched on, with no effect area, and no tile is made;
@@ -13,7 +13,7 @@
  *     redraw; disarmed → nothing drawn.
  * Review of lot 3c (between 4 and 5): the origin tile spotted before or after the trigger, with « one » and « cell », ends shown;
  * a trap on the chest, live or spent, is refused untouched; deleted, the new one is born clean; a scene of two levels, not viewed, no level given,
- * is refused; a created trap moved by its trigger, then by its tile, moves every element once. Secrecy (after 5, player side): a
+ * is refused; a created trap moved by its trigger, then by its origin region, moves every element once, and its image moves alone (TRP-125). Secrecy (after 5, player side): a
  * decoration tile on the trigger stays shown; the origin stays hidden once disarmed and once removed from its trap; out of play then
  * found, it shows when back in play. Hazard round trip (player side): made a hazard, the origin shows and the kept trigger stays in the
  * group; a trap again, everything is given back and the tile is hidden again. Back in play (player side, three rounds): an area « one »
@@ -33,20 +33,23 @@ const TOOLS = `
   const shape = r => { const s = r?.shapes?.[0]; return s ? { type: s.type, x: s.x, y: s.y, w: s.width, h: s.height, n: s.offsets?.length ?? null } : null; };
   // A review trap leaves the scene at the end of its step, so the player side counts only its own trap.
   const drop = async made => {
-    const regions = [...new Set([made.trigger?.id, made.effect?.id])].filter(id => id && scene.regions.has(id));
+    const regions = [...new Set([made.trigger?.id, made.effect?.id, made.origin?.id])].filter(id => id && scene.regions.has(id));
     if ( regions.length ) await scene.deleteEmbeddedDocuments("Region", regions, { dloTrapDelete: true });
-    if ( made.origin && scene.tiles.has(made.origin.id) ) await scene.deleteEmbeddedDocuments("Tile", [made.origin.id], { dloTrapDelete: true });
+    if ( made.image && scene.tiles.has(made.image.id) ) await scene.deleteEmbeddedDocuments("Tile", [made.image.id], { dloTrapDelete: true });
   };
   const describe = made => {
     const b = made.behavior;
     return { kind: made.kind, trigger: made.trigger?.id ?? null, effect: made.effect?.id ?? null, origin: made.origin?.id ?? null,
-      triggerShape: shape(made.trigger), effectShape: shape(made.effect), triggerLevels: [...(made.trigger?.levels ?? [])],
+      triggerShape: shape(made.trigger), effectShape: shape(made.effect),
+      originShape: shape(made.origin), originKind: made.origin?.documentName ?? null, originColor: String(made.origin?._source.color ?? "").toLowerCase(),
+      imageOf: { origin: made.origin?.getFlag("darsh-loot", "tile") === made.image?.id, trigger: made.trigger?.getFlag("darsh-loot", "tile") ?? null },
+      originLevels: [...(made.origin?.levels ?? [])], triggerLevels: [...(made.trigger?.levels ?? [])],
       effectLevels: [...(made.effect?.levels ?? [])],
       named: b ? { trigger: b.system.triggerRegion, source: b.system.source?.uuid, triggerUuid: made.trigger?.uuid, originUuid: made.origin?.uuid } : null,
       hidden: b ? { trigger: b.system.hidden?.enabled, found: b.system.hidden?.found, source: b.system.source?.hidden?.enabled } : null,
       linked: b ? (b._source.system.linked ?? "absent") : null,
-      tile: made.origin ? { hidden: made.origin.hidden, memo: made.origin.getFlag("darsh-loot", "concealedTile"), x: made.origin.x, y: made.origin.y,
-        w: made.origin.width, elevation: made.origin.elevation, levels: [...made.origin.levels], src: made.origin.texture.src } : null };
+      tile: made.image ? { hidden: made.image.hidden, memo: made.image.getFlag("darsh-loot", "concealedTile"), x: made.image.x, y: made.image.y,
+        w: made.image.width, elevation: made.image.elevation, levels: [...made.image.levels], src: made.image.texture.src } : null };
   };`;
 
 /**
@@ -58,7 +61,7 @@ async function originOrders(ctx, gm, setup) {
   for ( const [area, first, x, y] of cases ) {
     const r = await gm(`
       const made = await api.createTrap({ scene, point: { x: args.x, y: args.y }, area: args.area, level: args.upper, name: "DAS test order" });
-      const tile = () => scene.tiles.get(made.origin.id);
+      const tile = () => scene.tiles.get(made.image.id);
       const keys = args.first === "origin" ? ["system.source.hidden.found", "system.hidden.found"] : ["system.hidden.found", "system.source.hidden.found"];
       await made.behavior.update({ [keys[0]]: true });
       await new Promise(r => setTimeout(r, 1500));
@@ -110,28 +113,34 @@ async function levelRefused(ctx, gm, setup) {
     `several levels, not viewed, no level: refused, nothing made (${JSON.stringify(r)})`);
 }
 
-/** The created trap (origin tile inside its trigger) moved by its trigger, then by its tile: every element moves once (lot 3b). */
+/** The created trap moved by its trigger, then by its origin region: every element moves once (lot 3b); its image moves alone (TRP-125). */
 async function movedOnce(ctx, gm, setup) {
   const r = await gm(`
     const made = await api.createTrap({ scene, point: { x: 1650, y: 1050 }, area: "one", level: args.upper, name: "DAS test moved" });
     const at = () => ({ trigger: shape(scene.regions.get(made.trigger.id)), effect: shape(scene.regions.get(made.effect.id)),
-      tile: { x: scene.tiles.get(made.origin.id).x, y: scene.tiles.get(made.origin.id).y } });
+      origin: shape(scene.regions.get(made.origin.id)), tile: { x: scene.tiles.get(made.image.id).x, y: scene.tiles.get(made.image.id).y } });
     const start = at();
     const s = made.trigger._source.shapes[0];
     await made.trigger.update({ shapes: [{ ...s, x: s.x + 100 }] });
     await until(() => at().tile.x !== start.tile.x, 5000);
     await new Promise(r => setTimeout(r, 1500));
     const byTrigger = at();
-    await scene.tiles.get(made.origin.id).update({ y: byTrigger.tile.y + 100 });
+    const o = made.origin._source.shapes[0];
+    await made.origin.update({ shapes: [{ ...o, y: o.y + 100 }] });
     await until(() => at().trigger.y !== byTrigger.trigger.y, 5000);
+    await new Promise(r => setTimeout(r, 1500));
+    const byOrigin = at();
+    await scene.tiles.get(made.image.id).update({ y: byOrigin.tile.y + 100 });
     await new Promise(r => setTimeout(r, 1500));
     const byTile = at();
     await drop(made);
-    return { start, byTrigger, byTile };`, setup);
-  const ok = (p, dx, dy) => r && (p.trigger.x === r.start.trigger.x + dx) && (p.trigger.y === r.start.trigger.y + dy)
-    && (p.effect.x === r.start.effect.x + dx) && (p.effect.y === r.start.effect.y + dy) && (p.tile.x === r.start.tile.x + dx) && (p.tile.y === r.start.tile.y + dy);
-  ctx.expect(ok(r?.byTrigger, 100, 0), `moved by its trigger: effect area and tile follow, once (${JSON.stringify(r?.byTrigger)})`);
-  ctx.expect(ok(r?.byTile, 100, 100), `moved by its tile: trigger and effect area follow, once (${JSON.stringify(r?.byTile)})`);
+    return { start, byTrigger, byOrigin, byTile };`, setup);
+  const ok = (p, dx, dy, ty = dy) => r && p && (p.trigger.x === r.start.trigger.x + dx) && (p.trigger.y === r.start.trigger.y + dy)
+    && (p.effect.x === r.start.effect.x + dx) && (p.effect.y === r.start.effect.y + dy) 
+    && (p.origin.x === r.start.origin.x + dx) && (p.origin.y === r.start.origin.y + dy) && (p.tile.x === r.start.tile.x + dx) && (p.tile.y === r.start.tile.y + ty);
+  ctx.expect(ok(r?.byTrigger, 100, 0), `moved by its trigger: effect area, origin region and its image follow, once (${JSON.stringify(r?.byTrigger)})`);
+  ctx.expect(ok(r?.byOrigin, 100, 100), `moved by its origin region: trigger, effect area and image follow, once (${JSON.stringify(r?.byOrigin)})`);
+  ctx.expect(ok(r?.byTile, 100, 100, 200), `its image moved: it moves alone (${JSON.stringify(r?.byTile)})`);
 }
 
 /**
@@ -147,8 +156,8 @@ async function secrecy(ctx, gm, setup) {
     const one = await api.createTrap({ scene, point: { x: 1150, y: 350 }, area: "one", level: args.ground, name: "DAS test secret" });
     const two = await api.createTrap({ scene, point: { x: 1150, y: 750 }, area: "one", level: args.ground, name: "DAS test out of play" });
     await new Promise(r => setTimeout(r, 1500));
-    return { one: { behavior: one.behavior.uuid, trigger: one.trigger.id, effect: one.effect.id, origin: one.origin.id },
-      two: { behavior: two.behavior.uuid, trigger: two.trigger.id, effect: two.effect.id, origin: two.origin.id }, deco: deco.id };`, setup);
+    return { one: { behavior: one.behavior.uuid, trigger: one.trigger.id, effect: one.effect.id, origin: one.origin.id, image: one.image.id },
+      two: { behavior: two.behavior.uuid, trigger: two.trigger.id, effect: two.effect.id, origin: two.origin.id, image: two.image.id }, deco: deco.id };`, setup);
   if ( !ctx.expect(made?.deco, `secrecy: two traps and a decoration tile made (${JSON.stringify(made)})`) ) return;
   const look = () => ctx.asPlayer(`
     const scene = game.scenes.get(args.scene);
@@ -157,7 +166,7 @@ async function secrecy(ctx, gm, setup) {
     await new Promise(r => setTimeout(r, 1000));
     const seen = id => { const t = scene.tiles.get(id); return t ? (!t.hidden && !!t.object?.visible) : null; };
     return { gm: game.user.isGM, deco: seen(args.deco), one: seen(args.one), two: seen(args.two) };`,
-  { scene: setup.scene, level: setup.ground, deco: made.deco, one: made.one.origin, two: made.two.origin });
+  { scene: setup.scene, level: setup.ground, deco: made.deco, one: made.one.image, two: made.two.image });
   const gmDo = code => gm(`${code}; await new Promise(r => setTimeout(r, 1500)); return true;`, { ...setup, made });
   const states = {};
   states.made = await look();
@@ -175,9 +184,9 @@ async function secrecy(ctx, gm, setup) {
   await mask(false);
   states.back = await look();
   const gmSide = await gm(`
-    const t = scene.tiles.get(args.made.one.origin);
+    const t = scene.tiles.get(args.made.one.image);
     const out = { removedHidden: t?.hidden ?? null, memo: t?.getFlag("darsh-loot", "concealedTile") ?? "none" };
-    for ( const m of [args.made.one, args.made.two] ) await drop({ trigger: scene.regions.get(m.trigger), effect: scene.regions.get(m.effect), origin: scene.tiles.get(m.origin) });
+    for ( const m of [args.made.one, args.made.two] ) await drop({ trigger: scene.regions.get(m.trigger), effect: scene.regions.get(m.effect), origin: scene.regions.get(m.origin), image: scene.tiles.get(m.image) });
     await scene.deleteEmbeddedDocuments("Tile", [args.made.deco]);
     return out;`, { ...setup, made });
   ctx.log(`secrecy, player: ${JSON.stringify(states)}`);
@@ -199,15 +208,16 @@ async function hazardRoundTrip(ctx, gm, setup) {
   const made = await gm(`
     const one = await api.createTrap({ scene, point: { x: 1550, y: 350 }, area: "one", level: args.ground, name: "DAS test hazard" });
     await new Promise(r => setTimeout(r, 1000));
-    return { behavior: one.behavior.uuid, trigger: one.trigger.id, triggerUuid: one.trigger.uuid, effect: one.effect.id, origin: one.origin.id };`, setup);
+    return { behavior: one.behavior.uuid, trigger: one.trigger.id, triggerUuid: one.trigger.uuid, effect: one.effect.id,
+      origin: one.origin.id, image: one.image.id };`, setup);
   if ( !ctx.expect(made?.origin, `hazard: a trap made (${JSON.stringify(made)})`) ) return;
   const look = () => ctx.asPlayer(`
     const scene = game.scenes.get(args.scene);
     if ( canvas.scene?.id !== scene.id || canvas.level?.id !== args.level ) await scene.view({ level: args.level });
     for ( let i = 0; i < 40 && (!canvas.ready || canvas.loading); i++ ) await new Promise(r => setTimeout(r, 250));
     await new Promise(r => setTimeout(r, 1000));
-    const t = scene.tiles.get(args.origin);
-    return { gm: game.user.isGM, tile: t ? (!t.hidden && !!t.object?.visible) : null };`, { scene: setup.scene, level: setup.ground, origin: made.origin });
+    const t = scene.tiles.get(args.image);
+    return { gm: game.user.isGM, tile: t ? (!t.hidden && !!t.object?.visible) : null };`, { scene: setup.scene, level: setup.ground, image: made.image });
   const gmRead = code => gm(`
     const { trapsOfElement } = await import("/modules/darsh-loot/scripts/adapter/trap-group.mjs");
     const { trapHandle } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
@@ -229,12 +239,12 @@ async function hazardRoundTrip(ctx, gm, setup) {
   const back = await gmRead(`
     await api.setHazard(b, { hazard: false });
     await new Promise(r => setTimeout(r, 1500));
-    const t = scene.tiles.get(args.made.origin);
+    const t = scene.tiles.get(args.made.image);
     return { variant: b.system.variant, triggerRegion: b.system.triggerRegion, minSize: b.system.minSize, source: b.system.source.hidden.enabled,
       found: b.system.source.hidden.found, tileHidden: t.hidden, memo: t.getFlag("darsh-loot", "concealedTile") ?? "none" };`);
   const trapAgain = await look();
   await gm(`await drop({ trigger: scene.regions.get(args.made.trigger), effect: scene.regions.get(args.made.effect),
-    origin: scene.tiles.get(args.made.origin) }); return true;`, { ...setup, made });
+    origin: scene.regions.get(args.made.origin), image: scene.tiles.get(args.made.image) }); return true;`, { ...setup, made });
   ctx.log(`hazard round trip: ${JSON.stringify({ trap, asHazard, hazard, back, trapAgain })}`);
   ctx.expect(trap?.tile === false && hazard?.tile === true && asHazard?.variant === "hazard" && asHazard.triggerRegion === null
     && asHazard.source === false, `made a hazard: the player sees its origin tile, not findable (${JSON.stringify([trap, asHazard, hazard])})`);
@@ -259,7 +269,7 @@ async function backInPlay(ctx, gm, setup) {
       height: 100, levels: [args.ground], hidden: false }]);
     await door.update({ "flags.darsh-loot.trap.source": { uuid: statue.uuid, hidden: { enabled: true, found: false } } });
     await new Promise(r => setTimeout(r, 1500));
-    return { zone: one.behavior.uuid, zoneTile: one.origin.id, zoneRegions: [one.trigger.id, one.effect.id], door: door.uuid, doorTile: statue.id };`, setup);
+    return { zone: one.behavior.uuid, zoneTile: one.image.id, zoneRegions: [one.trigger.id, one.effect.id, one.origin.id], door: door.uuid, doorTile: statue.id };`, setup);
   if ( !ctx.expect(made?.doorTile, `back in play: a zone and a door with a tile origin (${JSON.stringify(made)})`) ) return;
   const look = () => ctx.asPlayer(`
     const scene = game.scenes.get(args.scene);
@@ -313,7 +323,7 @@ async function chestImage(ctx, gm, setup) {
     const other = await api.createTrap({ scene, point: { x: 750, y: 1550 }, area: "cell", level: args.ground, name: "DAS test other" });
     await other.behavior.update({ "system.source": { uuid: image.uuid, hidden: { enabled: true, found: true } } });
     await new Promise(r => setTimeout(r, 1500));
-    return { image: image.id, chest: chest.id, other: { trigger: other.trigger.id, origin: other.origin.id } };`, setup);
+    return { image: image.id, chest: chest.id, other: { trigger: other.trigger.id, origin: other.origin.id, image: other.image.id } };`, setup);
   const look = () => ctx.asPlayer(`
     const scene = game.scenes.get(args.scene);
     if ( canvas.scene?.id !== scene.id || canvas.level?.id !== args.level ) await scene.view({ level: args.level });
@@ -328,8 +338,8 @@ async function chestImage(ctx, gm, setup) {
   seen.out = await look();
   await mask(false);
   seen.back = await look();
-  await gm(`for ( const id of [args.made.chest, args.made.other.trigger] ) await scene.regions.get(id)?.delete({ dloTrapDelete: true });
-    for ( const id of [args.made.image, args.made.other.origin] ) await scene.tiles.get(id)?.delete({ dloTrapDelete: true }); return true;`, { ...setup, made });
+  await gm(`for ( const id of [args.made.chest, args.made.other.trigger, args.made.other.origin] ) await scene.regions.get(id)?.delete({ dloTrapDelete: true });
+    for ( const id of [args.made.image, args.made.other.image] ) await scene.tiles.get(id)?.delete({ dloTrapDelete: true }); return true;`, { ...setup, made });
   ctx.expect(seen.before === true && seen.out === false && seen.back === true,
     `a chest whose image is another, spotted trap's origin: out of play hides it, back shows it (${JSON.stringify(seen)})`);
 }
@@ -384,6 +394,9 @@ export default {
     ctx.log(`one around: ${JSON.stringify(one)}`);
     ctx.expect(setup.setting === "one", `the world setting trapArea exists, « one » by default (${setup.setting})`);
     ctx.expect(one?.kind === "zone" && one.trigger && one.effect && one.origin && (one.trigger !== one.effect), "three elements: trigger, effect area, origin");
+    ctx.expect(one?.originKind === "Region" && one.originColor === "#8e6fc8" && JSON.stringify(one.originShape) === JSON.stringify(one.triggerShape)
+      && one.imageOf.origin === true && one.imageOf.trigger === null && one.originLevels.join() === setup.upper,
+      `the origin is a purple region on the trigger's square, the image is its own, the trigger has none (${JSON.stringify([one?.originKind, one?.originColor, one?.originShape, one?.imageOf])})`);
     ctx.expect(JSON.stringify(one?.triggerShape) === JSON.stringify({ type: "rectangle", x: 500, y: 500, w: 100, h: 100, n: null }),
       `the trigger is the one square (${JSON.stringify(one?.triggerShape)})`);
     ctx.expect(JSON.stringify(one?.effectShape) === JSON.stringify({ type: "rectangle", x: 400, y: 400, w: 300, h: 300, n: null }),
@@ -391,7 +404,7 @@ export default {
     ctx.expect(one?.named && (one.named.trigger === one.named.triggerUuid) && (one.named.source === one.named.originUuid),
       `the trap names its trigger and its origin (${JSON.stringify(one?.named)})`);
     ctx.expect(one?.tile && one.tile.hidden === true && one.tile.memo === false && one.tile.x === 550 && one.tile.y === 550 && one.tile.w === 100,
-      `the origin is a tile on the trigger, hidden, with its memo (${JSON.stringify(one?.tile)})`);
+      `its image is a tile on the trigger, hidden, with its memo (${JSON.stringify(one?.tile)})`);
     ctx.expect(one?.hidden?.trigger === true && one.hidden.found === false && one.hidden.source === true, "born hidden: trigger and origin to discover");
     ctx.expect([true, "absent"].includes(one?.linked), `born locked (linked: ${one?.linked})`);
     ctx.expect(one?.triggerLevels.join() === setup.upper && one.effectLevels.join() === setup.upper && one.tile.levels.join() === setup.upper
@@ -406,6 +419,7 @@ export default {
       return { cell, two };`, setup);
     ctx.expect(sizes?.cell.trigger === sizes?.cell.effect && sizes.cell.named.trigger === null && sizes.cell.triggerLevels.join() === setup.ground,
       `« the square alone »: one region, trigger and effect area at once (${JSON.stringify(sizes?.cell?.triggerShape)})`);
+    ctx.expect(sizes?.cell.originKind === "Region" && sizes.cell.origin !== sizes.cell.trigger, `« the square alone »: an origin region of its own`);
     ctx.expect(JSON.stringify(sizes?.two.effectShape) === JSON.stringify({ type: "rectangle", x: 800, y: 800, w: 500, h: 500, n: null }),
       `« two squares »: 5 × 5 (${JSON.stringify(sizes?.two?.effectShape)})`);
 
@@ -414,8 +428,9 @@ export default {
       const other = game.scenes.get(args.hex);
       const made = describe(await api.createTrap({ scene: other, cell: { i: 5, j: 5 }, area: "one" }));
       return { ...made, tiles: other.tiles.size, regions: other.regions.size };`, setup);
-    ctx.expect(hex?.triggerShape?.type === "grid" && hex.triggerShape.n === 1 && hex.effectShape?.type === "grid" && hex.effectShape.n === 7 && hex.tiles === 1,
-      `hex grid: one hex, then the 7 hexes around (${JSON.stringify([hex?.triggerShape, hex?.effectShape])})`);
+    ctx.expect(hex?.triggerShape?.type === "grid" && hex.triggerShape.n === 1 && hex.effectShape?.type === "grid" && hex.effectShape.n === 7 && hex.tiles === 1
+      && hex.regions === 3 && hex.originShape?.n === 1,
+      `hex grid: one hex, then the 7 hexes around, the origin one hex (${JSON.stringify([hex?.triggerShape, hex?.effectShape, hex?.originShape])})`);
 
     // 4. A container as carrier.
     const carrier = await gm(`
@@ -436,7 +451,7 @@ export default {
     if ( !setup.token ) { ctx.log("no character owned by « claude player »: player side not applicable"); return; }
     const trap = await gm(`
       const made = await api.createTrap({ scene, point: { x: 550, y: 350 }, area: "one", level: args.ground, name: "DAS test seen trap" });
-      return { behavior: made.behavior.uuid, trigger: made.trigger.id, effect: made.effect.id, origin: made.origin.id };`, setup);
+      return { behavior: made.behavior.uuid, trigger: made.trigger.id, effect: made.effect.id, image: made.image.id };`, setup);
     // `force: false` reads what is drawn without redrawing first: what the module's own hooks drew.
     const look = (force = true) => ctx.asPlayer(`
       const scene = game.scenes.get(args.scene);
@@ -447,9 +462,9 @@ export default {
       const highlight = await import("/modules/darsh-loot/scripts/runtime/highlight.mjs");
       if ( args.force ) highlight.redraw();
       const s = highlight.highlightState();
-      const tile = scene.tiles.get(args.origin);
+      const tile = scene.tiles.get(args.image);
       return { gm: game.user.isGM, traps: s.traps, effects: s.effects, drawn: s.drawn, tileHidden: tile?.hidden ?? null, tileVisible: !!tile?.object?.visible };`,
-    { scene: setup.scene, level: setup.ground, token: setup.token, origin: trap?.origin, force });
+    { scene: setup.scene, level: setup.ground, token: setup.token, image: trap?.image, force });
     const write = changes => gm(`await fromUuidSync(args.behavior).update(args.changes); await new Promise(r => setTimeout(r, 1500)); return true;`,
       { ...setup, behavior: trap?.behavior, changes });
     const states = {};

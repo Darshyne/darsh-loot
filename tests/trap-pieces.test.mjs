@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { trapsToDraw, trapPiecesToDraw, pieceState, pieceCss, TRAP_PIECE_COLORS, FORMER_AREA_COLORS } from "../module/scripts/core/trap-draw.mjs";
+import { trapsToDraw, trapPiecesToDraw, insetOrigins, insetPolygons, sameSquares, pieceState, pieceCss, TRAP_PIECE_COLORS, FORMER_AREA_COLORS } from "../module/scripts/core/trap-draw.mjs";
 
 const trigger = { id: "trigger" };
 const origin = { id: "origin" };
@@ -127,6 +127,33 @@ describe("the trap whose window is open (TRP-123)", () => {
     const other = { trigger: { id: "t2" }, source: null, effect: null, triggerKnown: false, armed: true };
     const out = trapPiecesToDraw([other, state({ edited: true })]);
     expect(out.map(p => p.state)).toEqual(["edit", "edit", "edit", "hidden"]);
+  });
+});
+
+describe("an origin region on its trigger's squares is drawn a little inside (TRP-128)", () => {
+  const square = [[0, 0, 100, 0, 100, 100, 0, 100]];
+  const turned = [[100, 100, 0, 100, 0, 0, 100, 0]];   // the same corners, from another one
+  const region = { id: "origin", documentName: "Region" };
+  const pieces = (polygons, place=region) => [{ role: "trigger", place: trigger, polygons: square }, { role: "origin", place, polygons },
+    { role: "area", place: area, polygons: square }];
+  it("the same squares, whatever the order of the corners; elsewhere is not", () => {
+    expect(sameSquares(square, turned)).toBe(true);
+    expect(sameSquares(square, [[100, 0, 200, 0, 200, 100, 100, 100]])).toBe(false);
+    expect(sameSquares([], [])).toBe(false);
+  });
+  it("only the origin is set in, on all sides", () => {
+    const [t, o, a] = insetOrigins(pieces(square), 6);
+    expect(o.polygons).toEqual([[6, 6, 94, 6, 94, 94, 6, 94]]);
+    expect([t.polygons, a.polygons]).toEqual([square, square]);
+  });
+  it("an origin elsewhere, or that is a tile, keeps its line", () => {
+    const away = [[300, 0, 400, 0, 400, 100, 300, 100]];
+    expect(insetOrigins(pieces(away))[1].polygons).toEqual(away);
+    expect(insetOrigins(pieces(square, { documentName: "Tile" }))[1].polygons).toEqual(square);
+  });
+  it("too small to be set in: left as it is", () => {
+    const dot = [[0, 0, 10, 0, 10, 10, 0, 10]];
+    expect(insetPolygons(dot, 6)).toBe(dot);
   });
 });
 

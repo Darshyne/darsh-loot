@@ -1,15 +1,16 @@
 /**
- * Lot 3c (TRP-07, TRP-11, TRP-13): create a trap with its three elements, in one gesture, at the GM's. The gestures that call it
+ * Lot 3c (TRP-07, TRP-11, TRP-13, TRP-124): create a trap with its three elements, in one gesture, at the GM's. The gestures that call it
  * (drag a trap actor, a button, the right-click menu) are lot 5: here it is a ready function, exposed as `api.createTrap`.
  *
  * On a grid space:
  * - the **trigger**: a region of that one space;
  * - the **effect area**: that space and `n` spaces around it (world setting `trapArea`, or `area`), a region carrying the
  *   « DAS · Trap » behavior (the 0.17 format, unchanged: the behavior's region is the effect area, `triggerRegion` names the
- *   trigger). With n = 0 there is one region only, trigger and effect area at once (no relay);
- * - the **origin**: a tile on that space (the trap actor's image, else the core's trap icon), named as the behavior's
- *   `source.uuid`. It is born hidden, with the module's own memo of its first state (`concealedTile`, runtime/hidden.mjs
- *   `syncTrapParts`): it shows once the origin is spotted. Never a token (TRP-13).
+ *   trigger). With n = 0 there is one region for both, trigger and effect area at once (no relay);
+ * - the **origin**: a region of that one space too (`flags.darsh-loot.trapSource`), named as the behavior's `source.uuid`, and its
+ *   image: a tile (the trap actor's image, else the core's trap icon) linked to that region (`flags.darsh-loot.tile`), which goes
+ *   with it but may be moved alone (runtime/follow.mjs). The tile is born hidden, with the module's own memo of its first state
+ *   (`concealedTile`, runtime/concealed-regions.mjs `syncTrapParts`): it shows once the origin is spotted. Never a token (TRP-13).
  * Everything goes to the given level (the viewed one by default); the tile stands on that level's floor. The trap is born hidden
  * (the schema's `hidden.enabled` starts true) and locked (no `linked` field written: absent reads as locked, lot 3b).
  * A trapped container or door (`carrier`) gets no effect area and no tile: it hits only whoever opens it (TRP-07).
@@ -49,6 +50,19 @@ async function actorOf(actor) {
   return doc ?? null;
 }
 
+/**
+ * The data of a trap's source region (TRP-124; also the conversion at « Save », runtime/trap-source-region.mjs): one space, purple, its
+ * image linked. Seen by the GM on the regions layer only, like the other regions made here.
+ */
+export function sourceRegionData({ id, name, levels, shape, tile, hidden=false, elevation=null }) {
+  return { _id: id, name: loc("TrapCreate.SourceName", { name }), color: pieceCss("origin"), levels, shapes: [shape], behaviors: [],
+    ...(elevation ? { elevation } : {}), visibility: CONST.REGION_VISIBILITY.LAYER, hidden,
+    flags: { [MODULE_ID]: { createdTrap: true, trapSource: true, tile } } };
+}
+
+/** The shape of the one space under this point. */
+export const spaceAt = (scene, point) => areaShape(scene, placeOf(scene, { point }), 0);
+
 /** The trigger's space: its offset and the centre of what the trap is drawn on (the space's centre; on a gridless map, the point). */
 function placeOf(scene, { point, cell }) {
   const grid = scene.grid;
@@ -80,10 +94,10 @@ function levelOf(scene, level) {
 
 /**
  * The documents to create, with their ids chosen here so that the behavior can name its trigger and its origin in the same write.
- * @returns {{ tile: object, regions: object[], ids: { tile: string, trigger: string, effect: string } }}
+ * @returns {{ tile: object, regions: object[], ids: { tile: string, trigger: string, effect: string, source: string } }}
  */
 export function trapPlan(scene, { place, n, level, name, img, actor, system=null, outOfPlay=false }) {
-  const ids = { tile: foundry.utils.randomID(), trigger: foundry.utils.randomID() };
+  const ids = { tile: foundry.utils.randomID(), trigger: foundry.utils.randomID(), source: foundry.utils.randomID() };
   ids.effect = n ? foundry.utils.randomID() : ids.trigger;
   const uuid = (kind, id) => `${scene.uuid}.${kind}.${id}`;
   const levels = level ? [level] : [];
@@ -96,7 +110,7 @@ export function trapPlan(scene, { place, n, level, name, img, actor, system=null
     hidden: true, flags: { [MODULE_ID]: { concealedTile: false, trapOrigin: true } }
   };
   // Lot 5: `system` adds settings (a prototype token's, core/trap-draft.mjs `prototypeSystem`); the trap's own links always win.
-  const own = { label: name, actor: actor?.uuid ?? null, triggerRegion: n ? uuid("Region", ids.trigger) : null, source: { uuid: uuid("Tile", ids.tile) } };
+  const own = { label: name, actor: actor?.uuid ?? null, triggerRegion: n ? uuid("Region", ids.trigger) : null, source: { uuid: uuid("Region", ids.source) } };
   const extra = foundry.utils.deepClone(system ?? {});
   const behavior = { name, type: TRAP_ZONE, system: { ...extra, ...own, source: { ...(extra.source ?? {}), ...own.source } } };
   const region = (id, regionName, color, shape, behaviors) => ({ _id: id, name: regionName, color, levels, shapes: [shape], behaviors,
@@ -108,6 +122,7 @@ export function trapPlan(scene, { place, n, level, name, img, actor, system=null
     flags: { [MODULE_ID]: { createdTrap: true } } });
   const trigger = region(ids.trigger, loc("TrapCreate.TriggerName", { name }), pieceCss("trigger"), areaShape(scene, place, 0), n ? [] : [behavior]);
   const regions = n ? [trigger, region(ids.effect, loc("TrapCreate.EffectName", { name }), pieceCss("area"), areaShape(scene, place, n), [behavior])] : [trigger];
+  regions.push(sourceRegionData({ id: ids.source, name, levels, shape: areaShape(scene, place, 0), tile: ids.tile, hidden: outOfPlay === true }));
   return { tile, regions, ids };
 }
 
@@ -127,7 +142,7 @@ async function trapCarrier(given, actor, outOfPlay=false) {
   const before = carrierBefore(carrier, container);
   await carrier.update({ ...foundry.utils.flattenObject({ [prefix]: { ...carrierTrapFields(actor?.uuid ?? null), masked: outOfPlay === true } }), ...marks });
   return { kind: container ? "container" : "door", carrier, behavior: container ? carrier : null,
-    trigger: container ? carrier.region : null, effect: null, origin: null, before };
+    trigger: container ? carrier.region : null, effect: null, origin: null, image: null, before };
 }
 
 /**
@@ -156,7 +171,8 @@ function carrierBefore(carrier, container) {
  *   new zone's behavior; `outOfPlay` (lot 5, TRP-42): the trap is born out of play (zone: its regions hidden; door, container:
  *   `trap.masked`) — the GM's gestures make it so until the window's first « Save »
  * @returns {Promise<{ kind: "zone"|"container"|"door", behavior: RegionBehavior|null, trigger: RegionDocument|null,
- *   effect: RegionDocument|null, origin: TileDocument|null, before?: object[] }>}  `before` (container, door): the updates that
+ *   effect: RegionDocument|null, origin: RegionDocument|null, image: TileDocument|null, before?: object[] }>}  `origin`: the source
+ *   region, `image`: its tile (TRP-124); `before` (container, door): the updates that
  *   put the object's former trap back (lot 5, TRP-42)
  */
 export async function createTrap({ scene, point, cell, level, actor=null, area, name, img, carrier, system=null, outOfPlay=false }={}) {
@@ -177,6 +193,7 @@ export async function createTrap({ scene, point, cell, level, actor=null, area, 
     op.did(loc("TrapCreate.DidRegions"), () => scene.deleteEmbeddedDocuments("Region", regions.map(r => r.id), UNDO()));
     const effect = scene.regions.get(plan.ids.effect);
     return { kind: "zone", behavior: effect?.behaviors.find(b => b.type === TRAP_ZONE) ?? null,
-      trigger: scene.regions.get(plan.ids.trigger) ?? null, effect: effect ?? null, origin: tile };
+      trigger: scene.regions.get(plan.ids.trigger) ?? null, effect: effect ?? null,
+      origin: scene.regions.get(plan.ids.source) ?? null, image: tile };
   });
 }

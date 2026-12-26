@@ -15,6 +15,7 @@ import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea, repaintFormerAr
 import { groupActions } from "./trap-editor-group.mjs";
 import { redraw as redrawHighlight } from "./highlight.mjs";
 import { exportTrapFile, resolveImport, saveDraft } from "./trap-export.mjs";
+import { convertSource } from "./trap-source-region.mjs";
 import { dropBorn, saveSimple } from "./trap-simple.mjs";
 
 /**
@@ -34,11 +35,12 @@ export async function saveTrap(carrier, changes, { draft, area }={}) {
   let all = changes;
   await operation({ label: loc("TrapEditor.SaveLabel"), journal: false, secret: true }, async op => {
     const written = area ? await writeArea(carrier, draft, area, op) : null;
-    all = { ...changes, ...(written?.changes ?? {}) };
+    const converted = await convertSource(carrier, draft, op);   // TRP-130: the origin tile of an older trap gets its region
+    all = { ...changes, ...(written?.changes ?? {}), ...converted.changes };
     if ( !Object.keys(all).length ) return;
     // A region written in this « Save » is out of Ctrl+Z (runtime/trap-area.mjs): the trap's own update goes out with it, or Ctrl+Z
     // on a door or a token would undo the link alone and leave a region owned by nobody (lot 4b, second review, A).
-    const options = written?.wrote ? { isUndo: true } : {};
+    const options = (written?.wrote || converted.wrote) ? { isUndo: true } : {};
     const before = Object.fromEntries(Object.keys(all).map(k => [k, foundry.utils.getProperty(target._source, k) ?? null]));
     await target.update(all, options);
     op.did(loc("TrapEditor.SaveLabel"), () => target.update(before, options));

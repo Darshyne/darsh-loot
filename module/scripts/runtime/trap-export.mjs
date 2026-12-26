@@ -8,6 +8,7 @@ import { exportTrap, exportFileName, keepChecks } from "../core/trap-export.mjs"
 import { draftChanges } from "../core/trap-draft.mjs";
 import { sourcesOf } from "../core/trap-export-link.mjs";
 import { leftOutText } from "../apps/trap-import-dialog.mjs";
+import { sourceToConvert } from "./trap-source-region.mjs";
 
 /**
  * What the file needs to know of the trap actor: its UUID, name and recorded sources.
@@ -77,10 +78,11 @@ export async function resolveImport(file) {
  * @param {{ area?: object|null, imported?: string[] }} options  `area`: lot 4b's area, when it changed; `imported`: the DC fields an
  *   import set
  * @param {(changes: object, extra: { draft: object, area: object|null }) => Promise<boolean>} save
- * @returns {Promise<boolean>} saved (true also when nothing changed)
+ * @returns {Promise<boolean>} saved (true also when nothing changed). A trap whose origin is still a tile the module made is written even
+ *   unchanged: « Save » gives it its source region (TRP-130)
  */
 export async function saveDraft(carrier, initial, draft, { area=null, imported=[] }={}, save) {
   const changes = keepChecks(carrier.kind, draftChanges(carrier.kind, initial, draft), draft, { imported });
-  if ( !Object.keys(changes).length && !area ) return true;
+  if ( !Object.keys(changes).length && !area && !sourceToConvert(carrier, draft) ) return true;
   return save(changes, { draft, area });
 }

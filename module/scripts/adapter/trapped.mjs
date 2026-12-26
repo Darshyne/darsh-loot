@@ -87,6 +87,12 @@ export function autoRegionOf(token) {
   return token?.parent?.regions.find(r => r.getFlag(MODULE_ID, "trapToken") === token.id) ?? null;
 }
 
+/**
+ * TRP-124: a region the module made as a trap's origin (the creation tool, or the conversion at « Save », TRP-130). Its linked tile
+ * (`flags.darsh-loot.tile`) is the origin's image: it goes with the region, but moves alone (runtime/follow.mjs).
+ */
+export const createdSource = doc => (doc?.documentName === "Region") && (doc.getFlag?.(MODULE_ID, "trapSource") === true);
+
 /** Un document de la scène désigné par son UUID (région, tuile), ou null s'il n'existe pas ou est ailleurs. */
 function placed(uuid, scene, types) {
   if ( !uuid ) return null;
@@ -190,9 +196,10 @@ export const anyKnown = h => handleKnown(h) || sourceKnown(h);
 /**
  * Lot 1a (OBJ-30): the regions whose core « Hidden » switch masks the trap — the region it is set on (a container, a trap zone: its
  * effect area) and its trigger region. Lot 3a-4: hiding one of them masks the whole group (runtime/trap-mask.mjs). The one place that
- * says which regions count (owner, 2026-12-21: a zone hidden by its effect area is out of play too, as lot 1a has it).
+ * says which regions count (owner, 2026-12-21: a zone hidden by its effect area is out of play too, as lot 1a has it). TRP-131: the
+ * source region the module made counts as well; a region the GM named as origin does not (it may be anything on the map).
  */
-export const maskingRegions = h => [h?.region, h?.triggerRegion].filter(Boolean);
+export const maskingRegions = h => [h?.region, h?.triggerRegion, createdSource(h?.source?.doc) ? h.source.doc : null].filter(Boolean);
 
 /**
  * Lot 1a (OBJ-30), lot 3a-4: the trap is masked from players — one of its masking regions is hidden, or its own mark is set
