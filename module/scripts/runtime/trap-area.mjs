@@ -198,7 +198,8 @@ export const areaPreviewState = () => (drawn ? { ...drawn } : null);
 
 /**
  * Draws the preview again from where the trap's elements are now (TRP-123): called at each redraw of the outlines
- * (runtime/highlight.mjs), so a trap moved or reshaped while its window is open takes its preview along. The squares of the effect
+ * (runtime/highlight.mjs), so a trap moved or reshaped while its window is open takes its preview along. The window asks for it only
+ * for a layout chosen in it and not saved yet (TRP-140, apps/trap-editor-area.mjs): never for the layout the trap already had. The squares of the effect
  * area in its colour, the trigger or the object outlined in the trigger's. A layout the effect area already has on the scene draws
  * nothing: the region itself shows it — the preview only tells what « Save » would change.
  */

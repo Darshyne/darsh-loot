@@ -6,6 +6,7 @@
 import { loc } from "../shared.mjs";
 import { sourceTile } from "../adapter/trap-origin.mjs";
 import { word } from "./trap-editor-words.mjs";
+import { resyncArea } from "./trap-editor-area.mjs";
 
 /** The name of each part, as on its card. */
 const PARTS = Object.freeze({ trigger: "TrapEditor.Card.Trigger", origin: "TrapEditor.Card.Origin", area: "TrapEditor.Card.Area" });
@@ -58,7 +59,11 @@ export function sceneToolsContext(app) {
 /** The core's gestures, then « Done »; what the trap's elements were is kept for « Cancel » (TRP-95). */
 async function edit(app, elements) {
   const keep = before => { for ( const [key, data] of before ) if ( !app.sceneSnapshots.has(key) ) app.sceneSnapshots.set(key, data); };
-  if ( await app.actions.editOnScene?.(elements, app, keep) ) app.render();
+  const shapes = () => JSON.stringify(sceneElements(app).regions.find(r => r.roles.includes("area"))?.doc.toObject().shapes ?? null);
+  const before = shapes();
+  const edited = await app.actions.editOnScene?.(elements, app, keep);
+  resyncArea(app, { areaEdited: shapes() !== before });   // a hand edit ends the layout the area was made with (TRP-140)
+  if ( edited ) app.render();
 }
 
 function onEditRegions() {

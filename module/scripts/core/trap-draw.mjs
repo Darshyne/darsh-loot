@@ -7,7 +7,11 @@
  * - the **effect area**: red as soon as the trigger **or** the origin is spotted, while the trap is armed (today it waited for the
  *   origin, and was orange). Drawn as a thinner line without a veil, so that the trigger inside it stays readable;
  * - nothing for a disarmed trap; nothing for a trap out of play, except for the GM with the key;
- * - one place is drawn once: a solid outline wins over an effect line (a one-square trap, a trigger inside its area).
+ * - one place is drawn once: a solid outline wins over an effect line (a one-square trap, a trigger inside its area);
+ * - `shape` says along what a region is drawn: `"own"`, its own polygons — the effect area, and a trigger creatures walk on, so that
+ *   a player sees every square not to step on; `"image"`, the outline of its own image when it has one — an origin, and a trigger that
+ *   is an object (a trapped chest, a lever); never the image of another piece of the trap standing inside it. Before, any region holding an image was drawn as that image: a 2 × 2
+ *   trigger and its effect area both shrank to the origin's image standing inside them (owner, 2026-12-26).
  * Whether the client sees the place (level, sight) is the caller's `visible` test.
  */
 
@@ -17,6 +21,7 @@ export const TRAP_DRAW_COLORS = Object.freeze({ trap: 0xe0312b, concealed: 0x9d8
 /**
  * @typedef {object} TrapDrawState
  * @property {object|null} trigger        Its trigger region (null for a door: drawn apart).
+ * @property {boolean} [walkedOn]         The trigger is a zone creatures walk on (not a trapped chest, nor something clicked).
  * @property {object|null} source         Its origin (a region, a tile, a token), when it has one of its own.
  * @property {object|null} effect         Its effect area.
  * @property {boolean} triggerKnown       The trigger is spotted.
@@ -31,22 +36,23 @@ export const TRAP_DRAW_COLORS = Object.freeze({ trap: 0xe0312b, concealed: 0x9d8
 /**
  * @param {TrapDrawState[]} traps
  * @param {{ concealedToo?: boolean, visible?: (place: object) => boolean }} [options]
- * @returns {{ place: object, color: number, style: "solid"|"effect" }[]}
+ * @returns {{ place: object, color: number, style: "solid"|"effect", shape: "own"|"image" }[]}
  */
 export function trapsToDraw(traps, { concealedToo=false, visible=() => true }={}) {
   const out = [];
-  const add = (place, color, style) => {
-    if ( place && !out.some(o => o.place === place) && visible(place) ) out.push({ place, color, style });
+  const add = (place, color, style, shape) => {
+    if ( place && !out.some(o => o.place === place) && visible(place) ) out.push({ place, color, style, shape });
   };
   const shown = traps.filter(t => !t.disarmed && (!t.masked || concealedToo));
   for ( const t of shown ) {
-    if ( t.triggerKnown ) add(t.trigger, TRAP_DRAW_COLORS.trap, "solid");
-    else if ( concealedToo && t.triggerConcealed ) add(t.trigger, TRAP_DRAW_COLORS.concealed, "solid");
-    if ( t.sourceKnown ) add(t.source, TRAP_DRAW_COLORS.trap, "solid");
-    else if ( concealedToo && t.sourceConcealed ) add(t.source, TRAP_DRAW_COLORS.concealed, "solid");
+    const own = t.walkedOn ? "own" : "image";
+    if ( t.triggerKnown ) add(t.trigger, TRAP_DRAW_COLORS.trap, "solid", own);
+    else if ( concealedToo && t.triggerConcealed ) add(t.trigger, TRAP_DRAW_COLORS.concealed, "solid", own);
+    if ( t.sourceKnown ) add(t.source, TRAP_DRAW_COLORS.trap, "solid", "image");
+    else if ( concealedToo && t.sourceConcealed ) add(t.source, TRAP_DRAW_COLORS.concealed, "solid", "image");
   }
   for ( const t of shown ) {
-    if ( (t.triggerKnown || t.sourceKnown) && t.armed ) add(t.effect, TRAP_DRAW_COLORS.trap, "effect");
+    if ( (t.triggerKnown || t.sourceKnown) && t.armed ) add(t.effect, TRAP_DRAW_COLORS.trap, "effect", "own");
   }
   return out;
 }

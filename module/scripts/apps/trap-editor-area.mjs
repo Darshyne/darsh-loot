@@ -74,16 +74,37 @@ export function exportedArea(app) {
   return app.area ? { ...app.area } : "custom";
 }
 
+/**
+ * The preview on the scene (the GM's client only) exists only for a layout chosen in this window and not saved yet — what « Save »
+ * would write (owner, 2026-12-26: nothing shows on the scene that the GM did not just ask for). Back on the layout the trap had when
+ * the window opened, or with none chosen, nothing is drawn.
+ */
+function showChoice(app) {
+  app.actions.preview?.(app.draft, areaChanged(app));
+}
+
 /** Lot 4d, option A: a file's layout (already checked against this window) taken as if its thumbnail was clicked; « Save » draws it. */
 export function importedArea(app, area) {
   app.area = { ...area };
-  app.actions.preview?.(app.draft, app.area);
+  showChoice(app);
 }
 
-/** Shows the choice on the scene (the GM's client only) and redraws the simple view. */
+/** Shows the choice on the scene and redraws the simple view. */
 function refresh(app) {
-  app.actions.preview?.(app.draft, app.area);
+  showChoice(app);
   app.render({ parts: ["simple"] });
+}
+
+/**
+ * After the trap's regions were edited by hand on the scene (TRP-140): the layout is read again from what the scene holds now. A
+ * trigger or an effect area reshaped by hand no longer « has » the layout it was made with: the window stops naming it, shows nothing
+ * of it and « Save » writes nothing of it. A layout chosen in this window and not saved yet stays, its preview following the trigger —
+ * unless the effect area itself was edited by hand: the hand edit wins.
+ */
+export function resyncArea(app, { areaEdited=false }={}) {
+  if ( !app.areaInfo || (areaChanged(app) && !areaEdited) ) return;
+  initArea(app);
+  showChoice(app);
 }
 
 /**

@@ -10,7 +10,9 @@
  *   déclencheur et sa source se repèrent chacun. Lot 3c (TRP-21, TRP-86): once either is spotted, the **effect area** shows in red
  *   too, as a thinner line, while the trap is armed (core/trap-draw.mjs).
  * - Forme : la zone qui contient une tuile visible prend le **contour de l'image** de la tuile (adapter/tile-outline.mjs,
- *   gardé en cache) ; sinon les polygones de la région ; un cadavre, un anneau sous son token.
+ *   gardé en cache) ; sinon les polygones de la région ; un cadavre, un anneau sous son token. A trap's trigger that creatures
+ *   walk on and its effect area are the exception: always along their own shape, whatever image stands in them (the origin's
+ *   image of a created trap stands in both) — a player must see every square not to step on (core/trap-draw.mjs `shape`).
  * - TRP-121, TRP-122 (2026-12-26): on a GM's client, unless its setting `trapPieceColors` is off, the traps are drawn by piece
  *   instead — trigger red, origin purple, effect area orange, the line telling the state — and **every** piece of every trap, with
  *   no key held and in combat too; a disarmed trap keeps its trigger as a thin pale line (core/trap-draw.mjs `trapPiecesToDraw`,
@@ -26,7 +28,8 @@ import { behaviorConcealed, tilesIn } from "../adapter/hidden.mjs";
 import { tileShape } from "../adapter/tile-outline.mjs";
 import { searchableCorpse, lootView } from "../adapter/dnd5e.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
-import { trappedThings, handleKnown, sourceKnown, allTraps, wallEnds, clickTrapsOn, trapMasked } from "../adapter/trapped.mjs";
+import { sourceTile, regionOwnTiles } from "../adapter/trap-origin.mjs";
+import { trappedThings, handleKnown, sourceKnown, allTraps, wallEnds, clickTrapsOn, trapMasked, enterActivated } from "../adapter/trapped.mjs";
 import { trapsToDraw as trapDrawPlan, TRAP_DRAW_COLORS, trapPiecesToDraw, insetOrigins, pieceState, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 import { isHazard } from "../core/hazards.mjs";
 import { trapPieceGraphics } from "./trap-piece-draw.mjs";
@@ -87,6 +90,7 @@ function trapStates() {
   const now = game.time.worldTime;
   return allTraps(canvas.scene).map(h => ({
     trigger: h.wall ? null : h.triggerRegion, source: h.source.doc, effect: h.effectRegion,
+    walkedOn: (h.kind === "zone") && enterActivated(h),
     triggerKnown: handleKnown(h), sourceKnown: !!h.source.doc && sourceKnown(h),
     triggerConcealed: concealed(h.hidden), sourceConcealed: !!h.source.doc && concealed(h.source.hidden),
     armed: armedAt(h.trap, now), disarmed: !!h.trap.disarmed, masked: trapMasked(h), hazard: isHazard(h.trap),
@@ -135,15 +139,22 @@ function trapsToDraw(concealedToo=false) {
   return trapDrawPlan(trapStates(), { concealedToo, visible: place => placeViewed(place) && placeSeen(place) });
 }
 
-/** Les polygones d'un endroit de piège : une région (ou le contour de sa tuile), le contour d'une tuile, ou les cases d'un token. */
-function placePolygons(place) {
+/**
+ * The polygons of a trap's place: a tile's outline, a token's squares, or a region — along its own shape (`shape` "own": a trigger
+ * creatures walk on, an effect area) or along the image standing in it (core/trap-draw.mjs).
+ */
+function placePolygons(place, shape="image") {
   if ( place.documentName === "Tile" ) return [tileOutline(place)];
   // Un token piège (0.17.0) : le cadre de ses cases.
   if ( place.documentName === "Token" ) {
     const r = place.object?.bounds;
     return r ? [[r.x, r.y, r.right, r.y, r.right, r.bottom, r.x, r.bottom]] : [];
   }
-  return regionPolygons(place);
+  if ( shape === "own" ) return (place.polygons ?? []).map(p => p.points);
+  // Its own image only: the source region's linked image, or the image of a trapped object's zone — never the image of another
+  // piece of the trap that merely stands inside it (regionOwnTiles leaves out a trap's source image, and a created trap's regions).
+  const image = sourceTile(place) ?? regionOwnTiles(place).find(t => t.object?.visible) ?? null;
+  return image?.object?.visible ? [tileOutline(image)] : (place.polygons ?? []).map(p => p.points);
 }
 
 /** Une porte est-elle sur le niveau affiché ? */
@@ -268,9 +279,9 @@ export function redraw() {
   const pieces = byPiece() ? piecesToDraw() : null;
   // Toujours : les pièges repérés, en rouge (le MJ voit aussi, en mauve avec la touche, ceux qui sont encore cachés).
   if ( !pieces ) {
-    for ( const { place, color, style } of trapsToDraw(keyHeld()) ) {
+    for ( const { place, color, style, shape } of trapsToDraw(keyHeld()) ) {
       const draw = (style === "effect") ? drawEffect : drawOutline;
-      for ( const points of placePolygons(place) ) draw(g, points, color);
+      for ( const points of placePolygons(place, shape) ) draw(g, points, color);
     }
     for ( const h of doorsToDraw() ) drawDoor(g, h.wall, COLORS.trap);
   }
@@ -306,7 +317,7 @@ function sizeOf(polygons) {
 
 /**
  * Ce qui est dessiné, pour les tests : nombre de zones et de cadavres. `traps`, `effects` and `doors` count the players' outline (what
- * this client would draw without the GM's colours); `pieces` (TRP-121) lists what a GM's client draws by piece, null otherwise.
+ * this client would draw without the GM's colours), `outline` what each of them is drawn along and its size; `pieces` (TRP-121) lists what a GM's client draws by piece, null otherwise.
  */
 export function highlightState() {
   const traps = trapsToDraw();
@@ -317,6 +328,7 @@ export function highlightState() {
   return { active, combat: inCombat(), traps: traps.filter(t => (t.style === "solid") && (t.color === COLORS.trap)).length,
     effects: traps.filter(t => t.style === "effect").length, doors: doorsToDraw().length, zones: active ? zonesToDraw(canvas.scene).length : 0,
     corpses: active ? corpsesToDraw().length : 0, pieces, areaPreview: areaPreviewState(),
+    outline: traps.map(t => ({ uuid: t.place.uuid, style: t.style, shape: t.shape, size: sizeOf(placePolygons(t.place, t.shape)) })),
     drawn: (layer?.children ?? []).reduce((n, child) => n + (child.geometry?.graphicsData?.length ?? 0), 0) };
 }
 

@@ -51,3 +51,20 @@ describe("one place is drawn once", () => {
     expect(drawn([state({ trigger: null, source: null, triggerKnown: true, triggerConcealed: false })])).toEqual(["area:effect:red"]);
   });
 });
+
+describe("along what a region is drawn (owner, 2026-12-26: a player must see every square of the trigger)", () => {
+  const shapes = (list, options) => trapsToDraw(list, options).map(d => `${d.place.id}:${d.shape}`);
+  const found = { triggerKnown: true, triggerConcealed: false, sourceKnown: true, sourceConcealed: false };
+  it("a trigger creatures walk on and the effect area keep their own shape; the origin takes its image's", () => {
+    expect(shapes([state({ ...found, walkedOn: true })])).toEqual(["trigger:own", "origin:image", "area:own"]);
+  });
+  it("a trigger that is an object (a trapped chest, a lever) takes its image's outline", () => {
+    expect(shapes([state({ ...found, walkedOn: false })])).toEqual(["trigger:image", "origin:image", "area:own"]);
+  });
+  it("still hidden, for the GM with the key: the same shapes", () => {
+    expect(shapes([state({ walkedOn: true })], { concealedToo: true })).toEqual(["trigger:own", "origin:image"]);
+  });
+  it("a one-region trap or a hazard (trigger = area): its own shape", () => {
+    expect(shapes([state({ effect: trigger, source: null, triggerKnown: true, triggerConcealed: false, walkedOn: true })])).toEqual(["trigger:own"]);
+  });
+});

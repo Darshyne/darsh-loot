@@ -166,7 +166,6 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onRender(context, options) {
     super._onRender(context, options);
-    if ( options.isFirstRender ) this.actions.preview?.(this.draft, this.area);
     this.#applyToggles();
     for ( const zone of this.element.querySelectorAll("[data-dlo-drop]") ) {
       zone.addEventListener("dragover", event => event.preventDefault());
