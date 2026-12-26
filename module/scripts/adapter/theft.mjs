@@ -42,12 +42,12 @@ export function triedBy(actor, thiefId) {
 const conversions = () => Object.fromEntries(Object.entries(CONFIG.DND5E.currencies).map(([k, c]) => [k, c.conversion]));
 
 /**
- * How many of a line one theft takes, hence what its weight and value are judged on: one weapon at a time from a creature (owner's
- * decision of 2026-12-26: identical daggers planted in it share a line), the whole line for anything else, and from a character.
+ * How many of a line one theft takes, hence what its weight and value are judged on: one weapon at a time (owner's decisions of
+ * 2026-12-26, from a creature then from a character: identical daggers share a line), the whole line for anything else.
  */
 export function theftShare(item) {
   const all = item.system.quantity ?? 1;
-  return ((item.type === "weapon") && (item.actor?.type === "npc")) ? Math.min(1, all) : all;
+  return (item.type === "weapon") ? Math.min(1, all) : all;
 }
 
 /** Poids de ce qu'un vol prend, en lb, quelle que soit l'unité du monde. */
@@ -56,7 +56,8 @@ function weightLb(item) {
   // 0.21.0 : la pile entière, contenu compris pour un sac (dnd5e `totalWeightIn`, nombre pour un objet porté par un acteur).
   try {
     const total = item.system.totalWeightIn?.("lb");
-    if ( Number.isFinite(total) ) return (share === all) ? total : (total * share) / all;
+    // Rounded: twelve daggers of 0.4 kg make 12.000000000000002 lb, and one of them would weigh more than the 1 lb of the first step.
+    if ( Number.isFinite(total) ) return (share === all) ? total : Math.round((total * share * 1e6) / all) / 1e6;
   } catch { /* repli ci-dessous */ }
   const w = item.system.weight ?? {};
   const total = (Number(w.value) || 0) * share;

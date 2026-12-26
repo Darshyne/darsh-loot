@@ -80,6 +80,15 @@ export async function requestSteal(source, thief, itemId) {
   return result;
 }
 
+/** What one theft moves of this item, for `transfer`: one weapon of a line (`theftShare`), the whole line of anything else. */
+const stolenShare = item => (item?.type === "weapon") ? { quantities: { [item.id]: theftShare(item) } } : {};
+
+/** One of several identical weapons was taken: the next one is another object, with its own try. */
+async function reopenLine(actor, thiefId, item) {
+  if ( (item?.type !== "weapon") || !actor.items.has(item.id) ) return;
+  await actor.setFlag(MODULE_ID, `tried.${thiefId}`, [...triedBy(actor, thiefId)].filter(id => id !== item.id));
+}
+
 async function handleSteal(payload, { user }) {
   const { source, looter } = checkAccess(payload, user);
   const victim = source.doc;
@@ -105,16 +114,12 @@ async function handleSteal(payload, { user }) {
   let shown = "";
   if ( ok ) {
     const stolen = stolenFlag({ from: victim.name, fromUuid: actor.uuid, place: victim.parent?.name, time: game.time.worldTime });
-    const what = (payload.itemId === "coins") ? { coins: true } : { itemIds: [payload.itemId], stolen,
-      ...(target?.type === "weapon" ? { quantities: { [payload.itemId]: theftShare(target) } } : {}) };
+    const what = (payload.itemId === "coins") ? { coins: true } : { itemIds: [payload.itemId], stolen, ...stolenShare(target) };
     const taken = await transfer(actor, looter.actor, what);
     // Lot 0 (audit of 2026-11-26, defect 19): another thief took it while this request waited its turn — the second used to read
     // « stolen » and receive nothing.
     if ( !taken.names.length && !taken.coins.length ) throw new Error(loc("Steal.Gone"));
-    // One of several identical weapons taken: the next one is another object, with its own try.
-    if ( (target?.type === "weapon") && actor.items.has(target.id) ) {
-      await actor.setFlag(MODULE_ID, `tried.${thiefId}`, [...triedBy(actor, thiefId)].filter(id => id !== target.id));
-    }
+    await reopenLine(actor, thiefId, target);
     announce(looter, source, taken, true);
     shown = takenText(taken);
     whisperStolen(looter, shown);
@@ -234,7 +239,7 @@ function npcRefusal(reason) {
  * MJ : un PNJ tente de voler un personnage. Escamotage du PNJ en jet secret (aucun message de jet ; les dés 3D chez le MJ seul), contre la Perception passive du
  * personnage majorée par la valeur et le poids de l'objet (core/theft.mjs). Réussite : l'objet passe au PNJ marqué volé (la bourse : une
  * poignée, 1d4 × 10 % de chaque pièce), le MJ seul est prévenu (le joueur aussi avec le réglage `npcTheftNotice`). Échec : carte, texte
- * flottant au-dessus des deux tokens, ping et son, chez tous. Un seul essai par objet et par voleur.
+ * flottant au-dessus des deux tokens, ping et son, chez tous. Un seul essai par objet et par voleur ; une arme d'une ligne à la fois.
  * Prévue pour être appelée aussi par un module voisin (une IA de PNJ) : `allowCombat` pour un vol en combat, `total` pour un jet déjà fait.
  * @param {{ thief: TokenDocument, victim: TokenDocument, itemId?: string, allowCombat?: boolean, total?: number, silent?: boolean }} options
  *   itemId : id d'un objet du personnage, "coins" pour la bourse, "random" (défaut) pour un objet possible au hasard.
@@ -297,7 +302,9 @@ export async function npcSteal({ thief, victim, itemId="random", allowCombat=fal
     what = moved.map(c => `${c.value} ${CONFIG.DND5E.currencies[c.key]?.abbreviation ?? c.key}`);
   } else {
     const stolen = stolenFlag({ from: victim.name, fromUuid: actor.uuid, place: victim.parent?.name, time: game.time.worldTime });
-    what = (await transfer(actor, thief.actor, { itemIds: [itemId], stolen })).names;
+    const target = actor.items.get(itemId);
+    what = (await transfer(actor, thief.actor, { itemIds: [itemId], stolen, ...stolenShare(target) })).names;
+    await reopenLine(actor, thiefId, target);
   }
   // Réussi : discret. Le MJ seul entend les pièces et lit le bilan ; le joueur ne l'apprend qu'avec le réglage.
   landingSound("coins");

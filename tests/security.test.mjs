@@ -11,7 +11,7 @@ import { installFakeFoundry, FakeActor, FakeCollection, documents, settings } fr
 installFakeFoundry();
 const { transfer, tokenDistance } = await import("../module/scripts/adapter/dnd5e.mjs");
 const { moveItem } = await import("../module/scripts/adapter/drop.mjs");
-const { livingNPC } = await import("../module/scripts/adapter/theft.mjs");
+const { livingNPC, victimDC } = await import("../module/scripts/adapter/theft.mjs");
 const { waresView } = await import("../module/scripts/adapter/shop.mjs");
 const { merchantSource } = await import("../module/scripts/adapter/sources.mjs");
 const { registerTake } = await import("../module/scripts/runtime/take.mjs");
@@ -345,7 +345,6 @@ describe("defects 18–19 — pickpocketing", () => {
     const where = scene();
     const line = (type, id) => ({ _id: id, name: id, type, system: { quantity: 2, properties: ["gear"], weight: { value: 10, units: "lb" } } });
     const npc = new FakeActor({ id: "pnj", name: "Garde", type: "npc", items: [line("weapon", "dagues"), line("loot", "lingots")] });
-    for ( const item of npc.items.values() ) item.actor = npc;
     const victim = tokenOn(where, npc, 100);
     const thief = tokenOn(where, new FakeActor({ id: "v1", name: "Roublard", owners: ["uA"] }), 0);
     const steal = (itemId, total) => CONFIG.queries["darsh-loot.steal"](
@@ -356,6 +355,18 @@ describe("defects 18–19 — pickpocketing", () => {
     expect([npc.count("dagues"), thief.actor.count("dagues")]).toEqual([0, 2]);
     // Anything else is still judged as a whole line: 20 lb is too heavy.
     await expect(steal("lingots", 30)).rejects.toThrow("DLO.Steal.Impossible");
+  });
+
+  it("one weapon of a character's line is judged on itself, whatever the count and the rounding of its unit", () => {
+    // As dnd5e gives it for daggers of 0.4 kg: 0.4 × quantity × 2.5 lb.
+    const dc = (type, quantity) => {
+      const pc = new FakeActor({ id: "pc", name: "Clerc", items: [{ _id: "x", name: "x", type, system: { quantity } }] });
+      const item = pc.items.get("x");
+      item.system.totalWeightIn = () => 0.4 * item.system.quantity * 2.5;
+      return victimDC(pc, "x");
+    };
+    expect([1, 2, 3, 12, 40].map(n => dc("weapon", n))).toEqual([10, 10, 10, 10, 10]);
+    expect([dc("consumable", 1), dc("consumable", 12), dc("consumable", 40)]).toEqual([10, 15, null]);
   });
 
   it("a missed theft still closes that line to the same thief", async () => {
