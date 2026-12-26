@@ -11,9 +11,16 @@ import { edgeDistance } from "./loot.mjs";
  * @param {{ col: number, row: number, w: number, h: number }} mover   Le token qui marche, en cases.
  * @param {number} reach          Portée, en unités de la scène.
  * @param {number} cellDistance   Distance d'une case.
+ * @param {{ col: number, row: number, w: number, h: number }|null} [avoid]  A box the token must not stop on (a trap's spotted
+ *   trigger, owner 2026-12-26: walking to disarm a trap must never set it off).
  * @returns {{ i: number, j: number }[]}  i : ligne, j : colonne (convention de la grille du cœur).
  */
-export function goalCells(target, mover, reach, cellDistance) {
+/** Do these two boxes (in squares) share some surface? Touching edges do not count. */
+export function boxesMeet(a, b) {
+  return (a.col < b.col + b.w) && (b.col < a.col + a.w) && (a.row < b.row + b.h) && (b.row < a.row + a.h);
+}
+
+export function goalCells(target, mover, reach, cellDistance, avoid=null) {
   const span = Math.ceil(reach / cellDistance) + Math.max(mover.w, mover.h);
   const cells = [];
   for ( let row = Math.floor(target.row) - span; row <= Math.ceil(target.row + target.h) + span; row++ ) {
@@ -22,6 +29,7 @@ export function goalCells(target, mover, reach, cellDistance) {
       const overlapX = (col < target.col + target.w) && (target.col < col + mover.w);
       const overlapY = (row < target.row + target.h) && (target.row < row + mover.h);
       if ( overlapX && overlapY ) continue;   // sur la cible elle-même
+      if ( avoid && boxesMeet(box, avoid) ) continue;
       if ( edgeDistance(box, target, cellDistance) > reach ) continue;
       cells.push({ i: row, j: col, d: Math.hypot(col - mover.col, row - mover.row) });
     }

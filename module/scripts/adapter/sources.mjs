@@ -7,7 +7,8 @@ import { searchableCorpse, tokenDistance, regionDistance } from "./dnd5e.mjs";
 import { CONTAINER_TYPE } from "./container-behavior.mjs";
 import { ZONE_TYPES } from "./zone-behaviors.mjs";
 import { TRAP_ZONE } from "./trap-behavior.mjs";
-import { trapHandle, placeDistance, clickTrapsOn } from "./trapped.mjs";
+import { trapHandle, placeDistance, clickTrapsOn, handleKnown, enterActivated } from "./trapped.mjs";
+import { boxesMeet } from "../core/approach.mjs";
 import { livingNPC, livingPC } from "./theft.mjs";
 import { merchantToken, merchantAlive, isMerchant } from "./shop.mjs";
 
@@ -86,16 +87,24 @@ export function zoneSource(behavior) {
 
 /**
  * Un piège repéré, à désamorcer (SPEC §3.12) : la même portée et la même marche qu'une zone. 0.17.0 : `place` est l'endroit cliqué,
- * son déclencheur ou sa source (une région ou une tuile) ; sans lui, son déclencheur.
+ * son déclencheur ou sa source (une région ou une tuile) ; sans lui, son déclencheur. `handle`: the trap's handle when the caller has it.
  */
-export function trapSource(behavior, place=null) {
+export function trapSource(behavior, place=null, handle=null) {
   // 0.17.0 (étape 11 bis) : un token piège n'est pas un comportement de région.
   const base = (behavior.documentName === "Token") ? tokenTrapBase(behavior)
     : { ...zoneSource(behavior), kind: "trap", key: `trap-${behavior.id}` };
-  const at = place ?? trapHandle(behavior)?.triggerRegion ?? behavior.region;
+  const h = handle ?? trapHandle(behavior);
+  let at = place ?? h?.triggerRegion ?? behavior.region;
   if ( !at ) return base;
-  const box = (at.documentName === "Tile") ? tileBox(at) : (at.documentName === "Token") ? tokenBox(at) : regionBox(at);
-  return { ...base, place: at, box: () => box, distance: looter => placeDistance(looter, at) };
+  const boxOf = doc => (doc.documentName === "Tile") ? tileBox(doc) : (doc.documentName === "Token") ? tokenBox(doc) : regionBox(doc);
+  // Owner, 2026-12-26: walking to disarm a trap must never set it off. Its spotted trigger, when creatures set it off by walking on
+  // it, is where nobody stops: a source standing in that trigger is reached from the trigger's edge (the trigger becomes the place),
+  // and a source elsewhere is never approached from a square of the trigger (`avoid`, runtime/approach.mjs).
+  const trigger = (h?.triggerRegion && (h.triggerRegion.documentName === "Region") && enterActivated(h) && handleKnown(h)) ? h.triggerRegion : null;
+  if ( trigger && (at !== trigger) && boxesMeet(boxOf(at), regionBox(trigger)) ) at = trigger;
+  const box = boxOf(at);
+  return { ...base, place: at, box: () => box, distance: looter => placeDistance(looter, at),
+    avoid: () => ((trigger && (at !== trigger)) ? regionBox(trigger) : null) };
 }
 
 /**

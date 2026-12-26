@@ -135,7 +135,7 @@ function groundSourceAt(point) {
   if ( lever && !gmPreparing() ) return leverSource(lever);
   // Un piège repéré se désamorce d'un clic (SPEC §3.12) : son déclencheur, ou (0.17.0) sa source.
   const trap = trapPlaceAt(point);
-  return trap ? trapSource(trap.h.doc, trap.place) : null;
+  return trap ? trapSource(trap.h.doc, trap.place, trap.h) : null;
 }
 
 /* ---- curseur ---- */
@@ -268,7 +268,8 @@ function hoverPlace(source) {
 
 function showSource(source) {
   const cursor = shownCursor(source);
-  setCursor(cursor);
+  // A trap out of reach has its own « too far » picture: the crossed bag is a chest's (owner, 2026-12-26).
+  setCursor(((cursor === "far") && (source?.kind === "trap")) ? "disarm-far" : cursor);
   setHover(cursor ? hoverPlace(source) : null);
 }
 

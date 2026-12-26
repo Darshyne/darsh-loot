@@ -19,3 +19,6 @@
 .dlo-trap-editor .dlo-grid i.obj, .dlo-trap-editor .dlo-c.obj { background: var(--dlo-section-trigger); border-color: var(--dlo-section-trigger);
   border-radius: 2px; box-shadow: inset 0 0 0 2px var(--dnd5e-color-dark, #222); }
 .dlo-trap-editor .dlo-grid i.opener, .dlo-trap-editor .dlo-c.opener { border-radius: 50%; }
+
+/* A spotted trap out of reach: the disarming tools crossed out, not a chest's crossed bag (owner, 2026-12-26). */
+html body[data-darsh-loot-cursor="disarm-far"] #board { cursor: url("../assets/cursors/disarm-far.svg") 4 4, not-allowed !important; }

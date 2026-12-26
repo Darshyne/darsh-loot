@@ -28,7 +28,7 @@ export const trapPlacesAt = point => knownTrapPlaces(canvas.scene).filter(entry 
 /** « Disarm the trap »: the character walks there first when out of reach (Core), then the thieves' tools check. */
 export function disarmEntry(h, looter) {
   return { group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"), run: async () => {
-    const source = trapSource(h.doc, h.token ?? h.source.doc ?? h.triggerRegion);
+    const source = trapSource(h.doc, h.token ?? h.source.doc ?? h.triggerRegion, h);
     if ( canApproach() && (source.distance(looter) > sceneSetting("reach", looter.parent)) && !(await approachSource(source, looter)) ) return;
     await requestDisarm(h, looter);
   } };

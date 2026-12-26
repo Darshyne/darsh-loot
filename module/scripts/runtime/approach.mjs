@@ -22,7 +22,7 @@ export async function approachSource(source, looter) {
   const size = scene.grid.size;
   const s = looter._source;
   const mover = { col: s.x / size, row: s.y / size, w: s.width, h: s.height };
-  const cells = goalCells(source.box(), mover, sceneSetting("reach", scene), scene.grid.distance);
+  const cells = goalCells(source.box(), mover, sceneSetting("reach", scene), scene.grid.distance, source.avoid?.() ?? null);
   if ( !cells.length ) return false;
   try {
     await approach(looter, { cells, level: s.level ?? null });
