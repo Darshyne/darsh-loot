@@ -339,4 +339,35 @@ describe("defects 18–19 — pickpocketing", () => {
     expect(results.find(r => r.status === "rejected").reason.message).toBe("DLO.Steal.Gone");
     expect(one.actor.count(sword.name) + two.actor.count(sword.name)).toBe(1);
   });
+
+  it("two identical daggers planted in a creature: one theft takes one, judged on one; the other keeps its own try", async () => {
+    settings.pickpocket = "on";
+    const where = scene();
+    const line = (type, id) => ({ _id: id, name: id, type, system: { quantity: 2, properties: ["gear"], weight: { value: 10, units: "lb" } } });
+    const npc = new FakeActor({ id: "pnj", name: "Garde", type: "npc", items: [line("weapon", "dagues"), line("loot", "lingots")] });
+    for ( const item of npc.items.values() ) item.actor = npc;
+    const victim = tokenOn(where, npc, 100);
+    const thief = tokenOn(where, new FakeActor({ id: "v1", name: "Roublard", owners: ["uA"] }), 0);
+    const steal = (itemId, total) => CONFIG.queries["darsh-loot.steal"](
+      { source: { kind: "pocket", uuid: victim.uuid }, looter: thief.uuid, itemId, total }, { user: alice });
+    await steal("dagues", 30);
+    expect([npc.count("dagues"), thief.actor.count("dagues")]).toEqual([1, 1]);
+    await steal("dagues", 30);
+    expect([npc.count("dagues"), thief.actor.count("dagues")]).toEqual([0, 2]);
+    // Anything else is still judged as a whole line: 20 lb is too heavy.
+    await expect(steal("lingots", 30)).rejects.toThrow("DLO.Steal.Impossible");
+  });
+
+  it("a missed theft still closes that line to the same thief", async () => {
+    settings.pickpocket = "on";
+    const where = scene();
+    const npc = new FakeActor({ id: "pnj", name: "Garde", type: "npc", items: [{ ...sword, system: { ...sword.system, quantity: 2 } }] });
+    const victim = tokenOn(where, npc, 100);
+    const thief = tokenOn(where, new FakeActor({ id: "v1", name: "Roublard", owners: ["uA"] }), 0);
+    const steal = total => CONFIG.queries["darsh-loot.steal"](
+      { source: { kind: "pocket", uuid: victim.uuid }, looter: thief.uuid, itemId: "epee", total }, { user: alice });
+    expect((await steal(1)).ok).toBe(false);
+    await expect(steal(30)).rejects.toThrow("DLO.Steal.AlreadyTried");
+    expect(npc.count(sword.name)).toBe(2);
+  });
 });

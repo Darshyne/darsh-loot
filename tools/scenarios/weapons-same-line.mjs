@@ -2,10 +2,14 @@
  * Identical weapons share one inventory line when they change hands (Discord, Ceddy and Buck: a dagger thrown then picked up made a new
  * line; core/same-weapon.mjs, journal §3.8 and §3.10). With a REAL player client, SRD daggers, on a temporary scene:
  *  1. a dagger really thrown through the Core (spent by dnd5e, fallen by Loot & Trade), picked up by the player: back on its line;
- *  2. thrown from a line in hand (equipped): the equipped line keeps its count, one separate line that the next ones join;
- *  3. stay apart: a +1 dagger, a modified one of the same name, a stolen one, an enchanted one;
+ *  2. thrown from a line in hand (equipped), the last one included: back on that very line, still in hand (owner's decision, 2026-12-26);
+ *     a stored line of the same dagger is left alone;
+ *  3. stay apart, from a stored line and from one in hand: a +1 dagger, a modified one of the same name, one that can be attuned, one with
+ *     charges, an unidentified one, a stolen one, an enchanted one;
  *  4. a consumable (arrows) stacks as before; a corpse's dagger, a gift, a trade and a purchase join the line, a sale joins the stall;
- *  5. two characters take the same two daggers at the same moment: two daggers move, not four.
+ *     A gift never goes into the receiver's hand;
+ *  5. two characters take the same two daggers at the same moment: two daggers move, not four;
+ *  6. two identical daggers planted in a creature: a pickpocket takes one, then the other; its corpse searched gives both at once.
  * Without the bench's player client: not applicable. Restored: the viewed scene, the settings; the test documents are deleted.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/weapons-same-line.mjs"`
@@ -28,7 +32,7 @@ export default {
       const find = (type, id) => index.find(i => (i.type === type) && (i.system?.identifier === id))?.uuid ?? null;
       const dagger = find("weapon", "dagger"), arrows = find("consumable", "arrows") ?? find("consumable", "arrow");
       if ( !player || !dagger || !arrows ) return { missing: { player: !player, dagger, arrows } };
-      const keys = ["whoLoots", "reach", "giveMode", "thrownWeapons", "dropMode"];
+      const keys = ["whoLoots", "reach", "giveMode", "thrownWeapons", "dropMode", "pickpocket"];
       const previous = { scene: canvas.scene?.id ?? null, level: canvas.level?.id ?? null,
         settings: Object.fromEntries(keys.map(k => [k, game.settings.get("darsh-loot", k)])) };
       const TEST = { "darsh-loot": { test: true } };
@@ -52,7 +56,7 @@ export default {
       const made = await scene.createEmbeddedDocuments("Token", Object.values(all).map(([a, x]) => ({ name: a.name, actorId: a.id, actorLink: true, x, y: 300, elevation: 0 })));
       const tokens = Object.fromEntries(Object.entries(all).map(([k, [a]]) => [k, made.find(t => t.actorId === a.id).uuid]));
       await corpse.toggleStatusEffect("dead", { active: true, overlay: true });
-      for ( const [k, v] of Object.entries({ whoLoots: "all", reach: 300, giveMode: "direct", thrownWeapons: true, dropMode: "on" }) ) await game.settings.set("darsh-loot", k, v);
+      for ( const [k, v] of Object.entries({ whoLoots: "all", reach: 300, giveMode: "direct", thrownWeapons: true, dropMode: "on", pickpocket: "on" }) ) await game.settings.set("darsh-loot", k, v);
       await scene.view();
       for ( let i = 0; i < 40 && ((canvas.scene?.id !== scene.id) || !canvas.ready); i++ ) await new Promise(r => setTimeout(r, 250));
       await new Promise(r => setTimeout(r, 1000));
@@ -143,21 +147,29 @@ export default {
     await expectLines("thrower", ["3"], "thrown then picked up by the player: one line");
 
     // 2. From a line in hand.
-    [mine] = await arm("thrower", [dagger(3, { equipped: true })]);
-    for ( const wanted of [["2 in hand", "1"], ["1 in hand", "2"]] ) {
-      ctx.expect(await throwOne(mine), "a dagger thrown from the line in hand lies on the ground");
+    const inHand = quantity => dagger(quantity, { equipped: true });
+    for ( const [label, held, left, wanted] of [["one of three", [inHand(3)], ["2 in hand"], ["3 in hand"]], ["the last one", [inHand(1)], ["0 in hand"], ["1 in hand"]],
+      ["one of two, a spare one stored", [inHand(2), dagger(1)], ["1 in hand", "1"], ["2 in hand", "1"]]] ) {
+      [mine] = await arm("thrower", held);
+      ctx.expect(await throwOne(mine), `${label}: thrown from the line in hand, it lies on the ground`);
+      await expectLines("thrower", left, `${label}: thrown`);
       await pickUp();
-      await expectLines("thrower", wanted, "picked up: apart from the line in hand");
+      await expectLines("thrower", wanted, `${label}: picked up, back in hand`);
+      ctx.expect(await gm(`return game.actors.get(args.thrower).items.get(args.mine)?.system.equipped === true;`, { ...setup.actors, mine }), `${label}: the same line, still in hand`);
     }
 
     // 3. Never merged: the second line is dropped and picked up next to two ordinary daggers.
     const enchantment = { effects: [{ name: "DAS test enchantment", type: "enchantment", img: "icons/svg/aura.svg", changes: [] }] };
     const stolen = { flags: { "darsh-loot": { stolen: { from: "DAS test victim", fromUuid: "Actor.none", time: 0 } } } };
     for ( const [label, other] of [["a +1 dagger", dagger(1, { magicalBonus: 1 }, { name: "Dagger +1" })], ["a modified dagger of the same name", dagger(1, { magicalBonus: 1 })],
+      ["a dagger to attune", dagger(1, { attunement: "required" })], ["a dagger with charges", dagger(1, { uses: { max: "3", spent: 0 } })], ["an unidentified dagger", dagger(1, { identified: false })],
       ["a stolen dagger", dagger(1, {}, stolen)], ["an enchanted dagger", dagger(1, {}, enchantment)]] ) {
       const ids = await arm("thrower", [dagger(2), other]);
       await dropThenPickUp(ids[1]);
       await expectLines("thrower", ["1", "2"], `${label} stays apart`);
+      const beside = await arm("thrower", [inHand(2), other]);
+      await dropThenPickUp(beside[1]);
+      await expectLines("thrower", ["2 in hand", "1"], `${label} stays apart from the line in hand`);
       // The other way round: an ordinary dagger does not join it either.
       const alone = await arm("thrower", [other, dagger(1)]);
       await dropThenPickUp(alone[1]);
@@ -181,6 +193,13 @@ export default {
     await pause(400);
     await expectLines("friend", ["3"], `a gift joins the receiver's line (${r.error ?? "given"})`);
     await expectLines("thrower", ["1"], "and leaves the giver's");
+
+    [mine] = await arm("thrower", [dagger(2)]);
+    await arm("friend", [inHand(1)]);
+    r = await ask("give", { giver: thrower, receiver: friend, item: mine, quantity: 1 });
+    await pause(400);
+    await expectLines("friend", ["1 in hand", "1"], `a gift does not go into the receiver's hand (${r.error ?? "given"})`);
+    await arm("friend", [dagger(3)]);
 
     const opened = await ask("tradeOpen", { from: `Actor.${setup.actors.thrower}`, to: `Actor.${setup.actors.friend}` });
     const trade = opened.answer?.id;
@@ -217,6 +236,31 @@ export default {
     const [a, b] = [await lines("thrower"), await lines("friend")];
     ctx.expect(a.length === 1 && b.length === 1 && (Number(a[0]) + Number(b[0]) === 4) && !(await piles()).length,
       `two takers at once: four daggers in all, on one line each (${show(a)} / ${show(b)}, ${show(both)})`);
+
+    // 6. Two daggers planted in the target, by the very call a throw that hits makes (runtime/throw.mjs).
+    const plant = async () => {
+      const [id] = await arm("thrower", [dagger(2)]);
+      await arm("target", []);
+      await gm(`const { moveItem } = await import("/modules/darsh-loot/scripts/adapter/drop.mjs");
+        for ( let i = 0; i < 2; i++ ) await moveItem(game.actors.get(args.thrower), game.actors.get(args.target), args.id, 1);
+        return true;`, { ...setup.actors, id });
+      return gm(`return game.actors.get(args.target).items.map(i => i.id);`, setup.actors);
+    };
+    const planted = await plant();
+    await expectLines("target", ["2"], "two identical daggers planted: one line on the creature");
+    for ( const [left, got, label] of [[["1"], ["1"], "a first theft takes one dagger, the other stays"], [[], ["1", "1"], "a second theft takes the other"]] ) {
+      r = await ask("steal", { source: { kind: "pocket", uuid: setup.tokens.target }, looter: thrower, itemId: planted[0], total: 99 });
+      await pause(500);
+      await expectLines("target", left, `${label} (${r.error ?? show(r.answer)})`);
+      await expectLines("thrower", got, "the thief's daggers");
+    }
+    const both2 = await plant();
+    await gm(`await fromUuidSync(args.target).actor.toggleStatusEffect("dead", { active: true, overlay: true }); return true;`, setup.tokens);
+    await arm("thrower", [inHand(1)]);
+    r = await ask("take", { source: { kind: "corpse", uuid: setup.tokens.target }, looter: thrower, itemIds: both2, coins: false });
+    await pause(400);
+    await expectLines("target", [], `searched once dead, both are taken (${r.error ?? "taken"})`);
+    await expectLines("thrower", ["3 in hand"], "and join the line in hand");
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

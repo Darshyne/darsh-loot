@@ -14,7 +14,7 @@ import { pocketSource, victimSource } from "../adapter/sources.mjs";
 import { askGM, checkAccess, sourceRef, announce, takenText } from "./take.mjs";
 import { ensureRolled } from "./treasure.mjs";
 import { transfer } from "../adapter/dnd5e.mjs";
-import { livingNPC, livingPC, stealDC, triedBy, victimView, victimDC, moveCoins } from "../adapter/theft.mjs";
+import { livingNPC, livingPC, stealDC, triedBy, victimView, victimDC, moveCoins, theftShare } from "../adapter/theft.mjs";
 import { stolenFlag, pickpocketMode, stealMenuState, purseHandful, pickRandom } from "../core/theft.mjs";
 import { coinsOf } from "../core/loot.mjs";
 import { feedbackCard, SOUNDS } from "./feedback.mjs";
@@ -99,16 +99,22 @@ async function handleSteal(payload, { user }) {
   if ( dc === null ) throw new Error(loc("Steal.Impossible"));
 
   await actor.setFlag(MODULE_ID, `tried.${thiefId}`, [...tried, payload.itemId]);
-  const itemName = (payload.itemId === "coins") ? loc("Shop.LogCoins") : (actor.items.get(payload.itemId)?.name ?? "?");
+  const target = actor.items.get(payload.itemId);
+  const itemName = (payload.itemId === "coins") ? loc("Shop.LogCoins") : (target?.name ?? "?");
   const ok = Number(payload.total) >= dc;
   let shown = "";
   if ( ok ) {
     const stolen = stolenFlag({ from: victim.name, fromUuid: actor.uuid, place: victim.parent?.name, time: game.time.worldTime });
-    const what = (payload.itemId === "coins") ? { coins: true } : { itemIds: [payload.itemId], stolen };
+    const what = (payload.itemId === "coins") ? { coins: true } : { itemIds: [payload.itemId], stolen,
+      ...(target?.type === "weapon" ? { quantities: { [payload.itemId]: theftShare(target) } } : {}) };
     const taken = await transfer(actor, looter.actor, what);
     // Lot 0 (audit of 2026-11-26, defect 19): another thief took it while this request waited its turn — the second used to read
     // « stolen » and receive nothing.
     if ( !taken.names.length && !taken.coins.length ) throw new Error(loc("Steal.Gone"));
+    // One of several identical weapons taken: the next one is another object, with its own try.
+    if ( (target?.type === "weapon") && actor.items.has(target.id) ) {
+      await actor.setFlag(MODULE_ID, `tried.${thiefId}`, [...triedBy(actor, thiefId)].filter(id => id !== target.id));
+    }
     announce(looter, source, taken, true);
     shown = takenText(taken);
     whisperStolen(looter, shown);

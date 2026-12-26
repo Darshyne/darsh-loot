@@ -167,9 +167,11 @@ export function clearAttunement(data) {
  * The line of `actor` that a weapon about to be created there joins (core/same-weapon.mjs), or null: it gets its own line.
  * @param {Actor} actor
  * @param {object} data  Creation data, as the weapon would arrive (stolen mark, attunement and stall flags already settled).
+ * @param {{ inHand?: boolean }} [options]  The actor picks it up itself: the line in hand may take it, and comes first.
  */
-export function weaponLine(actor, data) {
-  return actor.items.find(i => (i.type === "weapon") && joinsLine(i.toObject(), data))?.id ?? null;
+export function weaponLine(actor, data, { inHand=false }={}) {
+  const lines = actor.items.filter(i => (i.type === "weapon") && joinsLine(i.toObject(), data, { inHand }));
+  return (lines.find(i => i.system.equipped) ?? lines[0])?.id ?? null;
 }
 
 /**
@@ -222,7 +224,7 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
       }
       // A weapon joins the identical line of the receiver, or the identical one that arrives with it.
       if ( gear.type === "weapon" ) {
-        stackOn = weaponLine(recipient, created[0]);
+        stackOn = weaponLine(recipient, created[0], { inHand: true });
         const twin = stackOn ? null : toCreate.find(c => joinsLine(c.data[0], created[0]));
         if ( twin ) { twin.data[0].system.quantity += moved; created = null; }
       }

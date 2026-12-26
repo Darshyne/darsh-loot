@@ -37,6 +37,15 @@ describe("joinsLine", () => {
     for ( const system of [{ equipped: true }, { attuned: true }, { container: "sac" }] ) expect(joins({ system }, {})).toBe(false);
   });
 
+  it("picked up (`inHand`): a line in hand receives its double, nothing else", () => {
+    const pick = (line, received) => joinsLine(dagger({ ...line, system: { equipped: true, ...line.system } }), dagger(received), { inHand: true });
+    expect(pick({}, {})).toBe(true);
+    for ( const d of [stolen, enchanted, { name: "Mine" }, ...[{ magicalBonus: 1 }, { attunement: "required" }, { identified: false }, { uses: { max: "3", spent: 1 } }].map(system => ({ system }))] ) {
+      expect([pick(d, {}), pick({}, d)], JSON.stringify(d)).toEqual([false, false]);
+    }
+    expect(pick({ system: { container: "sac" } }, {})).toBe(false);
+  });
+
   it("anything different keeps them apart", () => {
     const differences = [{ name: "Dagger +1" }, { img: "other.webp" }, { _stats: { compendiumSource: "Compendium.y.Item.dagger" } }, { _stats: {} },
       { flags: { other: { mark: 1 } } }, { flags: { dnd5e: { riders: ["x"] } } }, { effects: [{ _id: "e2", type: "base", changes: [] }] },
@@ -93,14 +102,21 @@ describe("weapons that change hands", () => {
     expect([lines(pc), pile.items.size]).toEqual([[3], 0]);
   });
 
-  it("thrown from a line in hand: its own line, which the next one joins", async () => {
-    const pc = actor([equipped(3)]), pile = actor([], "group");
-    for ( let i = 0; i < 2; i++ ) {
-      await moveItem(pc, pile, "dague", 1);
+  it("thrown from a line in hand, down to the last one: back on that very line, before any stored one", async () => {
+    const pc = actor([dagger({ _id: "spare" }), equipped(2)]), pile = actor([], "group");
+    for ( const quantity of [2, 0] ) {
+      await pc.items.get("dague").update({ "system.quantity": quantity });
+      await moveItem(pc, pile, "dague", 1, { copy: true });
       await transfer(pile, pc, { itemIds: pile.items.map(i => i.id) });
+      expect([pc.items.size, pc.items.get("dague").system.quantity, pc.items.get("dague").system.equipped]).toEqual([2, quantity + 1, true]);
     }
-    expect(lines(pc)).toEqual([1, 2]);
-    expect(pc.items.get("dague").system.quantity).toBe(1);
+    expect(pc.items.get("spare").system.quantity).toBe(1);
+  });
+
+  it("given or bought: never into the receiver's hand", async () => {
+    const giver = actor([dagger()]), taker = actor([equipped(1, { _id: "mine" })]);
+    await moveItem(giver, taker, "dague", 1);
+    expect([taker.items.size, taker.items.get("mine").system.quantity]).toEqual([2, 1]);
   });
 
   it("a modified, stolen or enchanted one stays apart, both ways of moving", async () => {

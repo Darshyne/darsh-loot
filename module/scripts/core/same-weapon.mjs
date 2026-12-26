@@ -49,12 +49,14 @@ function fingerprint(data) {
 }
 
 /**
- * Does a weapon received join this line of the receiver? The line must be neither in hand (`equipped`: one state for the whole line)
- * nor in a bag; how its former holder carried the one received does not count.
+ * Does a weapon received join this line of the receiver? Never a line in a bag. A line in hand (`equipped`: one state for the whole line)
+ * only takes a weapon its holder picks up (`inHand`, owner's decision of 2026-12-26: a thrown dagger comes back to the hand); a gift, a
+ * purchase or a weapon planted in a creature is not put in its hand. How the former holder carried it does not count.
  * @param {object} line      Data of the receiver's item.
  * @param {object} received  Creation data of the weapon that arrives.
+ * @param {{ inHand?: boolean }} [options]
  */
-export function joinsLine(line, received) {
-  return mayShareLine(line) && mayShareLine(received) && !line.system.equipped && !line.system.container
+export function joinsLine(line, received, { inHand=false }={}) {
+  return mayShareLine(line) && mayShareLine(received) && (inHand || !line.system.equipped) && !line.system.container
     && (fingerprint(line) === fingerprint(received));
 }

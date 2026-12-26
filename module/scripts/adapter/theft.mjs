@@ -41,25 +41,35 @@ export function triedBy(actor, thiefId) {
 
 const conversions = () => Object.fromEntries(Object.entries(CONFIG.DND5E.currencies).map(([k, c]) => [k, c.conversion]));
 
-/** Poids d'une pile en lb, quelle que soit l'unité du monde. */
+/**
+ * How many of a line one theft takes, hence what its weight and value are judged on: one weapon at a time from a creature (owner's
+ * decision of 2026-12-26: identical daggers planted in it share a line), the whole line for anything else, and from a character.
+ */
+export function theftShare(item) {
+  const all = item.system.quantity ?? 1;
+  return ((item.type === "weapon") && (item.actor?.type === "npc")) ? Math.min(1, all) : all;
+}
+
+/** Poids de ce qu'un vol prend, en lb, quelle que soit l'unité du monde. */
 function weightLb(item) {
+  const share = theftShare(item), all = item.system.quantity ?? 1;
   // 0.21.0 : la pile entière, contenu compris pour un sac (dnd5e `totalWeightIn`, nombre pour un objet porté par un acteur).
   try {
     const total = item.system.totalWeightIn?.("lb");
-    if ( Number.isFinite(total) ) return total;
+    if ( Number.isFinite(total) ) return (share === all) ? total : (total * share) / all;
   } catch { /* repli ci-dessous */ }
   const w = item.system.weight ?? {};
-  const total = (Number(w.value) || 0) * (item.system.quantity ?? 1);
+  const total = (Number(w.value) || 0) * share;
   if ( !w.units || (w.units === "lb") ) return total;
   try { return dnd5e.utils.convertWeight(total, w.units, "lb"); }
   catch { return total; }
 }
 
-/** Valeur d'une pile en po. */
+/** Valeur de ce qu'un vol prend, en po. */
 function valueGp(item) {
   const p = item.system.price ?? {};
   const unit = priceInGp(p.value, CONFIG.DND5E.currencies[p.denomination]?.conversion);
-  return unit * (item.system.quantity ?? 1);
+  return unit * theftShare(item);
 }
 
 /**
