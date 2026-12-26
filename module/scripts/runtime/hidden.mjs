@@ -21,12 +21,9 @@ import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engi
 import { concealedTraps } from "../adapter/trapped.mjs";
 import { aimable, aimScene, aimDistance, aimName } from "./search-aim.mjs";
 import { isDasZone, syncRegion, syncTrapParts } from "./concealed-regions.mjs";
-import { feedbackCard, playForAll, SOUNDS, tellGMs } from "./feedback.mjs";
+import { feedbackCard, SOUNDS, tellGMs } from "./feedback.mjs";
 import { markSearch, takeMark } from "./search-marks.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
-
-/** 0.17.2 : le bruit d'une fouille en cours (le froissement d'un objet posé), entendu de tous. */
-const RUMMAGE_SOUND = SOUNDS.rummage;
 
 /** Tout ce qui est encore caché sur une scène : zones et murs cachés, et pièges de coffre ou de porte (0.16.0). */
 const hiddenThings = scene => [...concealedThings(scene), ...concealedTraps(scene)];
@@ -250,7 +247,7 @@ async function searchDelay(token) {
       await new Promise(resolve => setTimeout(resolve, 100));
       if ( moved() ) { timer?.stop(); return false; }
       bar?.update({ pct: Math.min(1, (Date.now() - began) / (seconds * 1000)) });
-      if ( (Date.now() - lastPing) >= 2500 ) { lastPing = Date.now(); pingAround(token); playForAll(RUMMAGE_SOUND, 0.4); }
+      if ( (Date.now() - lastPing) >= 2500 ) { lastPing = Date.now(); pingAround(token); }   // no sound while searching (owner, 2026-12-26: the rustle every few seconds was unpleasant)
     }
     return true;
   } finally {
