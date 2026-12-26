@@ -1374,7 +1374,9 @@
     },
     "TrapCreate": {
       "Label": "Créer le piège « {name} »",
+      "LabelHazard": "Créer le danger « {name} »",
       "DefaultName": "Piège",
+      "DefaultHazard": "Danger",
       "TriggerName": "{name} — déclencheur",
       "EffectName": "{name} — zone d’effet",
       "SourceName": "{name} — source",
@@ -2238,29 +2240,6 @@
         "HintContainer": "Le piège du coffre est hors jeu (laissé ainsi par un piège créé ici et jamais enregistré) : le coffre reste tel quel, son piège ne peut être ni trouvé ni déclenché. Décocher remet le piège en jeu.",
         "Tip": "Coché : désactivé (hors jeu). Décocher : remettre en jeu."
       },
-      "Kind": {
-        "Legend": "Piège ou danger",
-        "Label": "Piège / Danger",
-        "Hint": "Appliqué immédiatement. Un danger est visible de tous et frappe à l'entrée et au début du tour ; redevenu piège, il retrouve ses réglages d'avant.",
-        "Disarmable": "Désamorçable",
-        "DisarmableHint": "Décoché : le danger ne se désamorce pas (les joueurs n'ont pas « Désamorcer »). Appliqué immédiatement.",
-        "HazardDone": "{name} : c'est maintenant un danger.",
-        "TrapDone": "{name} : c'est de nouveau un piège, avec ses réglages d'avant.",
-        "DisarmableOn": "{name} : le danger peut être désamorcé.",
-        "DisarmableOff": "{name} : le danger ne peut pas être désamorcé.",
-        "StrayTrigger": "La zone de déclenchement séparée reste sur la scène mais ne sert plus : un danger n'a qu'une zone. Elle resservira si le danger redevient un piège.",
-        "Unsaved": {
-          "Title": "Changements non enregistrés",
-          "Content": "Cette bascule réécrit tout de suite la détection, la taille minimale et le déclencheur. Les changements non enregistrés seront perdus : {fields}.",
-          "Go": "Basculer quand même",
-          "Stay": "Rester",
-          "Fields": {
-            "hidden": "la détection",
-            "minSize": "la taille minimale",
-            "triggerRegion": "le déclencheur"
-          }
-        }
-      },
       "Fx": {
         "Legend": "Animation et son",
         "Animation": "Animation",
@@ -2320,6 +2299,7 @@
     },
     "TrapGesture": {
       "Title": "Créer un piège",
+      "TitleHazard": "Créer un danger",
       "GiveUp": "Renoncer",
       "CreateAnyway": "Créer quand même",
       "OpenIts": "Ouvrir son piège",
@@ -2330,11 +2310,19 @@
       },
       "Unnamed": "sans nom",
       "NoRight": "Vous ne pouvez pas créer de régions et de tuiles : le piège ne peut pas être créé.",
+      "NoRightHazard": "Vous ne pouvez pas créer de régions : le danger ne peut pas être créé.",
       "OutOfScene": "Ce point est hors de la scène : aucun piège créé.",
+      "OutOfSceneHazard": "Ce point est hors de la scène : aucun danger créé.",
       "Refused": "Aucun piège créé : {reason}",
+      "RefusedHazard": "Aucun danger créé : {reason}",
       "Created": "Piège créé : {name}. Sa fenêtre est ouverte : « Enregistrer » le garde, « Annuler » l’efface.",
+      "CreatedHazard": "Danger créé : {name}. Sa fenêtre est ouverte : « Enregistrer » le garde, « Annuler » l’efface.",
       "Cancelled": "Création annulée : rien n’a été gardé.",
-      "AlreadyOpen": "Une fenêtre de piège est déjà ouverte sur cet objet : elle passe au premier plan. Terminez-la (Enregistrer ou Annuler) avant de créer un autre piège ici."
+      "AlreadyOpen": "Une fenêtre de piège est déjà ouverte sur cet objet : elle passe au premier plan. Terminez-la (Enregistrer ou Annuler) avant de créer un autre piège ici.",
+      "OccupiedHazard": {
+        "trap": "Cette case porte déjà un élément du piège ou du danger « {name} ». Un danger ici les mêlerait.",
+        "container": "Cette case porte déjà le conteneur « {name} ». Un danger ici frapperait la créature qui vient l’ouvrir."
+      }
     },
     "SimpleTrap": {
       "Create": "Créer un piège simple",
@@ -2397,18 +2385,57 @@
     },
     "TrapTool": {
       "Title": "Créer un piège (DAS)",
-      "Prompt": "Cliquez une case pour y créer un piège (clic droit ou Échap : renoncer)."
+      "TitleHazard": "Créer un danger (DAS)",
+      "Prompt": "Cliquez une case pour y créer un piège (clic droit ou Échap : renoncer).",
+      "PromptHazard": "Cliquez une case pour y créer un danger (clic droit ou Échap : renoncer)."
     },
     "PointTargets": {
       "Trap": "Piège"
     },
     "PlaceMenu": {
       "CreateTrap": "Créer un piège ici",
+      "CreateHazard": "Créer un danger ici",
       "CreateChest": "Créer un coffre ici",
       "TrapChest": "Piéger ce coffre",
       "TrapDoor": "Piéger cette porte",
       "ChestName": "Coffre",
       "ChestCreated": "Coffre créé : sa fenêtre est ouverte."
+    },
+    "HazardEditor": {
+      "Title": "Danger — {name}",
+      "TitleBare": "Danger",
+      "Name": "Nom du danger",
+      "Pill": "Danger",
+      "Trash": "Supprimer le danger (une confirmation liste les éléments partagés)",
+      "Saved": "Danger enregistré.",
+      "SaveFailed": "Le danger n'a pas pu être enregistré : la fenêtre reste ouverte avec vos changements.",
+      "RegionsTip": "Zone du danger sur la scène, à déplacer ou à redessiner.",
+      "StrikeLegend": "Effet du danger",
+      "StrikeActor": "Acteur du danger",
+      "StrikeActorHint": "Glisser ici l'acteur du danger (barre latérale ou compendium).",
+      "PowerHint": "En automatique, un danger qui a un effet par tranche de niveaux prend la tranche du personnage de plus haut niveau de la scène (sans personnage : le FP le plus élevé parmi les cibles).",
+      "Arming": "Désamorçage",
+      "Failure": "Le danger frappe",
+      "Disarmable": "Désamorçable",
+      "DisarmableHint": "Décoché : le danger ne se désamorce pas (les joueurs n'ont pas « Désamorcer »). Appliqué immédiatement.",
+      "DisarmableOn": "{name} : le danger peut être désamorcé.",
+      "DisarmableOff": "{name} : le danger ne peut pas être désamorcé.",
+      "DisarmCheckHint": "Outils de voleur (par défaut), ou Arcanes pour un danger magique. Même DD, même échec.",
+      "DisarmHintArcana": "Test d'Arcanes (danger magique ; réglé dans la vue avancée).",
+      "ResetHint": "Le danger est de nouveau actif et n'est plus désamorcé. Appliqué immédiatement.",
+      "OutOfPlayHint": "Le danger disparaît pour les joueurs et ne touche plus personne. Appliqué immédiatement. Décocher remet le danger en jeu.",
+      "SoundHint": "Par défaut, Butin et commerce ne joue aucun son propre à ce danger quand il frappe. « Choisir un fichier… » : ce son est joué, entendu de tous.",
+      "AnimationsActive": "DAS · Animations est actif : il joue encore son propre son quand le danger frappe. Un son choisi ici s'entend en plus du sien.",
+      "AreaHint": "Un clic donne sa forme à la zone du danger, à partir de sa case de départ. Rien n'est écrit avant « Enregistrer ».",
+      "ConditionOnly": "À laisser vide si le danger ne donne qu'un état.",
+      "None": {
+        "Title": "Aucun danger n'est choisi",
+        "Text": "Sans réponse à « Quel danger ? », le danger n'a rien à lancer. Enregistré ainsi, un nouveau danger reste hors jeu : les joueurs ne le voient pas et il ne touche personne. Il entrera en jeu quand vous aurez choisi un danger et enregistré. Pour raconter vous-même son effet, enregistrez-le, puis remettez-le en jeu : dans ses réglages, décochez « Désactivé (hors jeu) ».",
+        "TextInPlay": "Sans réponse à « Quel danger ? », le danger n'a rien à lancer. Il est en jeu et le reste : quand il frappe, aucun jet n'est fait, et vous racontez vous-même son effet.",
+        "Back": "Choisir un danger",
+        "Hint": "Aucun danger n'est choisi : il frappe, mais aucun jet n'est fait. Vous racontez son effet.",
+        "HintOut": "Hors jeu : aucun danger n'est choisi. Choisissez-en un, puis enregistrez ; ou remettez-le en jeu tel quel pour raconter vous-même son effet."
+      }
     }
   },
   "TYPES": {

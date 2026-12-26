@@ -5,6 +5,7 @@
  */
 import { loc } from "../shared.mjs";
 import { sourceTile } from "../adapter/trap-origin.mjs";
+import { word } from "./trap-editor-words.mjs";
 
 /** The name of each part, as on its card. */
 const PARTS = Object.freeze({ trigger: "TrapEditor.Card.Trigger", origin: "TrapEditor.Card.Origin", area: "TrapEditor.Card.Area" });
@@ -39,16 +40,18 @@ function refusal(docs, none) {
 }
 
 /**
- * The two scene buttons of the row, or null for a prototype (a model: nothing of it is on a scene).
- * @returns {{ regions: { locked: boolean, tip: string }, image: { locked: boolean, tip: string } }|null}
+ * The two scene buttons of the row, or null for a prototype (a model: nothing of it is on a scene). A hazard has no image of its own
+ * (TRP-138): its button is there only for one converted from a trap that had one.
+ * @returns {{ regions: { locked: boolean, tip: string }, image: { locked: boolean, tip: string }|null }|null}
  */
 export function sceneToolsContext(app) {
   if ( app.carrier.kind === "prototype" ) return null;
   const { regions, image } = sceneElements(app);
-  const button = (reason, tip) => ({ locked: !!reason, tip: loc(reason ?? tip) });
+  const button = (reason, tip) => ({ locked: !!reason, tip: reason ? loc(reason) : tip });
   return {
-    regions: button(refusal(regions.map(r => r.doc), "TrapEditor.SceneEdit.NoRegion"), "TrapEditor.SceneEdit.RegionsTip"),
-    image: button(refusal(image ? [image] : [], "TrapEditor.SceneEdit.NoImage"), "TrapEditor.SceneEdit.ImageTip")
+    regions: button(refusal(regions.map(r => r.doc), "TrapEditor.SceneEdit.NoRegion"), word(app.draft, "regionsTip")),
+    image: (!image && (app.draft.variant === "hazard")) ? null
+      : button(refusal(image ? [image] : [], "TrapEditor.SceneEdit.NoImage"), loc("TrapEditor.SceneEdit.ImageTip"))
   };
 }
 

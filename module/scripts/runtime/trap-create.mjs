@@ -11,6 +11,8 @@
  *   image: a tile (the trap actor's image, else the core's trap icon) linked to that region (`flags.darsh-loot.tile`), which goes
  *   with it but may be moved alone (runtime/follow.mjs). The tile is born hidden, with the module's own memo of its first state
  *   (`concealedTile`, runtime/concealed-regions.mjs `syncTrapParts`): it shows once the origin is spotted. Never a token (TRP-13).
+ * TRP-137: a **hazard** (`hazard: true`) is made as one from the start, in one write: one region — its area, the same spaces — with the
+ * settings of core/hazards.mjs `toHazard` (seen by everyone, struck on entry and at turn start), no trigger, no origin and no image.
  * Everything goes to the given level (the viewed one by default); the tile stands on that level's floor. The trap is born hidden
  * (the schema's `hidden.enabled` starts true) and locked (no `linked` field written: absent reads as locked, lot 3b).
  * A trapped container or door (`carrier`) gets no effect area and no tile: it hits only whoever opens it (TRP-07).
@@ -25,6 +27,7 @@ import { isPileRegion } from "../adapter/drop.mjs";
 import { newTrapRefusal, carrierTrapFields, CARRIER_TRAP_MARKS } from "../core/trap-carrier.mjs";
 import { levelBase } from "../adapter/sight.mjs";
 import { pieceCss } from "../core/trap-draw.mjs";
+import { toHazard } from "../core/hazards.mjs";
 import { areaReach, squareArea, hexCubes, gridArea } from "../core/trap-shapes.mjs";
 
 /** The origin's image when the trap has no actor, or an actor without its own image (a core icon). */
@@ -128,6 +131,34 @@ export function trapPlan(scene, { place, n, level, name, img, actor, system=null
   return { tile, regions, ids };
 }
 
+/** The layout a new hazard's area has, by its reach (core/trap-layouts.mjs): the trap window then knows the square it started from. */
+const HAZARD_LAYOUTS = ["single", "area3", "area5"];
+
+/**
+ * TRP-137: the one region of a hazard, its behavior with it. `disarmable` and the other settings may come with `system`.
+ * @returns {object}
+ */
+export function hazardPlan(scene, { place, n, level, name, actor, system=null, outOfPlay=false }) {
+  const extra = foundry.utils.deepClone(system ?? {});
+  const settings = { ...extra, label: name, actor: actor?.uuid ?? null };
+  const { changes } = toHazard({}, { disarmable: extra.disarmable === true });
+  for ( const [path, value] of Object.entries(changes) ) foundry.utils.setProperty(settings, path, value);
+  const layout = { id: HAZARD_LAYOUTS[n], rotation: 0, length: null, anchor: { ...place.offset, rows: 1, cols: 1 } };
+  return { _id: foundry.utils.randomID(), name, color: pieceCss("area"), levels: level ? [level] : [], shapes: [areaShape(scene, place, n)],
+    behaviors: [{ name, type: TRAP_ZONE, system: settings }], visibility: CONST.REGION_VISIBILITY.LAYER, hidden: outOfPlay === true,
+    flags: { [MODULE_ID]: { createdTrap: true, ...(scene.grid.isGridless ? {} : { layout }) } } };
+}
+
+/** Create a hazard: `createTrap`'s answer, its one region as both trigger and effect area. */
+async function createHazard(scene, options) {
+  const data = hazardPlan(scene, options);
+  return operation({ label: loc("TrapCreate.LabelHazard", { name: options.name }), journal: false, secret: true }, async () => {
+    const [region] = await scene.createEmbeddedDocuments("Region", [data], CREATE());
+    return { kind: "zone", behavior: region.behaviors.find(b => b.type === TRAP_ZONE) ?? null, trigger: region, effect: region,
+      origin: null, image: null };
+  });
+}
+
 /**
  * A trapped container or door (core/trap-carrier.mjs): a new trap, born armed, hidden and locked with a clean state, and no effect area
  * (it hits whoever opens it). An object that already carries a trap, in any state, is refused (TRP-110): nothing already placed is overwritten. So is a ground pile (OBJ-50).
@@ -169,7 +200,8 @@ function carrierBefore(carrier, container) {
  * A refusal (not the GM, no place, a scene of several levels with no level, an object already trapped…) is an Error with its reason.
  * @param {{ scene?: Scene, point?: {x: number, y: number}, cell?: {i: number, j: number}, level?: string|null,
  *   actor?: Actor|string|null, area?: "cell"|"one"|"two"|0|1|2, name?: string, img?: string,
- *   carrier?: RegionBehavior|WallDocument, system?: object, outOfPlay?: boolean }} [options]  `system` (lot 5): settings added to a
+ *   carrier?: RegionBehavior|WallDocument, system?: object, outOfPlay?: boolean, hazard?: boolean }} [options]  `hazard` (TRP-137): a
+ *   hazard instead, one region alone (never on a `carrier`);  `system` (lot 5): settings added to a
  *   new zone's behavior; `outOfPlay` (lot 5, TRP-42): the trap is born out of play (zone: its regions hidden; door, container:
  *   `trap.masked`) — the GM's gestures make it so until the window's first « Save »
  * @returns {Promise<{ kind: "zone"|"container"|"door", behavior: RegionBehavior|null, trigger: RegionDocument|null,
@@ -177,17 +209,18 @@ function carrierBefore(carrier, container) {
  *   region, `image`: its tile (TRP-124); `before` (container, door): the updates that
  *   put the object's former trap back (lot 5, TRP-42)
  */
-export async function createTrap({ scene, point, cell, level, actor=null, area, name, img, carrier, system=null, outOfPlay=false }={}) {
+export async function createTrap({ scene, point, cell, level, actor=null, area, name, img, carrier, system=null, outOfPlay=false, hazard=false }={}) {
   if ( !game.user.isGM ) throw new Error(loc("TrapCreate.GmOnly"));
   const actorDoc = await actorOf(actor);
   if ( carrier ) return trapCarrier(carrier, actorDoc, outOfPlay);
   scene ??= canvas?.scene;
   if ( !scene ) throw new Error(loc("TrapCreate.NoPlace"));
   const n = areaReach(area ?? setting("trapArea"));
-  name ||= actorDoc?.name || loc("TrapCreate.DefaultName");
+  name ||= actorDoc?.name || loc(hazard ? "TrapCreate.DefaultHazard" : "TrapCreate.DefaultName");
+  const where = { place: placeOf(scene, { point, cell }), n, level: levelOf(scene, level), name, actor: actorDoc, system, outOfPlay };
+  if ( hazard ) return createHazard(scene, where);
   const own = actorDoc?.img && (actorDoc.img !== CONST.DEFAULT_TOKEN) ? actorDoc.img : null;
-  const plan = trapPlan(scene, { place: placeOf(scene, { point, cell }), n, level: levelOf(scene, level), name, img: img || own || TRAP_ICON,
-    actor: actorDoc, system, outOfPlay });
+  const plan = trapPlan(scene, { ...where, img: img || own || TRAP_ICON });
   return operation({ label: loc("TrapCreate.Label", { name }), journal: false, secret: true }, async op => {
     const [tile] = await scene.createEmbeddedDocuments("Tile", [plan.tile], CREATE());
     op.did(loc("TrapCreate.DidOrigin"), () => scene.deleteEmbeddedDocuments("Tile", [tile.id], UNDO()));

@@ -153,9 +153,10 @@ async function writeSwitch(behavior, hazard, { disarmable=false, system=behavior
 }
 
 /**
- * GM (module API, macro; the trap window gets its « hazard view » at lot 4c): make a « DAS · Trap » zone a hazard — one area visible to
- * everyone at once, not disarmable unless `disarmable` — or a trap again (`hazard: false`), with what it had before. Takes the behavior
- * or its region.
+ * At a GM's: make a « DAS · Trap » zone a hazard — one area visible to everyone at once, not disarmable unless `disarmable` — or a trap
+ * again (`hazard: false`), with what it had before. Takes the behavior or its region. TRP-138: an inner function — a trap and a hazard are
+ * made apart (runtime/trap-create.mjs) and nothing the GM or another module reaches turns one into the other; the bench calls it through
+ * `api.mcp` (runtime/testing.mjs), to check what a zone converted by an older version keeps.
  */
 export async function setHazard(target, { hazard=true, disarmable=false }={}) {
   if ( !game.user.isGM ) return null;

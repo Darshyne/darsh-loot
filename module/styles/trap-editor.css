@@ -14,9 +14,6 @@
 .dlo-trap-editor .dlo-trap-ident button.dlo-trap-img-edit:hover img,
 .dlo-trap-editor .dlo-trap-ident button.dlo-trap-img-edit:focus-visible img { outline: 2px solid var(--dlo-gold); }
 
-/* A warning under the « Trap / Hazard » list. */
-.dlo-trap-editor .dlo-trap-kind .dlo-trap-warn-hint { color: var(--dnd5e-color-warning, var(--dlo-gold)); }
-
 /* Lot 4d: the import dialog's summary. */
 .dlo-trap-import .dlo-import-title { margin: 6px 0 2px; font-weight: bold; }
 .dlo-trap-import .dlo-import-list { margin: 0 0 4px; padding-left: 1.2em; }

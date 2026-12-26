@@ -5,9 +5,10 @@
  *     door has no region and no image: « Edit the regions » and « Edit the image » are greyed with the reason (TRP-133);
  *  2. the zone's window: « Unlock » in the row of buttons at the top of the advanced view (TRP-133), written at once (`system.linked`), and back;
  *  3. « Disabled (out of play) » ticked puts the whole trap out of play at once (its regions hidden, the pill shown), unticked back;
- *  4. « Trap / Hazard » → hazard at once: one visible area, its settings kept in the memo; the simple view says « Which hazard? »
- *     with only « My own hazard »; « Disarmable » written at once, alone (the « once per turn » memory stays); an unsaved size makes
- *     the switch warn (« Stay » / « Switch anyway »); the unused trigger region is named; back to a trap: its settings given back;
+ *  4. (TRP-138) a trap's window offers no hazard and a hazard's no trap: the « Trap / Hazard » list is gone. A hazard's window has its own
+ *     title, pill, pictogram and words, only the parts a hazard has, « Which hazard? » with only « My own hazard », and « Can be
+ *     disarmed » in its disarming part, written at once, alone (the « once per turn » memory stays); a hazard an older version made from
+ *     a trap opens as a hazard, with the origin it still has;
  *  5. the banner: the origin tile's image is clicked, a new file chosen: the tile takes it at once, « Cancel » puts it back, « Save »
  *     keeps it, an image changed meanwhile by something else is left (TRP-93);
  *  6. the trash of the title bar opens lot 3a's confirmation; « Cancel »: nothing deleted, the window stays; « Delete »: the
@@ -36,8 +37,6 @@ const TOOLS = `
   const pills = app => [...app.element.querySelectorAll(".dlo-trap-pill")].map(p => p.textContent.trim());
   const dialogs = () => [...foundry.applications.instances.values()].filter(a => a.options?.classes?.includes("dlo-trap-delete") && a.rendered);
   const closed = app => until(() => !app.rendered, 4000);
-  const confirms = () => [...foundry.applications.instances.values()].filter(a => a.rendered
-    && (a.options?.window?.title === game.i18n.localize("DLO.TrapEditor.Kind.Unsaved.Title")));
   const pickers = () => [...foundry.applications.instances.values()].filter(a => (a instanceof foundry.applications.apps.FilePicker) && a.rendered);
   const choose = async (app, src) => {
     app.element.querySelector('button[data-action="changeImage"]')?.click();
@@ -50,7 +49,7 @@ const TOOLS = `
   };`;
 
 export default {
-  name: "loot — lot 4c: the trap window's whole-trap part (lock, out of play, trap / hazard, trash)",
+  name: "loot — lot 4c: the trap window's whole-trap part (lock, out of play, a hazard's own window, trash)",
 
   async run(ctx) {
     const gm = async (code, args) => (await ctx.call("run-script", { code: TOOLS + code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;
@@ -138,46 +137,65 @@ export default {
     ctx.expect(play?.zone === true && play.slab === true && play.box === true, `« Disabled (out of play) »: area and trigger hidden at once (${JSON.stringify(play)})`);
     ctx.expect(play?.back?.zone === false && play.back.slab === false, "unticked: put back in play");
 
-    // 4. Trap → hazard → trap.
+    // 4. A trap and a hazard are two things (TRP-138): no switch in either window; a hazard's own words, parts and « Can be disarmed ».
     const hz = await gm(`
+      const { hazardSet } = game.modules.get("darsh-loot").api.mcp;
+      const level = scene => scene.levels.contents[0]?.id ?? null;
       const doc = fromUuidSync(args.zone);
-      const app = await open(doc);
-      app.changeTab("advanced", "view");
-      const answer = async which => { const d = await until(() => confirms()[0] ?? null); d?.element.querySelector('button[data-action="' + which + '"]')?.click();
-        await new Promise(r => setTimeout(r, 1500)); return !!d; };
-      app.draft.minSize = "lg";   // an unsaved change the switch would write over
-      await apply(app, "variant", "hazard");
-      const warned = { asked: await answer("no"), variant: doc.system.variant, draftKept: app.draft.minSize === "lg",
-        list: app.element.querySelector('[data-apply="variant"]')?.value };
-      await apply(app, "variant", "hazard");
-      warned.again = await answer("yes");
-      const s = () => ({ variant: doc.system.variant, hidden: doc.system.hidden.enabled, trigger: doc.system.triggerRegion, minSize: doc.system.minSize,
-        disarmable: doc.system.disarmable, memo: !!doc.getFlag("darsh-loot", "beforeHazard") });
-      await doc.update({ "system.hazardHits": { "DAS-test": 1 } });
-      const out = { warned, hazard: s(), draftVariant: app.draft.variant,
-        stray: !!app.element.querySelector(".dlo-trap-kind .dlo-trap-warn-hint"),
-        legend: (app.element.querySelector(".dlo-trap-which-box legend")?.textContent.trim() ?? "") === game.i18n.localize("DLO.TrapEditor.Which.LegendHazard"),
-        dmgRadio: !!app.element.querySelector('input[name="dlo-which"][value="dmg"]'),
-        disarmBox: !!app.element.querySelector('[data-apply="disarmable"]') };
-      await apply(app, "disarmable", true);
-      out.disarmable = doc.system.disarmable;
-      out.hitsKept = doc.system.hazardHits?.["DAS-test"] === 1;
-      await apply(app, "variant", "trap");
-      out.trap = s();
-      out.disarmBoxGone = !app.element.querySelector('[data-apply="disarmable"]');
+      const scene = game.scenes.get(args.scene);
+      const text = (app, tab) => app.element.querySelector('section[data-tab="' + tab + '"]')?.textContent ?? "";
+      const lang = key => game.i18n.localize("DLO." + key);
+      const switches = app => app.element.querySelectorAll('[data-apply="variant"], .dlo-trap-kind').length;
+      const cards = app => [...app.element.querySelectorAll("fieldset[data-card]")].map(c => c.dataset.card).join();
+      // The trap's window.
+      let app = await open(doc);
+      const out = { trap: { switches: switches(app), disarmable: !!app.element.querySelector('[data-apply="disarmable"]'), title: app.title, cards: cards(app) } };
       await app.close();
+      // A hazard, made as one.
+      const made = await game.modules.get("darsh-loot").api.createTrap({ hazard: true, scene, point: { x: 1150, y: 350 }, area: "one", level: level(scene), name: "Embers" });
+      const b = made.behavior;
+      await b.update({ "system.hazardHits": { "DAS-test": 1 } });
+      app = await open(b);
+      app.changeTab("advanced", "view");
+      // Every text the GM reads, but the folder's own name and the DMG's « Trap or hazard » words of the import: none calls it a trap.
+      const all = app.element.textContent.replaceAll(lang("SimpleTrap.NewHint"), "");
+      const box = app.element.querySelector('[data-apply="disarmable"]');
+      out.hazard = { switches: switches(app), title: app.title, wanted: game.i18n.format("DLO.HazardEditor.Title", { name: "Embers" }),
+        pill: pills(app).includes(lang("HazardEditor.Pill")) || pills(app), icon: !!app.element.querySelector(".dlo-trap-pill .fa-biohazard"), cards: cards(app),
+        chain: !!app.element.querySelector(".dlo-trap-chain"), tools: [...app.element.querySelectorAll(".dlo-trap-tools button")].map(x => x.dataset.action).join(),
+        trapWords: all.match(/.{0,25}(pi[eè]ge|\\btrap).{0,25}/i)?.[0] ?? null,
+        legend: (app.element.querySelector(".dlo-trap-which-box legend")?.textContent.trim() ?? "") === lang("TrapEditor.Which.LegendHazard"),
+        dmgRadio: !!app.element.querySelector('input[name="dlo-which"][value="dmg"]'), inArming: !!box?.closest(".dlo-part-arming"),
+        activation: !!app.element.querySelector('fieldset[data-card="area"] [data-draft="activation"]'),
+        layout: app.element.querySelector('[data-action="areaLayout"][aria-pressed="true"]')?.dataset.layout ?? null };
+      await apply(app, "disarmable", true);
+      out.disarmable = b.system.disarmable;
+      out.hitsKept = b.system.hazardHits?.["DAS-test"] === 1;
+      await app.close();
+      await scene.deleteEmbeddedDocuments("Region", [made.effect.id], { dloTrapDelete: true });
+      // A trap an older version made a hazard: it opens as a hazard, with the origin it still has; its former settings stay, unused.
+      await hazardSet({ uuid: doc.uuid });
+      app = await open(doc);
+      app.changeTab("advanced", "view");
+      out.older = { cards: cards(app), switches: switches(app), lock: !!app.element.querySelector('[data-action="lock"]'), image: !!app.element.querySelector('[data-action="editImage"]'),
+        memo: !!doc.getFlag("darsh-loot", "beforeHazard") };
+      await app.close();
+      await hazardSet({ uuid: doc.uuid, hazard: false });
+      out.back = { variant: doc.system.variant, minSize: doc.system.minSize, trigger: !!doc.system.triggerRegion };
       return out;`, setup);
     ctx.log(`hazard: ${JSON.stringify(hz)}`);
-    ctx.expect(hz?.warned?.asked && hz.warned.variant === "trap" && hz.warned.draftKept && hz.warned.list === "trap" && hz.warned.again,
-      `an unsaved size: the switch warns; « Stay » keeps the trap and the draft, « Switch anyway » goes on (${JSON.stringify(hz?.warned)})`);
-    ctx.expect(hz?.stray === true, "a hazard whose trigger region stays on the scene: the window says it is unused");
-    ctx.expect(hz?.hitsKept === true, "« Disarmable » writes only that field: the hazard's « once per turn » memory stays");
-    ctx.expect(hz?.hazard?.variant === "hazard" && hz.hazard.hidden === false && hz.hazard.trigger === null && hz.hazard.memo && hz.draftVariant === "hazard",
-      `« Hazard »: one visible area, the trap's settings kept (${JSON.stringify(hz?.hazard)})`);
-    ctx.expect(hz?.legend === true && !hz.dmgRadio, "a hazard: « Which hazard? », only « My own hazard » (TRP-74)");
-    ctx.expect(hz?.disarmBox && hz.disarmable === true, "« Disarmable » shown for a hazard, written at once");
-    ctx.expect(hz?.trap?.variant === "trap" && hz.trap.hidden === true && !!hz.trap.trigger && hz.trap.minSize === "med" && !hz.trap.memo && hz.disarmBoxGone,
-      `back to a trap: detection, distant trigger and size given back (${JSON.stringify(hz?.trap)})`);
+    const h = hz?.hazard;
+    ctx.expect(hz?.trap?.switches === 0 && !hz.trap.disarmable && hz.trap.cards === "trigger,origin,area", `a trap's window: no « Trap / Hazard » list, no « Can be disarmed », its three parts (${JSON.stringify(hz?.trap)})`);
+    ctx.expect(h?.switches === 0 && h.title === h.wanted && h.pill === true && h.icon, `a hazard's window: no list either, « Hazard — … », its own pill and pictogram (${JSON.stringify(h)})`);
+    ctx.expect(h?.cards === "area" && !h.chain && h.tools === "editRegions" && h.activation, `only the parts a hazard has: its area, one button for the scene (${h?.cards}; ${h?.tools})`);
+    ctx.expect(h && h.trapWords === null, `no text calls it a trap (${h?.trapWords})`);
+    ctx.expect(h?.legend === true && !h.dmgRadio, "a hazard: « Which hazard? », only « My own hazard » (TRP-74)");
+    ctx.expect(h?.layout === "area3", `its layout is known from the start (${h?.layout})`);
+    ctx.expect(h?.inArming && hz.disarmable === true, "« Can be disarmed » is in the disarming part, written at once");
+    ctx.expect(hz?.hitsKept === true, "« Can be disarmed » writes only that field: the hazard's « once per turn » memory stays");
+    ctx.expect(hz?.older?.cards === "origin,area" && hz.older.switches === 0 && hz.older.lock && hz.older.image && hz.older.memo,
+      `a hazard an older version made from a trap: it stays one, with the origin it had, its kept settings unused (${JSON.stringify(hz?.older)})`);
+    ctx.expect(hz?.back?.variant === "trap" && hz.back.minSize === "med" && hz.back.trigger, `(the zone given back for the next steps: ${JSON.stringify(hz?.back)})`);
 
     // 5. The banner's image (TRP-93): the origin is a tile, a click opens the file picker; « Cancel » puts the image back, « Save » keeps it.
     const banner = await gm(`

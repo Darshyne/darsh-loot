@@ -1,32 +1,22 @@
 /**
- * Lot 4c (TRP-42, TRP-68, TRP-69, TRP-72, TRP-74, TRP-98): the single trap window's whole-trap part — the Lock / Unlock button, the
- * trash of the title bar, « Disabled (out of play) », the « Trap / Hazard » list and the « Disarmable » box. All of them are written
+ * Lot 4c (TRP-42, TRP-68, TRP-69, TRP-72): the single trap window's whole-trap part — the Lock / Unlock button, the
+ * trash of the title bar, « Disabled (out of play) » and a hazard's « Can be disarmed » box. All of them are written
  * at once by `actions` (runtime/trap-editor-group.mjs), like « Reset »: they are not in the draft, « Cancel » does not undo them.
  * Kept apart so that apps/trap-editor.mjs stays small: its actions here are called with the window as `this`.
  */
-import { MODULE_ID, loc } from "../shared.mjs";
+import { loc } from "../shared.mjs";
 import { trapLinked } from "../core/traps.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
+import { describeTrap } from "../adapter/trap-group.mjs";
 import { sourceTile } from "../adapter/trap-origin.mjs";
 import { makingSimple } from "./trap-editor-simple.mjs";
-
-/** What « Trap / Hazard » writes again in the draft (core/hazards.mjs `toHazard`, `toTrap`): read back from the carrier after it. */
-const VARIANT_PATHS = ["variant", "hidden.enabled", "hidden.found", "minSize", "triggerRegion",
-  "source.hidden.enabled", "source.hidden.found"];   // the origin's spotting: lot 3c's setHazard writes it too
-
-/** Those of them the GM may have changed in the window, with the name the warning gives them. */
-const UNSAVED_NAMES = { "hidden.enabled": "TrapEditor.Kind.Unsaved.Fields.hidden", "hidden.found": "TrapEditor.Kind.Unsaved.Fields.hidden",
-  "source.hidden.enabled": "TrapEditor.Kind.Unsaved.Fields.hidden",
-  "source.hidden.found": "TrapEditor.Kind.Unsaved.Fields.hidden", minSize: "TrapEditor.Kind.Unsaved.Fields.minSize", triggerRegion: "TrapEditor.Kind.Unsaved.Fields.triggerRegion" };
+import { word } from "./trap-editor-words.mjs";
 
 /** The key under which the window keeps the banner tile's former image, beside the snapshots of the edits on the scene. */
 export const BANNER_KEY = "banner:";
 
-/** A hazard keeps its former trigger region on the scene, unused (core/hazards.mjs `HAZARD_ONE_AREA`): the window says so. */
-function strayTrigger(doc) {
-  const uuid = doc.getFlag?.(MODULE_ID, "beforeHazard")?.triggerRegion;
-  return !!uuid && (fromUuidSync(uuid, { strict: false })?.documentName === "Region");
-}
+/** TRP-138: a hazard is one area, with nothing to group — unless it was converted from a trap and still has other elements. */
+const alone = h => (h.trap?.variant === "hazard") && (describeTrap(h).elements.filter(e => e.documentName !== "RegionBehavior").length < 2);
 
 const handleOf = app => (app.carrier.kind === "prototype") ? null : trapHandle(app.carrier.doc);
 
@@ -40,7 +30,7 @@ export function groupContext(app) {
   const linked = !!h && trapLinked(h.trap);
   const hazard = app.draft.variant === "hazard";
   return {
-    lockable: !!h && (kind !== "door"),   // TRP-69: a door does not move like a tile
+    lockable: !!h && (kind !== "door") && !alone(h),   // TRP-69: a door does not move like a tile
     linked,
     lockLabel: loc(linked ? "TrapEditor.Lock.Unlock" : "TrapEditor.Lock.Lock"),
     lockTip: loc(linked ? "TrapEditor.Lock.TipLinked" : "TrapEditor.Lock.TipFree"),
@@ -52,13 +42,9 @@ export function groupContext(app) {
     // Lot 5 (TRP-42): a creation's trap is out of play only until « Save », not by the GM's choice: shown as he set it in this window.
     masked: app.created ? (app.createdMasked === true) : (!!h && trapMasked(h)),
     noTrap: noTrapChosen(app),   // TRP-111: the window says so, and why the trap is out of play
-    switchable: kind === "zone",
     // Lot 5d (TRP-109): a trap token can be replaced with a zone trap; not one just created, whose « Cancel » removes it.
     convertible: !!h && (kind === "token") && !app.created,
-    hazard,
-    disarmable: hazard && (doc.system?.disarmable === true),
-    strayTrigger: hazard && (kind === "zone") && strayTrigger(doc),
-    variants: { trap: loc("TrapZone.Variant.trap"), hazard: loc("TrapZone.Variant.hazard") }
+    disarmable: hazard && (doc.system?.disarmable === true)
   };
 }
 
@@ -76,15 +62,15 @@ export const newTrap = app => !!app.created || (app.initial.enabled === false);
 export async function checkNoTrap(app) {
   if ( !noTrapChosen(app) ) return "save";
   const h = handleOf(app);
-  const text = (newTrap(app) || (!!h && trapMasked(h))) ? "TrapEditor.NoTrap.Text" : "TrapEditor.NoTrap.TextInPlay";
+  const text = (newTrap(app) || (!!h && trapMasked(h))) ? "noneText" : "noneInPlay";
   const answer = await foundry.applications.api.DialogV2.wait({
     classes: ["dlo-loot", "dnd5e2", "das-themed"],
-    window: { title: loc("TrapEditor.NoTrap.Title"), icon: "fa-solid fa-triangle-exclamation" },
+    window: { title: word(app.draft, "noneTitle"), icon: "fa-solid fa-triangle-exclamation" },
     // Without a width a dialog takes the room its text asks for: one long line across the whole screen.
     position: { width: 480 },
     // `dnd5e2` hides a dialog's title: the reason is said in the content.
-    content: `<p><strong>${foundry.utils.escapeHTML(loc("TrapEditor.NoTrap.Title"))}</strong></p><p>${foundry.utils.escapeHTML(loc(text))}</p>`,
-    buttons: [{ action: "back", label: loc("TrapEditor.NoTrap.Back"), icon: "fa-solid fa-arrow-left", default: true },
+    content: `<p><strong>${foundry.utils.escapeHTML(word(app.draft, "noneTitle"))}</strong></p><p>${foundry.utils.escapeHTML(word(app.draft, text))}</p>`,
+    buttons: [{ action: "back", label: word(app.draft, "noneBack"), icon: "fa-solid fa-arrow-left", default: true },
       { action: "hold", label: loc("TrapEditor.NoTrap.Save"), icon: "fa-solid fa-floppy-disk" }],
     rejectClose: false
   });
@@ -101,8 +87,8 @@ export function addTrashButton(app, frame) {
   button.type = "button";
   button.className = "header-control icon fa-solid fa-trash dlo-trap-trash";
   button.dataset.action = "deleteTrap";
-  button.dataset.tooltip = loc("TrapEditor.Trash");
-  button.setAttribute("aria-label", loc("TrapEditor.Trash"));
+  button.dataset.tooltip = word(app.draft, "trash");
+  button.setAttribute("aria-label", button.dataset.tooltip);
   header.insertBefore(button, close ?? null);
 }
 
@@ -127,58 +113,21 @@ async function onDeleteTrap() {
   this.close();
 }
 
-/** The fields of VARIANT_PATHS changed in the window and not saved, by name (for the warning), or an empty list. */
-function unsavedVariantFields(app) {
-  const names = new Set();
-  for ( const [path, name] of Object.entries(UNSAVED_NAMES) ) {
-    const was = foundry.utils.getProperty(app.initial, path);
-    const now = foundry.utils.getProperty(app.draft, path);
-    if ( JSON.stringify(was ?? null) !== JSON.stringify(now ?? null) ) names.add(name);
-  }
-  return [...names].map(key => loc(key));
-}
-
-/** Before a switch that writes over unsaved fields: the reason, and the GM goes on or stays (suite rule: a refusal can be forced). */
-async function switchAnyway(app) {
-  const fields = unsavedVariantFields(app);
-  if ( !fields.length ) return true;
-  return foundry.applications.api.DialogV2.confirm({
-    window: { title: loc("TrapEditor.Kind.Unsaved.Title") },
-    content: `<p>${foundry.utils.escapeHTML(loc("TrapEditor.Kind.Unsaved.Content", { fields: fields.join(", ") }))}</p>`,
-    yes: { label: loc("TrapEditor.Kind.Unsaved.Go") }, no: { label: loc("TrapEditor.Kind.Unsaved.Stay"), default: true },
-    rejectClose: false
-  });
-}
-
 /**
- * A field written at once (`data-apply`): « Disabled (out of play) », « Trap / Hazard », « Disarmable ». After a switch, the draft
- * takes what it wrote (its other fields keep what is being typed) and the whole window is drawn again: the views change with it.
+ * A field written at once (`data-apply`): « Disabled (out of play) », and a hazard's « Can be disarmed » (that field alone: its « once
+ * per turn » memory stays).
  * @param {HTMLElement} el
  */
 export async function applyNow(app, el) {
-  const value = (el.type === "checkbox") ? el.checked : el.value;
+  const value = el.checked;
   if ( el.dataset.apply === "masked" ) {
     // A creation's window: the GM's choice is kept for « Save » (which would otherwise put the trap in play), nothing written now.
-    if ( app.created ) app.createdMasked = value === true;
+    if ( app.created ) app.createdMasked = value;
     else await app.actions.outOfPlay?.(value);
     return redraw(app);
   }
-  if ( el.dataset.apply === "disarmable" ) {   // only `disarmable`: the hazard's « once per turn » memory stays
-    await app.actions.setDisarmable?.(value);
-    return redraw(app, ["advanced"]);
-  }
-  if ( !(await switchAnyway(app)) ) return redraw(app, ["advanced"]);   // stays: the list shows the variant again
-  const hazard = value === "hazard";
-  const fresh = await app.actions.setVariant?.({ hazard });
-  if ( fresh ) {
-    for ( const path of VARIANT_PATHS ) {
-      const v = foundry.utils.getProperty(fresh, path);
-      foundry.utils.setProperty(app.initial, path, foundry.utils.deepClone(v));
-      foundry.utils.setProperty(app.draft, path, foundry.utils.deepClone(v));
-    }
-    if ( hazard ) app.which = "own";   // TRP-74: a hazard is the GM's own until the DMG hazard guide
-  }
-  app.render();
+  await app.actions.setDisarmable?.(value);
+  redraw(app, ["advanced"]);
 }
 
 /**

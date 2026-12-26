@@ -3,11 +3,11 @@
   <fieldset class="dlo-trap-which-box dlo-trap-part dlo-part-area">
     <legend>{{#if strike.hazard}}{{localize "DLO.TrapEditor.Which.LegendHazard"}}{{else}}{{localize "DLO.TrapEditor.Which.Legend"}}{{/if}}</legend>
     {{#if group.noTrap}}
-    <p class="hint dlo-trap-none"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if group.masked}}{{localize "DLO.TrapEditor.NoTrap.HintOut"}}{{else}}{{localize "DLO.TrapEditor.NoTrap.Hint"}}{{/if}}</p>
+    <p class="hint dlo-trap-none"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if group.masked}}{{words.noneHintOut}}{{else}}{{words.noneHint}}{{/if}}</p>
     {{/if}}
     {{#if strike.fixed}}
       <div class="form-group">
-        <label>{{localize "DLO.TrapEditor.Strike.Actor"}}</label>
+        <label>{{words.strikeActor}}</label>
         <div class="form-fields"><input type="text" value="{{localize "DLO.TrapEditor.Strike.TokenActor" name=strike.actorName}}" readonly></div>
       </div>
     {{else}}
@@ -74,7 +74,7 @@
         </span>
         {{/if}}
       </div>
-      <p class="hint">{{localize "DLO.TrapEditor.Power.Hint"}} {{#if strike.bandHint}}<b>{{strike.bandHint}}</b>{{/if}}</p>
+      <p class="hint">{{words.powerHint}} {{#if strike.bandHint}}<b>{{strike.bandHint}}</b>{{/if}}</p>
     </div>
     {{/unless}}
   </fieldset>
@@ -94,7 +94,7 @@
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Difficulty.Disarm"}}</label>
       <div class="form-fields"><input type="number" min="1" max="40" step="1" data-draft="disarmDc" value="{{draft.disarmDc}}"></div>
-      <p class="hint">{{#if arcana}}{{localize "DLO.TrapEditor.Difficulty.DisarmHintArcana"}}{{else}}{{localize "DLO.TrapEditor.Difficulty.DisarmHint"}}{{/if}}</p>
+      <p class="hint">{{#if arcana}}{{words.disarmHintArcana}}{{else}}{{localize "DLO.TrapEditor.Difficulty.DisarmHint"}}{{/if}}</p>
     </div>
   </fieldset>
 

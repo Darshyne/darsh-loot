@@ -12,7 +12,7 @@ installFakeFoundry();
 let next = 0;
 foundry.utils.randomID = () => `id${++next}`.padEnd(16, "x");
 globalThis.CONST = { ...(globalThis.CONST ?? {}), REGION_VISIBILITY: { LAYER: 0 } };
-const { trapPlan, TRAP_ICON } = await import("../module/scripts/runtime/trap-create.mjs");
+const { trapPlan, hazardPlan, TRAP_ICON } = await import("../module/scripts/runtime/trap-create.mjs");
 const { TRAP_ZONE } = await import("../module/scripts/adapter/trap-behavior.mjs");
 
 const cubeDistance = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.s - b.s)) / 2;
@@ -66,6 +66,25 @@ function fakeScene(hexagonal=false) {
   return { uuid: "Scene.S", grid, levels: new Map([["L1", { elevation: { base: 20 } }]]) };
 }
 const place = { offset: { i: 7, j: 5 }, center: { x: 550, y: 750 } };
+
+describe("the document of a new hazard (hazardPlan, TRP-137)", () => {
+  it("one region, its area, carrying a hazard from birth: visible, any size, no trigger, no origin, no memo of a former trap", () => {
+    const data = hazardPlan(fakeScene(), { place, n: 1, level: "L1", name: "Mould", actor: { uuid: "Actor.A" }, outOfPlay: true });
+    expect(data).toMatchObject({ name: "Mould", levels: ["L1"], hidden: true, shapes: [{ type: "rectangle", x: 400, y: 600, width: 300, height: 300 }] });
+    const [behavior] = data.behaviors;
+    expect(behavior).toMatchObject({ type: TRAP_ZONE, name: "Mould", system: { label: "Mould", actor: "Actor.A", variant: "hazard", disarmable: false,
+      triggerRegion: null, minSize: "tiny", hidden: { enabled: false, found: true } } });
+    expect(behavior.system.source.uuid).toBeUndefined();
+    expect(data.flags["darsh-loot"]).toEqual({ createdTrap: true, layout: { id: "area3", rotation: 0, length: null, anchor: { i: 7, j: 5, rows: 1, cols: 1 } } });
+  });
+  it("its layout follows the size asked for; the settings given are kept, never what a hazard cannot have", () => {
+    const plan = (n, system) => hazardPlan(fakeScene(), { place, n, level: null, name: "Gas", actor: null, system });
+    expect([0, 1, 2].map(n => plan(n).flags["darsh-loot"].layout.id)).toEqual(["single", "area3", "area5"]);
+    const system = { disarmable: true, disarmDc: 17, variant: "trap", hidden: { enabled: true, dc: 12 }, triggerRegion: "Scene.S.Region.x" };
+    expect(plan(0, system).behaviors[0].system).toMatchObject({ disarmable: true, disarmDc: 17, variant: "hazard", hidden: { enabled: false, dc: 12 }, triggerRegion: null });
+    expect(system.variant).toBe("trap");
+  });
+});
 
 describe("the documents of a new trap (trapPlan)", () => {
   it("one around: trigger square, 3 × 3 effect area carrying the trap, source region on the trigger with its hidden image", () => {

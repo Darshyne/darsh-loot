@@ -32,7 +32,7 @@ import { registerHiddenInit, registerHidden, requestSearch } from "./runtime/hid
 import { registerSearchMerged } from "./runtime/search-merged.mjs";
 import { registerHighlight } from "./runtime/highlight.mjs";
 import { registerTrapsInit, registerTraps, gmFire, resolveTrap } from "./runtime/traps.mjs";
-import { registerHazards, setHazard } from "./runtime/hazards.mjs";
+import { registerHazards } from "./runtime/hazards.mjs";
 import { registerTrapEntryInit, registerTrapEntry } from "./runtime/trap-entry.mjs";
 import { createTrap } from "./runtime/trap-create.mjs";
 import { registerTrapGroups } from "./runtime/trap-groups.mjs";
@@ -247,13 +247,10 @@ Hooks.once("ready", () => {
     // Like the GM's "Set off" entry, it also works on a trap masked from players (TRAPS.md, lot 1a review).
     fireTrap: behavior => (game.user.isGM ? gmFire(behavior) : null),
     /**
-     * GM (lot 3d): make a « DAS · Trap » zone (its behavior or its region) a hazard — visible to everyone at once, striking the creature
-     * that enters or starts its turn inside, once per turn — `{ disarmable }` off by default; `{ hazard: false }`: a trap again.
-     */
-    setHazard: (target, options) => setHazard(doc(target), options),
-    /**
      * GM (lot 3c, TRP-07): create a trap with its three elements on a grid space — `{ point | cell, scene, level, actor, area, name, img }`
      * (`area`: `cell` / `one` / `two`, the world setting `trapArea` by default), or trap a container / door (`{ carrier, actor }`).
+     * `hazard: true` (TRP-137): a hazard instead — one region (`area` around the space), visible to everyone, striking the creature that enters
+     * or starts its turn inside, once per turn; `system: { disarmable: true }` for one that can be disarmed.
      * Resolves to `{ kind, behavior, trigger, effect, origin }`; null from a player's client, or when refused (the GM gets a warning
      * with the reason: an object already trapped, a scene of several levels with no level given…).
      */

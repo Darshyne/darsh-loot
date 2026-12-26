@@ -17,7 +17,7 @@ export const TEST_NAMES = Object.freeze(["visualsState", "objectLooks", "theftMe
   "trappedSet", "trappedSpring", "trappedDisarm", "doorSet", "status", "shopState", "shopQuote", "shopRestock", "shopMemorize",
   "shopConvert", "shopOpen", "shopClose", "shopConvertAll", "shopList", "removeTestActors", "zoneShape", "zoneFromTile", "zoneState",
   "zoneUse", "removeTestZones", "hiddenState", "hiddenSearch", "hiddenPassive", "hiddenSet", "highlightState", "trapState", "trapFire",
-  "trapDisarm", "trapSet", "trapRecheck", "groundDrop", "selftest"]);
+  "trapDisarm", "trapSet", "trapRecheck", "hazardSet", "groundDrop", "selftest"]);
 
 let loaded = null;
 let loading = null;

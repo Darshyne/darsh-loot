@@ -3,8 +3,8 @@
  * without a token in hand (Core #470: with no token in hand the Core sends `token: null`; an empty menu opens nothing).
  * - With no token in hand, what runtime/pointer.mjs gives only with one: the GM's entries of each trap with an element under the point
  *   (« Settings » reopens its window) and of the container there.
- * - With or without a token: on an empty square (no trap element, no container, on the viewed level) « Create a trap here » and « Create
- *   a chest here »; on a container or a door that carries no trap, « Trap this chest / door » (TRP-110); never on a ground pile (OBJ-50).
+ * - With or without a token: on an empty square (no trap element, no container, on the viewed level) « Create a trap here », « Create
+ *   a hazard here » (TRP-137) and « Create a chest here »; on a container or a door that carries no trap, « Trap this chest / door » (TRP-110); never on a ground pile (OBJ-50).
  * « Create … here » carry the Core's reserved `group: "create"` (TRP-115): shown only while its « Create on canvas » button is on.
  * A second listener on these hooks (the router takes several): pointer.mjs does not grow. Players see nothing new.
  */
@@ -50,6 +50,7 @@ function createEntries(point, chest) {
   if ( occupiedAt(point) ) return [];
   return [
     { group: "create", icon: "fa-solid fa-burst", label: loc("PlaceMenu.CreateTrap"), run: () => createAndOpen({ point, level: canvas.level?.id ?? null, force: true }) },
+    { group: "create", icon: "fa-solid fa-biohazard", label: loc("PlaceMenu.CreateHazard"), run: () => createAndOpen({ point, level: canvas.level?.id ?? null, force: true, hazard: true }) },
     { group: "create", icon: "fa-solid fa-box", label: loc("PlaceMenu.CreateChest"), run: () => createChest(point) }
   ];
 }

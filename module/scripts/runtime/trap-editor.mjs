@@ -46,7 +46,7 @@ export async function saveTrap(carrier, changes, { draft, area }={}) {
   });
   await repaintFormerArea(carrier.doc);   // TRP-122: an old effect area takes the window's colour
   log.info(`trap editor: ${carrier.kind} ${target.uuid} saved (${[...Object.keys(all), ...(area ? [`area ${area.id}`] : [])].join(", ")})`);
-  ui.notifications.info(loc("TrapEditor.Saved"));
+  ui.notifications.info(loc((carrier.draft?.variant === "hazard") ? "HazardEditor.Saved" : "TrapEditor.Saved"));
   return true;
 }
 

@@ -10,9 +10,11 @@
       <i class="fa-solid fa-draw-polygon" inert></i> <span>{{localize "DLO.TrapEditor.SceneEdit.Regions"}}</span>
     </button>
   </span>
+  {{#if tools.image}}
   <span data-tooltip="{{tools.image.tip}}">
     <button type="button" data-action="editImage" {{disabled tools.image.locked}} aria-description="{{tools.image.tip}}">
       <i class="fa-solid fa-image" inert></i> <span>{{localize "DLO.TrapEditor.SceneEdit.Image"}}</span>
     </button>
   </span>
+  {{/if}}
 </div>

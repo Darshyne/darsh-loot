@@ -1,11 +1,11 @@
 /**
- * Lot 4c (TRP-42, TRP-68, TRP-69, TRP-72, TRP-98): what the single trap window does to the **whole trap**, through lot 3's own
+ * Lot 4c (TRP-42, TRP-68, TRP-69, TRP-72): what the single trap window does to the **whole trap**, through lot 3's own
  * functions — the same gestures as the GM's right-click menu, written at once (like « Reset »), never through the window's draft:
  * - Lock / Unlock (lot 3b, runtime/trap-menu.mjs `setTrapLinked`); a door has none (TRP-69);
  * - « Disabled (out of play) » / « Put back in play » (lot 3a-4, runtime/trap-mask.mjs `maskTrapGroup`), in place of the core's
  *   « Disabled » field (TRP-72); a container keeps its own entry (its whole object goes out of play, OBJ-30);
  * - the trash of the title bar (lot 3a, runtime/trap-delete.mjs `askAndDelete`, its confirmation lists what shares an element);
- * - trap ↔ hazard and « Disarmable » (lot 3d, runtime/hazards.mjs `setHazard`, which keeps the trap's settings and gives them back);
+ * - a hazard's « Can be disarmed » (TRP-56); the window never turns a trap into a hazard or back (TRP-138);
  * - on a trap token, « Replace this token with a zone trap… » (lot 5d, runtime/trap-convert.mjs `askConvert`, TRP-109);
  * - the banner's image, when the origin is a tile: a click changes that tile's image (TRP-93), written at once so the GM sees it
  *   on the scene; the former image goes back to the window, whose « Cancel » puts it back (runtime/trap-scene-edit.mjs).
@@ -13,11 +13,9 @@
  */
 import { MODULE_ID, loc, log, sentence } from "../shared.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
-import { carrierOf } from "../adapter/trap-carrier.mjs";
 import { setTrapLinked } from "./trap-menu.mjs";
 import { maskTrapGroup } from "./trap-mask.mjs";
 import { askAndDelete } from "./trap-delete.mjs";
-import { setHazard } from "./hazards.mjs";
 import { askConvert } from "./trap-convert.mjs";
 
 /** The trap's handle now (adapter/trapped.mjs), or null (a prototype, a container or door whose trap is off, a deleted document). */
@@ -93,22 +91,7 @@ async function trash(carrier) {
   catch(err) { return refused("delete", err); }
 }
 
-/**
- * Trap ↔ hazard, and « Disarmable » (TRP-98), on a trap zone. Returns the carrier's fresh draft (what the switch wrote, for the
- * window), or null when nothing was written.
- */
-async function setVariant(carrier, { hazard }) {
-  if ( carrier.kind !== "zone" ) return null;
-  if ( hazard === (carrier.doc.system.variant === "hazard") ) return null;   // already so: nothing written, no memory emptied
-  const name = carrier.doc.system.label || carrier.doc.name || loc("TrapZone.ThisTrap");
-  try {
-    if ( !(await setHazard(carrier.doc, { hazard, disarmable: false })) ) return null;
-  } catch(err) { refused("trap / hazard", err); return null; }
-  ui.notifications.info(sentence(loc(hazard ? "TrapEditor.Kind.HazardDone" : "TrapEditor.Kind.TrapDone", { name })));
-  return carrierOf(carrier.doc)?.draft ?? null;
-}
-
-/** « Disarmable » on a hazard (TRP-98): that field only — not the switch, which would empty the hazard's « once per turn » memory. */
+/** « Can be disarmed » on a hazard (TRP-56): that field only — the hazard's « once per turn » memory stays. */
 async function setDisarmable(carrier, disarmable) {
   const doc = carrier.doc;
   if ( (carrier.kind !== "zone") || (doc.system.variant !== "hazard") || (doc.system.disarmable === disarmable) ) return false;
@@ -119,7 +102,7 @@ async function setDisarmable(carrier, disarmable) {
   try { await doc.update({ "system.disarmable": disarmable }); }
   catch(err) { return refused("disarmable", err); }
   const name = doc.system.label || doc.name || loc("TrapZone.ThisTrap");
-  ui.notifications.info(sentence(loc(disarmable ? "TrapEditor.Kind.DisarmableOn" : "TrapEditor.Kind.DisarmableOff", { name })));
+  ui.notifications.info(sentence(loc(disarmable ? "HazardEditor.DisarmableOn" : "HazardEditor.DisarmableOff", { name })));
   return true;
 }
 
@@ -151,7 +134,6 @@ export function groupActions(carrier) {
     holdNoTrap: options => holdNoTrap(carrier, options),
     releaseWithTrap: () => releaseWithTrap(carrier),
     trash: () => trash(carrier),
-    setVariant: choice => setVariant(carrier, choice),
     setDisarmable: value => setDisarmable(carrier, value),
     setOriginImage,
     convert: () => askConvert(carrier.doc)

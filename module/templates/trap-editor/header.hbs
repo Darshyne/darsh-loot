@@ -7,7 +7,7 @@
     <img src="{{header.img}}" alt="">
     {{/if}}
     <input type="text" class="dlo-trap-name" data-draft="label" value="{{header.name}}" placeholder="{{header.placeholder}}"
-           aria-label="{{localize "DLO.TrapEditor.Name"}}" {{#unless header.nameEditable}}disabled{{/unless}}>
+           aria-label="{{words.name}}" {{#unless header.nameEditable}}disabled{{/unless}}>
     <div class="dlo-trap-pills">
       <span class="dlo-trap-pill"><i class="{{header.carrierIcon}}" inert></i> {{header.carrierLabel}}</span>
       {{#if header.state}}

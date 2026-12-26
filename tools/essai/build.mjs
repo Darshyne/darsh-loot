@@ -146,7 +146,7 @@ async function makeRegions(scene, layout) {
       const store = await waitFor(() => behavior.system.actor && fromUuidSync(behavior.system.actor, { strict: false }));
       if ( store ) await store.createEmbeddedDocuments("Item", [LANTERN]);
     }
-    if ( behavior.system.variant === "hazard" ) await game.modules.get(LOOT).api.setHazard(behavior);
+    if ( behavior.system.variant === "hazard" ) await game.modules.get(LOOT).api.mcp.hazardSet({ uuid: behavior.uuid });
   }
 }
 

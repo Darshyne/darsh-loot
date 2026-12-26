@@ -18,6 +18,9 @@
  *     window lost without its close path (a reload before « Save ») leaves the trap there, out of play.
  *  8. (TRP-42, pilot's review) a chest's trap made by a gesture, its window lost before « Save »: out of play, refused when set off; the
  *     square menu's « Trap settings » reopens it, marked out of play with its box ticked; unticked: back in play, and it goes off.
+ *  9. (TRP-137) a hazard, by its own entries: the regions tool « Create a hazard » and « Create a hazard here » of the cell menu, on an
+ *     empty square only. One region, its area; its window opens on « Which hazard? »; Escape and « Cancel » leave nothing; out of play
+ *     until « Save »; saved, a player sees it outlined with nothing to find, and has neither entry.
  * Restored: viewed and active scene, the test scene, test actors and items, open windows.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/piege-geste.mjs"`
@@ -311,9 +314,9 @@ async function playerSide(ctx) {
     const trap = game.actors.find(a => a.getFlag("darsh-loot", "test") && a.name === "DAS test own trap") ?? null;
     const vetoed = trap ? (Hooks.call("dropCanvasData", canvas, { type: "Actor", uuid: trap.uuid, x: 150, y: 150 }) === false) : null;
     const entries = canvas.ready ? game.modules.get("dnd5e-combat").api.ui.groundMenu({ x: 150, y: 150 }) : [];
-    const mine = [L("PlaceMenu.CreateTrap"), L("PlaceMenu.CreateChest"), L("PlaceMenu.TrapChest"), L("PlaceMenu.TrapDoor")];
+    const mine = [L("PlaceMenu.CreateTrap"), L("PlaceMenu.CreateHazard"), L("PlaceMenu.CreateChest"), L("PlaceMenu.TrapChest"), L("PlaceMenu.TrapDoor")];
     return { gm: game.user.isGM, trap: !!trap, vetoed, lot5: entries.map(e => e.label).filter(l => mine.includes(l)),
-      tool: !!ui.controls.controls?.regions?.tools?.["das-create-trap"] };`);
+      tool: !!ui.controls.controls?.regions?.tools?.["das-create-trap"] || !!ui.controls.controls?.regions?.tools?.["das-create-hazard"] };`);
   ctx.log(`player: ${JSON.stringify(p)}`);
   ctx.expect(p && !p.gm && p.trap && p.vetoed === false && !p.lot5?.length && !p.tool,
     `a player: a dropped trap actor is not vetoed, nothing of lot 5 in the square menu, no regions tool (${JSON.stringify(p)})`);
@@ -455,6 +458,77 @@ async function regionsTool(ctx, gm, setup) {
   ctx.expect(r?.after === 0, `its window closed without « Save »: nothing left`);
 }
 
+/** TRP-137: a hazard by its own entries, the GM's side, then what the player sees of it once saved. */
+async function hazardEntries(ctx, gm, setup) {
+  const r = await gm(`
+    const { createTrapFromTool, HAZARD_TOOL } = await import("/modules/darsh-loot/scripts/runtime/trap-tool.mjs");
+    const ui5 = game.modules.get("dnd5e-combat").api.ui, button = game.modules.get("dnd5e-combat").api.createOnCanvas;
+    const L = key => game.i18n.localize("DLO." + key);
+    ui.controls.render({ reset: true }); await new Promise(r => setTimeout(r, 500));
+    const tool = ui.controls.controls?.regions?.tools?.[HAZARD_TOOL] ?? null;
+    const view = canvas.app.view;
+    const clickAt = (x, y) => { const c = canvas.clientCoordinatesFromCanvas({ x, y });
+      view.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, button: 0, clientX: c.x, clientY: c.y })); };
+    canvas.tokens.releaseAll();
+    const start = count(), diff = () => [count().regions - start.regions, count().tiles - start.tiles].join();
+    const out = { tool: tool ? { button: tool.button, icon: tool.icon, title: tool.title } : null };
+    let pending = createTrapFromTool({ hazard: true });
+    await new Promise(r => setTimeout(r, 300));
+    window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true }));
+    out.escaped = (await pending) === null && diff() === "0,0";
+    pending = createTrapFromTool({ hazard: true });
+    await new Promise(r => setTimeout(r, 300));
+    clickAt(1450, 1050);
+    let made = await pending;
+    let app = await until(() => editorOf(made?.behavior?.uuid)?.rendered && editorOf(made.behavior.uuid));
+    const s = made?.behavior?._source.system;
+    out.made = { diff: diff(), variant: s?.variant, hidden: s?.hidden?.enabled, minSize: s?.minSize, trigger: s?.triggerRegion, source: s?.source?.uuid,
+      masked: made?.effect?.hidden, level: [...(made?.effect?.levels ?? [])].join(), inside: made?.effect?.testPoint({ x: 1450, y: 1050, elevation: 20 }) ?? null };
+    out.legend = app?.element.querySelector(".dlo-trap-which-box legend")?.textContent.trim() === L("TrapEditor.Which.LegendHazard");
+    out.title = app?.title;
+    await app?.close(); await closed(app);
+    await until(() => diff() === "0,0", 4000); out.cancelled = diff();
+    // The cell menu: beside « Create a trap here », on an empty square, while « Create on canvas » is on.
+    const wasOn = button?.active() ?? null;
+    await button?.set(true);
+    const entries = ui5.groundMenu({ x: 250, y: 1450 });
+    const entry = entries.find(e => e.label === L("PlaceMenu.CreateHazard"));
+    out.menu = { both: !!entry && entries.some(e => e.label === L("PlaceMenu.CreateTrap")), icon: entry?.icon };
+    await entry?.run(new Event("click"));
+    app = await until(() => [...TrapEditor.open.values()].find(a => a.rendered && a.created));
+    if ( app ) { app.draft.actor = await dartTrap(); app.which = "own"; }
+    const behavior = app?.carrier.doc;
+    out.beforeSave = behavior?.region?.hidden;
+    await app?.submit(); await closed(app); await new Promise(r => setTimeout(r, 1000));
+    out.saved = { diff: diff(), hidden: behavior?.region?.hidden, variant: behavior?.system.variant };
+    out.onHazard = ui5.groundMenu({ x: 250, y: 1450 }).map(e => e.label).filter(l => [L("PlaceMenu.CreateTrap"), L("PlaceMenu.CreateHazard")].includes(l));
+    if ( wasOn !== null ) await button.set(wasOn);
+    return { ...out, uuid: behavior?.uuid ?? null, region: behavior?.region?.id ?? null };`, setup);
+  ctx.log(`hazard entries: ${JSON.stringify(r)}`);
+  ctx.expect(r?.tool?.button === true && r.tool.title === "DLO.TrapTool.TitleHazard" && r.tool.icon.includes("biohazard"), `the regions tools hold « Create a hazard », with its own pictogram (${JSON.stringify(r?.tool)})`);
+  ctx.expect(r?.escaped, "Escape: nothing made");
+  ctx.expect(r?.made?.diff === "1,0" && r.made.variant === "hazard" && r.made.hidden === false && r.made.minSize === "tiny" && r.made.trigger === null && r.made.source === null
+    && r.made.level === setup.upper, `a click on a square: a hazard there, born one, a single region on the viewed level and no image (${JSON.stringify(r?.made)})`);
+  ctx.expect(r?.made?.masked === true && r.legend, `its window opens on « Which hazard? », the hazard out of play meanwhile (« ${r?.title} »)`);
+  ctx.expect(r?.cancelled === "0,0", `its window closed without « Save »: nothing left (${r?.cancelled})`);
+  ctx.expect(r?.menu?.both && r.menu.icon.includes("biohazard"), `an empty square: « Create a hazard here » beside « Create a trap here » (${JSON.stringify(r?.menu)})`);
+  ctx.expect(r?.beforeSave === true && r.saved?.diff === "1,0" && r.saved.hidden === false && r.saved.variant === "hazard", `« Save »: kept, in play (${JSON.stringify(r?.saved)})`);
+  ctx.expect(r?.onHazard?.length === 0, `on a hazard: nothing to create (${r?.onHazard})`);
+  if ( typeof ctx.asPlayer === "function" ) {
+    const p = await ctx.asPlayer(`
+      const scene = game.scenes.get(args.scene);
+      await scene.view({ level: args.upper });
+      for ( let i = 0; i < 60 && (!canvas.ready || canvas.loading || (canvas.scene?.id !== scene.id)); i++ ) await new Promise(r => setTimeout(r, 250));
+      await new Promise(r => setTimeout(r, 1000));
+      const { allTraps, handleKnown, concealedTraps } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
+      const h = allTraps(scene).find(t => t.uuid === args.uuid);
+      return { gm: game.user.isGM, known: !!h && handleKnown(h), toFind: concealedTraps(scene).filter(t => t.doc?.uuid === args.uuid).length, hidden: scene.regions.get(args.region)?.hidden };`,
+    { scene: setup.scene, upper: setup.upper, uuid: r?.uuid, region: r?.region });
+    ctx.expect(p && !p.gm && p.known && p.toFind === 0 && p.hidden === false, `the player: the hazard is known from the start, nothing to find (${JSON.stringify(p)})`);
+  }
+  await gm(`const r = scene.regions.get(args.region); if ( r ) await r.delete({ dloTrapDelete: true }); return true;`, { ...setup, region: r?.region });
+}
+
 /** 5b-2: the GM's cell and door menus, with no token in hand (Core #470) and with one. */
 async function placeMenu(ctx, gm, setup) {
   const r = await gm(`
@@ -577,6 +651,7 @@ export default {
     await actorDrop(ctx, gm, setup);
     await itemDrop(ctx, gm, setup);
     await regionsTool(ctx, gm, setup);
+    await hazardEntries(ctx, gm, setup);
     await placeMenu(ctx, gm, setup);
     await outOfPlayUntilSave(ctx, gm, setup);
     await chestBackInPlay(ctx, gm, setup);

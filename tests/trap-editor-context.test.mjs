@@ -1,5 +1,6 @@
 /** What the trap window shows for each carrier (apps/trap-editor-context.mjs), from the window's real context. */
 import { describe, it, expect } from "vitest";
+import { readFileSync } from "node:fs";
 import { installFakeFoundry } from "./fake-foundry.mjs";
 import { toDraft } from "../module/scripts/core/trap-draft.mjs";
 
@@ -7,10 +8,10 @@ installFakeFoundry();
 const { editorContext } = await import("../module/scripts/apps/trap-editor-context.mjs");
 const editorScene = await import("../module/scripts/apps/trap-editor-scene.mjs");
 
-const context = kind => {
+const context = (kind, raw={}) => {
   const scene = { regions: [], tiles: [], tokens: [], walls: [], getFlag: () => undefined, grid: { size: 100, distance: 5 } };
   const doc = { uuid: `Scene.s.${kind}`, id: "x", parent: scene, name: "Test", system: {}, getFlag: () => undefined, flags: {} };
-  return editorContext({ carrier: { kind, doc, scene }, draft: toDraft(kind, { enabled: true, minSize: "lg" }), dmgList: [], which: "own" });
+  return editorContext({ carrier: { kind, doc, scene }, draft: toDraft(kind, { enabled: true, minSize: "lg", ...raw }), dmgList: [], which: "own" });
 };
 
 describe("the row of buttons (TRP-133)", () => {
@@ -50,6 +51,31 @@ describe("the row of buttons (TRP-133)", () => {
     with_("zone", FULL, app => { globalThis.canvas = { ...globalThis.canvas, scene: {} };
       expect(sceneToolsContext(app)).toMatchObject({ regions: { locked: true, tip: expect.stringContaining("OtherScene") }, image: { locked: true } }); });
     with_("prototype", {}, app => expect(sceneToolsContext(app)).toBeNull());
+  });
+});
+
+describe("a hazard's window (TRP-138)", () => {
+  it("its own pill, pictogram and words, one part and no image button; a trap's says « trap »", async () => {
+    const hazard = await context("zone", { variant: "hazard" }), trap = await context("zone");
+    expect(hazard.is).toMatchObject({ hazard: true, origin: false });
+    expect(trap.is).toMatchObject({ hazard: false, origin: true });
+    expect([hazard.header.carrierIcon, trap.header.carrierIcon]).toEqual(["fa-solid fa-biohazard", "fa-solid fa-draw-polygon"]);
+    expect(hazard.header.carrierLabel).toContain("HazardEditor.Pill");
+    expect([hazard.words.arming, trap.words.arming]).toEqual([expect.stringContaining("HazardEditor.Arming"), expect.stringContaining("TrapEditor.Arming.Legend")]);
+    expect(hazard.lists.failure.trigger).toContain("HazardEditor.Failure");
+    expect(hazard.tools.image).toBeNull();
+    expect(hazard.has.hidden ?? hazard.has.rearm ?? hazard.has.minSize).toBeUndefined();
+  });
+  it("one converted by an older version keeps its origin's part", async () => {
+    expect((await context("zone", { variant: "hazard", source: { uuid: "Scene.s.Tile.gone" } })).is.origin).toBe(true);
+  });
+});
+
+describe("the public API (TRP-138)", () => {
+  it("nothing in it turns a trap into a hazard or back; the conversion is a test function only", () => {
+    const read = name => readFileSync(new URL(`../module/scripts/${name}`, import.meta.url), "utf8");
+    expect(read("darsh-loot.mjs")).not.toMatch(/setHazard|hazardSet/);
+    expect(read("runtime/testing.mjs")).toMatch(/hazardSet/);
   });
 });
 

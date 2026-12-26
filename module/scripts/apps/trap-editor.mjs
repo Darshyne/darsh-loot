@@ -13,6 +13,7 @@ import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, exp
 import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap, newTrap } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
 import { SCENE_ACTIONS } from "./trap-editor-scene.mjs";
+import { word } from "./trap-editor-words.mjs";
 import { STRIKE_ACTIONS, chooseActor, followActor, onDropActor } from "./trap-editor-strike.mjs";
 import { SIMPLE_ACTIONS, checkSimple, onSimpleChange, simpleUnsaved } from "./trap-editor-simple.mjs";
 import { importTrapDialog, missingText } from "./trap-import-dialog.mjs";
@@ -35,7 +36,8 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {object} options.actions   the gestures of runtime/trap-editor.mjs `openTrapEditor`
    */
   constructor({ carrier, actions, ...options }) {
-    super({ id: `${MODULE_ID}-trap-editor-${carrier.doc.uuid.replaceAll(".", "-")}`, ...options });
+    super({ id: `${MODULE_ID}-trap-editor-${carrier.doc.uuid.replaceAll(".", "-")}`,
+      ...((carrier.draft.variant === "hazard") ? { window: { icon: "fa-solid fa-biohazard" } } : {}), ...options });   // TRP-138
     this.carrier = carrier;
     this.actions = actions;
     this.initial = carrier.draft;
@@ -71,7 +73,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   static PARTS = {
     header: { template: `${TEMPLATES}/header.hbs` },
     simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/simple-trap.hbs`, `${TEMPLATES}/area.hbs`, `${TEMPLATES}/fx.hbs`], scrollable: [""] },
-    advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`, `${TEMPLATES}/kind.hbs`, `${TEMPLATES}/tools.hbs`], scrollable: [""] },
+    advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`, `${TEMPLATES}/goes-off.hbs`, `${TEMPLATES}/tools.hbs`], scrollable: [""] },
     footer: { template: `${TEMPLATES}/footer.hbs` }
   };
 
@@ -108,7 +110,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   get title() {
     const name = this.draft.label || defaultName(this.carrier);
-    return name ? loc("TrapEditor.Title", { name }) : loc("TrapEditor.TitleBare");
+    return name ? word(this.draft, "title", { name }) : word(this.draft, "titleBare");
   }
 
   async _prepareContext(options) {
@@ -286,6 +288,6 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       catch(err) { log.warn("trap editor: in or out of play failed:", err.message); saved = false; }
     }
     if ( saved ) { this.imported = []; this.sceneSnapshots.clear(); this.created = false; return this.close(); }
-    ui.notifications.warn(loc("TrapEditor.SaveFailed"));
+    ui.notifications.warn(word(this.draft, "saveFailed"));
   }
 }

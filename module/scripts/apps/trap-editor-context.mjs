@@ -16,6 +16,7 @@ import { groupContext } from "./trap-editor-group.mjs";
 import { fxContext } from "./trap-editor-fx.mjs";
 import { editStrikeContext, followActor } from "./trap-editor-strike.mjs";
 import { simpleContext } from "./trap-editor-simple.mjs";
+import { wordsContext, word } from "./trap-editor-words.mjs";
 import { strikeSummary } from "../adapter/simple-trap-edit.mjs";
 
 /** Pictogram and label key of each carrier (the banner's first pill, the banner's image without an actor). */
@@ -26,6 +27,9 @@ const CARRIER = {
   token: { icon: "fa-solid fa-user", img: "icons/svg/trap.svg", label: "TrapEditor.Carrier.token" },
   prototype: { icon: "fa-solid fa-user", img: "icons/svg/trap.svg", label: "TrapEditor.Carrier.prototype" }
 };
+
+/** TRP-138: a hazard's own pictogram and pill. */
+const HAZARD = { icon: "fa-solid fa-biohazard", img: "icons/svg/biohazard.svg", label: "HazardEditor.Pill" };
 
 /** The choices of each list: value → translation key (written out, for the translation tests). */
 const LISTS = {
@@ -62,13 +66,14 @@ async function actorOf(app) {
 function headerContext(app, actor) {
   const { kind } = app.carrier;
   const d = app.draft;
+  const shown = (d.variant === "hazard") ? HAZARD : CARRIER[kind];
   const origin = d.source.uuid ? fromUuidSync(d.source.uuid, { strict: false }) : null;
   const tileImg = sourceTile(origin)?.texture?.src ?? null;
   return {
-    img: tileImg || actor?.img || CARRIER[kind].img,
+    img: tileImg || actor?.img || shown.img,
     imgEditable: !!tileImg,   // TRP-93 (lot 4c): a click changes the origin tile's image
-    carrierIcon: CARRIER[kind].icon,
-    carrierLabel: loc(CARRIER[kind].label),
+    carrierIcon: shown.icon,
+    carrierLabel: loc(shown.label),
     nameEditable: ["zone", "container", "door"].includes(kind),
     name: ["zone", "container", "door"].includes(kind) ? d.label : defaultName(app.carrier),
     placeholder: defaultName(app.carrier),
@@ -107,10 +112,10 @@ async function strikeContext(app, actor) {
 }
 
 /** Every list of choices, translated; the finding skills and disarm checks are lot 3e's (Arcana for a magical trap). */
-function listsContext() {
+function listsContext(draft) {
   const localized = list => Object.fromEntries(Object.entries(list).map(([id, key]) => [id, game.i18n.localize(key)]));
   return { ...Object.fromEntries(Object.entries(LISTS).map(([k, list]) => [k, translated(list)])),
-    skills: localized(HIDDEN_SKILLS), disarmCheck: localized(disarmCheckChoices()) };
+    failure: { ...translated(LISTS.failure), trigger: word(draft, "failure") }, skills: localized(HIDDEN_SKILLS), disarmCheck: localized(disarmCheckChoices()) };
 }
 
 /**
@@ -123,15 +128,18 @@ export async function editorContext(app) {
   const { kind } = app.carrier;
   const shown = fieldsFor(kind, app.draft.variant);
   const has = Object.fromEntries([...shown].map(k => [k.replace(".", "_"), true]));
+  const hazard = app.draft.variant === "hazard";
   const spot = spotDc(app.draft);
   return {
     draft: app.draft,
     kind,
-    is: { [kind]: true, opener: ["container", "door"].includes(kind) },
+    // TRP-138: a hazard is one area — no trigger part, and an origin only when it was converted from a trap that had one.
+    is: { [kind]: true, opener: ["container", "door"].includes(kind), hazard, origin: !hazard || !!app.draft.source.uuid },
     has,
     header: headerContext(app, actor),
     strike: await strikeContext(app, actor),
-    lists: listsContext(),
+    lists: listsContext(app.draft),
+    words: wordsContext(app.draft),   // TRP-138
     cards: cardsContext(app),
     tools: sceneToolsContext(app),   // TRP-133
     area: areaContext(app),   // lot 4b

@@ -1,5 +1,6 @@
 <section class="tab {{tabs.advanced.cssClass}}" data-group="view" data-tab="advanced">
 
+  {{#unless is.hazard}}
   <div class="dlo-trap-chain">
     <a class="dlo-part-trigger" data-action="goCard" data-card="trigger"><i class="fa-solid fa-shoe-prints" inert></i> {{localize "DLO.TrapEditor.Card.Trigger"}}</a>
     <span class="dlo-trap-link-word">{{localize "DLO.TrapEditor.Card.Sets"}}</span>
@@ -7,51 +8,26 @@
     <span class="dlo-trap-link-word">{{localize "DLO.TrapEditor.Card.Strikes"}}</span>
     <a class="dlo-part-area" data-action="goCard" data-card="area"><i class="fa-solid fa-bullseye" inert></i> {{localize "DLO.TrapEditor.Card.Area"}}</a>
   </div>
+  {{/unless}}
 
   {{#if tools}}{{> "modules/darsh-loot/templates/trap-editor/tools.hbs"}}{{/if}}
 
-  {{> "modules/darsh-loot/templates/trap-editor/kind.hbs"}}
-
-  {{!-- Card 1: the trigger --}}
+  {{!-- Card 1: the trigger (a hazard has none: one area, TRP-138) --}}
+  {{#unless is.hazard}}
   <fieldset class="card dlo-trap-el dlo-trap-part dlo-part-trigger" data-card="trigger">
     <legend><i class="fa-solid fa-shoe-prints" inert></i> {{localize "DLO.TrapEditor.Card.Trigger"}} <small>{{localize "DLO.TrapEditor.Card.TriggerHint"}}</small></legend>
     {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.trigger}}
-    {{#if has.activation}}
-    <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.GoesOff"}}</label>
-      <div class="form-fields"><select data-draft="activation">{{selectOptions lists.activation selected=draft.activation}}</select></div>
-    </div>
-    {{/if}}
-    {{#if has.trigger}}
-    <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.GoesOff"}}</label>
-      <div class="form-fields"><select data-draft="trigger">{{selectOptions lists.trigger selected=draft.trigger}}</select></div>
-      {{#if is.door}}<p class="hint">{{localize "DLO.TrapEditor.DoorHint"}}</p>{{/if}}
-    </div>
-    {{/if}}
-    {{#if has.minSize}}
-    <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.MinSize.Label"}}</label>
-      <div class="form-fields"><select data-draft="minSize">{{selectOptions lists.minSize selected=draft.minSize}}</select></div>
-      <p class="hint">{{localize "DLO.TrapEditor.MinSize.Hint"}}</p>
-    </div>
-    {{/if}}
-    {{#if has.height}}
-    <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.Height.Label"}}</label>
-      <div class="form-fields"><input type="number" min="0" step="1" class="dlo-trap-short" data-draft="height" value="{{draft.height}}">
-        <span>{{localize "DLO.TrapEditor.Height.Unit"}}</span></div>
-      <p class="hint">{{localize "DLO.TrapEditor.Height.Hint"}}</p>
-    </div>
-    {{/if}}
+    {{> "modules/darsh-loot/templates/trap-editor/goes-off.hbs"}}
     {{#if has.hidden}}
     {{> "modules/darsh-loot/templates/trap-editor/detect.hbs" prefix="hidden" block=draft.hidden skills=lists.skills
         title="DLO.TrapEditor.Detect.Title" hint="DLO.TrapEditor.Detect.Hint" found="DLO.TrapEditor.Detect.Found"
         textHint="DLO.TrapEditor.Detect.TextHint"}}
     {{/if}}
   </fieldset>
+  {{/unless}}
 
   {{!-- Card 2: the origin --}}
+  {{#if is.origin}}
   <fieldset class="card dlo-trap-el dlo-trap-part dlo-part-origin" data-card="origin">
     <legend><i class="fa-solid fa-crosshairs" inert></i> {{localize "DLO.TrapEditor.Card.Origin"}} <small>{{localize "DLO.TrapEditor.Card.OriginHint"}}</small></legend>
     {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.origin}}
@@ -62,17 +38,19 @@
         textHint="DLO.TrapEditor.Detect.OriginTextHint"}}
     {{/if}}
   </fieldset>
+  {{/if}}
 
   {{!-- Card 3: the effect area --}}
   <fieldset class="card dlo-trap-el dlo-trap-part dlo-part-area" data-card="area">
     <legend><i class="fa-solid fa-bullseye" inert></i> {{localize "DLO.TrapEditor.Card.Area"}} <small>{{localize "DLO.TrapEditor.Card.AreaHint"}}</small></legend>
     {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.area}}
     {{#if is.opener}}<p class="hint">{{localize "DLO.TrapEditor.Card.AreaOpener"}}</p>{{/if}}
+    {{#if is.hazard}}{{> "modules/darsh-loot/templates/trap-editor/goes-off.hbs"}}{{/if}}
     {{!-- What strikes: a box of the effect area's part (owner, 2026-12-26) --}}
     <fieldset class="dlo-trap-sub dlo-trap-strike">
-      <legend><i class="fa-solid fa-burst" inert></i> {{localize "DLO.TrapEditor.Strike.Legend"}}</legend>
+      <legend><i class="fa-solid fa-burst" inert></i> {{words.strikeLegend}}</legend>
       <div class="form-group">
-        <label>{{localize "DLO.TrapEditor.Strike.Actor"}}</label>
+        <label>{{words.strikeActor}}</label>
         {{#if strike.fixed}}
         <div class="form-fields"><input type="text" value="{{localize "DLO.TrapEditor.Strike.TokenActor" name=strike.actorName}}" readonly></div>
         {{else}}
@@ -81,7 +59,7 @@
           {{#if draft.actor}}<button type="button" class="icon fa-solid fa-xmark" data-action="removeActor"
             data-tooltip="DLO.TrapEditor.Strike.Remove" aria-label="{{localize "DLO.TrapEditor.Strike.Remove"}}"></button>{{/if}}
         </div>
-        <p class="hint">{{localize "DLO.TrapEditor.Strike.ActorHint"}}</p>
+        <p class="hint">{{words.strikeActorHint}}</p>
         {{/if}}
       </div>
       <div class="form-group">
@@ -103,7 +81,15 @@
 
   {{!-- Disarm and rearm --}}
   <fieldset class="dlo-trap-part dlo-part-arming">
-    <legend><i class="fa-solid fa-screwdriver-wrench" inert></i> {{localize "DLO.TrapEditor.Arming.Legend"}}</legend>
+    <legend><i class="fa-solid fa-screwdriver-wrench" inert></i> {{words.arming}}</legend>
+    {{#if is.hazard}}
+    {{!-- TRP-56, TRP-138: written at once, like « out of play » --}}
+    <div class="form-group">
+      <label>{{localize "DLO.HazardEditor.Disarmable"}}</label>
+      <div class="form-fields"><input type="checkbox" data-apply="disarmable" {{checked group.disarmable}}></div>
+      <p class="hint">{{localize "DLO.HazardEditor.DisarmableHint"}}</p>
+    </div>
+    {{/if}}
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Difficulty.Disarm"}}</label>
       <div class="form-fields"><input type="number" min="1" max="40" step="1" class="dlo-trap-short" data-draft="disarmDc" value="{{draft.disarmDc}}"></div>
@@ -111,7 +97,7 @@
     <div class="form-group">
       <label>{{localize "DLO.TrapZone.FIELDS.disarmCheck.label"}}</label>
       <div class="form-fields"><select data-draft="disarmCheck">{{selectOptions lists.disarmCheck selected=draft.disarmCheck}}</select></div>
-      <p class="hint">{{localize "DLO.TrapZone.FIELDS.disarmCheck.hint"}}</p>
+      <p class="hint">{{words.disarmCheckHint}}</p>
     </div>
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Failure.Label"}}</label>
@@ -151,12 +137,12 @@
       <label data-tooltip="DLO.TrapEditor.OutOfPlay.Tip">{{localize "DLO.TrapEditor.OutOfPlay.Label"}}</label>
       <div class="form-fields"><input type="checkbox" data-apply="masked" {{checked group.masked}}
            data-tooltip="DLO.TrapEditor.OutOfPlay.Tip" aria-label="{{localize "DLO.TrapEditor.OutOfPlay.Tip"}}"></div>
-      <p class="hint">{{#if group.door}}{{localize "DLO.TrapEditor.OutOfPlay.HintDoor"}}{{else if group.container}}{{localize "DLO.TrapEditor.OutOfPlay.HintContainer"}}{{else}}{{localize "DLO.TrapEditor.OutOfPlay.Hint"}}{{/if}}</p>
+      <p class="hint">{{#if group.door}}{{localize "DLO.TrapEditor.OutOfPlay.HintDoor"}}{{else if group.container}}{{localize "DLO.TrapEditor.OutOfPlay.HintContainer"}}{{else}}{{words.outOfPlayHint}}{{/if}}</p>
     </div>
     {{/if}}
     <div class="dlo-trap-state">
       <button type="button" data-action="reset"><i class="fa-solid fa-rotate" inert></i> {{localize "DLO.TrapEditor.State.Reset"}}</button>
-      <span class="hint">{{localize "DLO.TrapEditor.State.ResetHint"}}</span>
+      <span class="hint">{{words.resetHint}}</span>
     </div>
   </fieldset>
   {{/if}}

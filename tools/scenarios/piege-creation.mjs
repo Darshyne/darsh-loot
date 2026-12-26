@@ -202,7 +202,7 @@ async function secrecy(ctx, gm, setup) {
 }
 
 /**
- * Lot 3c review, point 4, on the PLAYER's client: a created trap made a hazard shows its origin tile (a hazard is always visible); its
+ * Lot 3c review, point 4, on the PLAYER's client: a created trap converted into a hazard (as an older version did; only the bench can now, TRP-138) shows its origin tile (a hazard is always visible); its
  * one-square trigger, kept for later, is still one of the trap's elements (out of play hides it); a trap again, everything is given back
  * and the tile is hidden again.
  */
@@ -228,7 +228,7 @@ async function hazardRoundTrip(ctx, gm, setup) {
     ${code}`, { ...setup, made });
   const trap = await look();
   const asHazard = await gmRead(`
-    await api.setHazard(b);
+    await api.mcp.hazardSet({ uuid: b.uuid });
     await new Promise(r => setTimeout(r, 1500));
     const listed = trapsOfElement(scene.regions.get(args.made.trigger)).length;
     await maskTrapGroup(trapHandle(b), true);
@@ -239,7 +239,7 @@ async function hazardRoundTrip(ctx, gm, setup) {
   await pause(1000);
   const hazard = await look();
   const back = await gmRead(`
-    await api.setHazard(b, { hazard: false });
+    await api.mcp.hazardSet({ uuid: b.uuid, hazard: false });
     await new Promise(r => setTimeout(r, 1500));
     const t = scene.tiles.get(args.made.image);
     return { variant: b.system.variant, triggerRegion: b.system.triggerRegion, minSize: b.system.minSize, source: b.system.source.hidden.enabled,

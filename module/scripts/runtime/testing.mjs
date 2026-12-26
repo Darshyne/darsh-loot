@@ -18,6 +18,7 @@ import { LOOT_STATUS } from "./loot-mark.mjs";
 import { tileLooked, lookOf, worldOutlines } from "./object-look.mjs";
 import { fireTrap, requestDisarm, applyTrapChecks, springTrap } from "./traps.mjs";
 import { trapHandle, concealedTraps } from "../adapter/trapped.mjs";
+import { setHazard } from "./hazards.mjs";
 import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
 import { engineAvoids, TOKEN_MENU_HOOK } from "../adapter/engine.mjs";
 import { concealedThings, passiveScore } from "../adapter/hidden.mjs";
@@ -349,6 +350,12 @@ function objectLooks() {
   return { world: worldOutlines(), tiles };
 }
 
+/** TRP-138: the inner trap ↔ hazard conversion, for the bench only (a zone converted by an older version, its kept settings). */
+const hazardSet = async ({ uuid, hazard=true, disarmable=false }) => {
+  const behavior = await setHazard(fromUuidSync(uuid, { strict: false }), { hazard, disarmable });
+  return behavior ? { variant: behavior.system.variant, disarmable: behavior.system.disarmable } : null;
+};
+
 export const testApi = Object.freeze({ visualsState, objectLooks, theftMenu, theftState, theftNpc, theftOpen, trappedState, trappedSet, trappedSpring, trappedDisarm, doorSet, status, shopState, shopQuote, shopRestock, shopMemorize, shopConvert, shopOpen, shopClose, shopConvertAll, shopList, removeTestActors,
   zoneShape, zoneFromTile, zoneState, zoneUse, removeTestZones, hiddenState, hiddenSearch, hiddenPassive, hiddenSet, highlightState,
-  trapState, trapFire, trapDisarm, trapSet, trapRecheck, groundDrop, selftest });
+  trapState, trapFire, trapDisarm, trapSet, trapRecheck, hazardSet, groundDrop, selftest });

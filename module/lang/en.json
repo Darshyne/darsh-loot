@@ -1374,7 +1374,9 @@
     },
     "TrapCreate": {
       "Label": "Create the trap « {name} »",
+      "LabelHazard": "Create the hazard « {name} »",
       "DefaultName": "Trap",
+      "DefaultHazard": "Hazard",
       "TriggerName": "{name} — trigger",
       "EffectName": "{name} — effect area",
       "SourceName": "{name} — origin",
@@ -2238,29 +2240,6 @@
         "HintContainer": "The chest's trap is out of play (left so by a trap made here and never saved): the chest stays as it is, its trap can be neither found nor set off. Untick to put the trap back in play.",
         "Tip": "Ticked: disabled (out of play). Untick: put back in play."
       },
-      "Kind": {
-        "Legend": "Trap or hazard",
-        "Label": "Trap / Hazard",
-        "Hint": "Written at once. A hazard is visible to everyone and strikes on entry and at turn start; made a trap again, it gets back its earlier settings.",
-        "Disarmable": "Disarmable",
-        "DisarmableHint": "Unticked: the hazard cannot be disarmed (players get no « Disarm »). Written at once.",
-        "HazardDone": "{name}: now a hazard.",
-        "TrapDone": "{name}: a trap again, with its earlier settings.",
-        "DisarmableOn": "{name}: the hazard can be disarmed.",
-        "DisarmableOff": "{name}: the hazard cannot be disarmed.",
-        "StrayTrigger": "The separate trigger region stays on the scene but is no longer used: a hazard has one area. It is used again if the hazard becomes a trap again.",
-        "Unsaved": {
-          "Title": "Unsaved changes",
-          "Content": "This switch rewrites detection, minimum size and trigger at once. Unsaved changes will be lost: {fields}.",
-          "Go": "Switch anyway",
-          "Stay": "Stay",
-          "Fields": {
-            "hidden": "detection",
-            "minSize": "minimum size",
-            "triggerRegion": "trigger"
-          }
-        }
-      },
       "Fx": {
         "Legend": "Animation and sound",
         "Animation": "Animation",
@@ -2320,6 +2299,7 @@
     },
     "TrapGesture": {
       "Title": "Create a trap",
+      "TitleHazard": "Create a hazard",
       "GiveUp": "Give up",
       "CreateAnyway": "Create anyway",
       "OpenIts": "Open its trap",
@@ -2330,11 +2310,19 @@
       },
       "Unnamed": "no name",
       "NoRight": "You may not create regions and tiles: the trap cannot be made.",
+      "NoRightHazard": "You may not create regions: the hazard cannot be created.",
       "OutOfScene": "That point is outside the scene: no trap made.",
+      "OutOfSceneHazard": "This point is outside the scene: no hazard created.",
       "Refused": "No trap made: {reason}",
+      "RefusedHazard": "No hazard created: {reason}",
       "Created": "Trap created: {name}. Its window is open: « Save » keeps it, « Cancel » removes it.",
+      "CreatedHazard": "Hazard created: {name}. Its window is open: « Save » keeps it, « Cancel » removes it.",
       "Cancelled": "Creation cancelled: nothing was kept.",
-      "AlreadyOpen": "A trap window is already open on this object: it is brought forward. Finish it (Save or Cancel) before making another trap here."
+      "AlreadyOpen": "A trap window is already open on this object: it is brought forward. Finish it (Save or Cancel) before making another trap here.",
+      "OccupiedHazard": {
+        "trap": "This square already holds an element of the trap or hazard « {name} ». A hazard here would mix them.",
+        "container": "This square already holds the container « {name} ». A hazard here would strike the creature that comes to open it."
+      }
     },
     "SimpleTrap": {
       "Create": "Create a simple trap",
@@ -2397,18 +2385,57 @@
     },
     "TrapTool": {
       "Title": "Create a trap (DAS)",
-      "Prompt": "Click a square to create a trap there (right click or Escape: give up)."
+      "TitleHazard": "Create a hazard (DAS)",
+      "Prompt": "Click a square to create a trap there (right click or Escape: give up).",
+      "PromptHazard": "Click a square to create a hazard there (right click or Escape: give up)."
     },
     "PointTargets": {
       "Trap": "Trap"
     },
     "PlaceMenu": {
       "CreateTrap": "Create a trap here",
+      "CreateHazard": "Create a hazard here",
       "CreateChest": "Create a chest here",
       "TrapChest": "Trap this chest",
       "TrapDoor": "Trap this door",
       "ChestName": "Chest",
       "ChestCreated": "Chest created: its window is open."
+    },
+    "HazardEditor": {
+      "Title": "Hazard — {name}",
+      "TitleBare": "Hazard",
+      "Name": "Name of the hazard",
+      "Pill": "Hazard",
+      "Trash": "Delete the hazard (a confirmation lists what shares its elements)",
+      "Saved": "Hazard saved.",
+      "SaveFailed": "The hazard could not be saved: the window stays open with your changes.",
+      "RegionsTip": "The hazard's area on the scene, to move or to redraw.",
+      "StrikeLegend": "Effect of the hazard",
+      "StrikeActor": "Hazard actor",
+      "StrikeActorHint": "Drop the hazard's actor here (sidebar or compendium).",
+      "PowerHint": "Automatic: a hazard with one effect per band of levels takes the band of the highest character on the scene (no character: the highest CR among the targets).",
+      "Arming": "Disarming",
+      "Failure": "The hazard strikes",
+      "Disarmable": "Can be disarmed",
+      "DisarmableHint": "Unticked: the hazard cannot be disarmed (players get no « Disarm »). Written at once.",
+      "DisarmableOn": "{name}: the hazard can be disarmed.",
+      "DisarmableOff": "{name}: the hazard cannot be disarmed.",
+      "DisarmCheckHint": "Thieves' tools (the default), or Arcana for a magical hazard. Same DC, same failure.",
+      "DisarmHintArcana": "Arcana check (a magical hazard; set in the advanced view).",
+      "ResetHint": "The hazard is active again and no longer disarmed. Written at once.",
+      "OutOfPlayHint": "The hazard disappears for players and strikes nobody. Written at once. Untick to put it back in play.",
+      "SoundHint": "By default, Loot & Trade plays no sound of this hazard's own when it strikes. « Choose a file… »: that sound is played, heard by everyone.",
+      "AnimationsActive": "DAS · Animations is active: it still plays its own sound when the hazard strikes. A sound chosen here is heard on top of it.",
+      "AreaHint": "One click shapes the hazard's area, from the square it started on. Nothing is written before « Save ».",
+      "ConditionOnly": "Leave it empty if the hazard only gives a condition.",
+      "None": {
+        "Title": "No hazard is chosen",
+        "Text": "Without an answer to “Which hazard?”, the hazard has nothing to launch. Saved like this, a new hazard stays out of play: players do not see it and it strikes nobody. It goes in play once you have chosen a hazard and saved. If you want to describe its effect yourself, save it, then put it back in play: in its settings, untick “Disabled (out of play)”.",
+        "TextInPlay": "Without an answer to “Which hazard?”, the hazard has nothing to launch. It is in play and stays so: when it strikes, nothing is rolled, and you describe its effect yourself.",
+        "Back": "Choose a hazard",
+        "Hint": "No hazard is chosen: it strikes, but nothing is rolled. You describe its effect.",
+        "HintOut": "Out of play: no hazard is chosen. Choose one, then save; or put it back in play as it is to describe its effect yourself."
+      }
     }
   },
   "TYPES": {
