@@ -32,13 +32,14 @@ const PLAY = `
     for ( let n = -1, end = Date.now() + 10000; ((log.length + fresh().length) !== n) && (Date.now() < end); ) { n = log.length + fresh().length; await wait(2000); }
   } finally { clearInterval(watch); delete ui.notifications.info; if ( ui.notifications.info !== own ) ui.notifications.info = own; Hooks.off("${CORE}.notice", floats); Hooks.off("diceSoNiceRollStart", rolling); }
   // What the chat really draws here, not only what the documents hold.
-  const cards = [], reports = [];
+  const cards = [], rules = [], reports = [];
   for ( const m of fresh() ) {
     const drawn = document.querySelector('.chat-log [data-message-id="' + m.id + '"]');
     if ( m.getFlag("${LOOT}", "searchReport") ) { reports.push(m.visible || !!drawn); continue; }
     if ( !m.visible ) continue;
     const html = drawn ?? await m.renderHTML();
-    cards.push([".message-sender", ".flavor-text", ".message-content"].map(q => plain(html.querySelector(q)?.textContent ?? "")).join(" | "));
+    // The card of the Search action itself is the rule's own text (it names Perception for hidden creatures): not something the search tells.
+    ((m.type === "usage") ? rules : cards).push([".message-sender", ".flavor-text", ".message-content"].map(q => plain(html.querySelector(q)?.textContent ?? "")).join(" | "));
   }
   return { gm: game.user.isGM, log, cards, reports, dice, opened: [...opened] };`;
 
@@ -63,7 +64,7 @@ export default {
       for ( const [k, v] of Object.entries(values) ) await game.settings.set("${LOOT}", k, v);
       const previous = canvas.scene?.id ?? null, TEST = { "${LOOT}": { test: true } };
       const scene = await Scene.create({ name: "DAS Loot — hidden search rolls (test)", width: 2000, height: 1500, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
-        tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
+        tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, navigation: true, flags: TEST });
       await scene.view();
       for ( let i = 0; i < 60 && ((canvas.scene?.id !== scene.id) || !canvas.ready); i++ ) await new Promise(r => setTimeout(r, 250));
       const actor = await Actor.implementation.create({ name: "DAS hidden searcher", type: "character", flags: TEST, ownership: { default: 0, [user.id]: 3 },
