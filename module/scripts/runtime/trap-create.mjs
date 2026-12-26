@@ -23,6 +23,7 @@ import { isDoorWall } from "../adapter/trapped.mjs";
 import { isPileRegion } from "../adapter/drop.mjs";
 import { newTrapRefusal, carrierTrapFields, CARRIER_TRAP_MARKS } from "../core/trap-carrier.mjs";
 import { levelBase } from "../adapter/sight.mjs";
+import { pieceCss } from "../core/trap-draw.mjs";
 import { areaReach, squareArea, hexCubes, gridArea } from "../core/trap-shapes.mjs";
 
 /** The origin's image when the trap has no actor, or an actor without its own image (a core icon). */
@@ -105,8 +106,8 @@ export function trapPlan(scene, { place, n, level, name, img, actor, system=null
     hidden: outOfPlay === true,
     // Made here: hides no tile anchored on its square (adapter/trap-origin.mjs `regionOwnTiles`).
     flags: { [MODULE_ID]: { createdTrap: true } } });
-  const trigger = region(ids.trigger, loc("TrapCreate.TriggerName", { name }), "#e0312b", areaShape(scene, place, 0), n ? [] : [behavior]);
-  const regions = n ? [trigger, region(ids.effect, loc("TrapCreate.EffectName", { name }), "#f08c2b", areaShape(scene, place, n), [behavior])] : [trigger];
+  const trigger = region(ids.trigger, loc("TrapCreate.TriggerName", { name }), pieceCss("trigger"), areaShape(scene, place, 0), n ? [] : [behavior]);
+  const regions = n ? [trigger, region(ids.effect, loc("TrapCreate.EffectName", { name }), pieceCss("area"), areaShape(scene, place, n), [behavior])] : [trigger];
   return { tile, regions, ids };
 }
 

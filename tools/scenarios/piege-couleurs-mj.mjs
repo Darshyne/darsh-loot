@@ -1,6 +1,7 @@
 /**
- * TRP-121 (2026-12-26, owner's request) — on the GM's canvas each piece of a trap takes the colour the trap window gives it (trigger
- * blue, origin purple, effect area orange) and the line says the state; a player's drawing does not change at all.
+ * TRP-121, TRP-122 (2026-12-26, owner's requests) — on the GM's canvas each piece of a trap takes the colour the trap window gives it
+ * (trigger red, origin purple, effect area fuchsia), every piece of every trap is always drawn, and the line says the state; a
+ * player's drawing does not change at all.
  * On a temporary ACTIVE scene (one level, default ownership None, token vision), a token of « claude player »'s character in the
  * middle, and around it:
  *  - A: a trap with trigger, origin tile and 3 × 3 area, trigger and origin spotted;
@@ -11,11 +12,13 @@
  *  - two trapped doors (one spotted, one disarmed) and a trapped chest, disarmed.
  * Read on the GM's client and on the real player's client, highlight key released then held:
  *  1. the player's drawing is, line for line, the one recorded on the code before this change (`PLAYER`);
- *  2. the GM, per-client setting on (default): A in blue / purple / orange with full lines, E blue with an orange halo, D's trigger
- *     alone as a thin pale blue line with or without the key (nor its origin nor its area), the disarmed door and chest alike, the
- *     spotted door blue; B (dashed) and C (dashed, pale) only while the key is held; key released: back to the first reading;
+ *  2. the GM, per-client setting on (default), the same with the key released or held: A in red / purple / fuchsia with full lines,
+ *     E red with a fuchsia halo, B dashed and C dashed and pale (trigger, origin and area), D's trigger alone as a thin pale red
+ *     line (nor its origin nor its area), the disarmed door and chest alike, the spotted door red;
  *  3. the GM, setting off: line for line the drawing recorded before this change (`GM_BEFORE`), nothing for D.
  * Each region keeps its own shape for the GM (a created trap's origin image sits inside its trigger and its area).
+ *  4. the regions a created trap gets wear those colours (trigger red, area fuchsia); at « Save », an effect area still wearing a
+ *     former module colour is repainted fuchsia, one the GM coloured himself is left alone.
  * With `DLO_CAPTURES=<folder>`, a picture of the scene is saved for the GM and for the player.
  * Needs the bench's player client. Restored: active scene, the test scene, stores, the GM's client setting.
  *
@@ -36,7 +39,7 @@ const GM_BEFORE = { plain: PLAYER.plain, key: `#9d8cd6/10/18/line×4 #9d8cd6/3/9
 
 /** The close view of the captures: traps A, B and C. */
 const ZOOM = { x: 100, y: 100, width: 1500, height: 500 };
-const BLUE = "#3f8fd2", PURPLE = "#8e6fc8", ORANGE = "#e08a2c", RED = "#e0312b", MAUVE = "#9d8cd6";
+const RED = "#e0312b", PURPLE = "#8e6fc8", FUCHSIA = "#f02fb0", MAUVE = "#9d8cd6", FORMER = ["#3f8fd2", "#e08a2c"];
 
 /**
  * Runs in a client's page: sets the highlight key (or just redraws), then reads our layer — every line really drawn, and what the
@@ -86,7 +89,7 @@ function save(folder, name, dataUrl, ctx) {
 }
 
 export default {
-  name: "loot — TRP-121: a trap's pieces in their colours on the GM's canvas, the player's drawing unchanged",
+  name: "loot — TRP-121, TRP-122: every trap piece in its colour on the GM's canvas, the player's drawing unchanged",
   players: true,
 
   async run(ctx) {
@@ -172,7 +175,7 @@ export default {
     ctx.log(`player, key held: ${player.key?.lines}`);
     ctx.expect(player.plain?.lines === PLAYER.plain, `player, key released: the drawing recorded before the change (${player.plain?.lines})`);
     ctx.expect(player.key?.lines === PLAYER.key, `player, key held: the drawing recorded before the change (${player.key?.lines})`);
-    ctx.expect(player.plain?.pieces == null && !/#3f8fd2|#8e6fc8|#e08a2c/.test(`${player.plain?.lines} ${player.key?.lines}`),
+    ctx.expect(player.plain?.pieces == null && !/#8e6fc8|#f02fb0/.test(`${player.plain?.lines} ${player.key?.lines}`),
       `player: no piece colour, no piece list (${JSON.stringify(player.plain?.pieces)})`);
     ctx.expect(player.plain?.traps === 4 && player.plain.effects === 1 && player.plain.doors === 1,
       `player: A's and E's trigger and origin in red, A's area, the spotted door; nothing of B, C, D (${JSON.stringify(player.plain)})`);
@@ -182,23 +185,45 @@ export default {
     const on = { plain: await read("gm", false), key: await read("gm", true), released: await read("gm", false) };
     ctx.log(`GM, colours on, key released: ${on.plain?.lines} — ${JSON.stringify(on.plain?.pieces)}`);
     ctx.log(`GM, colours on, key held: ${on.key?.lines} — ${JSON.stringify(on.key?.pieces)}`);
-    const always = ["A.area:area:spotted:-", "A.origin:origin:spotted:-", "A.trigger:trigger:spotted:-", "D.trigger:trigger:disarmed:-",
+    const always = ["A.area:area:spotted:-", "A.origin:origin:spotted:-", "A.trigger:trigger:spotted:-",
+      "B.area:area:hidden:-", "B.origin:origin:hidden:-", "B.trigger:trigger:hidden:-",
+      "C.area:area:masked:-", "C.origin:origin:masked:-", "C.trigger:trigger:masked:-", "D.trigger:trigger:disarmed:-",
       "E.origin:origin:spotted:-", "E.trigger:trigger:spotted:area", "chest:trigger:disarmed:-", "door-disarmed:trigger:disarmed:-", "door-spotted:trigger:spotted:-"].sort();
-    const held = [...always, "B.origin:origin:hidden:-", "B.trigger:trigger:hidden:-", "C.origin:origin:masked:-", "C.trigger:trigger:masked:-"].sort();
     ctx.expect(same(on.plain?.pieces, always),
-      `GM, key released: A by piece, E with its halo, the spotted door, and of each disarmed trap its trigger alone (${JSON.stringify(on.plain?.pieces)})`);
-    ctx.expect(same(on.key?.pieces, held),
-      `GM, key held: B hidden and C out of play join; D still shows its trigger alone (${JSON.stringify(on.key?.pieces)})`);
+      `GM, key released: every piece — A and E spotted, B hidden, C out of play, and of each disarmed trap its trigger alone (${JSON.stringify(on.plain?.pieces)})`);
+    ctx.expect(same(on.key?.pieces, always),
+      `GM, key held: the same pieces, the key adds none (${JSON.stringify(on.key?.pieces)})`);
     ctx.expect(same(on.released?.pieces, always) && on.released?.lines === on.plain?.lines,
       `GM, key released again: back to the first drawing (${JSON.stringify(on.released?.pieces)})`);
     const z = on.plain?.sizes ?? {};
     ctx.expect(z["A.trigger"] === "100x100" && z["A.area"] === "300x300" && z["A.origin"] && !["100x100", "300x300"].includes(z["A.origin"]),
       `GM: each piece keeps its own shape — the trigger its square, the area its 3 × 3, the origin its image (${JSON.stringify(z)})`);
-    const lines = `${on.plain?.lines} ${on.key?.lines}`;
-    ctx.expect([BLUE, PURPLE, ORANGE].every(c => lines.includes(c)) && !lines.includes(RED) && !lines.includes(MAUVE),
-      `GM, colours on: blue, purple and orange lines, no red nor mauve trap line (${lines})`);
-    ctx.expect(/dash/.test(on.key?.lines ?? "") && !/dash/.test(on.plain?.lines ?? ""),
-      `GM: dashed lines only for what is hidden or out of play, with the key (${on.key?.lines})`);
+    const lines = on.plain?.lines ?? "";
+    ctx.expect([RED, PURPLE, FUCHSIA].every(c => lines.includes(c)) && !lines.includes(MAUVE) && !FORMER.some(c => lines.includes(c)),
+      `GM, colours on: red, purple and fuchsia lines, no mauve, blue nor orange trap line (${lines})`);
+    ctx.expect(/dash/.test(lines), `GM: dashed lines for what the players do not see, with no key (${lines})`);
+
+    // 4. The colours of the regions themselves, and the repaint of a former effect area at « Save ».
+    const paint = await gm(`
+      const byName = Object.fromEntries(Object.entries(args.names).map(([uuid, name]) => [name, uuid]));
+      const colour = name => String(fromUuidSync(byName[name])?._source.color ?? "").toLowerCase();
+      const made = { trigger: colour("A.trigger"), area: colour("A.area") };
+      const { saveTrap } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
+      const { carrierOf } = await import("/modules/darsh-loot/scripts/adapter/trap-carrier.mjs");
+      const region = fromUuidSync(byName["B.area"]);
+      const carrier = () => carrierOf(region.behaviors.contents[0]);
+      await region.update({ color: "#f08c2b" });
+      await saveTrap(carrier(), {});
+      const former = colour("B.area");
+      await region.update({ color: "#123456" });
+      await saveTrap(carrier(), {});
+      const own = colour("B.area");
+      await region.update({ color: made.area });
+      return { made, former, own };`, { names: setup.names });
+    ctx.expect(paint?.made?.trigger === RED && paint.made.area === FUCHSIA,
+      `a created trap's regions wear the window's colours: trigger red, area fuchsia (${JSON.stringify(paint?.made)})`);
+    ctx.expect(paint?.former === FUCHSIA, `« Save » repaints an effect area still wearing a former module colour (${paint?.former})`);
+    ctx.expect(paint?.own === "#123456", `« Save » leaves a colour the GM chose (${paint?.own})`);
     if ( captures ) save(captures, `gm-${tag}-colours-key-released.jpg`, await gm(`const highlight = await import("/modules/darsh-loot/scripts/runtime/highlight.mjs"); highlight.redraw(); ${SHOT}`), ctx);
     if ( captures ) {
       save(captures, `gm-${tag}-colours-key-held.jpg`, await gm(`

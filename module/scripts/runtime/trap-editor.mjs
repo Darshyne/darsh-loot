@@ -11,7 +11,7 @@ import { TrapEditor } from "../apps/trap-editor.mjs";
 import { pickOnMap } from "./pick.mjs";
 import { resetTrap } from "./traps.mjs";
 import { editOnScene, revertScene, stopSceneEdit } from "./trap-scene-edit.mjs";
-import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea } from "./trap-area.mjs";
+import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea, repaintFormerArea } from "./trap-area.mjs";
 import { groupActions } from "./trap-editor-group.mjs";
 import { exportTrapFile, resolveImport, saveDraft } from "./trap-export.mjs";
 import { dropBorn, saveSimple } from "./trap-simple.mjs";
@@ -42,6 +42,7 @@ export async function saveTrap(carrier, changes, { draft, area }={}) {
     await target.update(all, options);
     op.did(loc("TrapEditor.SaveLabel"), () => target.update(before, options));
   });
+  await repaintFormerArea(carrier.doc);   // TRP-122: an old effect area takes the window's colour
   log.info(`trap editor: ${carrier.kind} ${target.uuid} saved (${[...Object.keys(all), ...(area ? [`area ${area.id}`] : [])].join(", ")})`);
   ui.notifications.info(loc("TrapEditor.Saved"));
   return true;

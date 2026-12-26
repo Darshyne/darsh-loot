@@ -180,8 +180,8 @@
         "Table": "Toute la table"
       },
       "TrapPieceColors": {
-        "Name": "Couleurs des morceaux de piège (MJ)",
-        "Hint": "Sur la scène, le MJ voit chaque morceau d’un piège dans la couleur que lui donne la fenêtre du piège : le déclencheur en bleu, l’origine en violet, la zone d’effet en orange. Le trait indique l’état : plein pour un morceau repéré, en pointillé pour un morceau encore caché, en pointillé pâle pour un piège hors jeu. D’un piège désamorcé, seul le déclencheur reste dessiné, d’un trait fin et pâle. Les morceaux cachés ou hors jeu n’apparaissent qu’avec la touche de surbrillance, hors combat. Rien ne change pour les joueurs : ils voient toujours en rouge les pièges repérés. Décoché, le MJ retrouve le contour rouge et mauve. Réglage de cet ordinateur."
+        "Name": "Couleurs des éléments de piège (MJ)",
+        "Hint": "Sur la scène, le MJ voit en permanence chaque élément de chaque piège, en combat aussi, dans la couleur que lui donne la fenêtre du piège : le déclencheur en rouge, l’origine en violet, la zone d’effet en rose fuchsia. Le trait indique l’état : plein pour un élément que les joueurs voient, en pointillé pour un élément qu’ils ne voient pas encore, en pointillé pâle pour un piège hors jeu. D’un piège désamorcé, seul le déclencheur reste dessiné, d’un trait fin et pâle. Rien ne change pour les joueurs : ils voient toujours en rouge les pièges repérés. Décoché, le MJ retrouve le contour rouge et mauve. Réglage de cet ordinateur."
       },
       "TrapArea": {
         "Name": "Pièges : zone d’effet d’un nouveau piège",
@@ -1229,10 +1229,10 @@
       "ConfigureNoTrap": "Réglages du piège (hors jeu : aucun piège choisi)",
       "Release": "Son piège a fini : rouvrir le conteneur",
       "ReleaseDoor": "Son piège a fini : laisser ouvrir la porte",
-      "Lock": "Verrouiller les éléments du piège",
-      "Unlock": "Déverrouiller les éléments du piège",
-      "LockDone": "{name} : piège verrouillé — ses éléments (déclencheur, zone d’effet, origine) se déplacent ensemble.",
-      "UnlockDone": "{name} : piège déverrouillé — chaque élément se déplace seul."
+      "Lock": "Grouper les éléments du piège",
+      "Unlock": "Dégrouper les éléments du piège",
+      "LockDone": "{name} : piège groupé — ses éléments (déclencheur, zone d’effet, origine) se déplacent ensemble.",
+      "UnlockDone": "{name} : piège dégroupé — chaque élément se déplace seul."
     },
     "TrapDelete": {
       "Menu": "Supprimer le piège",
@@ -1884,8 +1884,8 @@
         "around3": "Autour {obj} (3 × 3)",
         "around5": "Autour {obj} (5 × 5)"
       },
-      "Legend": "Zone touchée",
-      "Hint": "Un clic choisit la forme de la zone touchée, autour du déclencheur ou à partir de la créature qui ouvre. Rien n'est écrit avant « Enregistrer ».",
+      "Legend": "Zone d'effet",
+      "Hint": "Un clic choisit la forme de la zone d'effet, autour du déclencheur ou à partir de la créature qui ouvre. Rien n'est écrit avant « Enregistrer ».",
       "Hex": {
         "single": "L'hexagone seul",
         "area3": "1 hexagone autour",
@@ -1913,7 +1913,7 @@
       },
       "Rotate": "Tourner",
       "Key": {
-        "hit": "touché",
+        "hit": "zone d'effet",
         "trigger": "déclencheur",
         "object": "coffre ou porte",
         "opener": "créature qui ouvre"
@@ -1926,7 +1926,7 @@
         "shared": "Un autre piège ou élément utilise aussi cette région : elle n'est pas remodelée ici. Dessinez la zone avec « Autre forme »."
       },
       "Undo": "Zone du piège",
-      "RegionName": "{name} — zone touchée"
+      "RegionName": "{name} — zone d'effet"
     },
     "TrapExport": {
       "Import": "Importer",
@@ -1981,7 +1981,7 @@
         "animation": "Animation au déclenchement",
         "sound": "Son au déclenchement",
         "enabled": "Piégé",
-        "area": "Zone touchée"
+        "area": "Zone d'effet"
       },
       "DoneName": "Piège « {name} » exporté. Son acteur « {actor} » a été fait dans ce monde : le fichier n'en garde que le nom, le piège sera à choisir dans la fenêtre à l'import.",
       "Warn": "Si vous l'avez fait à partir d'un contenu premium, ne partagez pas ce fichier.",
@@ -2020,8 +2020,8 @@
         "Armed": "Armé",
         "NotArmed": "Non armé",
         "ToDiscover": "Caché",
-        "Linked": "Éléments liés",
-        "Free": "Éléments libres",
+        "Linked": "Éléments groupés",
+        "Free": "Éléments dégroupés",
         "OutOfPlay": "Désactivé (hors jeu)"
       },
       "Which": {
@@ -2123,7 +2123,7 @@
         "OriginHint": "d'où vient le coup",
         "OriginKinds": "Une région ou une tuile : un trou dans le mur, une statue, une arbalète. Sans origine, le coup vient du déclencheur.",
         "Strikes": "frappe",
-        "Area": "Zone touchée",
+        "Area": "Zone d'effet",
         "AreaHint": "les créatures touchées",
         "AreaOpener": "Sans zone, seule la créature qui ouvre est touchée."
       },
@@ -2216,10 +2216,10 @@
         "Save": "Un champ n'est pas valide : le corriger avant d'enregistrer."
       },
       "Lock": {
-        "Lock": "Verrouiller",
-        "Unlock": "Déverrouiller",
-        "TipLinked": "Verrouillé : déplacer un élément déplace tous les autres. Cliquer déverrouille, tout de suite.",
-        "TipFree": "Déverrouillé : chaque élément bouge seul. Cliquer verrouille, tout de suite."
+        "Lock": "Grouper",
+        "Unlock": "Dégrouper",
+        "TipLinked": "Groupé : déplacer un élément déplace tous les autres. Cliquer dégroupe, tout de suite.",
+        "TipFree": "Dégroupé : chaque élément bouge seul. Cliquer groupe, tout de suite."
       },
       "Trash": "Supprimer le piège (une confirmation liste les éléments partagés)",
       "OutOfPlay": {

@@ -21,7 +21,7 @@
         <span class="dlo-trap-pill dlo-trap-warn"><i class="fa-solid fa-eye-slash" inert></i> {{localize "DLO.TrapEditor.Pill.OutOfPlay"}}</span>
       {{/if}}
       {{#if group.lockable}}
-        <span class="dlo-trap-pill"><i class="fa-solid {{#if group.linked}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i> {{#if group.linked}}{{localize "DLO.TrapEditor.Pill.Linked"}}{{else}}{{localize "DLO.TrapEditor.Pill.Free"}}{{/if}}</span>
+        <span class="dlo-trap-pill"><i class="fa-solid {{#if group.linked}}fa-object-group{{else}}fa-object-ungroup{{/if}}" inert></i> {{#if group.linked}}{{localize "DLO.TrapEditor.Pill.Linked"}}{{else}}{{localize "DLO.TrapEditor.Pill.Free"}}{{/if}}</span>
       {{/if}}
       {{#if header.toDiscover}}
         <span class="dlo-trap-pill"><i class="fa-solid fa-eye-slash" inert></i> {{localize "DLO.TrapEditor.Pill.ToDiscover"}}</span>

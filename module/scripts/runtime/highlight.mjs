@@ -11,9 +11,10 @@
  *   too, as a thinner line, while the trap is armed (core/trap-draw.mjs).
  * - Forme : la zone qui contient une tuile visible prend le **contour de l'image** de la tuile (adapter/tile-outline.mjs,
  *   gardé en cache) ; sinon les polygones de la région ; un cadavre, un anneau sous son token.
- * - TRP-121 (2026-12-26): on a GM's client, unless its setting `trapPieceColors` is off, the traps are drawn by piece instead — trigger
- *   blue, origin purple, area orange, the line telling the state, and a disarmed trap keeping its trigger as a thin pale line
- *   (core/trap-draw.mjs `trapPiecesToDraw`, runtime/trap-piece-draw.mjs). A player's client never takes that path.
+ * - TRP-121, TRP-122 (2026-12-26): on a GM's client, unless its setting `trapPieceColors` is off, the traps are drawn by piece
+ *   instead — trigger red, origin purple, effect area fuchsia, the line telling the state — and **every** piece of every trap, with
+ *   no key held and in combat too; a disarmed trap keeps its trigger as a thin pale line (core/trap-draw.mjs `trapPiecesToDraw`,
+ *   runtime/trap-piece-draw.mjs). A player's client never takes that path.
  * - Tout est dessiné dans un conteneur de `canvas.interface` qui **ne prend aucun évènement** (`eventMode = "none"`) : leçon
  *   de `coc7-dialogues` 0.13.1, où des dessins interactifs empêchaient le MJ d'attraper ce qui était dessous.
  */
@@ -96,24 +97,23 @@ function trapStates() {
  */
 const byPiece = () => game.user.isGM && !!PIXI.smooth?.SmoothGraphics && (setting("trapPieceColors") !== false);
 
-/** The highlight key shows the GM what is still hidden, out of combat only. */
+/** Without the colours by piece, the highlight key shows the GM what is still hidden, out of combat only. */
 const keyHeld = () => active && !inCombat() && game.user.isGM;
 
 /**
- * TRP-121: the GM's pieces on the viewed level — regions, tiles and tokens (with their polygons), then the trapped doors. A region
+ * TRP-121, TRP-122: every trap piece of the viewed level — regions, tiles and tokens (with their polygons), then the trapped doors. A region
  * keeps its own shape here, never the outline of the tile inside it: a created trap has its origin tile inside its trigger and its
  * area, and the three would be drawn on one another.
  */
 function piecesToDraw() {
-  const concealedToo = keyHeld();
   const own = place => ((place.documentName === "Region") ? (place.polygons ?? []).map(p => p.points) : placePolygons(place));
-  const pieces = trapPiecesToDraw(trapStates(), { concealedToo, visible: place => placeViewed(place) && placeSeen(place) })
+  const pieces = trapPiecesToDraw(trapStates(), { visible: place => placeViewed(place) && placeSeen(place) })
     .map(p => ({ ...p, polygons: own(p.place) }));
   const doors = [];
   for ( const h of trappedThings(canvas.scene) ) {
     if ( !h.wall || !wallViewed(h.wall) || !doorSeen(h.wall) ) continue;
-    const state = pieceState({ known: handleKnown(h), concealed: concealed(h.hidden), disarmed: !!h.trap.disarmed, masked: trapMasked(h) }, concealedToo);
-    if ( state ) doors.push({ place: h.wall, role: "trigger", state, color: TRAP_PIECE_COLORS.trigger, halo: null, ends: wallEnds(h.wall) });
+    const state = pieceState({ known: handleKnown(h), disarmed: !!h.trap.disarmed, masked: trapMasked(h) });
+    doors.push({ place: h.wall, role: "trigger", state, color: TRAP_PIECE_COLORS.trigger, halo: null, ends: wallEnds(h.wall) });
   }
   return { pieces, doors };
 }

@@ -1,6 +1,6 @@
 <section class="tab {{tabs.simple.cssClass}}" data-group="view" data-tab="simple">
 
-  <fieldset class="dlo-trap-which-box">
+  <fieldset class="dlo-trap-which-box dlo-trap-part dlo-part-area">
     <legend>{{#if strike.hazard}}{{localize "DLO.TrapEditor.Which.LegendHazard"}}{{else}}{{localize "DLO.TrapEditor.Which.Legend"}}{{/if}}</legend>
     {{#if group.noTrap}}
     <p class="hint dlo-trap-none"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if group.masked}}{{localize "DLO.TrapEditor.NoTrap.HintOut"}}{{else}}{{localize "DLO.TrapEditor.NoTrap.Hint"}}{{/if}}</p>

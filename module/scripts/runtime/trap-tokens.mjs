@@ -8,6 +8,7 @@ import { route } from "./router.mjs";
 import { trapHandle, isTrapToken, autoRegionOf, trapMasked } from "../adapter/trapped.mjs";
 import { objectImmunities } from "../core/traps.mjs";
 import { concealed } from "../core/hidden.mjs";
+import { pieceCss } from "../core/trap-draw.mjs";
 import { engineObjectToken, engineObjectFlags } from "../adapter/engine.mjs";
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
@@ -72,7 +73,7 @@ async function syncAutoRegion(token) {
   const levels = token._source.level ? [token._source.level] : [];
   if ( !region ) {
     await token.parent.createEmbeddedDocuments("Region", [{ name: loc("TrappedTrap.Token.Region", { name: token.name }),
-      color: "#e0312b", shapes: [shape], levels, flags: { [MODULE_ID]: { trapToken: token.id } } }]);
+      color: pieceCss("trigger"), shapes: [shape], levels, flags: { [MODULE_ID]: { trapToken: token.id } } }]);
     return;
   }
   const now = region.shapes?.[0];

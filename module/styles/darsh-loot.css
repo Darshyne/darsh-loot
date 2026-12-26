@@ -12,9 +12,9 @@
   /* Edges of the trap / container / mechanism sheet sections. Those sheets stay Foundry's (user's decision, 2026-11-28): only
      their colours are variables, here, for a theme to repaint. */
   --dlo-section-trap: #c0504d;
-  --dlo-section-area: #e08a2c;
+  --dlo-section-area: #f02fb0;
   --dlo-section-source: #8e6fc8;
-  --dlo-section-trigger: #3f8fd2;
+  --dlo-section-trigger: #e0312b;
   --dlo-section-arming: #4d9a5b;
   --dlo-section-contents: #a08a5a;
 }
@@ -579,7 +579,7 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 /* Lot 4a-4: « Trapped » + « Trap… » in the core's windows; the bar of « Edit on the scene » (top of the scene, never over the bottom bar). */
 .dlo-trap-open { flex: 0 0 auto; width: auto; padding: 0 10px; }
 .dlo-scene-edit-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; align-items: center;
-  gap: 10px; padding: 6px 12px; border: 1px solid var(--dlo-edge); border-radius: 6px; background: var(--dlo-card); color: var(--dlo-text); }
+  gap: 10px; padding: 6px 12px; border: 1px solid var(--dlo-edge); border-radius: 6px; background: var(--dlo-bar); color: var(--dlo-bar-ink); }
 .dlo-scene-edit-bar button { width: auto; padding: 0 12px; }
 
 /* Lot 4: a number out of its bounds in the trap window (the draft keeps the old value). */

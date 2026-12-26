@@ -1,7 +1,7 @@
 <footer class="form-footer dlo-trap-footer">
   {{#if group.lockable}}
   <button type="button" class="dlo-trap-lock-btn" data-action="lock" data-tooltip="{{group.lockTip}}">
-    <i class="fa-solid {{#if group.linked}}fa-lock{{else}}fa-lock-open{{/if}}" inert></i> <span>{{group.lockLabel}}</span>
+    <i class="fa-solid {{#if group.linked}}fa-object-ungroup{{else}}fa-object-group{{/if}}" inert></i> <span>{{group.lockLabel}}</span>
   </button>
   {{/if}}
   <button type="button" data-action="importTrap" data-tooltip="DLO.TrapExport.ImportHint"><i class="fa-solid fa-file-import" inert></i> <span>{{localize "DLO.TrapExport.Import"}}</span></button>

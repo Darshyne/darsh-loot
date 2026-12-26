@@ -181,7 +181,7 @@
       },
       "TrapPieceColors": {
         "Name": "Trap piece colours (GM)",
-        "Hint": "On the scene, the GM sees each piece of a trap in the colour the trap window gives it: the trigger in blue, the origin in purple, the effect area in orange. The line tells the state: full for a spotted piece, dashed for a piece still hidden, dashed and pale for a trap out of play. Of a disarmed trap, only the trigger stays drawn, as a thin pale line. Hidden and out-of-play pieces only show while the highlight key is held, out of combat. Nothing changes for players: they still see spotted traps in red. Unchecked, the GM gets the red and mauve outline back. A setting of this computer."
+        "Hint": "On the scene, the GM sees each piece of a trap in the colour the trap window gives it: the trigger in red, the origin in purple, the effect area in fuchsia. Every piece of every trap is always drawn, in combat too. The line tells the state: full for a piece the players see, dashed for a piece they do not see yet, dashed and pale for a trap out of play. Of a disarmed trap, only the trigger stays drawn, as a thin pale line. Nothing changes for players: they still see spotted traps in red. Unchecked, the GM gets the red and mauve outline back. A setting of this computer."
       },
       "TrapArea": {
         "Name": "Traps: effect area of a new trap",
@@ -1229,10 +1229,10 @@
       "ConfigureNoTrap": "Trap settings (out of play: no trap chosen)",
       "Release": "Its trap is over: let the container open",
       "ReleaseDoor": "Its trap is over: let the door open",
-      "Lock": "Lock the trap elements",
-      "Unlock": "Unlock the trap elements",
-      "LockDone": "{name}: locked — its elements (trigger, effect area, origin) move together.",
-      "UnlockDone": "{name}: unlocked — each element moves alone."
+      "Lock": "Group the trap's elements",
+      "Unlock": "Ungroup the trap's elements",
+      "LockDone": "{name}: grouped — its elements (trigger, effect area, origin) move together.",
+      "UnlockDone": "{name}: ungrouped — each element moves alone."
     },
     "TrapDelete": {
       "Menu": "Delete the trap",
@@ -1884,7 +1884,7 @@
         "around3": "Around {obj} (3 × 3)",
         "around5": "Around {obj} (5 × 5)"
       },
-      "Legend": "Area hit",
+      "Legend": "Effect area",
       "Hint": "One click lays out what the trap hits around its trigger, or from the opener. Nothing is written before « Save ».",
       "Hex": {
         "single": "The hex alone",
@@ -1913,7 +1913,7 @@
       },
       "Rotate": "Rotate",
       "Key": {
-        "hit": "hit",
+        "hit": "effect area",
         "trigger": "trigger",
         "object": "chest or door",
         "opener": "opener"
@@ -1926,7 +1926,7 @@
         "shared": "Another trap or element also uses this region: it is not reshaped here. Draw the area with « Other shape »."
       },
       "Undo": "Trap area",
-      "RegionName": "{name} — area hit"
+      "RegionName": "{name} — effect area"
     },
     "TrapExport": {
       "Import": "Import",
@@ -1981,7 +1981,7 @@
         "animation": "Animation when it goes off",
         "sound": "Sound when it goes off",
         "enabled": "Trapped",
-        "area": "Area hit"
+        "area": "Effect area"
       },
       "DoneName": "Trap « {name} » exported. Its actor « {actor} » was made in this world: the file holds only its name, the trap is to be chosen in the window on import.",
       "Warn": "If you made it from premium content, do not share this file.",
@@ -2020,8 +2020,8 @@
         "Armed": "Armed",
         "NotArmed": "Not armed",
         "ToDiscover": "To discover",
-        "Linked": "Elements tied",
-        "Free": "Elements free",
+        "Linked": "Elements grouped",
+        "Free": "Elements ungrouped",
         "OutOfPlay": "Disabled (out of play)"
       },
       "Which": {
@@ -2216,10 +2216,10 @@
         "Save": "A field is not valid: fix it before saving."
       },
       "Lock": {
-        "Lock": "Lock",
-        "Unlock": "Unlock",
-        "TipLinked": "Locked: moving one element moves all the others. A click unlocks it, at once.",
-        "TipFree": "Unlocked: each element moves alone. A click locks it, at once."
+        "Lock": "Group",
+        "Unlock": "Ungroup",
+        "TipLinked": "Grouped: moving one element moves all the others. A click ungroups it, at once.",
+        "TipFree": "Ungrouped: each element moves alone. A click groups it, at once."
       },
       "Trash": "Delete the trap (a confirmation lists what shares its elements)",
       "OutOfPlay": {

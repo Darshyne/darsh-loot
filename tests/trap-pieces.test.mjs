@@ -1,10 +1,10 @@
 /**
- * TRP-121: the GM's view of the traps — one colour per piece, the state told by the line, and of a disarmed trap its trigger alone
+ * TRP-121, TRP-122: the GM's view of the traps — every piece, one colour per piece, the state told by the line, and of a disarmed trap its trigger alone
  * (core/trap-draw.mjs `trapPiecesToDraw`, `pieceState`). The players' plan (`trapsToDraw`) keeps its own file, untouched.
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
-import { trapsToDraw, trapPiecesToDraw, pieceState, TRAP_PIECE_COLORS } from "../module/scripts/core/trap-draw.mjs";
+import { trapsToDraw, trapPiecesToDraw, pieceState, pieceCss, TRAP_PIECE_COLORS, FORMER_AREA_COLORS } from "../module/scripts/core/trap-draw.mjs";
 
 const trigger = { id: "trigger" };
 const origin = { id: "origin" };
@@ -27,56 +27,56 @@ describe("the colours are the trap window's", () => {
   });
 });
 
-describe("the state of a piece", () => {
-  it("spotted: always; hidden: with the key only", () => {
+describe("the state of a piece: the GM sees everything, always (TRP-122)", () => {
+  it("what the players see is spotted, what they do not is hidden", () => {
     expect(pieceState({ known: true })).toBe("spotted");
-    expect(pieceState({ concealed: true })).toBe(null);
-    expect(pieceState({ concealed: true }, true)).toBe("hidden");
+    expect(pieceState({})).toBe("hidden");
   });
-  it("out of play: with the key only, whatever else it is", () => {
-    expect(pieceState({ known: true, masked: true })).toBe(null);
-    expect(pieceState({ known: true, masked: true }, true)).toBe("masked");
-    expect(pieceState({ disarmed: true, masked: true })).toBe(null);
+  it("out of play wins over spotted and hidden", () => {
+    expect(pieceState({ known: true, masked: true })).toBe("masked");
+    expect(pieceState({ masked: true })).toBe("masked");
   });
-  it("disarmed: always, without the key", () => {
+  it("disarmed wins over everything", () => {
     expect(pieceState({ disarmed: true })).toBe("disarmed");
-    expect(pieceState({ disarmed: true, concealed: true }, true)).toBe("disarmed");
+    expect(pieceState({ disarmed: true, masked: true, known: true })).toBe("disarmed");
   });
 });
 
-describe("the same places as the players' outline, by piece", () => {
-  it("a spotted trap: trigger, origin, and its area as a thin line", () => {
+describe("every piece of every trap, with no key", () => {
+  it("a spotted trap: trigger, origin, and its area as a thin full line", () => {
     expect(drawn([state(spotted)])).toEqual(["trigger:trigger:spotted:solid", "origin:origin:spotted:solid", "area:area:spotted:effect"]);
   });
-  it("a hidden trap: nothing without the key; trigger and origin with it, no area (as today)", () => {
-    expect(drawn([state()])).toEqual([]);
-    expect(drawn([state()], { concealedToo: true })).toEqual(["trigger:trigger:hidden:solid", "origin:origin:hidden:solid"]);
+  it("a hidden trap: its three pieces, dashed", () => {
+    expect(drawn([state()])).toEqual(["trigger:trigger:hidden:solid", "origin:origin:hidden:solid", "area:area:hidden:effect"]);
   });
-  it("out of play: nothing without the key; with it, marked out of play", () => {
-    expect(drawn([state({ ...spotted, masked: true })])).toEqual([]);
-    expect(drawn([state({ ...spotted, masked: true })], { concealedToo: true }))
+  it("only the trigger spotted: the origin stays dashed, the area is what the players see", () => {
+    expect(drawn([state({ triggerKnown: true, triggerConcealed: false })]))
+      .toEqual(["trigger:trigger:spotted:solid", "origin:origin:hidden:solid", "area:area:spotted:effect"]);
+  });
+  it("out of play: its three pieces, marked out of play", () => {
+    expect(drawn([state({ ...spotted, masked: true })]))
       .toEqual(["trigger:trigger:masked:solid", "origin:origin:masked:solid", "area:area:masked:effect"]);
   });
-  it("gone off and not rearmed: the area goes, the spotted pieces stay", () => {
-    expect(drawn([state({ ...spotted, armed: false })])).toEqual(["trigger:trigger:spotted:solid", "origin:origin:spotted:solid"]);
+  it("gone off and not rearmed: the players no longer see the area, the GM keeps it dashed", () => {
+    expect(drawn([state({ ...spotted, armed: false })]))
+      .toEqual(["trigger:trigger:spotted:solid", "origin:origin:spotted:solid", "area:area:hidden:effect"]);
   });
-  it("where the players' plan draws something live, the GM's plan draws that place too", () => {
+  it("a trap with no origin and no area of its own: its trigger alone", () => {
+    expect(drawn([state({ source: null, effect: null })])).toEqual(["trigger:trigger:hidden:solid"]);
+  });
+  it("whatever the players' plan draws, the GM's plan draws too, as spotted", () => {
     const cases = [state(spotted), state({ triggerKnown: true, triggerConcealed: false }), state({ ...spotted, armed: false }), state()];
     for ( const one of cases ) {
-      for ( const concealedToo of [false, true] ) {
-        const players = trapsToDraw([one], { concealedToo }).map(d => d.place.id).sort();
-        const gm = trapPiecesToDraw([one], { concealedToo }).map(d => d.place.id).sort();
-        expect(gm).toEqual(players);
-      }
+      const gm = trapPiecesToDraw([one]);
+      for ( const d of trapsToDraw([one]) ) expect(gm.find(g => g.place === d.place)?.state).toBe("spotted");
     }
   });
 });
 
 describe("a disarmed trap: its trigger alone, always (owner, 2026-12-26)", () => {
-  it("no origin, no area, with or without the key", () => {
+  it("no origin, no area", () => {
     const one = state({ ...spotted, disarmed: true, triggerKnown: false, sourceKnown: false });
     expect(drawn([one])).toEqual(["trigger:trigger:disarmed:solid"]);
-    expect(drawn([one], { concealedToo: true })).toEqual(["trigger:trigger:disarmed:solid"]);
   });
   it("never spotted before it was disarmed: the same", () => {
     expect(drawn([state({ disarmed: true })])).toEqual(["trigger:trigger:disarmed:solid"]);
@@ -87,9 +87,8 @@ describe("a disarmed trap: its trigger alone, always (owner, 2026-12-26)", () =>
   it("a door (no trigger region), disarmed: nothing here — its stroke is drawn apart", () => {
     expect(drawn([state({ trigger: null, source: null, disarmed: true })])).toEqual([]);
   });
-  it("out of play too: only with the key", () => {
-    expect(drawn([state({ disarmed: true, masked: true })])).toEqual([]);
-    expect(drawn([state({ disarmed: true, masked: true })], { concealedToo: true })).toEqual(["trigger:trigger:disarmed:solid"]);
+  it("out of play too: still its trigger", () => {
+    expect(drawn([state({ disarmed: true, masked: true })])).toEqual(["trigger:trigger:disarmed:solid"]);
   });
   it("its trigger is a live trap's area: the live piece wins, whatever the order", () => {
     const dead = state({ trigger: area, source: null, effect: null, disarmed: true });
@@ -104,7 +103,7 @@ describe("a place with two roles", () => {
   it("a one-square trap (trigger = area): the trigger, with the area as a halo — hidden or spotted", () => {
     const one = { effect: trigger, source: null };
     expect(drawn([state({ ...one, triggerKnown: true, triggerConcealed: false })])).toEqual(["trigger:trigger:spotted:solid+area"]);
-    expect(drawn([state(one)], { concealedToo: true })).toEqual(["trigger:trigger:hidden:solid+area"]);
+    expect(drawn([state(one)])).toEqual(["trigger:trigger:hidden:solid+area"]);
   });
   it("one trap's area is another's trigger: drawn once, as the trigger, with the area as a halo", () => {
     const first = state({ ...spotted, source: null });
@@ -121,5 +120,15 @@ describe("a place with two roles", () => {
 describe("only what the client sees", () => {
   it("a place the caller says is not visible is left out", () => {
     expect(drawn([state(spotted)], { visible: place => place !== origin })).toEqual(["trigger:trigger:spotted:solid", "area:area:spotted:effect"]);
+  });
+});
+
+describe("the colours of the regions the module makes (TRP-122)", () => {
+  it("a piece colour as a Region document takes it", () => {
+    expect(pieceCss("trigger")).toBe("#e0312b");
+    expect(pieceCss("area")).toBe("#f02fb0");
+  });
+  it("the former effect area colours are not the new ones", () => {
+    for ( const role of ["trigger", "origin", "area"] ) expect(FORMER_AREA_COLORS).not.toContain(pieceCss(role));
   });
 });

@@ -22,9 +22,10 @@ import { layoutsFor, layoutShapes, layoutCells, layoutRule, doorRotations, doorA
 import { autoRegionOf, trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { trapsOfElement, outsideUsers } from "../adapter/trap-group.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
+import { pieceCss, FORMER_AREA_COLORS } from "../core/trap-draw.mjs";
 
-/** The colour of an effect area made here (red: what the trap hits, lot 3c). */
-const AREA_COLOR = "#c62828";
+/** The colour of an effect area made here: the effect area's, fuchsia (TRP-122). */
+const AREA_COLOR = pieceCss("area");
 
 /** Out of the core's Ctrl+Z history: the window's operation undoes these writes (see above). */
 const OUT_OF_HISTORY = Object.freeze({ isUndo: true });
@@ -264,4 +265,20 @@ async function dropMadeArea(target, op, label) {
   await target.delete({ dloTrapAsk: false, ...OUT_OF_HISTORY });
   op.did(label, () => target.parent.createEmbeddedDocuments("Region", [data], { keepId: true, ...OUT_OF_HISTORY }));
   return { changes: {}, wrote: true };
+}
+
+/**
+ * TRP-122: at « Save », an effect area of its own still wearing a colour the module gave it before (orange, dark red) takes the
+ * effect area's fuchsia. Any other colour is the GM's choice and stays; a region that is also the trigger keeps the trigger's.
+ * @param {foundry.abstract.Document} doc  the trap's carrier document
+ * @returns {Promise<boolean>} true when repainted
+ */
+export async function repaintFormerArea(doc) {
+  const h = trapHandle(doc);
+  const region = h?.effectRegion;
+  if ( !region || (region === h.triggerRegion) || !region.canUserModify(game.user, "update") ) return false;
+  if ( !FORMER_AREA_COLORS.includes(String(region._source.color ?? "").toLowerCase()) ) return false;
+  try { await region.update({ color: AREA_COLOR }, { ...NO_FOLLOW, ...OUT_OF_HISTORY }); }
+  catch(err) { log.warn("trap area: could not repaint", region.uuid, err.message); return false; }
+  return true;
 }

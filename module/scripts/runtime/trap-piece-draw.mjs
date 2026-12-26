@@ -1,8 +1,8 @@
 /**
- * TRP-121 (owner's request, 2026-12-26): the GM's own drawing of the traps — each piece in the colour the trap window gives it
- * (core/trap-draw.mjs `TRAP_PIECE_COLORS`), the state told by the line:
+ * TRP-121, TRP-122 (owner's requests, 2026-12-26): the GM's own drawing of the traps — every piece, always, each in the colour the
+ * trap window gives it (core/trap-draw.mjs `TRAP_PIECE_COLORS`), the state told by the line:
  * - spotted (players see it, in red on their side): a full line, with the glow and the light veil of the red outline;
- * - still hidden: a dashed line, no veil;
+ * - not seen by the players (still hidden, or an effect area nobody spotted or not armed): a dashed line, no veil;
  * - out of play: the same dashed line, pale;
  * - disarmed: a thin pale line (the trigger alone).
  * A place with two roles gets a wide line of the second colour under its own. Drawn on this client only, by runtime/highlight.mjs,
@@ -37,7 +37,7 @@ function drawPiece(g, points, { color, state, style, halo }) {
     g.lineStyle({ width: thin ? 6 : 10, color, alpha: look.glow, ...ROUND() });
     g.drawPolygon(points);
   }
-  line(g, look, color, thin ? { width: 2, alpha: 0.9 } : {});
+  line(g, look, color, thin ? { width: 2, alpha: Math.min(0.9, look.alpha) } : {});
   if ( look.veil && !thin ) g.beginFill(color, look.veil);
   g.drawPolygon(points);
   if ( look.veil && !thin ) g.endFill();

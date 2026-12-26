@@ -66,38 +66,37 @@
     <legend><i class="fa-solid fa-bullseye" inert></i> {{localize "DLO.TrapEditor.Card.Area"}} <small>{{localize "DLO.TrapEditor.Card.AreaHint"}}</small></legend>
     {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.area pickLabel="DLO.TrapEditor.Element.Pick" clearHint="DLO.TrapEditor.Element.ClearArea"}}
     {{#if is.opener}}<p class="hint">{{localize "DLO.TrapEditor.Card.AreaOpener"}}</p>{{/if}}
-  </fieldset>
-
-  {{!-- What strikes --}}
-  <fieldset class="dlo-trap-part dlo-part-strike">
-    <legend><i class="fa-solid fa-burst" inert></i> {{localize "DLO.TrapEditor.Strike.Legend"}}</legend>
-    <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.Strike.Actor"}}</label>
-      {{#if strike.fixed}}
-      <div class="form-fields"><input type="text" value="{{localize "DLO.TrapEditor.Strike.TokenActor" name=strike.actorName}}" readonly></div>
-      {{else}}
-      <div class="form-fields" data-dlo-drop>
-        <input type="text" value="{{strike.actorName}}" placeholder="{{localize "DLO.TrapEditor.Which.Drop"}}" readonly>
-        {{#if draft.actor}}<button type="button" class="icon fa-solid fa-xmark" data-action="removeActor"
-          data-tooltip="DLO.TrapEditor.Strike.Remove" aria-label="{{localize "DLO.TrapEditor.Strike.Remove"}}"></button>{{/if}}
+    {{!-- What strikes: a box of the effect area's part (owner, 2026-12-26) --}}
+    <fieldset class="dlo-trap-sub dlo-trap-strike">
+      <legend><i class="fa-solid fa-burst" inert></i> {{localize "DLO.TrapEditor.Strike.Legend"}}</legend>
+      <div class="form-group">
+        <label>{{localize "DLO.TrapEditor.Strike.Actor"}}</label>
+        {{#if strike.fixed}}
+        <div class="form-fields"><input type="text" value="{{localize "DLO.TrapEditor.Strike.TokenActor" name=strike.actorName}}" readonly></div>
+        {{else}}
+        <div class="form-fields" data-dlo-drop>
+          <input type="text" value="{{strike.actorName}}" placeholder="{{localize "DLO.TrapEditor.Which.Drop"}}" readonly>
+          {{#if draft.actor}}<button type="button" class="icon fa-solid fa-xmark" data-action="removeActor"
+            data-tooltip="DLO.TrapEditor.Strike.Remove" aria-label="{{localize "DLO.TrapEditor.Strike.Remove"}}"></button>{{/if}}
+        </div>
+        <p class="hint">{{localize "DLO.TrapEditor.Strike.ActorHint"}}</p>
+        {{/if}}
       </div>
-      <p class="hint">{{localize "DLO.TrapEditor.Strike.ActorHint"}}</p>
+      <div class="form-group">
+        <label>{{localize "DLO.TrapEditor.Strike.Effect"}}</label>
+        <div class="form-fields">
+          <select data-draft="activity">{{selectOptions strike.activities selected=draft.activity valueAttr="value" labelAttr="label"}}</select>
+        </div>
+        <p class="hint">{{localize "DLO.TrapEditor.Strike.EffectHint"}}</p>
+      </div>
+      {{#if has.initiative}}
+      <div class="form-group">
+        <label>{{localize "DLO.TrapEditor.Strike.Initiative"}}</label>
+        <div class="form-fields"><input type="number" min="1" max="40" step="1" class="dlo-trap-short" data-draft="initiative" value="{{draft.initiative}}"></div>
+        <p class="hint">{{localize "DLO.TrapEditor.Strike.InitiativeHint"}}</p>
+      </div>
       {{/if}}
-    </div>
-    <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.Strike.Effect"}}</label>
-      <div class="form-fields">
-        <select data-draft="activity">{{selectOptions strike.activities selected=draft.activity valueAttr="value" labelAttr="label"}}</select>
-      </div>
-      <p class="hint">{{localize "DLO.TrapEditor.Strike.EffectHint"}}</p>
-    </div>
-    {{#if has.initiative}}
-    <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.Strike.Initiative"}}</label>
-      <div class="form-fields"><input type="number" min="1" max="40" step="1" class="dlo-trap-short" data-draft="initiative" value="{{draft.initiative}}"></div>
-      <p class="hint">{{localize "DLO.TrapEditor.Strike.InitiativeHint"}}</p>
-    </div>
-    {{/if}}
+    </fieldset>
   </fieldset>
 
   {{!-- Disarm and rearm --}}

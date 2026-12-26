@@ -1,5 +1,5 @@
 /**
- * Lot 3b (TRP-08): the GM's « Lock / Unlock the trap elements » entry, added to the trap entries of the right-click menu (runtime/traps.mjs
+ * Lot 3b (TRP-08): the GM's « Group / Ungroup the trap's elements » entry (« Lock / Unlock » until TRP-122: clearer, owner 2026-12-26), added to the trap entries of the right-click menu (runtime/traps.mjs
  * `gmTrapEntries`, which already shows nothing to a player).
  *
  * Locked (the default, and every trap made before lot 3b): moving one of its elements — trigger, effect area, origin — moves the others
@@ -15,7 +15,7 @@ import { trapLinked } from "../core/traps.mjs";
 export function lockTrapEntry(h) {
   const linked = trapLinked(h.trap);
   return {
-    icon: linked ? "fa-solid fa-lock-open" : "fa-solid fa-lock",
+    icon: linked ? "fa-solid fa-object-ungroup" : "fa-solid fa-object-group",
     label: loc(linked ? "TrapMenu.Unlock" : "TrapMenu.Lock"),
     run: () => setTrapLinked(h, !linked)
   };
