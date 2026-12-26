@@ -86,6 +86,19 @@ export function noteTileChange(tile, changes, options) {
   noteGroup(tile, { ...move, dz: (changes.elevation ?? src.elevation ?? 0) - (src.elevation ?? 0), levels }, options);
 }
 
+/**
+ * TRP-123 (owner, 2026-12-26): an ungrouped trap's elements move one by one — its origin too when that origin is the image its
+ * trigger zone was made with (every trap made by the creation tool). The tile must be the origin of every trap it shares with the
+ * region, all of them ungrouped. An image that is only a zone's picture (a slab's drawing) still goes with its zone, and a trapped
+ * container is left alone: its zone and its image are the chest itself.
+ */
+function pairUngrouped(region, tile) {
+  const { traps, index } = sceneTrapGroups(region.parent);
+  const ofTile = new Set((index.get(tile.uuid) ?? []).filter(e => e.roles.includes("origin")).map(e => e.trap));
+  const shared = (index.get(region.uuid) ?? []).filter(e => ofTile.has(e.trap)).map(e => traps.find(t => t.uuid === e.trap));
+  return (shared.length > 0) && shared.every(t => t && (t.kind !== "container") && (t.linked === false));
+}
+
 /** One linked region's update after its tile changed; `kept`: the zone was reshaped by hand and did not turn or scale. */
 function regionUpdate(region, before, tile, tr) {
   const src = region._source;
@@ -119,7 +132,7 @@ export async function followTile(tile, changes, options, userId) {
   const tileLevels = [...(tile._source.levels ?? [])];
   const updates = [], kept = [];
   for ( const region of linkedRegions(tile) ) {
-    const { update, kept: handMade } = regionUpdate(region, before, tile, tr);
+    const { update, kept: handMade } = regionUpdate(region, before, tile, pairUngrouped(region, tile) ? null : tr);
     if ( handMade ) kept.push(region.name);
     if ( levelsChanged && !sameLevels(region._source.levels, tileLevels) ) update.levels = tileLevels;
     if ( Object.keys(update).length > 1 ) updates.push(update);
@@ -152,7 +165,7 @@ export async function followRegion(region, changes, options, userId) {
   if ( !isActiveGM() || options?.dloNoFollow ) return;
   const tile = linkedTile(region);
   if ( !tile ) return;
-  const shift = notedFollow(options, FOLLOW_REGION, region.id);
+  const shift = pairUngrouped(region, tile) ? null : notedFollow(options, FOLLOW_REGION, region.id);
   const src = tile._source;
   const update = { _id: tile.id };
   if ( shift?.dx || shift?.dy ) Object.assign(update, { x: Math.round(src.x + shift.dx), y: Math.round(src.y + shift.dy) });

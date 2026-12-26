@@ -13,6 +13,7 @@ import { resetTrap } from "./traps.mjs";
 import { editOnScene, revertScene, stopSceneEdit } from "./trap-scene-edit.mjs";
 import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea, repaintFormerArea } from "./trap-area.mjs";
 import { groupActions } from "./trap-editor-group.mjs";
+import { redraw as redrawHighlight } from "./highlight.mjs";
 import { exportTrapFile, resolveImport, saveDraft } from "./trap-export.mjs";
 import { dropBorn, saveSimple } from "./trap-simple.mjs";
 
@@ -79,7 +80,8 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
       final => saveDraft(carrier, initial, final, options, (changes, extra) => saveTrap(carrier, changes, extra)), born),
     areaInfo: () => areaInfo(carrier),
     preview: (draft, area) => drawAreaPreview(carrier, draft, area),
-    clearPreview: () => clearAreaPreview(),
+    // TRP-123: the window is gone — its trap goes back to the lines of the game view.
+    clearPreview: () => { clearAreaPreview(); redrawHighlight(); },
     pick: (types, app) => pickElement(carrier, types, app),
     editOnScene: (uuid, app, keep) => editOnScene(carrier.doc, uuid, app, keep),
     stopSceneEdit: app => stopSceneEdit(app),
@@ -90,7 +92,9 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
     undoCreate: undo ? () => Promise.resolve(undo()).then(() => dropBorn(born)).catch(err => log.warn("trap editor: cancelling the creation failed:", err.message)) : null,
     putInPlay
   };
-  return TrapEditor.show(carrier, actions, { enabled, created: !!undo });
+  const app = TrapEditor.show(carrier, actions, { enabled, created: !!undo });
+  redrawHighlight();   // TRP-123: the trap being edited shows its pieces filled
+  return app;
 }
 
 /** The trap window open on this document's carrier, or null. */

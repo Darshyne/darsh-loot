@@ -181,7 +181,7 @@
       },
       "TrapPieceColors": {
         "Name": "Couleurs des éléments de piège (MJ)",
-        "Hint": "Sur la scène, le MJ voit en permanence chaque élément de chaque piège, en combat aussi, dans la couleur que lui donne la fenêtre du piège : le déclencheur en rouge, l’origine en violet, la zone d’effet en rose fuchsia. Le trait indique l’état : plein pour un élément que les joueurs voient, en pointillé pour un élément qu’ils ne voient pas encore, en pointillé pâle pour un piège hors jeu. D’un piège désamorcé, seul le déclencheur reste dessiné, d’un trait fin et pâle. Rien ne change pour les joueurs : ils voient toujours en rouge les pièges repérés. Décoché, le MJ retrouve le contour rouge et mauve. Réglage de cet ordinateur."
+        "Hint": "Sur la scène, le MJ voit en permanence chaque élément de chaque piège, en combat aussi, dans la couleur que lui donne la fenêtre du piège : le déclencheur en rouge, la source en violet, la zone d’effet en rose fuchsia. Le trait indique l’état : plein pour un élément que les joueurs voient, en pointillé pour un élément qu’ils ne voient pas encore, en pointillé pâle pour un piège hors jeu. D’un piège désamorcé, seul le déclencheur reste dessiné, d’un trait fin et pâle. Rien ne change pour les joueurs : ils voient toujours en rouge les pièges repérés. Décoché, le MJ retrouve le contour rouge et mauve. Réglage de cet ordinateur."
       },
       "TrapArea": {
         "Name": "Pièges : zone d’effet d’un nouveau piège",
@@ -795,7 +795,7 @@
       "NotDisarmable": "Désamorçage impossible pour {hazard}."
     },
     "TrapZone": {
-      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le déclenche : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et l'origine se repèrent chacun. Un déclencheur ou une origine repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; le chemin du moteur évite un déclencheur repéré. L'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
+      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le déclenche : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun. Un déclencheur ou une source repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; le chemin du moteur évite un déclencheur repéré. L'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
       "FIELDS": {
         "variant": {
           "label": "Genre",
@@ -826,17 +826,17 @@
           "hint": "Au-dessus du sol de la zone (unités de la scène), un token ne déclenche pas : une créature qui vole passe. 0 : seules les créatures au sol le déclenchent."
         },
         "source": {
-          "label": "Origine",
+          "label": "Source",
           "hint": "D'où vient l'effet (les orifices dans le mur, la statue).",
           "uuid": {
-            "label": "Origine",
+            "label": "Source",
             "hint": "Une région ou une tuile de la scène, choisie sur la carte. Vide : le déclencheur lui-même. Repérée, elle montre aussi la zone d'effet."
           },
           "hidden": {
-            "label": "Origine cachée",
+            "label": "Source cachée",
             "enabled": {
               "label": "Cachée",
-              "hint": "On ne voit pas l'origine tant qu'un personnage ne l'a pas trouvée (Perception passive, ou « Fouiller les environs »). Son propre DD : trouver l'origine ne révèle pas le reste."
+              "hint": "On ne voit pas la source tant qu'un personnage ne l'a pas trouvée (Perception passive, ou « Fouiller les environs »). Son propre DD : trouver la source ne révèle pas le reste."
             },
             "skill": {
               "label": "Compétence",
@@ -904,7 +904,7 @@
         },
         "hidden": {
           "label": "Déclencheur caché",
-          "hint": "Comment se trouve le déclencheur (la dalle). L'origine a sa propre détection."
+          "hint": "Comment se trouve le déclencheur (la dalle). La source a sa propre détection."
         },
         "activation": {
           "label": "Déclenchement",
@@ -1093,17 +1093,17 @@
             "hint": "Sa place dans l'initiative en mode piège avancé (20 par défaut)."
           },
           "source": {
-            "label": "Origine",
+            "label": "Source",
             "hint": "D'où vient l'effet, si ce n'est pas le conteneur lui-même.",
             "uuid": {
-              "label": "Origine",
+              "label": "Source",
               "hint": "Une région ou une tuile de la scène, choisie sur la carte. Vide : le conteneur lui-même."
             },
             "hidden": {
-              "label": "Origine cachée",
+              "label": "Source cachée",
               "enabled": {
                 "label": "Cachée",
-                "hint": "On ne voit pas l'origine tant qu'un personnage ne l'a pas trouvée (Perception passive, ou « Fouiller les environs »). Son propre DD : trouver l'origine ne révèle pas le reste."
+                "hint": "On ne voit pas la source tant qu'un personnage ne l'a pas trouvée (Perception passive, ou « Fouiller les environs »). Son propre DD : trouver la source ne révèle pas le reste."
               },
               "skill": {
                 "label": "Compétence",
@@ -1231,7 +1231,7 @@
       "ReleaseDoor": "Son piège a fini : laisser ouvrir la porte",
       "Lock": "Grouper les éléments du piège",
       "Unlock": "Dégrouper les éléments du piège",
-      "LockDone": "{name} : piège groupé — ses éléments (déclencheur, zone d’effet, origine) se déplacent ensemble.",
+      "LockDone": "{name} : piège groupé — ses éléments (déclencheur, zone d’effet, source) se déplacent ensemble.",
       "UnlockDone": "{name} : piège dégroupé — chaque élément se déplace seul."
     },
     "TrapDelete": {
@@ -1299,7 +1299,7 @@
       "NotCarried": {
         "actor": "Les changements faits sur la fiche de ce token seulement (objets, effets, caractéristiques) : le piège en zone utilise l’acteur du monde.",
         "activity": "L’activité choisie pour le piège : l’acteur du monde ne l’a pas. Le choix devient automatique.",
-        "picture": "L’image du token : l’origine du piège est un autre élément de la scène.",
+        "picture": "L’image du token : la source du piège est un autre élément de la scène.",
         "shownByHand": "Le token montré à la main : le piège n’est pas repéré, son image sera donc cachée aux joueurs.",
         "ring": "L’anneau dynamique du token."
       },
@@ -1373,7 +1373,7 @@
       "DefaultName": "Piège",
       "TriggerName": "{name} — déclencheur",
       "EffectName": "{name} — zone d’effet",
-      "DidOrigin": "image d’origine créée",
+      "DidOrigin": "image de la source créée",
       "DidRegions": "déclencheur et zone d’effet créés",
       "GmOnly": "Seul le MJ crée un piège.",
       "NoPlace": "Aucune case donnée pour créer le piège.",
@@ -1967,7 +1967,7 @@
         "initiative": "Initiative",
         "minSize": "Taille minimale",
         "hidden": "Caché aux joueurs (déclencheur)",
-        "source_hidden": "Caché aux joueurs (origine)",
+        "source_hidden": "Caché aux joueurs (source)",
         "rearm": "Réarmement",
         "delay": "Délai de réarmement",
         "disarmDc": "DD de désamorçage",
@@ -2066,7 +2066,7 @@
         "Legend": "Difficulté",
         "Spot": "DD pour le repérer",
         "SpotHint": "Perception passive en passant, ou fouille.",
-        "SpotBoth": "Le déclencheur et l'origine reçoivent ce DD ; la vue avancée leur en donne un chacun.",
+        "SpotBoth": "Le déclencheur et la source reçoivent ce DD ; la vue avancée leur en donne un chacun.",
         "Differs": "différents — voir la vue avancée",
         "Disarm": "DD pour le désamorcer",
         "DisarmHint": "Test d'outils de voleur.",
@@ -2119,9 +2119,9 @@
         "Trigger": "Déclencheur",
         "TriggerHint": "l'élément qui déclenche le piège",
         "Sets": "active",
-        "Origin": "Origine",
+        "Origin": "Source",
         "OriginHint": "d'où vient le coup",
-        "OriginKinds": "Une région ou une tuile : un trou dans le mur, une statue, une arbalète. Sans origine, le coup vient du déclencheur.",
+        "OriginKinds": "Une région ou une tuile : un trou dans le mur, une statue, une arbalète. Sans source, le coup vient du déclencheur.",
         "Strikes": "frappe",
         "Area": "Zone d'effet",
         "AreaHint": "les créatures touchées",
@@ -2147,7 +2147,7 @@
         "Pick": "Choisir sur la scène",
         "PickOther": "Choisir une autre région",
         "ClearTrigger": "Revenir au déclencheur par défaut",
-        "ClearOrigin": "Pas d'origine à part",
+        "ClearOrigin": "Pas de source à part",
         "ClearArea": "Revenir à la zone par défaut",
         "OtherScene": "Afficher d'abord la scène du piège pour y choisir.",
         "Named": "« {name} »"
@@ -2170,12 +2170,12 @@
         "Radius": "Portée d'une fouille",
         "Feet": "pieds",
         "Found": "Déjà découvert",
-        "FoundOrigin": "Déjà découverte (origine)",
+        "FoundOrigin": "Déjà découverte (source)",
         "FoundHint": "Coché par le jeu quand quelqu'un le trouve ; décocher pour le cacher à nouveau.",
         "Text": "Indice visible",
         "TextHint": "Une dalle est un peu plus basse que les autres.",
-        "OriginTitle": "Options de détection de l'origine",
-        "OriginHint": "L'origine est cachée séparément : elle se trouve indépendamment du déclencheur.",
+        "OriginTitle": "Options de détection de la source",
+        "OriginHint": "La source est cachée séparément : elle se trouve indépendamment du déclencheur.",
         "OriginTextHint": "De petits trous dans le mur."
       },
       "Arming": {
@@ -2224,7 +2224,7 @@
       "Trash": "Supprimer le piège (une confirmation liste les éléments partagés)",
       "OutOfPlay": {
         "Label": "Désactivé (hors jeu)",
-        "Hint": "Tout le piège (déclencheur, zone d'effet, origine) disparaît pour les joueurs : impossible de le trouver ou de le fouiller, et il ne se déclenche pas. Appliqué immédiatement. Décocher remet le piège en jeu.",
+        "Hint": "Tout le piège (déclencheur, zone d'effet, source) disparaît pour les joueurs : impossible de le trouver ou de le fouiller, et il ne se déclenche pas. Appliqué immédiatement. Décocher remet le piège en jeu.",
         "HintDoor": "Le piège de la porte sort du jeu : la porte reste visible et s'ouvre comme une porte ordinaire, son piège ne peut être ni trouvé ni déclenché. Appliqué immédiatement. Décocher remet le piège en jeu.",
         "HintContainer": "Le piège du coffre est hors jeu (laissé ainsi par un piège créé ici et jamais enregistré) : le coffre reste tel quel, son piège ne peut être ni trouvé ni déclenché. Décocher remet le piège en jeu.",
         "Tip": "Coché : désactivé (hors jeu). Décocher : remettre en jeu."
@@ -2271,8 +2271,8 @@
         "AnimationsActive": "DAS · Animations est actif : il joue encore son propre son quand le piège se déclenche. Un son choisi ici s'entend en plus du sien."
       },
       "Image": {
-        "Change": "Changer l'image de l'origine (la tuile sur la scène)",
-        "Done": "Image de l'origine changée. « Annuler » remet l'ancienne."
+        "Change": "Changer l'image de la source (la tuile sur la scène)",
+        "Done": "Image de la source changée. « Annuler » remet l'ancienne."
       }
     },
     "ObjectColors": {

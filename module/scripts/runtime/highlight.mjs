@@ -18,7 +18,7 @@
  * - Tout est dessiné dans un conteneur de `canvas.interface` qui **ne prend aucun évènement** (`eventMode = "none"`) : leçon
  *   de `coc7-dialogues` 0.13.1, où des dessins interactifs empêchaient le MJ d'attraper ce qui était dessous.
  */
-import { MODULE_ID, setting } from "../shared.mjs";
+import { MODULE_ID, setting, loc } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { sceneContainers, CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { sceneZones } from "../adapter/zone-behaviors.mjs";
@@ -30,6 +30,8 @@ import { trappedThings, handleKnown, sourceKnown, allTraps, wallEnds, clickTraps
 import { trapsToDraw as trapDrawPlan, TRAP_DRAW_COLORS, trapPiecesToDraw, pieceState, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 import { isHazard } from "../core/hazards.mjs";
 import { trapPieceGraphics } from "./trap-piece-draw.mjs";
+import { refreshAreaPreview, areaPreviewState } from "./trap-area.mjs";
+import { TrapEditor } from "../apps/trap-editor.mjs";
 import { armedAt } from "../core/traps.mjs";
 import { concealed } from "../core/hidden.mjs";
 import { coalesce } from "../core/pace.mjs";
@@ -87,7 +89,8 @@ function trapStates() {
     trigger: h.wall ? null : h.triggerRegion, source: h.source.doc, effect: h.effectRegion,
     triggerKnown: handleKnown(h), sourceKnown: !!h.source.doc && sourceKnown(h),
     triggerConcealed: concealed(h.hidden), sourceConcealed: !!h.source.doc && concealed(h.source.hidden),
-    armed: armedAt(h.trap, now), disarmed: !!h.trap.disarmed, masked: trapMasked(h), hazard: isHazard(h.trap)
+    armed: armedAt(h.trap, now), disarmed: !!h.trap.disarmed, masked: trapMasked(h), hazard: isHazard(h.trap),
+    edited: game.user.isGM && TrapEditor.open.has(h.uuid)   // TRP-123: its window is open
   }));
 }
 
@@ -95,7 +98,7 @@ function trapStates() {
  * TRP-121: does this client draw the traps by piece? A GM's only, unless that GM switched it off on this computer — and only where the
  * core's smooth graphics (the dashed line) exist; without them the red and mauve outline stays.
  */
-const byPiece = () => game.user.isGM && !!PIXI.smooth?.SmoothGraphics && (setting("trapPieceColors") !== false);
+export const byPiece = () => game.user.isGM && !!PIXI.smooth?.SmoothGraphics && (setting("trapPieceColors") !== false);
 
 /** Without the colours by piece, the highlight key shows the GM what is still hidden, out of combat only. */
 const keyHeld = () => active && !inCombat() && game.user.isGM;
@@ -105,10 +108,14 @@ const keyHeld = () => active && !inCombat() && game.user.isGM;
  * keeps its own shape here, never the outline of the tile inside it: a created trap has its origin tile inside its trigger and its
  * area, and the three would be drawn on one another.
  */
+const PIECE_NAMES = Object.freeze({ trigger: "TrapEditor.Card.Trigger", origin: "TrapEditor.Card.Origin", area: "TrapEditor.Card.Area" });
+
 function piecesToDraw() {
+  // TRP-123: each piece of the trap whose window is open is named on the scene; with the highlight key, every trap's.
+  const named = p => (((p.state === "edit") || keyHeld()) ? loc(PIECE_NAMES[p.role]) : null);
   const own = place => ((place.documentName === "Region") ? (place.polygons ?? []).map(p => p.points) : placePolygons(place));
   const pieces = trapPiecesToDraw(trapStates(), { visible: place => placeViewed(place) && placeSeen(place) })
-    .map(p => ({ ...p, polygons: own(p.place) }));
+    .map(p => ({ ...p, polygons: own(p.place), label: named(p) }));
   const doors = [];
   for ( const h of trappedThings(canvas.scene) ) {
     if ( !h.wall || !wallViewed(h.wall) || !doorSeen(h.wall) ) continue;
@@ -255,7 +262,7 @@ function drawCorpse(g, token) {
 export function redraw() {
   if ( !canvas.ready ) return;
   const container = ensureLayer();
-  for ( const child of container.removeChildren() ) child.destroy();
+  for ( const child of container.removeChildren() ) child.destroy({ children: true });
   const g = new PIXI.Graphics();
   g.eventMode = "none";
   const pieces = byPiece() ? piecesToDraw() : null;
@@ -281,6 +288,8 @@ export function redraw() {
   container.addChild(g);
   // TRP-121: the GM's traps, by piece, over the rest.
   if ( pieces ) container.addChild(trapPieceGraphics(pieces.pieces, pieces.doors));
+  // TRP-123: the trap window's layout preview follows what moved on the scene.
+  refreshAreaPreview();
 }
 
 function onHighlight(on) {
@@ -307,7 +316,7 @@ export function highlightState() {
     .map(p => ({ uuid: p.place.uuid, role: p.role, state: p.state, halo: (p.halo === null) ? null : roleOf(p.halo), size: sizeOf(p.polygons) })) : null;
   return { active, combat: inCombat(), traps: traps.filter(t => (t.style === "solid") && (t.color === COLORS.trap)).length,
     effects: traps.filter(t => t.style === "effect").length, doors: doorsToDraw().length, zones: active ? zonesToDraw(canvas.scene).length : 0,
-    corpses: active ? corpsesToDraw().length : 0, pieces,
+    corpses: active ? corpsesToDraw().length : 0, pieces, areaPreview: areaPreviewState(),
     drawn: (layer?.children ?? []).reduce((n, child) => n + (child.geometry?.graphicsData?.length ?? 0), 0) };
 }
 

@@ -117,6 +117,19 @@ describe("a place with two roles", () => {
   });
 });
 
+describe("the trap whose window is open (TRP-123)", () => {
+  it("shows its three pieces filled, whatever its state", () => {
+    for ( const s of [spotted, {}, { masked: true }, { disarmed: true }] ) {
+      expect(drawn([state({ ...s, edited: true })])).toEqual(["trigger:trigger:edit:solid", "origin:origin:edit:solid", "area:area:edit:solid"]);
+    }
+  });
+  it("leaves the other traps as they are", () => {
+    const other = { trigger: { id: "t2" }, source: null, effect: null, triggerKnown: false, armed: true };
+    const out = trapPiecesToDraw([other, state({ edited: true })]);
+    expect(out.map(p => p.state)).toEqual(["edit", "edit", "edit", "hidden"]);
+  });
+});
+
 describe("only what the client sees", () => {
   it("a place the caller says is not visible is left out", () => {
     expect(drawn([state(spotted)], { visible: place => place !== origin })).toEqual(["trigger:trigger:spotted:solid", "area:area:spotted:effect"]);
@@ -126,7 +139,10 @@ describe("only what the client sees", () => {
 describe("the colours of the regions the module makes (TRP-122)", () => {
   it("a piece colour as a Region document takes it", () => {
     expect(pieceCss("trigger")).toBe("#e0312b");
-    expect(pieceCss("area")).toBe("#f02fb0");
+    expect(pieceCss("area")).toBe("#ff5ee0");
+  });
+  it("the first fuchsia, too close to the red, is a former colour", () => {
+    expect(FORMER_AREA_COLORS).toContain("#f02fb0");
   });
   it("the former effect area colours are not the new ones", () => {
     for ( const role of ["trigger", "origin", "area"] ) expect(FORMER_AREA_COLORS).not.toContain(pieceCss(role));

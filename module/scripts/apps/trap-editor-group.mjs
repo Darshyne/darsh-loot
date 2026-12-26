@@ -79,6 +79,8 @@ export async function checkNoTrap(app) {
   const answer = await foundry.applications.api.DialogV2.wait({
     classes: ["dlo-loot", "dnd5e2", "das-themed"],
     window: { title: loc("TrapEditor.NoTrap.Title"), icon: "fa-solid fa-triangle-exclamation" },
+    // Without a width a dialog takes the room its text asks for: one long line across the whole screen.
+    position: { width: 480 },
     // `dnd5e2` hides a dialog's title: the reason is said in the content.
     content: `<p><strong>${foundry.utils.escapeHTML(loc("TrapEditor.NoTrap.Title"))}</strong></p><p>${foundry.utils.escapeHTML(loc(text))}</p>`,
     buttons: [{ action: "back", label: loc("TrapEditor.NoTrap.Back"), icon: "fa-solid fa-arrow-left", default: true },

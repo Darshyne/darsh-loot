@@ -57,16 +57,17 @@ export function trapsToDraw(traps, { concealedToo=false, visible=() => true }={}
  * The colour of each piece on the GM's canvas: the trap window's (styles/darsh-loot.css `--dlo-section-trigger|source|area`) —
  * trigger red, origin purple, effect area fuchsia (owner, 2026-12-26). They are also the colours the module gives the regions it makes.
  */
-export const TRAP_PIECE_COLORS = Object.freeze({ trigger: 0xe0312b, origin: 0x8e6fc8, area: 0xf02fb0 });
+export const TRAP_PIECE_COLORS = Object.freeze({ trigger: 0xe0312b, origin: 0x8e6fc8, area: 0xff5ee0 });
 
 /** A piece colour as the `#rrggbb` a Region document takes. */
 export const pieceCss = role => `#${TRAP_PIECE_COLORS[role].toString(16).padStart(6, "0")}`;
 
 /**
- * The colours the module gave an effect area before TRP-122 (orange at creation, dark red from the « Effect area » block): a region
- * still wearing one is repainted at the next « Save » of its trap; any other colour is the GM's own and stays.
+ * The colours the module gave an effect area before (orange at creation, dark red from the « Effect area » block, the first fuchsia
+ * of TRP-122, too close to the trigger's red): a region still wearing one is repainted at the next « Save » of its trap; any other
+ * colour is the GM's own and stays.
  */
-export const FORMER_AREA_COLORS = Object.freeze(["#f08c2b", "#c62828"]);
+export const FORMER_AREA_COLORS = Object.freeze(["#f08c2b", "#c62828", "#f02fb0"]);
 
 /**
  * The state the GM's line tells. The GM sees every piece of every trap, with no key held and in combat too (TRP-122, owner,
@@ -86,9 +87,11 @@ export function pieceState({ known=false, disarmed=false, masked=false }={}) {
  * spotted, trap armed), dashed otherwise. Of a disarmed trap, its trigger alone (owner, 2026-12-26), never its origin nor its
  * area. A place is drawn once: a live piece wins over a disarmed trigger, and a place with two roles (a one-square trap, one
  * trap's area that is another's trigger) carries the second role as a `halo`. A hazard is one zone: its area.
- * @param {(TrapDrawState & { hazard?: boolean })[]} traps
+ * TRP-123: the trap whose window is open (`edited`) shows its three pieces filled (state « edit »), whatever its state and
+ * whichever layer the GM works on — the core only fills a region on its own layer.
+ * @param {(TrapDrawState & { hazard?: boolean, edited?: boolean })[]} traps
  * @param {{ visible?: (place: object) => boolean }} [options]
- * @returns {{ place: object, role: "trigger"|"origin"|"area", state: "spotted"|"hidden"|"masked"|"disarmed", style: "solid"|"effect",
+ * @returns {{ place: object, role: "trigger"|"origin"|"area", state: "edit"|"spotted"|"hidden"|"masked"|"disarmed", style: "solid"|"effect",
  *   color: number, halo: number|null }[]}
  */
 export function trapPiecesToDraw(traps, { visible=() => true }={}) {
@@ -99,6 +102,12 @@ export function trapPiecesToDraw(traps, { visible=() => true }={}) {
     if ( !seen ) out.push({ place, role, state, style, color: TRAP_PIECE_COLORS[role], halo: also ? TRAP_PIECE_COLORS[also] : null });
     else if ( (seen.role !== role) && (seen.halo === null) && (state !== "disarmed") ) seen.halo = TRAP_PIECE_COLORS[role];
   };
+  for ( const t of traps.filter(t => t.edited) ) {
+    if ( t.hazard ) add(t.trigger, "area", "edit", "solid");
+    else add(t.trigger, "trigger", "edit", "solid", (t.effect && (t.effect === t.trigger)) ? "area" : null);
+    add(t.source, "origin", "edit", "solid");
+    add(t.effect, "area", "edit", "solid");
+  }
   const live = traps.filter(t => !t.disarmed);
   for ( const t of live ) {
     const state = pieceState({ known: t.triggerKnown, masked: t.masked });

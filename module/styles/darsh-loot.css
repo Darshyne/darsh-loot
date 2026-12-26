@@ -12,7 +12,7 @@
   /* Edges of the trap / container / mechanism sheet sections. Those sheets stay Foundry's (user's decision, 2026-11-28): only
      their colours are variables, here, for a theme to repaint. */
   --dlo-section-trap: #c0504d;
-  --dlo-section-area: #f02fb0;
+  --dlo-section-area: #ff5ee0;
   --dlo-section-source: #8e6fc8;
   --dlo-section-trigger: #e0312b;
   --dlo-section-arming: #4d9a5b;

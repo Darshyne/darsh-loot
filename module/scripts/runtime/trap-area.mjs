@@ -22,7 +22,7 @@ import { layoutsFor, layoutShapes, layoutCells, layoutRule, doorRotations, doorA
 import { autoRegionOf, trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { trapsOfElement, outsideUsers } from "../adapter/trap-group.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
-import { pieceCss, FORMER_AREA_COLORS } from "../core/trap-draw.mjs";
+import { pieceCss, FORMER_AREA_COLORS, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 
 /** The colour of an effect area made here: the effect area's, fuchsia (TRP-122). */
 const AREA_COLOR = pieceCss("area");
@@ -170,40 +170,73 @@ export function areaInfo(carrier) {
 /* -------------------------------------------- */
 
 let preview = null;
+/** What the window asked to show, kept so that the drawing follows the scene while the window is open. */
+let shown = null;
+/** What is drawn now, for the scenarios: `{ cells, anchor }`, or null. */
+let drawn = null;
 
-/** Removes the preview (the window closes, or another layout is drawn). */
-export function clearAreaPreview() {
+function erase() {
   if ( preview && !preview.destroyed ) preview.destroy();
   preview = null;
+  drawn = null;
 }
 
-/** Draws a layout on the scene for the GM alone: squares hit in red, the trigger or the object outlined. Nothing is written. */
+/** Removes the preview (the window closes). */
+export function clearAreaPreview() {
+  shown = null;
+  erase();
+}
+
+/** The layout the window shows on the scene, for the GM alone. Nothing is written. */
 export function drawAreaPreview(carrier, draft, area) {
-  clearAreaPreview();
-  if ( !area?.id || !canvas.ready || (canvas.scene !== carrier.scene) ) return;
+  shown = area?.id ? { carrier, draft, area } : null;
+  refreshAreaPreview();
+}
+
+/** What the preview draws now (`highlightState`, read by the scenarios). */
+export const areaPreviewState = () => (drawn ? { ...drawn } : null);
+
+/**
+ * Draws the preview again from where the trap's elements are now (TRP-123): called at each redraw of the outlines
+ * (runtime/highlight.mjs), so a trap moved or reshaped while its window is open takes its preview along. The squares of the effect
+ * area in its colour, the trigger or the object outlined in the trigger's. A layout the effect area already has on the scene draws
+ * nothing: the region itself shows it — the preview only tells what « Save » would change.
+ */
+export function refreshAreaPreview() {
+  erase();
+  if ( !shown || !canvas.ready ) return;
+  const { carrier, draft, area } = shown;
+  if ( canvas.scene !== carrier.scene ) return;
   const lc = layoutCarrier(carrier);
   const place = placeOf(carrier, draft, area.rotation);
   if ( !place.anchor ) return;
-  const cells = layoutCells(area.id, { carrier: lc, rotation: area.rotation, length: area.length, angle: coneAngle() }, place.anchor);
+  const options = { carrier: lc, rotation: area.rotation, length: area.length };
+  if ( place.target ) {
+    const shapes = layoutShapes(area.id, options, gridOf(carrier.scene, place.anchor));
+    if ( shapes && sameShapes(shapes, place.target.toObject().shapes) ) return;
+  }
+  const cells = layoutCells(area.id, { ...options, angle: coneAngle() }, place.anchor);
   if ( !cells ) return;
+  const AREA = TRAP_PIECE_COLORS.area, TRIGGER = TRAP_PIECE_COLORS.trigger;
   const g = new PIXI.Graphics();
   const poly = (offset, fill, alpha, line) => {
     const pts = canvas.grid.getVertices(offset).flatMap(p => [p.x, p.y]);
-    g.lineStyle(line ? 3 : 1, line ?? 0x7f1d1d, 0.9).beginFill(fill, alpha).drawPolygon(pts).endFill();
+    g.lineStyle(line ? 3 : 1, line ?? AREA, 0.9).beginFill(fill, alpha).drawPolygon(pts).endFill();
   };
-  for ( const c of cells.hit ) poly(c, 0xc62828, 0.35);
-  for ( const c of [...(cells.trigger ?? []), ...(cells.object ?? [])] ) poly(c, 0x000000, 0, 0xf59e0b);
+  for ( const c of cells.hit ) poly(c, AREA, 0.3);
+  for ( const c of [...(cells.trigger ?? []), ...(cells.object ?? [])] ) poly(c, 0x000000, 0, TRIGGER);
   if ( cells.opener ) poly(cells.opener, 0x000000, 0, 0x2563eb);
   if ( (area.id === "cone") || (area.id === "frontCone") ) {
-    const [s] = layoutShapes(area.id, { carrier: lc, rotation: area.rotation, length: area.length }, gridOf(carrier.scene, place.anchor)) ?? [];
+    const [s] = layoutShapes(area.id, options, gridOf(carrier.scene, place.anchor)) ?? [];
     if ( s ) {
       const a0 = Math.toRadians(s.rotation - (s.angle / 2)), a1 = Math.toRadians(s.rotation + (s.angle / 2));
-      g.lineStyle(2, 0xc62828, 0.9).moveTo(s.x, s.y).arc(s.x, s.y, s.radius, a0, a1).lineTo(s.x, s.y);
+      g.lineStyle(2, AREA, 0.9).moveTo(s.x, s.y).arc(s.x, s.y, s.radius, a0, a1).lineTo(s.x, s.y);
     }
   }
   g.eventMode = "none";
   canvas.interface.addChild(g);
   preview = g;
+  drawn = { cells: cells.hit.length, anchor: { i: place.anchor.i, j: place.anchor.j } };
 }
 
 /* -------------------------------------------- */

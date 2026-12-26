@@ -14,7 +14,8 @@
 import { MODULE_ID, log, setting } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { tileObject, tileSwitches, lookTexture, clearLookTextures, pictoFontReady, clearObjectIndex } from "../adapter/object-look.mjs";
-import { objectLook, mergeTraps, viewTraps, objectKind, outlinesFromStored } from "../core/object-look.mjs";
+import { objectLook, mergeTraps, viewTraps, objectKind, outlinesFromStored, OBJECT_KINDS } from "../core/object-look.mjs";
+import { byPiece } from "./highlight.mjs";
 import { linkedTileId } from "../adapter/trap-group.mjs";
 import { isTrapToken } from "../adapter/trapped.mjs";
 
@@ -42,8 +43,11 @@ export function lookOf(tile) {
   const traps = viewTraps(object.traps, isGM);
   const kind = objectKind(object.kind, traps);
   if ( !kind ) return null;   // for a player, the image of a trap out of play only
-  return objectLook({ kind, placed: object.placed, trap: mergeTraps(traps, isGM), isGM, outlines, legacyPlain,
+  const look = objectLook({ kind, placed: object.placed, trap: mergeTraps(traps, isGM), isGM, outlines, legacyPlain,
     ...tileSwitches(tile), colors: setting("objectColors") });
+  // TRP-123: a GM's client that draws the traps by piece gives a trap's own image its line there, in the colour of its role
+  // (runtime/highlight.mjs): no second, red line in its texture. The pictogram stays.
+  return ((kind === OBJECT_KINDS.trap) && byPiece()) ? { ...look, stroke: null } : look;
 }
 
 const drawn = new Map();   // tile id → key of the look it was drawn with
@@ -120,6 +124,7 @@ export function registerObjectLook() {
     drawn.clear();
   });
   route(`${MODULE_ID}.objectLook`, "object look", () => redrawObjects({ all: true }));
+  route(`${MODULE_ID}.trapPieceColors`, "object look", () => redrawObjects({ all: true }));
   route("updateTile", "object look", tileChanged);
   for ( const hook of ["updateRegionBehavior", "createRegionBehavior", "deleteRegionBehavior"] ) {
     route(hook, "object look", b => { if ( ourBehavior(b) ) soon(); });

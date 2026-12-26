@@ -39,7 +39,7 @@ const GM_BEFORE = { plain: PLAYER.plain, key: `#9d8cd6/10/18/line×4 #9d8cd6/3/9
 
 /** The close view of the captures: traps A, B and C. */
 const ZOOM = { x: 100, y: 100, width: 1500, height: 500 };
-const RED = "#e0312b", PURPLE = "#8e6fc8", FUCHSIA = "#f02fb0", MAUVE = "#9d8cd6", FORMER = ["#3f8fd2", "#e08a2c"];
+const RED = "#e0312b", PURPLE = "#8e6fc8", FUCHSIA = "#ff5ee0", MAUVE = "#9d8cd6", FORMER = ["#3f8fd2", "#e08a2c"];
 
 /**
  * Runs in a client's page: sets the highlight key (or just redraws), then reads our layer — every line really drawn, and what the
@@ -175,7 +175,7 @@ export default {
     ctx.log(`player, key held: ${player.key?.lines}`);
     ctx.expect(player.plain?.lines === PLAYER.plain, `player, key released: the drawing recorded before the change (${player.plain?.lines})`);
     ctx.expect(player.key?.lines === PLAYER.key, `player, key held: the drawing recorded before the change (${player.key?.lines})`);
-    ctx.expect(player.plain?.pieces == null && !/#8e6fc8|#f02fb0/.test(`${player.plain?.lines} ${player.key?.lines}`),
+    ctx.expect(player.plain?.pieces == null && !/#8e6fc8|#ff5ee0/.test(`${player.plain?.lines} ${player.key?.lines}`),
       `player: no piece colour, no piece list (${JSON.stringify(player.plain?.pieces)})`);
     ctx.expect(player.plain?.traps === 4 && player.plain.effects === 1 && player.plain.doors === 1,
       `player: A's and E's trigger and origin in red, A's area, the spotted door; nothing of B, C, D (${JSON.stringify(player.plain)})`);
@@ -239,6 +239,70 @@ export default {
         Hooks.callAll("highlightObjects", false);
         return shot;`, { zoom: ZOOM }), ctx);
     }
+
+    // 5. TRP-123: the trap whose window is open shows its pieces filled; an ungrouped trap's trigger and its image move one by one,
+    //    a grouped trap's together; the window's layout preview follows the trigger and draws nothing once the area has that layout.
+    const edit = await gm(`
+      const byName = Object.fromEntries(Object.entries(args.names).map(([uuid, name]) => [name, uuid]));
+      const highlight = await import("/modules/darsh-loot/scripts/runtime/highlight.mjs");
+      const { openTrapEditor } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
+      const trigger = fromUuidSync(byName["B.trigger"]), tile = fromUuidSync(byName["B.origin"]), area = fromUuidSync(byName["B.area"]);
+      const behavior = area.behaviors.contents[0];
+      const wait = ms => new Promise(r => setTimeout(r, ms));
+      const states = () => { highlight.redraw(); return (highlight.highlightState().pieces ?? []).filter(p => (args.names[p.uuid] ?? "").startsWith("B."))
+        .map(p => args.names[p.uuid] + ":" + p.state).sort().join(" "); };
+      const fills = () => (canvas.interface.children.find(c => c.name === "darsh-loot.highlight")?.children ?? [])
+        .flatMap(g => g.geometry?.graphicsData ?? []).filter(d => d.fillStyle?.visible && (Math.round(d.fillStyle.alpha * 100) === 30)).length;
+      const at = () => ({ region: trigger._source.shapes[0].x, tile: tile._source.x });
+      const kept = { trigger: trigger.toObject().shapes, area: area.toObject().shapes, x: tile._source.x };
+      const before = states();
+      const app = openTrapEditor(behavior);
+      await wait(800);
+      const open = states(), filled = fills(), previewAtOpen = highlight.highlightState().areaPreview;
+      const texts = () => (canvas.interface.children.find(c => c.name === "darsh-loot.highlight")?.children ?? [])
+        .flatMap(g => g.children ?? []).map(t => t.text).filter(Boolean).sort().join(" | ");
+      const named = texts(), expected = ["Trigger", "Origin", "Area"].map(k => game.i18n.localize("DLO.TrapEditor.Card." + k)).sort().join(" | ");
+      await behavior.update({ "system.linked": true }); await wait(300);
+      const start = at();
+      await tile.update({ x: tile._source.x + 100 }); await wait(600);
+      const grouped = at();
+      await behavior.update({ "system.linked": false }); await wait(300);
+      await tile.update({ x: tile._source.x + 100 }); await wait(600);
+      const tileAlone = at();
+      await trigger.update({ shapes: trigger.toObject().shapes.map(s => ({ ...s, x: s.x - 100 })) }); await wait(600);
+      const regionAlone = at();
+      app.actions.preview(app.draft, { id: "area3", rotation: 0, length: null });
+      const shown = highlight.highlightState().areaPreview;
+      await trigger.update({ shapes: trigger.toObject().shapes.map(s => ({ ...s, x: s.x + 200 })) }); await wait(600);
+      highlight.redraw();
+      const followed = highlight.highlightState().areaPreview;
+      const t = trigger._source.shapes[0];
+      await area.update({ shapes: [{ type: "rectangle", x: t.x - 100, y: t.y - 100, width: 300, height: 300 }] }); await wait(600);
+      highlight.redraw();
+      const written = highlight.highlightState().areaPreview;
+      await app.close(); await wait(500);
+      const closed = states(), unfilled = fills(), unnamed = texts();
+      await behavior.update({ "system.linked": true }); await wait(200);
+      const quiet = { dloNoFollow: true, isUndo: true };
+      await trigger.update({ shapes: kept.trigger }, quiet); await area.update({ shapes: kept.area }, quiet); await tile.update({ x: kept.x }, quiet);
+      await wait(300);
+      return { before, open, filled, named, expected, unnamed, previewAtOpen, start, grouped, tileAlone, regionAlone, shown, followed, written, closed, unfilled };`, { names: setup.names });
+    ctx.log(`window open: ${JSON.stringify(edit)}`);
+    ctx.expect(edit?.open === "B.area:edit B.origin:edit B.trigger:edit" && edit.filled >= 3,
+      `trap window open: its three pieces are drawn filled (${edit?.open}, ${edit?.filled} fills)`);
+    ctx.expect(!!edit?.named && edit.named === edit.expected && edit.unnamed === "",
+      `trap window open: each piece is named on the scene, and no name stays once it is closed (${edit?.named})`);
+    ctx.expect(edit?.closed === edit?.before && edit?.unfilled === 0, `window closed: back to the lines of the game view (${edit?.closed})`);
+    ctx.expect(edit?.previewAtOpen === null, `window open on an area never laid out: no preview on the scene (${JSON.stringify(edit?.previewAtOpen)})`);
+    ctx.expect((edit?.grouped?.tile === edit?.start?.tile + 100) && (edit.grouped.region === edit.start.region + 100),
+      `grouped trap: the trigger follows its image (${JSON.stringify(edit?.start)} → ${JSON.stringify(edit?.grouped)})`);
+    ctx.expect((edit?.tileAlone?.tile === edit?.grouped?.tile + 100) && (edit.tileAlone.region === edit.grouped.region),
+      `ungrouped trap: the image moves alone (${JSON.stringify(edit?.tileAlone)})`);
+    ctx.expect((edit?.regionAlone?.region === edit?.tileAlone?.region - 100) && (edit.regionAlone.tile === edit.tileAlone.tile),
+      `ungrouped trap: the trigger moves alone (${JSON.stringify(edit?.regionAlone)})`);
+    ctx.expect(edit?.shown?.cells === 9 && edit?.followed?.anchor?.j === edit.shown.anchor.j + 2,
+      `layout preview: 9 squares around the trigger, moved along with it (${JSON.stringify(edit?.shown)} → ${JSON.stringify(edit?.followed)})`);
+    ctx.expect(edit?.written === null, `layout preview: nothing once the effect area has that layout (${JSON.stringify(edit?.written)})`);
 
     // 3. The GM, setting off: today's drawing.
     if ( setup.known ) await gm(`await game.settings.set("darsh-loot", "trapPieceColors", false); await new Promise(r => setTimeout(r, 300)); return true;`);
