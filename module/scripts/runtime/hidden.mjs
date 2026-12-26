@@ -238,7 +238,7 @@ async function searchDelay(token) {
   if ( seconds <= 0 ) return true;
   const start = { x: token._source.x, y: token._source.y, elevation: token._source.elevation };
   const label = loc("Hidden.SearchingBar", { name: token.name });
-  const timer = engineTimer(token, { seconds, label: loc("Timer.Search") });
+  const timer = engineTimer(token, { seconds, label: loc("Timer.Search"), icon: "eye" });
   const bar = timer ? null : ui.notifications.info(label, { progress: true });
   const began = Date.now();
   let lastPing = began;

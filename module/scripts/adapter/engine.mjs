@@ -266,10 +266,14 @@ export const NOTICE_HOOK = `${ENGINE_ID}.notice`;
 /**
  * 2026-10-28 : la minuterie du moteur au-dessus du token (§272, `api.ui.timer`) — engrenage et jauge, vus de tous ceux qui voient le
  * token. Rend `{ id, done, stop() }`, ou null avec un moteur qui ne l'a pas (la barre de notification sert alors de repli).
+ * `icon`: a picture in place of the gear ("eye" for a search), asked only of an engine that lists it (`api.ui.timerIcons`): an older
+ * engine would write the word above the token, so it keeps its gear.
  */
-export function engineTimer(token, { seconds, label="" }={}) {
-  const fn = engineApi()?.ui?.timer;
-  return (typeof fn === "function") ? fn({ token, seconds, label }) : null;
+export function engineTimer(token, { seconds, label="", icon=null }={}) {
+  const ui = engineApi()?.ui;
+  if ( typeof ui?.timer !== "function" ) return null;
+  const picture = (icon && ui.timerIcons?.includes?.(icon)) ? { icon } : {};
+  return ui.timer({ token, seconds, label, ...picture });
 }
 export function engineNotice(token, text, kind="prompt") {
   const uuid = token?.uuid ?? token?.document?.uuid ?? token ?? null;
