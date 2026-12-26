@@ -56,8 +56,11 @@ function trapTargets(token, point, chests) {
     if ( chests.has(h.uuid) || (h.token?.object?.visible && elementUnder(h.token, point)) ) continue;   // its chest's portrait, its token's
     // The trap of a lever is that lever: one portrait, both sets of entries.
     const lever = clickTrapsOn(h.triggerRegion).some(t => t.uuid === h.uuid) ? h.triggerRegion : null;
+    // For the Core's unfolded stack (its setting `stackUnfold`, experimental): `area` — the point is only in the trap's zone of effect or on its origin, away
+    // from its trigger. The Core's unfolded stack then gives it no chip (a chip for every creature standing in the zone); its portrait stays.
+    const area = !elementUnder(h.triggerRegion, point) && !elementUnder(h.token, point);
     // A trap's own name tells what it does: only the GM reads it.
-    out.push({ lever, id: `${h.uuid}#trap`, name: (game.user.isGM && h.name) || loc("PointTargets.Trap"), icon: "fa-solid fa-burst", bounds: boundsOf(place),
+    out.push({ lever, area, id: `${h.uuid}#trap`, name: (game.user.isGM && h.name) || loc("PointTargets.Trap"), icon: "fa-solid fa-burst", bounds: boundsOf(place),
       entries: () => [...((known && token) ? [disarmEntry(h, token)] : []), ...(lever ? mechanismEntries(lever, token, point) : []), ...gmTrapEntries(h)] });
   }
   return out;
