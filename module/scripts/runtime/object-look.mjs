@@ -15,7 +15,6 @@ import { MODULE_ID, log, setting } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { tileObject, tileSwitches, lookTexture, clearLookTextures, pictoFontReady, clearObjectIndex } from "../adapter/object-look.mjs";
 import { objectLook, mergeTraps, viewTraps, objectKind, outlinesFromStored, OBJECT_KINDS } from "../core/object-look.mjs";
-import { byPiece } from "./highlight.mjs";
 import { linkedTileId } from "../adapter/trap-group.mjs";
 import { isTrapToken } from "../adapter/trapped.mjs";
 
@@ -45,9 +44,10 @@ export function lookOf(tile) {
   if ( !kind ) return null;   // for a player, the image of a trap out of play only
   const look = objectLook({ kind, placed: object.placed, trap: mergeTraps(traps, isGM), isGM, outlines, legacyPlain,
     ...tileSwitches(tile), colors: setting("objectColors") });
-  // TRP-123: a GM's client that draws the traps by piece gives a trap's own image its line there, in the colour of its role
-  // (runtime/highlight.mjs): no second, red line in its texture. The pictogram stays.
-  return ((kind === OBJECT_KINDS.trap) && byPiece()) ? { ...look, stroke: null } : look;
+  // TRP-123, then the owner on 2026-12-26 (« il reste le contour »): a trap's own image carries no line in its texture, for the GM
+  // as for a player. The trap is drawn by its regions (runtime/highlight.mjs), a source without a region by its own outline there:
+  // a second line around the image inside the source's square only blurred it. The pictogram stays.
+  return (kind === OBJECT_KINDS.trap) ? { ...look, stroke: null } : look;
 }
 
 const drawn = new Map();   // tile id → key of the look it was drawn with
