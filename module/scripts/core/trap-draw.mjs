@@ -50,3 +50,57 @@ export function trapsToDraw(traps, { concealedToo=false, visible=() => true }={}
   }
   return out;
 }
+
+/* ---- TRP-121: the GM's view, one colour per piece ---- */
+
+/** The colour of each piece on the GM's canvas: the trap window's (styles/darsh-loot.css `--dlo-section-trigger|source|area`). */
+export const TRAP_PIECE_COLORS = Object.freeze({ trigger: 0x3f8fd2, origin: 0x8e6fc8, area: 0xe08a2c });
+
+/**
+ * The state the GM's line tells, or null when the piece is not drawn: a spotted piece is always shown; one still hidden or out of
+ * play only with the highlight key (`concealedToo`); a disarmed one always, unless it is out of play and the key is up.
+ * @param {{ known?: boolean, concealed?: boolean, disarmed?: boolean, masked?: boolean }} piece
+ * @param {boolean} [concealedToo]
+ * @returns {"spotted"|"hidden"|"masked"|"disarmed"|null}
+ */
+export function pieceState({ known=false, concealed=false, disarmed=false, masked=false }={}, concealedToo=false) {
+  if ( masked && !concealedToo ) return null;
+  if ( disarmed ) return "disarmed";
+  if ( masked ) return "masked";
+  if ( known ) return "spotted";
+  return (concealedToo && concealed) ? "hidden" : null;
+}
+
+/**
+ * What the GM's client draws of the traps (TRP-121): the same places as `trapsToDraw`, each in the colour of its role, the state
+ * told by the line instead of the colour — and, of a disarmed trap, its trigger alone (owner, 2026-12-26), never its origin nor
+ * its area. A place is drawn once: a live piece wins over a disarmed trigger, and a place with two roles (a one-square trap, one
+ * trap's area that is another's trigger) carries the second role as a `halo`. A hazard is one zone: its area.
+ * @param {(TrapDrawState & { hazard?: boolean })[]} traps
+ * @param {{ concealedToo?: boolean, visible?: (place: object) => boolean }} [options]
+ * @returns {{ place: object, role: "trigger"|"origin"|"area", state: "spotted"|"hidden"|"masked"|"disarmed", style: "solid"|"effect",
+ *   color: number, halo: number|null }[]}
+ */
+export function trapPiecesToDraw(traps, { concealedToo=false, visible=() => true }={}) {
+  const out = [];
+  const add = (place, role, state, style, also=null) => {
+    if ( !place || !state || !visible(place) ) return;
+    const seen = out.find(o => o.place === place);
+    if ( !seen ) out.push({ place, role, state, style, color: TRAP_PIECE_COLORS[role], halo: also ? TRAP_PIECE_COLORS[also] : null });
+    else if ( (seen.role !== role) && (seen.halo === null) && (state !== "disarmed") ) seen.halo = TRAP_PIECE_COLORS[role];
+  };
+  const live = traps.filter(t => !t.disarmed);
+  for ( const t of live ) {
+    const state = pieceState({ known: t.triggerKnown, concealed: t.triggerConcealed, masked: t.masked }, concealedToo);
+    if ( t.hazard ) add(t.trigger, "area", state, "solid");
+    else add(t.trigger, "trigger", state, "solid", (t.effect && (t.effect === t.trigger)) ? "area" : null);
+    add(t.source, "origin", pieceState({ known: t.sourceKnown, concealed: t.sourceConcealed, masked: t.masked }, concealedToo), "solid");
+  }
+  for ( const t of live ) {
+    if ( (t.triggerKnown || t.sourceKnown) && t.armed ) add(t.effect, "area", pieceState({ known: true, masked: t.masked }, concealedToo), "effect");
+  }
+  for ( const t of traps ) {
+    if ( t.disarmed ) add(t.trigger, "trigger", pieceState(t, concealedToo), "solid");
+  }
+  return out;
+}

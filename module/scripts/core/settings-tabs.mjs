@@ -17,7 +17,7 @@ export const TABS = Object.freeze([
   { id: "theft", icon: "fa-solid fa-mask", keys: ["pickpocket", "theftHostile", "npcTheftNotice"] },
   { id: "containers", icon: "fa-solid fa-box-open", keys: ["objectSize", "outlines", "handoutMode", "dropMode", "playerDeposit", "deleteStores", "thrownWeapons"],
     tools: [{ id: "tables", icon: "fa-solid fa-table-list" }, { id: "objectColors", icon: "fa-solid fa-palette" }] },
-  { id: "traps", icon: "fa-solid fa-burst", keys: ["advancedTraps", "trapPause", "disarmDuration", "trapImmunities", "trapArea"] },
+  { id: "traps", icon: "fa-solid fa-burst", keys: ["advancedTraps", "trapPause", "disarmDuration", "trapImmunities", "trapArea", "trapPieceColors"] },
   { id: "rewards", icon: "fa-solid fa-trophy", keys: ["xpManage", "xpWhen", "xpSplit", "xpRemainder", "xpRecipients", "xpToolbar"] }
 ]);
 

@@ -179,6 +179,10 @@
         "Finder": "Only the players of the character who found it",
         "Table": "The whole table"
       },
+      "TrapPieceColors": {
+        "Name": "Trap piece colours (GM)",
+        "Hint": "On the scene, the GM sees each piece of a trap in the colour the trap window gives it: the trigger in blue, the origin in purple, the effect area in orange. The line tells the state: full for a spotted piece, dashed for a piece still hidden, dashed and pale for a trap out of play. Of a disarmed trap, only the trigger stays drawn, as a thin pale line. Hidden and out-of-play pieces only show while the highlight key is held, out of combat. Nothing changes for players: they still see spotted traps in red. Unchecked, the GM gets the red and mauve outline back. A setting of this computer."
+      },
       "TrapArea": {
         "Name": "Traps: effect area of a new trap",
         "Hint": "The effect area a new trap gets around its trigger square: the square alone, one square around (3 × 3), or two squares around (5 × 5). On a hex map: the hexes one or two steps away. Traps already placed keep theirs.",

@@ -179,6 +179,10 @@
         "Finder": "Seulement les joueurs du personnage qui l'a trouvé",
         "Table": "Toute la table"
       },
+      "TrapPieceColors": {
+        "Name": "Couleurs des morceaux de piège (MJ)",
+        "Hint": "Sur la scène, le MJ voit chaque morceau d’un piège dans la couleur que lui donne la fenêtre du piège : le déclencheur en bleu, l’origine en violet, la zone d’effet en orange. Le trait indique l’état : plein pour un morceau repéré, en pointillé pour un morceau encore caché, en pointillé pâle pour un piège hors jeu. D’un piège désamorcé, seul le déclencheur reste dessiné, d’un trait fin et pâle. Les morceaux cachés ou hors jeu n’apparaissent qu’avec la touche de surbrillance, hors combat. Rien ne change pour les joueurs : ils voient toujours en rouge les pièges repérés. Décoché, le MJ retrouve le contour rouge et mauve. Réglage de cet ordinateur."
+      },
       "TrapArea": {
         "Name": "Pièges : zone d’effet d’un nouveau piège",
         "Hint": "La zone d’effet que reçoit un nouveau piège autour de sa case de déclenchement : la case seule, une case autour (3 × 3) ou deux cases autour (5 × 5). Sur une carte en hexagones : les hexagones à un ou deux pas. Les pièges déjà posés gardent la leur.",

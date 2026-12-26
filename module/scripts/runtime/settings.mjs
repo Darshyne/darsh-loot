@@ -129,6 +129,13 @@ export function registerSettings() {
     scope: "world", config: true, type: String, default: DEFAULT_TRAP_AREA,
     choices: { cell: "DLO.Settings.TrapArea.cell", one: "DLO.Settings.TrapArea.one", two: "DLO.Settings.TrapArea.two" }
   });
+  // TRP-121 (owner's request, 2026-12-26): on a GM's canvas each piece of a trap takes the colour the trap window gives it, the line
+  // telling its state (runtime/highlight.mjs). Per client; off gives back the red and mauve outline. Players' clients never read it.
+  game.settings.register(MODULE_ID, "trapPieceColors", {
+    name: "DLO.Settings.TrapPieceColors.Name", hint: "DLO.Settings.TrapPieceColors.Hint",
+    scope: "client", config: true, type: Boolean, default: true,
+    onChange: () => Hooks.callAll(`${MODULE_ID}.trapPieceColors`)
+  });
   // 2026-10-28 : coffres, tas et pièges posés dessinés au plus à cette fraction de leurs cases (affichage seulement).
   game.settings.register(MODULE_ID, "objectSize", {
     name: "DLO.Settings.ObjectSize.Name", hint: "DLO.Settings.ObjectSize.Hint",
