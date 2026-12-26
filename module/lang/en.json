@@ -752,7 +752,32 @@
       "SearchTraps": "Search for traps",
       "SearchingTraps": "{name} searches {object} for traps.",
       "NothingOn": "You notice nothing unusual on {name}.",
-      "SilentRoll": "{name} searches, {skill}: {total}. The players do not see this roll.",
+      "RollCard": "Search roll",
+      "Report": {
+        "Title": "{name} searches the surroundings (rolls hidden from the players)",
+        "TitleAimed": "{name} searches {object} for traps (rolls hidden from the players)",
+        "Roll": "{skill}: {total}",
+        "Thing": "{thing}, {skill} DC {dc}: {outcome}",
+        "Named": "{kind} \"{name}\"",
+        "None": "Nothing hidden within reach.",
+        "NoneAimed": "No hidden trap there.",
+        "Outcome": {
+          "found": "found",
+          "missed": "missed",
+          "tried": "already tried, not judged again"
+        },
+        "Kind": {
+          "Cache": "Hidden cache",
+          "Mechanism": "Mechanism",
+          "Passage": "Passage",
+          "Inscription": "Inscription",
+          "SecretDoor": "Secret door",
+          "Trap": "Trap",
+          "TrapDoor": "Trap on a door",
+          "TrapSource": "Origin of the trap",
+          "Something": "Hidden object"
+        }
+      },
       "Interrupted": "{name} moved: search interrupted.",
       "Nothing": "You notice nothing special.",
       "Found": {

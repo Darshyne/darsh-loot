@@ -52,7 +52,7 @@ function onSearched({ actor, token, total, alsoFound }={}) {
   const aimed = barDone ? waited.get(actor.uuid) : actor ? takeAim(actor) : null;
   waited.delete(actor?.uuid);
   if ( !judgesAfterSearch({ enabled: enabled(), total, hasToken: !!token?.parent, isOwner: !!actor?.isOwner }) ) return;
-  log.info(`one search: ${token.name} judges the surroundings with Perception ${total}`);
+  log.info(`one search: ${token.name} judges the surroundings with the engine's roll`);
   const aim = aimed ? fromUuidSync(aimed, { strict: false }) : null;
   if ( aimed && !aim ) { ui.notifications.warn(loc("Refus.Introuvable")); return; }   // gone meanwhile: not a search of everything around
   const search = requestSearch(token, { perception: total, aim, waited: barDone });

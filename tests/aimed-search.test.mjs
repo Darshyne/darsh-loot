@@ -16,7 +16,7 @@ const { registerSearchMerged } = await import("../module/scripts/runtime/search-
 registerSearchMerged();
 
 const GM = { id: "gm", isGM: true, name: "MJ" };
-let scene, token, rolls, total;
+let scene, token, rolls, marks, total;
 const search = aim => CONFIG.queries["darsh-loot.search"]({ token: token.uuid, delayMs: 0, aim: aim?.uuid ?? aim }, { user: GM });
 
 function door(id, x, flags={}, type=1) {
@@ -41,9 +41,11 @@ beforeEach(() => {
   ChatMessage.implementation.getWhisperRecipients = () => [GM];
   foundry.documents = { ChatMessage };
   registerHiddenInit();
-  rolls = []; total = 5;
+  rolls = []; marks = []; total = 5;
+  game.users.length = 0;
+  game.users.push(Object.assign(game.user, { active: true, isGM: true }));
   const actor = new FakeActor({ id: "pj", name: "Clerc" });
-  actor.rollSkill = async ({ skill }, dialog, message) => { rolls.push((message?.create === false) ? `${skill} silent` : skill); await tick(); return [{ total }]; };
+  actor.rollSkill = async ({ skill, rolls: [config] }, dialog, message) => { marks.push(config.options["dnd5e-combat"].hidden); rolls.push((message?.create === false) ? `${skill} silent` : skill); await tick(); return [{ total }]; };
   scene = { uuid: "Scene.s", grid: { size: 100, distance: 5, units: "ft" }, regions: [], walls: [],
     tokens: [], tiles: [] };
   token = { id: "t1", uuid: "Scene.s.Token.t1", name: "Clerc", parent: scene, actor, _source: { x: 100, y: 0, elevation: 0, width: 1, height: 1 } };
@@ -74,20 +76,25 @@ describe("aimed at one door", () => {
     const a = door("a", 100, trapped()), plain = door("b", 200);
     const answers = [await search(plain), await search(a), await search(a)];
     expect(answers).toEqual([{ found: 0 }, { found: 0 }, { found: 0 }]);
-    expect(rolls).toEqual(["prc", "prc", "prc"]);
+    expect(rolls).toEqual(["prc silent", "prc silent", "prc silent"]);
   });
 
-  it("a trap asking for Arcana: that roll leaves nothing in the chat, the GM is notified", async () => {
-    const a = door("a", 100, trapped("arc"));
-    const told = [], info = ui.notifications.info;
-    ui.notifications.info = m => told.push(m);
-    game.users.push(Object.assign(game.user, { active: true, isGM: true }));
-    chat.length = 0; total = 30;
-    expect(await search(a)).toEqual({ found: 1 });
-    expect(rolls).toEqual(["prc", "arc silent"]);
-    expect(chat.some(m => m.content.includes("SilentRoll"))).toBe(false);
-    ui.notifications.info = info;
-    expect(told).toEqual(["DLO.Hidden.SilentRoll"]);
+  it("a trap asking for Arcana: the players get the same card, the GMs alone read both rolls (OBJ-55 to OBJ-57)", async () => {
+    const plain = door("b", 200), a = door("a", 100, trapped("arc"));
+    total = 7;
+    const said = async aim => { chat.length = 0; await search(aim); return { players: chat.filter(m => !m.whisper), gms: chat.filter(m => m.whisper) }; };
+    const without = await said(plain), missed = await said(a);
+    expect(rolls).toEqual(["prc silent", "prc silent", "arc silent"]);
+    expect(marks).toEqual([true, true, true]);
+    expect(missed.players).toEqual(without.players);
+    expect(missed.players.filter(m => m.flags["darsh-loot"].searchRoll)).toHaveLength(1);
+    expect(JSON.stringify([missed.players, without.players])).not.toMatch(/7|Skill|"rolls"/);
+    expect(missed.gms).toHaveLength(1);
+    expect(missed.gms[0].whisper).toEqual(["gm"]);
+    expect(missed.gms[0]).not.toHaveProperty("rolls");   // with a roll in it, Foundry would show the message to everyone
+    expect(missed.gms[0].content.match(/Report\.Roll/g)).toHaveLength(2);
+    expect(missed.gms[0].content).toContain("Report.Thing");
+    expect(without.gms[0].content).toContain("Report.NoneAimed");
   });
 
   it("too far, still hidden, or nothing at all: refused before any roll", async () => {
@@ -208,6 +215,19 @@ describe("« One Search »: the aim travels with the use", () => {
     expect(await answers(30)).toEqual([true]);
     settings.searchMerge = false;
     expect(await answers(30)).toEqual([]);
+  });
+
+  it("the engine rolled Perception: no card of Loot's own, only the other skill is rolled, the GMs read both (OBJ-59)", async () => {
+    door("a", 100, trapped("inv")); door("b", 200, trapped());
+    chat.length = 0; total = 9;
+    post({});
+    await searched(30);
+    expect(rolls).toEqual(["inv silent"]);
+    expect(chat.some(m => m.flags?.["darsh-loot"]?.searchRoll)).toBe(false);
+    const reports = chat.filter(m => m.flags?.["darsh-loot"]?.searchReport);
+    expect(reports).toHaveLength(1);
+    expect(reports[0].content.match(/Report\.Roll/g)).toHaveLength(2);
+    expect(reports[0].content.match(/Report\.Thing/g)).toHaveLength(2);
   });
 
   it("the object is gone meanwhile: nothing around is searched instead", async () => {

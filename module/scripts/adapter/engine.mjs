@@ -109,6 +109,12 @@ export const engineUseSearch = (item, own={}) => item.use({ "darsh-loot": own },
 /** Is it a use of the engine's Search? */
 export const isEngineSearch = activity => activity?.item?.flags?.[ENGINE_ID]?.basicAction === "search";
 
+/**
+ * The options of a roll no player may read: the engine then offers nothing after it (Heroic Inspiration, added dice), since its offers quote
+ * the skill and the total to the player (its spec VIS-175). An older engine ignores the mark and still offers.
+ */
+export const engineHiddenRoll = () => ({ [ENGINE_ID]: { hidden: true } });
+
 /** La visée que le moteur attend sur ce client (`api.ui.targeting()`, son §118), ou null — sans le moteur, ou plus ancien : null. */
 export function engineTargeting() {
   const fn = engineApi()?.ui?.targeting;

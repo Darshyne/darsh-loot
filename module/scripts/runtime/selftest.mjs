@@ -521,7 +521,8 @@ async function sounds(b) {
 async function search(b) {
   const searcher = await b.token(await testCharacter(b), 1, 1);
   const seconds = Number(setting("searchDuration")) || 0;
-  const rollsOf = since => messagesAfter(since, m => m.rolls?.length && (m.speaker?.actor === searcher.actor.id));
+  // The engine's roll (« One Search »), or the « ??? » card, which holds none (OBJ-56).
+  const rollsOf = since => messagesAfter(since, m => (m.rolls?.length || m.getFlag(MODULE_ID, "searchRoll")) && (m.speaker?.actor === searcher.actor.id));
   // Rien de caché autour : un jet quand même, et le verdict à la fin de la durée.
   let since = Date.now();
   let r = await requestSearch(searcher);

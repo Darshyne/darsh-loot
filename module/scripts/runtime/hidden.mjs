@@ -8,22 +8,23 @@
  * - Un mur caché (réglages sur le mur) est révélé à la découverte : porte secrète → porte ordinaire, mur éthéré → il
  *   cesse de bloquer la vue et la lumière (valeurs d'origine en `flags.darsh-loot.revealed`).
  * - Découverte par la **Perception passive** d'un personnage qui bouge (chez le MJ, jamais montrée) ou par une **fouille
- *   active** (« Fouiller les environs », jet caché au joueur, un essai par objet et par personnage). Elle arrête tous les
+ *   active** (« Fouiller les environs », jets cachés aux joueurs, un essai par objet et par personnage). Elle arrête tous les
  *   déplacements de la scène.
  */
 import { MODULE_ID, loc, log, setting, sceneSetting } from "../shared.mjs";
 import { feetToSceneUnits } from "../core/units.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
-import { passiveFinds, searchReach, searchWait, alreadyTried, withTry, revealWall, discoveryKey, normalizeHidden, HIDDEN_SKILLS } from "../core/hidden.mjs";
+import { passiveFinds, searchReach, searchWait, withTry, revealWall, discoveryKey, normalizeHidden, HIDDEN_SKILLS } from "../core/hidden.mjs";
+import { searchSkills, judgeSearch, untried } from "../core/search-report.mjs";
 import { concealedThings, reaches, passiveScore, playerToken, wallHidden, readersOf } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch } from "../adapter/engine.mjs";
 import { concealedTraps } from "../adapter/trapped.mjs";
 import { aimable, aimScene, aimDistance, aimName } from "./search-aim.mjs";
 import { isDasZone, syncRegion, syncTrapParts } from "./concealed-regions.mjs";
-import { feedbackCard, SOUNDS, tellGMs } from "./feedback.mjs";
+import { feedbackCard, SOUNDS } from "./feedback.mjs";
 import { markSearch, takeMark } from "./search-marks.mjs";
-import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
+import { rollSearch, reportSearch } from "./search-rolls.mjs";
 
 /** Tout ce qui est encore caché sur une scène : zones et murs cachés, et pièges de coffre ou de porte (0.16.0). */
 const hiddenThings = scene => [...concealedThings(scene), ...concealedTraps(scene)];
@@ -273,23 +274,12 @@ async function handleSearch(payload, { user }) {
     if ( !aimable(doc) || (aimScene(doc) !== token.parent) ) throw new Error(loc("Refus.Introuvable"));
     if ( aimDistance(doc, token) > sceneSetting("reach", token.parent) ) throw new Error(loc("Refus.Loin"));
   }
-  if ( payload.mark ) { markSearch(token, payload.aim, candidates(token, payload.aim).map(thing => thing.key)); return { marked: true }; }
+  if ( payload.mark ) { markSearch(token, payload.aim, inReach(token, payload.aim).map(thing => thing.key)); return { marked: true }; }
   const key = token.actor.uuid;
   if ( searching.has(key) ) throw new Error(loc("Hidden.Searching", { name: token.name }));
   searching.add(key);
   try { return await search(token, { ...payload, marked }); }
   finally { searching.delete(key); }
-}
-
-/**
- * Any skill but Perception: its roll in the chat would say that something hidden asks for it, even whispered (every client receives every
- * message). Rolled without any message; the GMs read the total in a notification.
- */
-async function judgeSilently(token, skill) {
-  const rolls = await token.actor.rollSkill({ skill }, { configure: false }, { create: false });
-  const total = rolls?.[0]?.total ?? -Infinity;
-  tellGMs(loc("Hidden.SilentRoll", { name: token.name, skill: game.i18n.localize(HIDDEN_SKILLS[skill]), total }));
-  return total;
 }
 
 /**
@@ -303,12 +293,10 @@ async function keepMisses(actor, things, perception, inCombat) {
   }
 }
 
-/** The hidden things this search is about, from where the token stands. Aimed (TRP-114): that object's trap only. */
-function candidates(token, aim) {
-  // A try already used is not said: same roll, same « nothing ».
+/** The hidden things this search is about, from where the token stands, the tries already used included. Aimed (TRP-114): that object's trap only. */
+function inReach(token, aim) {
   const scene = token.parent, radius = sceneSetting("searchRadius", scene);
-  return hiddenThings(scene).filter(thing => (!aim || (thing.doc.uuid === aim)) && !alreadyTried(thing.tried, token.actor.id)
-    && reaches(token, thing, searchReach(inSceneUnits(thing.hidden, scene), radius)));
+  return hiddenThings(scene).filter(thing => (!aim || (thing.doc.uuid === aim)) && reaches(token, thing, searchReach(inSceneUnits(thing.hidden, scene), radius)));
 }
 
 async function search(token, { delayMs=0, perception=null, aim=null, marked=null }) {
@@ -329,8 +317,8 @@ async function search(token, { delayMs=0, perception=null, aim=null, marked=null
   const start = { x: token._source.x, y: token._source.y, elevation: token._source.elevation };
   const moved = () => !token.parent || (token._source.x !== start.x) || (token._source.y !== start.y) || (token._source.elevation !== start.elevation);
   // Read again at the end: what was found, disarmed or put out of play meanwhile is no longer searched for.
-  const within = () => marked ? hiddenThings(scene).filter(thing => marked.has(thing.key) && !alreadyTried(thing.tried, actor.id)) : candidates(token, aim);
-  const atStart = merged ? within() : [];
+  const within = () => marked ? hiddenThings(scene).filter(thing => marked.has(thing.key)) : inReach(token, aim);
+  const atStart = merged ? untried(within(), actor.id) : [];
   // OBJ-51 (owner, 2026-12-22): the roll comes at the end of the duration, never before (it used to leave early so that the 3D dice
   // stopped with the bar). A move at any moment of it, even back to the start, means no roll at all.
   for ( let left; (left = deadline - Date.now()) > 0; ) {
@@ -340,33 +328,22 @@ async function search(token, { delayMs=0, perception=null, aim=null, marked=null
     return { interrupted: true, found: 0 };
   }
   const things = within();
-  // 2026-10-28 (retour de l'utilisateur) : **toujours** un jet — Perception, plus Investigation si un objet à portée se trouve ainsi —,
-  // même quand rien n'est caché : ni l'absence de dés ni un verdict plus rapide ne trahissent qu'il n'y a rien. Un jet par compétence,
-  // comparé au DD de chaque objet.
-  const skills = [...new Set(["prc", ...things.map(t => t.hidden.skill)])].filter(skill => !merged || (skill !== "prc"));
-  // Jet chez le MJ, caché au joueur : mode de message « gm » (V14, CONFIG.ChatMessage.modes). Pas l'ancien
-  // CONST.DICE_ROLL_MODES.BLIND (« blindroll », déprécié en V14) : dnd5e 6 le passe tel quel en `messageMode`
-  // (dice/basic-roll.mjs:271), le cœur ne le reconnaît pas et le jet devenait public (vu le 2026-10-06).
-  const totals = merged ? { prc: perception } : {}, messages = [];
-  for ( const skill of skills ) {
-    if ( skill !== "prc" ) { totals[skill] = await judgeSilently(token, skill); continue; }
-    const known = new Set(game.messages.keys());
-    const rolls = await actor.rollSkill({ skill }, { configure: false }, { rollMode: "gm" });
-    totals[skill] = rolls?.[0]?.total ?? -Infinity;
-    messages.push(newRollMessage(known));
-  }
-  await Promise.all(messages.map(m => waitForDice(m)));   // 0.17.2 (règles DAS) : rien n'apparaît avant la fin des dés 3D
+  // Always a roll, even with nothing hidden: neither the missing dice nor a faster answer gives that away (2026-10-28). One per skill,
+  // hidden from the players (OBJ-55 to OBJ-59, runtime/search-rolls.mjs), against the DC of each thing. A try already used is not said to them.
+  const totals = await rollSearch(token, searchSkills(untried(things, actor.id)), merged ? perception : null);
   if ( !inCombat ) await actor.setFlag(MODULE_ID, "lastSearch", searchClock());
+  const verdicts = judgeSearch(things, actor.id, totals);
   let found = 0;
-  for ( const thing of things ) {
-    if ( totals[thing.hidden.skill] >= thing.hidden.dc ) { await reveal(thing, token); found++; }
-    else await thing.doc.setFlag(MODULE_ID, thing.triedFlag, withTry(thing.tried, actor.id));
+  for ( const { thing, outcome } of verdicts ) {
+    if ( outcome === "found" ) { await reveal(thing, token); found++; }
+    else if ( outcome === "missed" ) await thing.doc.setFlag(MODULE_ID, thing.triedFlag, withTry(thing.tried, actor.id));
   }
   // 0.17.2 (règles DAS du 2026-10-27) : l'issue se voit et s'entend chez tous — « remarque quelque chose » ou « rien » ; ce qui est
   // trouvé reste dit au seul joueur du personnage (`reveal`).
   await feedbackCard(token, loc(found ? "Hidden.FoundCard" : "Hidden.NothingCard", { name: token.name }), {
     kind: found ? "gain" : "ended", icon: "fa-solid fa-magnifying-glass", sound: found ? SOUNDS.discover : null,
     float: loc(found ? "Hidden.FloatFound" : "Hidden.FloatNothing") });
+  await reportSearch(token, totals, verdicts, aim ? fromUuidSync(aim, { strict: false }) : null);
   return { found };
 }
 

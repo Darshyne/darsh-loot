@@ -752,7 +752,32 @@
       "SearchTraps": "Chercher des pièges",
       "SearchingTraps": "{name} cherche des pièges : {object}.",
       "NothingOn": "Vous ne remarquez rien de spécial sur {name}.",
-      "SilentRoll": "{name} fouille, {skill} : {total}. Les joueurs ne voient pas ce jet.",
+      "RollCard": "Jet de fouille",
+      "Report": {
+        "Title": "{name} fouille les environs (jets cachés aux joueurs)",
+        "TitleAimed": "{name} cherche des pièges : {object} (jets cachés aux joueurs)",
+        "Roll": "{skill} : {total}",
+        "Thing": "{thing}, {skill} DD {dc} : {outcome}",
+        "Named": "{kind} « {name} »",
+        "None": "Rien de caché à portée.",
+        "NoneAimed": "Aucun piège caché à cet endroit.",
+        "Outcome": {
+          "found": "réussite",
+          "missed": "échec",
+          "tried": "essai déjà utilisé"
+        },
+        "Kind": {
+          "Cache": "Cachette",
+          "Mechanism": "Mécanisme",
+          "Passage": "Passage",
+          "Inscription": "Inscription",
+          "SecretDoor": "Porte secrète",
+          "Trap": "Piège",
+          "TrapDoor": "Piège d'une porte",
+          "TrapSource": "Origine du piège",
+          "Something": "Objet caché"
+        }
+      },
       "Interrupted": "{name} a bougé : fouille interrompue.",
       "Nothing": "Vous ne remarquez rien de spécial.",
       "Found": {
