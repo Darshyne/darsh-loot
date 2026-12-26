@@ -119,7 +119,7 @@
       },
       "ClickToLoot": {
         "Name": "Revistar com clique esquerdo",
-        "Hint": "O que um clique esquerdo em um cadáver, baú, pilha, comerciante ou armadilha avistada faz. Em combate, se \"Saque durante o combate\" permitir, só um corpo, baú ou pilha ao alcance se abre; o resto, ou fora de alcance, continua com o clique do motor de combate. Nunca: o clique mantém o comportamento padrão do Foundry, e o menu de clique direito oferece \"Revistar\". Ao alcance: o clique abre o que estiver ao alcance; mais longe, ele só mostra o conteúdo, e nada pode ser pego. Aproximar-se e abrir: o personagem se aproxima até ficar ao alcance e então abre. Configuração deste computador. Zonas clicáveis (macro, cena, documento) sempre podem ser clicadas.",
+        "Hint": "Define o que acontece ao clicar com o botão esquerdo em um cadáver, baú, pilha, comerciante ou armadilha avistada. Em combate, se \"Saque durante o combate\" permitir, o clique só abre cadáveres, baús e pilhas ao alcance. Para baús e pilhas fora de alcance e nos demais casos, valem as regras de clique do combate. Se o cursor de saque aparecer sobre um cadáver, o clique nunca o ataca, mesmo que não abra o saque. Se o clique atacar um inimigo vivo, o ataque tem prioridade mesmo que o inimigo esteja sobre um cadáver ou baú. Nunca: clicar em um cadáver, baú ou pilha não faz nada. O personagem não ataca nem caminha até lá. O menu do botão direito oferece \"Revistar\". Ao alcance: o clique abre o que estiver ao alcance. Fora de alcance, só é possível ver o conteúdo, sem retirar nada. Aproximar-se e abrir: o personagem se aproxima até ficar ao alcance e então abre. Configuração deste computador. Zonas clicáveis (macro, cena, documento) sempre podem ser clicadas.",
         "Off": "Nunca (clique direito)",
         "Reach": "Somente ao alcance",
         "Walk": "Aproximar-se e abrir"
@@ -164,6 +164,38 @@
       "CorpseLoot": {
         "Name": "Revistar cadáveres",
         "Hint": "Desativado: cadáveres não podem ser revistados de forma alguma — sem a opção « Revistar », cursor, sorteio de tesouro ou condição « Saque », e sem saque de fim de combate. Baús, pilhas no chão, bater carteira e necromancia não mudam."
+      },
+      "HandoutMode": {
+        "Name": "Exibição da imagem de ambientação",
+        "Hint": "Define como exibir a imagem ao escolher « Mostrar imagem de ambientação… » no menu do botão direito de um objeto. A opção vem pré-selecionada e pode ser alterada a cada exibição."
+      },
+      "Outlines": {
+        "Name": "Contornos coloridos nos objetos no chão",
+        "Hint": "Cada objeto no chão recebe um contorno colorido. Verde para itens ou pilhas, dourado para contêineres, vermelho para armadilhas detectadas e laranja para as desarmadas. Desative para remover os contornos. Os objetos colocados pelo módulo mantêm o cartão arredondado (ou o ícone quadrado escolhido pelo mundo), as imagens do mapa permanecem como estão e os símbolos das armadilhas continuam visíveis. Ajuste as cores em « Cores dos objetos no chão »."
+      },
+      "DiscoveryVisibility": {
+        "Name": "Quem vê o local de uma descoberta",
+        "Hint": "Quando algo é descoberto por Percepção Passiva ou por uma busca, um sinal na cena indica o local. O mestre sempre vê o sinal.",
+        "Finder": "Apenas os jogadores que controlam o personagem que fez a descoberta",
+        "Table": "Toda a mesa"
+      },
+      "TrapArea": {
+        "Name": "Armadilhas — área de efeito de novas armadilhas",
+        "Hint": "Define a área de efeito ao redor da casa do gatilho de uma nova armadilha. Pode abranger apenas essa casa ou incluir uma (3 × 3) ou duas (5 × 5) casas ao redor. Em mapas hexagonais, inclui os hexágonos a um ou dois passos. As armadilhas existentes mantêm suas áreas.",
+        "cell": "Apenas a casa do gatilho",
+        "one": "Uma casa ao redor (3 × 3)",
+        "two": "Duas casas ao redor (5 × 5)"
+      },
+      "FreeMode": {
+        "Name": "Modo livre das cenas",
+        "Hint": "Em cenas sem grade ou sem tokens (teatro da mente ou uma ilustração como cena), o jogador abre uma pilha, um contêiner ou um comerciante com um clique, sem limite de distância nem necessidade de token. O que ele pegar vai para o personagem atribuído a ele. Continuam valendo as restrições de objetos fora de jogo ou a descobrir, fechaduras e armadilhas. O modo automático vale para cenas sem grade. Para mudar isso por cena, use a aba Grade nas configurações da cena. Escolha « Sempre » para jogar sem tokens em uma cena com grade.",
+        "Auto": "Automático (cena sem grade)",
+        "Always": "Sempre",
+        "Never": "Nunca"
+      },
+      "TrapPieceColors": {
+        "Name": "Cores dos elementos das armadilhas (mestre)",
+        "Hint": "Na cena, o mestre vê cada elemento da armadilha na mesma cor usada na janela da armadilha. O gatilho aparece em azul, a origem em roxo e a área de efeito em laranja. Uma linha contínua indica um elemento avistado, uma linha tracejada indica um elemento ainda oculto e uma linha tracejada clara indica uma armadilha fora de jogo. Se a armadilha estiver desarmada, só o gatilho permanece visível, com uma linha fina e clara. Os elementos ocultos ou fora de jogo só aparecem fora de combate, enquanto a tecla de destaque estiver pressionada. Os jogadores continuam vendo as armadilhas avistadas em vermelho. Se desmarcar esta opção, o mestre volta a ver os contornos em vermelho e malva. Esta configuração vale apenas para este computador."
       }
     },
     "Lock": {
@@ -283,7 +315,7 @@
         "veryHard": "Muito difícil"
       },
       "Hint": "Uma tentativa por item. Uma falha será percebida.",
-      "Alert": "Em alerta: observando atentamente.",
+      "Alert": "Em alerta: a vítima está atenta e faz um teste de Percepção em vez de usar a Percepção Passiva.",
       "InCombat": "Não é possível durante o combate.",
       "AlreadyTried": "Você já tentou pegar esse item.",
       "Impossible": "Este item não pode ser roubado.",
@@ -317,7 +349,8 @@
       "NpcCaughtCard": "{victim} pega {thief} com a mão em seus bolsos!",
       "FloatNoticed": "Ei!",
       "NoticeVictim": "Você percebe que foi alvo de um furto: {what}.",
-      "Gone": "Alguém chegou primeiro: isso não está mais nesses bolsos."
+      "Gone": "Alguém chegou primeiro: isso não está mais nesses bolsos.",
+      "SuccessWhat": "Você pegou {what} sem ser notado."
     },
     "Necro": {
       "Hud": "Reanimar morto",
@@ -635,7 +668,7 @@
       "DefaultName": "Zona",
       "Traced": "Zona \"{name}\" ({type}) criada a partir do contorno da imagem.",
       "Rectangle": "Zona \"{name}\" ({type}) criada no retângulo do tile: não foi possível ler a imagem.",
-      "Hidden": "Oculta",
+      "Hidden": "A descobrir",
       "Skill": "Perícia",
       "Dc": "CD de detecção",
       "Actor": "Ator da armadilha",
@@ -646,12 +679,12 @@
       "FIELDS": {
         "hidden": {
           "enabled": {
-            "label": "Oculto",
-            "hint": "Invisível e indisponível para jogadores até ser encontrado por um personagem (Percepção passiva ao passar perto ou \"Vasculhar os arredores\"). Seus tiles ficam ocultos e os comportamentos do Foundry são desativados até a descoberta."
+            "label": "A descobrir",
+            "hint": "Invisível e indisponível para jogadores até ser encontrado por um personagem (Percepção passiva ao passar perto ou \"Vasculhar os arredores\"). Seus tiles ficam ocultos e os comportamentos do Foundry não produzem efeito até a descoberta."
           },
           "skill": {
             "label": "Perícia",
-            "hint": "Perícia usada para encontrá-lo: Percepção (ação Procurar), Investigação ou Arcanismo (ação Estudar)."
+            "hint": "Perícia usada para encontrar o objeto. Use Percepção com a ação Procurar ou Investigação ou Arcanismo com a ação Estudar."
           },
           "dc": {
             "label": "CD de detecção",
@@ -711,10 +744,14 @@
       "FoundCard": "{name} percebe algo.",
       "NothingCard": "{name} não percebe nada de especial.",
       "FloatFound": "Descoberto!",
-      "FloatNothing": "Nada"
+      "FloatNothing": "Nada",
+      "SearchTraps": "Procurar armadilhas",
+      "SearchingTraps": "{name} procura armadilhas em {object}.",
+      "NothingOn": "Você não percebe nada de incomum em {name}.",
+      "SilentRoll": "{name} faz uma busca. {skill}: {total}. Os jogadores não veem esta rolagem."
     },
     "TrapZone": {
-      "Hint": "Coloque este comportamento na área de efeito da armadilha (o corredor atingido pelo fogo ou a própria placa): ela contém toda a armadilha. Um token que entra em seu gatilho (esta região ou outra selecionada no mapa) aciona a armadilha: o ator da armadilha usa sua atividade nos tokens da área de efeito (resolvida pelo sistema de combate). O gatilho e a origem são encontrados separadamente; um gatilho descoberto aparece em vermelho e o cálculo de caminhos do sistema de combate passa a evitá-lo; uma origem descoberta aparece em vermelho, com a área de efeito em laranja. Qualquer um dos dois permite desarmar a armadilha com um clique (ferramentas de ladrão).",
+      "Hint": "Coloque este comportamento na área de efeito da armadilha (o corredor atingido pelo fogo ou a própria placa). Ela contém toda a armadilha. Quando um token entra no gatilho (esta região ou outra escolhida no mapa), o ator da armadilha usa sua atividade nos tokens da área de efeito. O sistema de combate resolve a atividade. O gatilho e a origem são descobertos separadamente e aparecem em vermelho quando detectados. A área de efeito também aparece em vermelho enquanto a armadilha estiver armada. O sistema de combate evita gatilhos detectados ao calcular caminhos. Clique no gatilho ou na origem para desarmar a armadilha com ferramentas de ladrão ou, se for mágica, com Arcanismo.",
       "FIELDS": {
         "actor": {
           "label": "Ator da armadilha",
@@ -749,7 +786,7 @@
         },
         "disarmDc": {
           "label": "CD para desarmar",
-          "hint": "Teste com ferramentas de ladrão."
+          "hint": "Teste com ferramentas de ladrão ou de Arcanismo, conforme a opção “Teste para desarmar”."
         },
         "failure": {
           "label": "Falha ao desarmar"
@@ -781,7 +818,7 @@
             },
             "skill": {
               "label": "Perícia",
-              "hint": "A perícia que permite encontrá-la: Percepção, Investigação ou Arcanismo (uma armadilha mágica)."
+              "hint": "Perícia para detectar a armadilha — Percepção, Investigação ou Arcanismo (armadilha mágica)."
             },
             "dc": {
               "label": "CD de detecção",
@@ -816,6 +853,18 @@
         "activation": {
           "label": "Acionamento",
           "hint": "O que dispara a armadilha: um token que entra no gatilho (uma placa de pressão), um clique no gatilho (uma alavanca ou um botão com armadilha: cursor de mão, ao alcance), ou ambos. Ao clicar, o gatilho continua visível para os jogadores; só a armadilha fica oculta."
+        },
+        "variant": {
+          "label": "Tipo",
+          "hint": "Uma armadilha fica oculta e interrompe o movimento de quem a aciona. Um perigo (mofo, gás, espinhos ou fogo) é visível para todos e não interrompe o movimento. Ele atinge a criatura que entra na área ou começa o turno nela, no máximo uma vez por turno."
+        },
+        "disarmable": {
+          "label": "Permitir desarmar o perigo",
+          "hint": "Se desativado, o perigo não pode ser desarmado e os jogadores não veem « Desarmar ». Só se aplica a perigos."
+        },
+        "disarmCheck": {
+          "label": "Teste para desarmar",
+          "hint": "Ferramentas de ladrão (padrão) ou Arcanismo para armadilhas mágicas. A CD e o efeito da falha são os mesmos."
         }
       },
       "Rearm": {
@@ -848,6 +897,14 @@
         "enter": "Quando um token entra",
         "click": "Ao clicar (alavanca, botão)",
         "both": "Ambos"
+      },
+      "ConfirmTextArcana": "Tentar desarmar {trap}? {name} fará um teste de Arcanismo.",
+      "Variant": {
+        "trap": "Armadilha",
+        "hazard": "Perigo"
+      },
+      "DisarmCheck": {
+        "Thief": "Ferramentas de ladrão"
       }
     },
     "TrapRelay": {
@@ -929,7 +986,7 @@
           },
           "disarmDc": {
             "label": "CD para desarmar",
-            "hint": "Teste com ferramentas de ladrão."
+            "hint": "Teste com ferramentas de ladrão ou de Arcanismo, conforme a opção “Teste para desarmar”."
           },
           "failure": {
             "label": "Falha ao desarmar"
@@ -946,7 +1003,7 @@
             },
             "skill": {
               "label": "Perícia",
-              "hint": "A que a encontra: Percepção, Investigação ou Arcanismo (uma armadilha mágica)."
+              "hint": "Perícia para detectar a armadilha — Percepção, Investigação ou Arcanismo (armadilha mágica)."
             },
             "dc": {
               "label": "CD de detecção",
@@ -988,7 +1045,7 @@
               },
               "skill": {
                 "label": "Perícia",
-                "hint": "A perícia que permite encontrá-la: Percepção, Investigação ou Arcanismo (uma armadilha mágica)."
+                "hint": "Perícia para detectar a armadilha — Percepção, Investigação ou Arcanismo (armadilha mágica)."
               },
               "dc": {
                 "label": "CD de detecção",
@@ -1011,6 +1068,10 @@
                 "hint": "O que lê o jogador que a encontra. Em branco: um texto genérico."
               }
             }
+          },
+          "disarmCheck": {
+            "label": "Teste para desarmar",
+            "hint": "Ferramentas de ladrão (padrão) ou Arcanismo para armadilhas mágicas. A CD e o efeito da falha são os mesmos."
           }
         }
       },
@@ -1022,7 +1083,7 @@
       "ThisDoor": "esta porta",
       "ThisContainer": "este contêiner",
       "GateTitle": "Armadilha encontrada",
-      "GateText": "{name} tem uma armadilha. O que você faz?",
+      "GateText": "Você percebeu uma armadilha em {name}. O que faz?",
       "GateDisarm": "Desarmar",
       "GateOpen": "Abrir mesmo assim",
       "Disarm": "Desarmar a armadilha",
@@ -1031,7 +1092,27 @@
       },
       "ThisLever": "esta alavanca",
       "GateTextUse": "Você avistou uma armadilha em {name}. O que faz?",
-      "GateUse": "Usar mesmo assim"
+      "GateUse": "Usar mesmo assim",
+      "StaysClosed": "{name}: a armadilha foi acionada e o contêiner continua fechado. Tente abri-lo novamente quando o efeito terminar.",
+      "StillPlaying": "{name}: a armadilha ainda está em ação. Abra o contêiner quando o efeito terminar.",
+      "ReleaseTitle": "A armadilha ainda está em ação",
+      "ReleaseText": "<strong>{name}</strong> permanece fechado até o efeito da armadilha terminar. Se você abrir mesmo assim, ficará aberto para todos. A armadilha continuará em ação.",
+      "ReleaseNo": "Manter fechado",
+      "Door": {
+        "StaysClosed": "A armadilha da porta foi acionada e a porta continua fechada. Tente abri-la novamente quando o efeito terminar.",
+        "StillPlaying": "A armadilha da porta ainda está em ação. Abra a porta quando o efeito terminar.",
+        "NoGM": "A porta não se move. É preciso um mestre conectado.",
+        "Stuck": "A porta não abre. Tente novamente.",
+        "NotSetOff": "Uma porta com armadilha foi aberta sem nenhuma criatura a até {distance} dela. A armadilha não disparou e continua armada.",
+        "Holds": "{name} quebrou a fechadura, mas a porta resistiu e continua fechada por enquanto.",
+        "ReleaseText": "A porta permanece fechada até o efeito da armadilha terminar. Se você a abrir mesmo assim, ela ficará aberta para todos. A armadilha continuará em ação.",
+        "ReleaseWhat": "permitir a abertura de uma porta com armadilha",
+        "Released": "A porta já pode ser aberta novamente.",
+        "SetOffFromAfar": "{user} tentou abrir uma porta com armadilha à distância. A armadilha disparou e a porta continua fechada. Só as criaturas ao alcance da armadilha são atingidas, se houver alguma."
+      },
+      "ReleaseWhat": "permitir a abertura de {name}",
+      "ReleaseWhy": "o efeito da armadilha ainda não havia terminado",
+      "Released": "Já é possível abrir {name} novamente."
     },
     "TrapWindow": {
       "Title": "Armadilha: {name}",
@@ -1057,26 +1138,35 @@
       "PromptTrap": "Clique na região de uma armadilha ou em um token de armadilha no mapa (clique direito ou Escape: cancelar)."
     },
     "ContainerMenu": {
-      "Reveal": "Revelar o esconderijo aos jogadores",
-      "Conceal": "Ocultar o esconderijo novamente (a descobrir)",
-      "Hide": "Ocultar o contêiner dos jogadores",
-      "Show": "Mostrar o contêiner aos jogadores",
+      "Reveal": "A descobrir: marcar como encontrado",
+      "Conceal": "Voltar ao estado « A descobrir »",
+      "Hide": "Desativar (fora de jogo)",
+      "Show": "Recolocar em jogo",
       "Lock": "Trancar o contêiner",
       "Unlock": "Destrancar o contêiner (mestre)",
       "Configure": "Configurações do contêiner",
       "Region": "Configurações da região",
-      "HiddenDone": "{name}: oculto dos jogadores.",
-      "ShownDone": "{name}: visível aos jogadores.",
-      "LockedDone": "{name}: trancado."
+      "HiddenDone": "{name}: desativado (fora de jogo) e invisível para os jogadores.",
+      "ShownDone": "{name}: de volta ao jogo.",
+      "LockedDone": "{name}: trancado.",
+      "Sheet": "Abrir a ficha do contêiner",
+      "NoSheet": "{name}: não foi possível abrir a ficha."
     },
     "TrapMenu": {
       "Fire": "Acionar a armadilha",
       "Reset": "Restaurar a armadilha",
       "ResetDone": "{name}: restaurada (armada e oculta novamente).",
       "GmDisarm": "Desarmar (mestre, sem rolagem)",
-      "Reveal": "Mostrar a armadilha aos jogadores",
-      "Conceal": "Ocultar a armadilha dos jogadores",
-      "Configure": "Configurações da armadilha"
+      "Reveal": "Marcar a armadilha como encontrada",
+      "Conceal": "Ocultar a armadilha (continua ativa)",
+      "Configure": "Configurações da armadilha",
+      "ConfigureNoTrap": "Configurações da armadilha (fora de jogo, sem armadilha escolhida)",
+      "Release": "O efeito da armadilha terminou. Permitir abrir o contêiner",
+      "ReleaseDoor": "O efeito da armadilha terminou. Permitir abrir a porta",
+      "Lock": "Travar os elementos da armadilha",
+      "Unlock": "Destravar os elementos da armadilha",
+      "LockDone": "{name}: travada. Os elementos (gatilho, área de efeito e origem) se movem juntos.",
+      "UnlockDone": "{name}: destravada. Cada elemento se move separadamente."
     },
     "TrapSections": {
       "SheetTrap": "DAS · Armadilha (seções)",
@@ -1095,9 +1185,16 @@
       },
       "Cache": {
         "Legend": "Esconderijo",
-        "Hint": "O próprio contêiner oculto e como ele é encontrado."
+        "Hint": "O próprio contêiner a descobrir e como encontrá-lo."
       },
-      "ActivityMissing": "Não encontrada ({id})"
+      "ActivityMissing": "Não encontrada ({id})",
+      "Handout": {
+        "Legend": "Imagem de ambientação",
+        "Hint": "Opcional. Use o menu do botão direito para mostrar aos jogadores uma imagem do que eles veem. Ela é diferente da imagem do objeto no mapa e os jogadores não podem acessá-la por conta própria."
+      },
+      "TrapChest": {
+        "Hint": "Marque para colocar uma armadilha no contêiner. « Armadilha… » abre as configurações da armadilha."
+      }
     },
     "Timer": {
       "Search": "Vasculhando…",
@@ -1130,6 +1227,11 @@
           "Name": "Tabelas de saque por ND, tipo e tamanho",
           "Hint": "Tabelas sorteadas para uma criatura conforme seu ND, tipo e tamanho, além do tesouro do Livro do Mestre ou no lugar dele.",
           "Button": "Definir as tabelas"
+        },
+        "objectColors": {
+          "Name": "Cores dos objetos no chão",
+          "Hint": "Cor do contorno de cada tipo de objeto (pilha, contêiner, armadilha detectada ou desarmada).",
+          "Button": "Definir cores"
         }
       }
     },
@@ -1555,6 +1657,749 @@
       "Nothing": "Nada para guardar.",
       "Op": "Depósito de {who} em {container}",
       "ForcedWhat": "{who} guardou algo em {container}"
+    },
+    "Handout": {
+      "Menu": "Mostrar imagem de ambientação…",
+      "MenuNamed": "Mostrar imagem de ambientação… ({name})",
+      "Title": "Mostrar imagem de ambientação",
+      "Untitled": "Ilustração",
+      "How": "Como exibir",
+      "Screen": "Na tela",
+      "Chat": "No chat",
+      "Who": "Para quem",
+      "Everyone": "Todos os jogadores",
+      "NoPlayers": "Nenhum jogador conectado. Se você enviar a imagem pelo chat, os jogadores poderão vê-la depois.",
+      "Self": "Mostrar para mim também",
+      "Show": "Mostrar",
+      "Shown": "Imagem exibida para: {players}.",
+      "Missed": "Não foi possível exibir a imagem para: {players}.",
+      "Nobody": "Não há jogadores para quem mostrar a imagem.",
+      "None": "Este objeto não tem imagem de ambientação.",
+      "Enlarge": "Clique para ampliar",
+      "Field": {
+        "Image": "Imagem",
+        "ImageHint": "Deixe em branco para não exibir nenhuma imagem.",
+        "Caption": "Legenda",
+        "CaptionHint": "Os jogadores veem a legenda junto com a imagem. Não escreva segredos aqui."
+      }
+    },
+    "TileFollow": {
+      "HandEdited": "Zona remodelada manualmente. Ela acompanha o deslocamento da imagem, mas não sua rotação nem seu redimensionamento ({names})."
+    },
+    "PileConvert": {
+      "Make": "Transformar em contêiner",
+      "MakeHint": "Pilhas não têm fechaduras nem armadilhas. Esta pilha já tinha esses recursos antes desta versão. Eles continuam funcionando, mas não podem mais ser configurados aqui. Ao transformar a pilha em contêiner, você mantém a fechadura, a armadilha e o conteúdo. O contêiner não desaparece quando fica vazio.",
+      "Back": "Voltar a ser uma pilha",
+      "BackHint": "Este objeto era uma pilha antes de ser transformado em contêiner. Ele voltará a ser a pilha original e desaparecerá quando ficar vazio.",
+      "Done": "{name}: agora é um contêiner.",
+      "BackDone": "{name}: voltou a ser uma pilha.",
+      "Notice": "DAS · Loot: ainda há {count} pilha(s) com fechadura trancada ou armadilha ({list}). Esses recursos continuam funcionando. A janela de configurações oferece a opção « Transformar em contêiner »."
+    },
+    "TrapDelete": {
+      "Menu": "Excluir a armadilha",
+      "Title": "Excluir a armadilha inteira?",
+      "Traps": "Estas armadilhas serão excluídas:",
+      "Removed": "Também serão excluídos:",
+      "TurnedOff": "A armadilha será desativada, mas o contêiner ou a porta permanecerá com seu conteúdo:",
+      "Kept": "Serão mantidos:",
+      "Warn": "Estes mecanismos deixarão de acionar a armadilha:",
+      "Restore": "Você terá 10 minutos para restaurar a armadilha por meio de uma mensagem privada.",
+      "Yes": "Excluir a armadilha",
+      "No": "Cancelar",
+      "UsedBy": "usado por {names}",
+      "Cancelled": "Nada foi excluído.",
+      "Done": "Armadilha excluída ({count}). Você pode restaurá-la pela mensagem privada.",
+      "Speaker": "DAS · Loot & Trade",
+      "Message": "Excluído: {names}.",
+      "RestoreButton": "Restaurar a armadilha",
+      "Expired": "Não é mais possível restaurar a armadilha por aqui. Já se passaram 10 minutos ou a página foi recarregada.",
+      "RestoreFailed": "A armadilha não foi totalmente restaurada ({what}). Clique novamente no botão.",
+      "Restored": "Armadilha restaurada.",
+      "Type": {
+        "Region": "Região",
+        "Tile": "Tile",
+        "Token": "Token",
+        "Wall": "Porta",
+        "RegionBehavior": "Comportamento"
+      },
+      "Kind": {
+        "zone": "Zona da armadilha",
+        "container": "Contêiner com armadilha",
+        "door": "Porta com armadilha",
+        "token": "Token da armadilha"
+      },
+      "Reason": {
+        "container": "um contêiner nunca é excluído junto com sua armadilha",
+        "door": "uma porta nunca é excluída junto com sua armadilha",
+        "shared": "outra armadilha usa este elemento",
+        "used": "outro recurso usa este elemento"
+      },
+      "Op": {
+        "TurnedOff": "armadilha desativada: {name}",
+        "Deleted": "excluído: {type}"
+      },
+      "MessageBare": "O mestre excluiu algo de uma cena.",
+      "RegionGone": "a região em que estava foi excluída depois disso. Restaure a região primeiro"
+    },
+    "Hazard": {
+      "ThisHazard": "este perigo",
+      "HitCard": "{name} é atingido por {hazard}.",
+      "FloatHit": "Perigo!",
+      "NotDisarmable": "Não é possível desarmar {hazard}."
+    },
+    "TrapFollow": {
+      "AlsoMoved": "Também se moveram por compartilharem um elemento: {names}.",
+      "AndMore": "{names} e mais {count}"
+    },
+    "TrapMask": {
+      "AlsoOut": "Também foram desativados (fora de jogo) por compartilharem um elemento: {names}."
+    },
+    "TrapReady": {
+      "Title": "{name}: a armadilha disparou, mas não há atividade a executar. Nenhum dado foi rolado.",
+      "none": "Nenhuma armadilha escolhida. Se você mesmo descrever o efeito, não precisa fazer nada. Caso contrário, abra as configurações e responda a “Qual armadilha?”.",
+      "gone": "O ator escolhido para a armadilha não existe mais (ator excluído ou módulo desativado). Escolha outro nas configurações.",
+      "empty": "O ator escolhido para a armadilha não tem a atividade solicitada. Confira a ficha ou escolha outra armadilha nas configurações."
+    },
+    "TrapNotice": {
+      "Title": "Armadilhas colocadas como tokens",
+      "Count": "Tokens de armadilha neste mundo: {count}.",
+      "Scene": "{name}: {count}",
+      "Works": "Continuam funcionando como antes. Nenhuma ação é necessária e nada muda sem sua intervenção.",
+      "Where": "Se preferir uma armadilha de zona, abra a configuração do token e, na aba Identidade, clique em “Armadilha…” e depois em “Substituir este token por uma armadilha de zona…”. A mesma opção aparece no menu do botão direito do token.",
+      "Copies": "Tokens já substituídos com cópia preservada. O menu da armadilha de zona oferece “Voltar ao token de armadilha” e “Esquecer o token antigo”:",
+      "Copy": "{name} (cena “{scene}”)"
+    },
+    "TrapConvert": {
+      "Menu": "Substituir este token por uma armadilha de zona…",
+      "Title": "Substituir este token por uma armadilha de zona?",
+      "Yes": "Substituir",
+      "Cancel": "Cancelar",
+      "Text": "O token “{name}” será removido da cena e substituído por uma armadilha de zona com a mesma imagem. As configurações, o estado, o gatilho e a área de efeito serão mantidos. O ator não será excluído. Uma cópia do token ficará na cena para que você possa restaurá-lo com “Voltar ao token de armadilha”.",
+      "NotCarriedTitle": "Não serão mantidos:",
+      "NotCarried": {
+        "actor": "Alterações feitas apenas na ficha deste token (itens, efeitos, estatísticas). A armadilha de zona usa o ator do mundo.",
+        "activity": "A atividade escolhida para a armadilha. O ator do mundo não tem essa atividade, então a escolha passa a ser automática.",
+        "picture": "A imagem do token. A origem da armadilha é outro elemento da cena.",
+        "shownByHand": "A exibição manual do token. Como a armadilha ainda não foi detectada, os jogadores não verão sua imagem.",
+        "ring": "O anel dinâmico do token."
+      },
+      "InCombat": "Há um combate em andamento nesta cena.",
+      "LeavesInitiative": "Este token sairá da ordem de Iniciativa. A armadilha de zona não ocupará seu lugar na ordem.",
+      "LosesTurn": "Se a armadilha ainda estiver aguardando seu turno na ordem de Iniciativa, perderá esse turno.",
+      "WindowOpen": "A armadilha acabou de ser criada e a janela continua aberta. Salve ou cancele primeiro.",
+      "Unsaved": "As alterações não salvas na janela de configurações serão perdidas. Para mantê-las, cancele, salve e tente novamente.",
+      "WindowLost": "Outro mestre removeu ou substituiu a armadilha “{name}”. A janela de configurações foi fechada e as alterações não salvas foram perdidas.",
+      "BoxLegend": "Armadilha de zona",
+      "BoxHint": "Uma armadilha de zona com as mesmas configurações substitui o token após sua confirmação. Você pode voltar a usar o token.",
+      "NotATrap": "Este token não é uma armadilha.",
+      "NoRegion": "A região deste token de armadilha está ausente. Mova o token uma casa e tente novamente.",
+      "NoActor": "O ator deste token não existe mais no mundo. A armadilha de zona ficaria sem ator.",
+      "Attached": "A região “{region}” está vinculada a um token. Desvincule ou exclua a região nas configurações e tente novamente. Atenção! Ao ser desvinculada de um token oculto, a região volta a ficar ativa e visível.",
+      "Shared": "“{element}” faz parte desta armadilha e também é usado por “{user}”. Atribua outro elemento a um deles e tente novamente.",
+      "BackShared": "“{element}” pertence ao antigo token de armadilha e agora é usado por “{user}”. Atribua outro elemento a “{user}” e tente novamente ou esqueça o token antigo.",
+      "Vetoed": "Outro módulo recusou uma das alterações.",
+      "NoCopy": "Não resta nenhuma cópia utilizável do token de armadilha.",
+      "LeftOver": "não foi possível remover parte da armadilha de zona. Ela será removida na próxima vez que o mundo for carregado",
+      "UnderWay": "Este token já está sendo substituído por outro mestre ou após uma falha. Aguarde um momento. Se o problema persistir, recarregue o mundo.",
+      "BackNoActor": "O ator do token “{name}” foi excluído. O token voltaria vazio e não acionaria nada.",
+      "BackNoLevel": "O nível onde estava o token “{name}” ou um elemento da armadilha foi excluído. Não há onde restaurá-lo.",
+      "Unchanged": "Nada mudou.",
+      "ZoneTookOver": "A substituição foi interrompida. A armadilha de zona foi ativada e assumiu definitivamente o lugar do token.",
+      "Label": "Substituir o token de armadilha “{name}” por uma armadilha de zona",
+      "DidCopy": "cópia do token",
+      "DidZone": "armadilha de zona desativada",
+      "DidToken": "token removido",
+      "Done": "“{name}” agora é uma armadilha de zona. O menu oferece a opção “Voltar ao token de armadilha”.",
+      "BackMenu": "Voltar ao token de armadilha",
+      "BackMenuOf": "Voltar ao token de armadilha “{name}”",
+      "BackTitle": "Voltar ao token de armadilha?",
+      "BackYes": "Restaurar",
+      "BackText": "A armadilha de zona “{name}” será removida e o token voltará ao estado em que estava quando foi substituído. Todas as alterações feitas na armadilha desde então serão perdidas.",
+      "BackAdded": "Os elementos a seguir foram associados à armadilha após a substituição. Permanecerão na cena, mas deixarão de fazer parte da armadilha. O que ela ocultou continuará oculto e os efeitos das regiões que ela desativou continuarão desativados:",
+      "BackDeletedText": "A armadilha de zona criada a partir do token “{name}” foi excluída. O token voltará ao estado em que estava quando foi substituído.",
+      "BackLabel": "Voltar a usar o token de armadilha “{name}”",
+      "DidMark": "restauração registrada",
+      "DidOff": "armadilha de zona desativada",
+      "DidElement": "elemento da armadilha restaurado",
+      "BackDone": "O token de armadilha “{name}” foi restaurado.",
+      "BackPartly": "O token de armadilha “{name}” foi restaurado e funciona. A parte da armadilha de zona que não pôde ser removida está desativada e será removida quando o mundo voltar a ser carregado.",
+      "ForgetMenu": "Esquecer o token antigo",
+      "ForgetMenuOf": "Esquecer o token antigo “{name}”",
+      "ForgetTitle": "Esquecer o token antigo?",
+      "ForgetYes": "Esquecer",
+      "ForgetText": "A cópia do token “{name}” será apagada e a opção “Voltar ao token de armadilha” deixará de estar disponível. A armadilha de zona, se ainda existir, não será alterada.",
+      "ForgetPending": "A substituição ou restauração ainda não terminou. Ela será concluída primeiro para que uma armadilha funcione. Se o token ainda existir, ele será usado. Caso contrário, será usada a armadilha de zona. Se nenhum dos dois existir, o token será restaurado.",
+      "ForgetOff": "Não é possível ler esta cópia e a armadilha de zona está desativada. Esquecer a cópia deixaria a cena sem uma armadilha funcional. Primeiro ative a armadilha nas configurações da região.",
+      "ForgetNothing": "Atenção! Não restará nenhuma armadilha. A armadilha de zona criada a partir do token “{name}” não existe mais e o token não pode ser restaurado. A cópia será apagada definitivamente.",
+      "Unreadable": "Não foi possível ler a cópia. Se o token antigo ainda estiver na cena, permanecerá como está.",
+      "ForgottenLost": "{user} esqueceu a cópia do token de armadilha “{name}” (cena “{scene}”). Não restou nenhuma armadilha para restaurar. {reason}",
+      "ForgetDone": "A cópia do token “{name}” foi apagada.",
+      "DeleteKeepsCopy": "A cópia do token “{name}” substituído por esta armadilha permanece na cena. Uma mensagem privada permitirá restaurar ou esquecer o token.",
+      "CopyKept": "A armadilha de zona “{name}” (cena “{scene}”) foi excluída. A cópia do token substituído foi mantida.",
+      "Repaired": "O recarregamento interrompeu a alteração da armadilha “{name}” (cena “{scene}”). O token de armadilha foi restaurado e funciona.",
+      "RepairedPartly": "O recarregamento interrompeu a alteração da armadilha “{name}” (cena “{scene}”). O token funciona, mas parte da armadilha de zona não pôde ser removida. Haverá nova tentativa quando o mundo voltar a ser carregado.",
+      "RepairedZone": "O recarregamento interrompeu a alteração da armadilha “{name}” (cena “{scene}”). Não é possível restaurar o token porque o ator ou o nível foi excluído ou outro recurso usa um elemento da armadilha. A armadilha de zona assumiu seu lugar e funciona.",
+      "NotRepaired": "O recarregamento interrompeu a alteração da armadilha “{name}” (cena “{scene}”) e não foi possível restaurar o token. Confira a armadilha. Haverá nova tentativa quando o mundo voltar a ser carregado.",
+      "RepairedMany": "O recarregamento interrompeu {count} conversões de armadilhas.",
+      "Ended": {
+        "Repaired": "“{name}” (cena “{scene}”): o token de armadilha foi restaurado e funciona.",
+        "RepairedPartly": "“{name}” (cena “{scene}”): o token de armadilha funciona. Os vestígios da armadilha de zona serão removidos na próxima vez que o mundo for carregado.",
+        "RepairedZone": "“{name}” (cena “{scene}”): não foi possível restaurar o token. A armadilha de zona tomou seu lugar e funciona.",
+        "NotRepaired": "“{name}” (cena “{scene}”): não foi possível restaurar o token. Verifique a armadilha. Haverá uma nova tentativa na próxima vez que o mundo for carregado."
+      }
+    },
+    "TrapCreate": {
+      "Label": "Criar a armadilha « {name} »",
+      "DefaultName": "Armadilha",
+      "TriggerName": "{name} — gatilho",
+      "EffectName": "{name} — área de efeito",
+      "DidOrigin": "imagem de origem criada",
+      "DidRegions": "gatilho e área de efeito criados",
+      "GmOnly": "Apenas o mestre pode criar armadilhas.",
+      "NoPlace": "Nenhuma casa indicada para criar a armadilha.",
+      "NoLevel": "Este nível não faz parte da cena.",
+      "NoActor": "Isto não é um ator.",
+      "Pile": "Uma pilha no chão não pode ter armadilha. Instale a armadilha em um contêiner ou no chão em outra casa.",
+      "NoCarrier": "Somente contêineres e portas podem ter armadilhas.",
+      "WhichLevel": "Esta cena tem vários níveis. Indique em qual deles criar a armadilha ou visualize o nível desejado.",
+      "AlreadyTrapped": "Este objeto já tem uma armadilha e só comporta uma. Altere-a nas configurações ou exclua-a antes de criar outra."
+    },
+    "TrapArea": {
+      "Layout": {
+        "opener": "Apenas quem abrir",
+        "openerAround": "Quem abrir e as criaturas adjacentes",
+        "single": "Apenas a casa do gatilho",
+        "area3": "1 casa ao redor (3 × 3)",
+        "area5": "2 casas ao redor (5 × 5)",
+        "cross": "Cruz",
+        "ring": "Ao redor, sem incluir o centro (estátua, altar)",
+        "pit": "Fosso de 2 × 2",
+        "line": "Linha de {n} casas",
+        "corridor": "Corredor com {n} casas de cada lado",
+        "cone": "Cone de {n} casas",
+        "custom": "Outra forma (visão avançada)",
+        "front": "Linha de {n} casas à frente de {obj}",
+        "frontCone": "Cone de {n} casas à frente de {obj}",
+        "sides": "Ambos os lados da porta",
+        "around3": "Ao redor de {obj} (3 × 3)",
+        "around5": "Ao redor de {obj} (5 × 5)"
+      },
+      "Legend": "Área atingida",
+      "Hint": "Com um clique, defina a área atingida ao redor do gatilho ou a partir de quem abrir. Nada é gravado antes de clicar em « Salvar ».",
+      "Hex": {
+        "single": "Apenas o hexágono",
+        "area3": "1 hexágono ao redor",
+        "area5": "2 hexágonos ao redor",
+        "around3": "1 hexágono ao redor de {obj}",
+        "around5": "2 hexágonos ao redor de {obj}"
+      },
+      "Object": {
+        "container": {
+          "front": "o baú",
+          "around": "o baú"
+        },
+        "door": {
+          "front": "a porta",
+          "around": "a porta"
+        }
+      },
+      "Length": {
+        "Label": "Comprimento",
+        "line": "casas no total, incluindo a do gatilho",
+        "corridor": "casas de cada lado",
+        "cone": "casas de comprimento (cone do dnd5e, 53°)",
+        "front": "casas, incluindo a de quem abrir",
+        "frontCone": "casas de comprimento, incluindo a de quem abrir (cone do dnd5e, 53°)"
+      },
+      "Rotate": "Girar",
+      "Key": {
+        "hit": "atingido",
+        "trigger": "gatilho",
+        "object": "baú ou porta",
+        "opener": "quem abrir"
+      },
+      "CentreHint": "A área atinge uma criatura se o centro dela estiver dentro da área.",
+      "AroundHint": "Determinado quando a armadilha dispara. Atinge quem abrir e todas as criaturas nas casas adjacentes.",
+      "Blocked": {
+        "trigger": "A própria área é o gatilho. Escolha um gatilho separado na visão avançada ou desenhe a área com « Outra forma ».",
+        "scene": "Visualize a cena da armadilha para definir a área.",
+        "shared": "Outra armadilha ou elemento também usa esta região. Para preservar sua forma, desenhe a área com « Outra forma »."
+      },
+      "Undo": "Área da armadilha",
+      "RegionName": "{name} — área atingida"
+    },
+    "TrapExport": {
+      "Import": "Importar",
+      "Export": "Exportar",
+      "ImportHint": "Preencha esta janela com um arquivo de armadilha. Nada será gravado até clicar em « Salvar ».",
+      "ExportHint": "Baixe as configurações da armadilha em um arquivo. O arquivo contém apenas o link do ator no compêndio ou seu nome, nunca o ator em si.",
+      "ImportTitle": "Importar armadilha",
+      "File": "Arquivo de armadilha (.json)",
+      "Done": "Armadilha « {name} » exportada.",
+      "DoneLink": "Armadilha « {name} » exportada. O ator vem de um compêndio e o arquivo contém apenas o link.",
+      "Set": "Será definido na janela",
+      "LeftOut": "O arquivo não inclui: {list}.",
+      "LeftPath": "um caminho de arquivo externo a este mundo ou de conteúdo premium",
+      "NotCarried": "Ignorado por não haver essa configuração aqui",
+      "Refused": "Recusado por incompatibilidade com o valor do arquivo",
+      "MissingTitle": "Escolher na janela",
+      "Missing": "Armadilha « {name} » não encontrada (módulo {module} ausente ou inativo). Escolha a armadilha na janela.",
+      "KindDiffers": "Origem da exportação: {kind}. Apenas as configurações disponíveis aqui serão usadas.",
+      "VariantDiffers": "O arquivo descreve um perigo e aqui há uma armadilha ou vice-versa. O tipo atual será mantido e só serão usadas as configurações disponíveis aqui.",
+      "Error": {
+        "json": "Não é possível ler o arquivo. O formato não é JSON.",
+        "format": "Este arquivo não é de uma armadilha do Loot & Trade.",
+        "version": "O arquivo foi criado em uma versão incompatível do Loot & Trade.",
+        "read": "Não foi possível ler o arquivo.",
+        "size": "O arquivo de armadilha excede o limite de 1 MB."
+      },
+      "Kind": {
+        "zone": "zona de armadilha",
+        "container": "contêiner com armadilha",
+        "door": "porta com armadilha",
+        "token": "token de armadilha",
+        "prototype": "ator da armadilha"
+      },
+      "Field": {
+        "label": "Nome",
+        "actor": "Qual armadilha (ator)",
+        "activity": "Poder",
+        "initiative": "Iniciativa",
+        "minSize": "Tamanho mínimo",
+        "hidden": "A descobrir (gatilho)",
+        "source_hidden": "A descobrir (origem)",
+        "rearm": "Rearmar",
+        "delay": "Atraso para rearmar",
+        "disarmDc": "CD para desarmar",
+        "disarmCheck": "Teste para desarmar",
+        "failure": "Falha ao desarmar",
+        "activation": "Dispara quando",
+        "trigger": "Dispara ao abrir ou tentar destrancar com ferramentas",
+        "height": "Altura",
+        "handout": "Imagem de ambientação",
+        "effectMode": "Quem é atingido",
+        "animation": "Animação ao disparar",
+        "sound": "Som ao disparar",
+        "enabled": "Com armadilha",
+        "area": "Área atingida"
+      },
+      "DoneName": "Armadilha « {name} » exportada. O ator « {actor} » foi criado neste mundo. O arquivo contém apenas o nome dele. Escolha a armadilha na janela ao importar.",
+      "Warn": "Se você usou conteúdo premium para criar a armadilha, não compartilhe este arquivo.",
+      "TextsTitle": "Textos do arquivo (leia antes de continuar)",
+      "NameOnly": "O arquivo contém apenas o nome da armadilha, “{name}”, sem os dados dela. Escolha a armadilha na janela."
+    },
+    "TrapEditor": {
+      "NoTrap": {
+        "Title": "Nenhuma armadilha escolhida",
+        "Text": "Sem uma resposta a “Qual armadilha?”, não há atividade a executar. Se salvar assim, a nova armadilha ficará fora de jogo. Os jogadores não poderão encontrá-la nem acioná-la. Ela entrará em jogo quando você escolher uma armadilha e salvar. Se preferir descrever o efeito, salve e recoloque a armadilha em jogo desmarcando “Desativada (fora de jogo)” nas configurações.",
+        "TextInPlay": "Sem uma resposta a “Qual armadilha?”, não há atividade a executar. A armadilha continua em jogo. Ao disparar, ela é descoberta e consumida como de costume, sem rolagem. Você descreve o efeito.",
+        "Back": "Escolher armadilha",
+        "Save": "Salvar mesmo assim",
+        "Hint": "Nenhuma armadilha escolhida. Ela dispara sem rolagem e você descreve o efeito.",
+        "HintOut": "Fora de jogo por falta de uma armadilha. Escolha uma e salve ou recoloque-a em jogo como está para descrever o efeito por conta própria."
+      },
+      "Title": "Armadilha — {name}",
+      "TitleBare": "Armadilha",
+      "Name": "Nome da armadilha",
+      "DefaultName": {
+        "container": "Armadilha do contêiner — {name}",
+        "door": "Armadilha da porta"
+      },
+      "Carrier": {
+        "zone": "Zona da armadilha",
+        "container": "Contêiner com armadilha",
+        "door": "Porta com armadilha",
+        "token": "Token da armadilha",
+        "prototype": "Ator da armadilha (token protótipo)"
+      },
+      "View": {
+        "simple": "Visão simples",
+        "advanced": "Visão avançada"
+      },
+      "Pill": {
+        "Armed": "Armada",
+        "NotArmed": "Desarmada",
+        "ToDiscover": "A descobrir",
+        "Linked": "Elementos vinculados",
+        "Free": "Elementos livres",
+        "OutOfPlay": "Desativada (fora de jogo)"
+      },
+      "Which": {
+        "Legend": "Qual armadilha?",
+        "Dmg": "Armadilha do Livro do Mestre",
+        "DmgHint": "Armadilhas do Livro do Mestre de 2024 (módulo premium instalado). As CDs e os efeitos vêm da ficha da armadilha.",
+        "Own": "Minha própria armadilha",
+        "OwnHint": "Arraste para cá um ator que você criou.",
+        "Trap": "Armadilha",
+        "TrapHint": "As CDs da ficha preenchem « Dificuldade » uma única vez. Valores alterados depois são preservados.",
+        "NoDmg": "O módulo do Livro do Mestre não está ativo neste mundo.",
+        "Drop": "Solte um ator aqui (barra lateral ou compêndio)",
+        "None": "— Escolha —",
+        "LegendHazard": "Qual perigo?",
+        "OwnHazard": "Meu próprio perigo",
+        "OwnHazardHint": "Arraste para cá um ator que você criou. Os perigos do Livro do Mestre virão com o respectivo guia."
+      },
+      "EditStrike": {
+        "Button": "Editar",
+        "Tip": "Abra a ficha do dnd5e do efeito escolhido. No modo automático, abre a ficha do ator com todos os efeitos.",
+        "Compendium": "Armadilhas do compêndio não podem ser editadas aqui.",
+        "Copy": "Este ator é uma cópia de uma armadilha premium compartilhada por todas as armadilhas que o usam. Não é possível editá-lo aqui."
+      },
+      "Strike": {
+        "Actor": "Ator da armadilha",
+        "TokenActor": "Ator deste token ({name})",
+        "Remove": "Remover",
+        "Legend": "O que atinge o alvo",
+        "ActorHint": "Solte um ator de armadilha aqui (barra lateral ou compêndio).",
+        "Effect": "Efeito usado",
+        "EffectHint": "Automático conforme a faixa de nível atual.",
+        "Initiative": "Iniciativa da armadilha",
+        "InitiativeHint": "A posição da armadilha na ordem de um combate iniciado por ela."
+      },
+      "Power": {
+        "Label": "Poder",
+        "Auto": "Automático conforme o grupo",
+        "Hint": "As armadilhas do Livro do Mestre têm um efeito por faixa de nível. O modo automático usa a faixa do personagem de maior nível na cena. Se não houver personagens, usa o maior ND entre os alvos.",
+        "Band": "Agora: nível {level} → efeito dos níveis {min} a {max}."
+      },
+      "Difficulty": {
+        "Legend": "Dificuldade",
+        "Spot": "CD para detectar",
+        "SpotHint": "Percepção Passiva ao passar ou uma busca.",
+        "SpotBoth": "O gatilho e a origem usam esta CD. Na visão avançada, é possível definir uma CD para cada um.",
+        "Differs": "diferentes — consulte a visão avançada",
+        "Disarm": "CD para desarmar",
+        "DisarmHint": "Teste com ferramentas de ladrão.",
+        "DisarmHintArcana": "Teste de Arcanismo (armadilha mágica, definido na visão avançada)."
+      },
+      "After": {
+        "Legend": "Após o disparo"
+      },
+      "Rearm": {
+        "Label": "Rearme",
+        "never": "Nunca",
+        "gm": "Quando o mestre a redefinir",
+        "time": "Automaticamente após um intervalo",
+        "Delay": "Intervalo",
+        "Minutes": "min de tempo do mundo",
+        "Hint": "O intervalo é medido em minutos do calendário do mundo, independentemente do tempo real."
+      },
+      "Failure": {
+        "nothing": "Nada acontece",
+        "trigger": "A armadilha é acionada",
+        "Label": "Em caso de falha ao desarmar"
+      },
+      "Activation": {
+        "enter": "Uma criatura entra",
+        "click": "Um personagem clica (alavanca, botão)",
+        "both": "Ambos"
+      },
+      "Trigger": {
+        "open": "Alguém abre",
+        "pick": "Uma tentativa de abrir a fechadura com ferramentas falha",
+        "both": "Ambos"
+      },
+      "MinSize": {
+        "tiny": "Miúda (qualquer coisa aciona)",
+        "sm": "Pequena",
+        "med": "Média",
+        "lg": "Grande",
+        "huge": "Enorme",
+        "grg": "Colossal",
+        "Label": "Menor criatura que a aciona",
+        "Hint": "Pequena por padrão. Um rato ou um familiar Miúdo passa por cima sem acionar a armadilha."
+      },
+      "Cancel": "Cancelar",
+      "Save": "Salvar",
+      "SaveLabel": "Salvar configurações da armadilha",
+      "Saved": "Armadilha salva.",
+      "SaveFailed": "Não foi possível salvar a armadilha. A janela continua aberta com suas alterações.",
+      "NoRight": "Você não pode alterar esta armadilha.",
+      "Card": {
+        "Trigger": "Gatilho",
+        "TriggerHint": "o que a aciona",
+        "Sets": "aciona",
+        "Origin": "Origem",
+        "OriginHint": "de onde vem o ataque",
+        "OriginKinds": "Uma região ou um tile, como um buraco na parede, uma estátua ou uma besta. Sem origem definida, o ataque parte do ponto de acionamento.",
+        "Strikes": "atinge",
+        "Area": "Área de efeito",
+        "AreaHint": "quem é atingido",
+        "AreaOpener": "Sem uma área definida, apenas quem abrir será atingido."
+      },
+      "Element": {
+        "Region": "Região",
+        "Tile": "Tile",
+        "Token": "Token",
+        "Missing": "Não encontrado nesta cena (foi excluído?)",
+        "OneCell": "1 casa",
+        "Cells": "{w} × {h} casas",
+        "ThisZone": "Esta própria zona",
+        "TheContainer": "Abertura do contêiner {name}",
+        "TheDoor": "Abertura da porta",
+        "TokenCells": "Casas ocupadas pelo token",
+        "TheToken": "O próprio token",
+        "NoOrigin": "Local do acionamento",
+        "Opener": "Quem abrir",
+        "None": "Nenhum",
+        "Id": "Identificador (para copiar e colar)",
+        "Paste": "Colar um identificador",
+        "Pick": "Selecionar na cena",
+        "PickOther": "Selecionar outra região",
+        "ClearTrigger": "Voltar ao gatilho padrão",
+        "ClearOrigin": "Sem origem própria",
+        "ClearArea": "Voltar à área padrão",
+        "OtherScene": "Primeiro visualize a cena da armadilha para selecionar um elemento nela.",
+        "Named": "“{name}”"
+      },
+      "GoesOff": "Dispara quando",
+      "DoorHint": "Forçar a abertura da porta também aciona a armadilha.",
+      "Height": {
+        "Label": "Não dispara acima de",
+        "Unit": "unidades da cena acima do chão",
+        "Hint": "Uma criatura que voe mais alto passa sem acionar a armadilha. Com 0, só dispara ao tocar o chão."
+      },
+      "Detect": {
+        "Title": "A descobrir",
+        "Hint": "Oculto dos jogadores até que alguém descubra.",
+        "Enabled": "A descobrir",
+        "Skill": "Perícia",
+        "Dc": "CD para descobrir",
+        "Passive": "Distância de detecção ao passar",
+        "PassiveUnit": "pés (0 impede a detecção ao passar)",
+        "Radius": "Alcance da busca",
+        "Feet": "pés",
+        "Found": "Já descoberto",
+        "FoundOrigin": "Origem já descoberta",
+        "FoundHint": "O jogo marca esta opção quando alguém faz a descoberta. Desmarque para ocultar novamente.",
+        "Text": "O que se vê",
+        "TextHint": "Uma laje está um pouco abaixo das outras.",
+        "OriginTitle": "Origem a descobrir",
+        "OriginHint": "A origem fica oculta e pode ser descoberta separadamente do gatilho.",
+        "OriginTextHint": "Pequenos furos na parede."
+      },
+      "Arming": {
+        "Legend": "Desarmar e rearmar"
+      },
+      "State": {
+        "Legend": "Estado atual",
+        "Armed": "Armada",
+        "Disarmed": "Desarmada",
+        "Last": "Último disparo",
+        "Never": "Nunca",
+        "Ago": "há {minutes} min (tempo do mundo)",
+        "Reset": "Redefinir",
+        "ResetHint": "Rearma a armadilha, remove o estado de desarmada e volta a ocultá-la. Salvo imediatamente."
+      },
+      "Note": {
+        "container": "As configurações do contêiner (conteúdo, fechadura e imagem) continuam na janela dele.",
+        "door": "As configurações da porta (parede e fechadura) continuam na janela da parede.",
+        "token": "Só este token tem esta armadilha. Defina o modelo do ator no token protótipo.",
+        "prototype": "Modelo usado por todos os novos tokens deste ator."
+      },
+      "Open": "Armadilha…",
+      "Box": {
+        "DoorLegend": "DAS · Porta com armadilha",
+        "TokenLegend": "DAS · Armadilha",
+        "Door": "Com armadilha",
+        "Token": "Armadilha",
+        "Hint": "As configurações ficam na janela da armadilha (« Armadilha… ») e são salvas separadamente."
+      },
+      "SceneEdit": {
+        "Button": "Editar na cena",
+        "Prompt": "Mova ou altere a forma com as ferramentas da cena e, em seguida, clique em:",
+        "Done": "Concluído"
+      },
+      "Invalid": {
+        "Range": "Informe um número inteiro de {min} a {max}.",
+        "Min": "Informe um número maior ou igual a {min}.",
+        "Save": "Há um campo inválido. Corrija-o antes de salvar."
+      },
+      "Lock": {
+        "Lock": "Travar",
+        "Unlock": "Destravar",
+        "TipLinked": "Travada. Mover um elemento move os demais. Clique para destravar imediatamente.",
+        "TipFree": "Destravada. Cada elemento se move separadamente. Clique para travar imediatamente."
+      },
+      "Trash": "Excluir a armadilha (a confirmação lista o que compartilha seus elementos)",
+      "OutOfPlay": {
+        "Label": "Desativada (fora de jogo)",
+        "Hint": "A armadilha inteira (gatilho, área de efeito e origem) desaparece para os jogadores. Não é possível encontrá-la, procurá-la nem acioná-la. A alteração é imediata. Desmarque para recolocá-la em jogo.",
+        "HintDoor": "A armadilha sai de jogo. A porta continua visível e abre normalmente. Não é possível encontrar nem acionar a armadilha. A alteração é imediata. Desmarque para recolocá-la em jogo.",
+        "HintContainer": "A armadilha do baú ficou fora de jogo porque foi criada aqui e nunca foi salva. O baú permanece como está. Não é possível encontrar nem acionar a armadilha. Desmarque para recolocá-la em jogo.",
+        "Tip": "Marque para desativar (fora de jogo). Desmarque para recolocar em jogo."
+      },
+      "Kind": {
+        "Legend": "Armadilha ou perigo",
+        "Label": "Armadilha / Perigo",
+        "Hint": "A alteração é imediata. Um perigo é visível para todos e atinge as criaturas ao entrarem na área e no início do turno. Ao voltar a ser uma armadilha, recupera as configurações anteriores.",
+        "Disarmable": "Pode ser desarmado",
+        "DisarmableHint": "Desmarque para impedir que o perigo seja desarmado. Os jogadores deixam de ver « Desarmar ». A alteração é imediata.",
+        "HazardDone": "{name}: agora é um perigo.",
+        "TrapDone": "{name}: voltou a ser uma armadilha com as configurações anteriores.",
+        "DisarmableOn": "{name}: o perigo pode ser desarmado.",
+        "DisarmableOff": "{name}: o perigo não pode ser desarmado.",
+        "StrayTrigger": "A região separada do gatilho permanece na cena, mas fica sem uso porque o perigo tem uma única área. Ela volta a ser usada se o perigo voltar a ser uma armadilha.",
+        "Unsaved": {
+          "Title": "Alterações não salvas",
+          "Content": "Esta mudança redefine imediatamente a detecção, o tamanho mínimo e o gatilho. Alterações que serão perdidas por não terem sido salvas: {fields}.",
+          "Go": "Mudar mesmo assim",
+          "Stay": "Manter como está",
+          "Fields": {
+            "hidden": "detecção",
+            "minSize": "tamanho mínimo",
+            "triggerRegion": "gatilho"
+          }
+        }
+      },
+      "Fx": {
+        "Legend": "Animação e som",
+        "Animation": "Animação",
+        "Sound": "Som",
+        "Hear": "Ouvir",
+        "Mode": {
+          "autoAnimation": "Automático (DAS · Animations, conforme a armadilha)",
+          "noneAnimation": "Nenhuma",
+          "pickAnimation": "Escolher animação…",
+          "autoSound": "Padrão (sem som do Loot & Trade)",
+          "noneSound": "Nenhum",
+          "pickSound": "Escolher arquivo…"
+        },
+        "AnimationHint": "No modo automático, se o DAS · Animations estiver ativo, ele reproduzirá a animação da armadilha quando ela disparar.",
+        "SoundHint": "Por padrão, o Loot & Trade não toca nenhum som quando a armadilha dispara. Use « Escolher arquivo… » para definir um som que todos ouvirão.",
+        "HearNone": "Nenhum som escolhido para esta armadilha.",
+        "AnimationsActive": "O DAS · Animations está ativo e continua reproduzindo seu próprio som ao disparar a armadilha. O som escolhido aqui tocará junto com ele."
+      },
+      "Image": {
+        "Change": "Alterar a imagem da origem (o tile na cena)",
+        "Done": "Imagem da origem alterada. « Cancelar » restaura a anterior."
+      }
+    },
+    "ObjectColors": {
+      "Title": "Cores dos objetos no chão",
+      "Button": "Definir cores",
+      "Hint": "Cor do contorno de cada tipo de objeto para todos. Os símbolos permanecem iguais.",
+      "Reset": "Cores originais",
+      "PictoStays": "Este símbolo permanece em qualquer cor",
+      "Kind": {
+        "pile": "Item ou pilha no chão",
+        "container": "Contêiner",
+        "trap": "Armadilha detectada ou contêiner com armadilha detectada",
+        "disarmed": "Armadilha desarmada ou já acionada e sem rearme"
+      }
+    },
+    "ObjectLook": {
+      "OutlineOff": "Desativar o contorno deste objeto (para integrá-lo ao mapa)",
+      "OutlineOn": "Reativar o contorno deste objeto",
+      "ShapeFollow": "Contorno conforme a forma da imagem",
+      "ShapeCard": "Contorno de cartão arredondado"
+    },
+    "FreeMode": {
+      "NoCharacter": "Você não tem um personagem atribuído. Peça ao mestre que atribua um a você.",
+      "SceneField": "Modo livre (Loot & Trade)",
+      "SceneHint": "O jogador abre pilhas, contêineres e comerciantes desta cena com um clique, sem limite de distância nem necessidade de token. O que pegar vai para o personagem atribuído a ele.",
+      "SceneDefault": "Configuração do mundo ({choice})",
+      "TrapTitle": "Armadilha no modo livre",
+      "TrapText": "{name} está abrindo {container}, que tem uma armadilha. Como {name} não tem token nesta cena, a armadilha não disparou. O jogador aguarda sua decisão para abrir o contêiner.",
+      "TrapFire": "Acionar a armadilha",
+      "TrapHold": "Não acionar",
+      "TrapFireNote": "Acionar a armadilha. Este personagem não tem token e não será alvo. Conforme a configuração, a armadilha atingirá apenas as criaturas na área de efeito ou ao redor do contêiner. Aplique o dano manualmente na ficha do personagem.",
+      "TrapWait": "Este contêiner tem uma armadilha. O mestre decide o que acontece.",
+      "TrapPending": "O mestre está decidindo o que fazer com a armadilha deste contêiner. Aguarde a resposta.",
+      "DepositOther": "No modo livre, só o personagem atribuído a você pode fazer depósitos. Arraste a partir da ficha dele.",
+      "TrapTextPick": "{name} falhou ao tentar abrir a fechadura de {container}, que tem uma armadilha. Como {name} não tem token nesta cena, a armadilha não disparou."
+    },
+    "TrapGesture": {
+      "Title": "Criar armadilha",
+      "GiveUp": "Desistir",
+      "CreateAnyway": "Criar mesmo assim",
+      "OpenIts": "Abrir a armadilha do objeto",
+      "Trapped": "Este objeto já tem uma armadilha (armada, acionada, desarmada ou fora de jogo) e só comporta uma. Outra apagaria a primeira. Abra a armadilha para alterá-la ou rearmá-la ou use “Excluir a armadilha” no menu antes de criar outra.",
+      "Occupied": {
+        "trap": "Esta casa já contém um elemento da armadilha « {name} » (gatilho, área de efeito ou imagem). Uma segunda armadilha aqui confundiria os elementos das duas.",
+        "container": "Esta casa já contém o contêiner « {name} ». Uma armadilha aqui atingiria quem o abrisse."
+      },
+      "Unnamed": "sem nome",
+      "NoRight": "Você não tem permissão para criar regiões e tiles. Não é possível criar a armadilha.",
+      "OutOfScene": "Este ponto fica fora da cena. Nenhuma armadilha foi criada.",
+      "Refused": "Armadilha não criada: {reason}",
+      "Created": "Armadilha criada: {name}. A janela está aberta. « Salvar » mantém a armadilha e « Cancelar » a remove.",
+      "Cancelled": "Criação cancelada. Nada foi mantido.",
+      "AlreadyOpen": "Já há uma janela de armadilha aberta para este objeto. Ela foi trazida para a frente. Salve ou cancele antes de criar outra armadilha aqui."
+    },
+    "SimpleTrap": {
+      "Create": "Criar armadilha simples",
+      "CreateHazard": "Criar perigo simples",
+      "Head": "Armadilha simples",
+      "HeadHazard": "Perigo simples",
+      "Drop": "Desistir da criação",
+      "NewHint": "Ao salvar, o ator será criado na pasta “DAS · Armadilhas”. Se cancelar, nada será mantido.",
+      "SharedOne": "Outra armadilha usa este ator e também será alterada.",
+      "SharedMany": "Outras {n} armadilhas usam este ator e também serão alteradas.",
+      "EditLabel": "Alterações na armadilha “{name}”",
+      "SummaryLine": "{name}: {what}",
+      "MoreEffect": "… e mais um efeito",
+      "MoreEffects": "… e mais {n} efeitos",
+      "Name": "Nome",
+      "KindLabel": "Tipo de efeito",
+      "Kind": {
+        "attack": "Jogada de ataque",
+        "save": "Salvaguarda",
+        "damage": "Apenas dano"
+      },
+      "Bonus": "Bônus de ataque",
+      "BonusHint": "Somado diretamente ao d20. O valor 8 sempre equivale a +8.",
+      "Save": "Salvaguarda",
+      "Ability": "Atributo",
+      "Dc": "CD",
+      "Choose": "— Escolha —",
+      "Damage": "Dano",
+      "FormulaExample": "Exemplo: 1d4 + 1",
+      "Type": "— Tipo de dano —",
+      "DamageHintSave": "Deixe em branco se a armadilha apenas impuser uma condição.",
+      "Half": "Metade do dano em caso de sucesso na salvaguarda",
+      "Condition": "Condição (opcional)",
+      "NoCondition": "— Nenhuma —",
+      "ConditionHint": {
+        "attack": "Aplicada quando o ataque acerta. Dura até você removê-la.",
+        "save": "Aplicada em caso de falha na salvaguarda. Dura até você removê-la.",
+        "damage": "Aplicada a cada criatura atingida. Dura até você removê-la."
+      },
+      "LevelHint": "Um nível a mais a cada vez.",
+      "Fix": "A armadilha simples está incompleta. Os campos a corrigir estão marcados.",
+      "Problem": {
+        "bonus": "Digite um número inteiro de {min} a {max}.",
+        "ability": "Escolha o atributo da salvaguarda.",
+        "dc": "Informe uma CD inteira de {min} a {max}.",
+        "formula": "Informe dados e números com + ou −. Exemplo: 1d4 + 1.",
+        "type": "Escolha o tipo de dano.",
+        "condition": "Esta condição não existe no dnd5e. Escolha outra.",
+        "noDamage": "Informe o dano. Exemplo: 1d4 + 1.",
+        "nothing": "Defina o dano, a condição ou ambos."
+      }
+    },
+    "TrapActor": {
+      "Folder": "DAS · Armadilhas",
+      "Name": "Armadilha — {name}",
+      "Mark": "Marcar como armadilha (DAS)",
+      "Unmark": "Remover marca de armadilha (DAS)",
+      "Marked": "« {name} » está marcado como armadilha. Quando o mestre o soltar na cena, será criada uma armadilha.",
+      "Unmarked": "« {name} » deixou de ser uma armadilha. Ao ser solto na cena, cairá no chão como saque."
+    },
+    "TrapTool": {
+      "Title": "Criar armadilha (DAS)",
+      "Prompt": "Clique em uma casa para criar uma armadilha ali. Clique com o botão direito ou pressione Esc para desistir."
+    },
+    "PointTargets": {
+      "Trap": "Armadilha"
+    },
+    "PlaceMenu": {
+      "CreateTrap": "Criar armadilha aqui",
+      "CreateChest": "Criar baú aqui",
+      "TrapChest": "Colocar armadilha neste baú",
+      "TrapDoor": "Colocar armadilha nesta porta",
+      "ChestName": "Baú",
+      "ChestCreated": "Baú criado. A janela está aberta."
     }
   },
   "TYPES": {
