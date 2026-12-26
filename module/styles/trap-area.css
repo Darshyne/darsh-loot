@@ -12,7 +12,7 @@
 .dlo-trap-editor .dlo-grid { display: grid; gap: 1px; }
 .dlo-trap-editor .dlo-grid i, .dlo-trap-editor .dlo-c { width: 9px; height: 9px; border: 1px solid var(--dnd5e-color-gold); display: block; }
 .dlo-trap-editor .dlo-c { display: inline-block; }
-/* The colours of the advanced view: the effect area fuchsia, the trigger (a square, or the trapped chest or door) red. */
+/* The colours of the advanced view: the effect area orange, the trigger (a square, or the trapped chest or door) red. */
 .dlo-trap-editor .dlo-grid i.on, .dlo-trap-editor .dlo-c.on { background: var(--dlo-section-area); border-color: var(--dlo-section-area); }
 .dlo-trap-editor .dlo-grid i.trig, .dlo-trap-editor .dlo-c.trig { background: var(--dlo-section-trigger); border-color: var(--dlo-section-trigger); }
 .dlo-trap-editor .dlo-grid i.on.trig { background: var(--dlo-section-area); box-shadow: inset 0 0 0 2px var(--dlo-section-trigger); }

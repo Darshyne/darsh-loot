@@ -139,10 +139,10 @@ describe("only what the client sees", () => {
 describe("the colours of the regions the module makes (TRP-122)", () => {
   it("a piece colour as a Region document takes it", () => {
     expect(pieceCss("trigger")).toBe("#e0312b");
-    expect(pieceCss("area")).toBe("#ff5ee0");
+    expect(pieceCss("area")).toBe("#ff9f1c");
   });
-  it("the first fuchsia, too close to the red, is a former colour", () => {
-    expect(FORMER_AREA_COLORS).toContain("#f02fb0");
+  it("the two fuchsias, too close to the red, are former colours", () => {
+    for ( const c of ["#f02fb0", "#ff5ee0"] ) expect(FORMER_AREA_COLORS).toContain(c);
   });
   it("the former effect area colours are not the new ones", () => {
     for ( const role of ["trigger", "origin", "area"] ) expect(FORMER_AREA_COLORS).not.toContain(pieceCss(role));

@@ -181,7 +181,7 @@
       },
       "TrapPieceColors": {
         "Name": "Trap piece colours (GM)",
-        "Hint": "On the scene, the GM sees each piece of a trap in the colour the trap window gives it: the trigger in red, the origin in purple, the effect area in fuchsia. Every piece of every trap is always drawn, in combat too. The line tells the state: full for a piece the players see, dashed for a piece they do not see yet, dashed and pale for a trap out of play. Of a disarmed trap, only the trigger stays drawn, as a thin pale line. Nothing changes for players: they still see spotted traps in red. Unchecked, the GM gets the red and mauve outline back. A setting of this computer."
+        "Hint": "On the scene, the GM sees each piece of a trap in the colour the trap window gives it: the trigger in red, the origin in purple, the effect area in orange. Every piece of every trap is always drawn, in combat too. The line tells the state: full for a piece the players see, dashed for a piece they do not see yet, dashed and pale for a trap out of play. Of a disarmed trap, only the trigger stays drawn, as a thin pale line. Nothing changes for players: they still see spotted traps in red. Unchecked, the GM gets the red and mauve outline back. A setting of this computer."
       },
       "TrapArea": {
         "Name": "Traps: effect area of a new trap",

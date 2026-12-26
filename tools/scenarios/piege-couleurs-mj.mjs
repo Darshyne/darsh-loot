@@ -1,6 +1,6 @@
 /**
  * TRP-121, TRP-122 (2026-12-26, owner's requests) — on the GM's canvas each piece of a trap takes the colour the trap window gives it
- * (trigger red, origin purple, effect area fuchsia), every piece of every trap is always drawn, and the line says the state; a
+ * (trigger red, origin purple, effect area orange), every piece of every trap is always drawn, and the line says the state; a
  * player's drawing does not change at all.
  * On a temporary ACTIVE scene (one level, default ownership None, token vision), a token of « claude player »'s character in the
  * middle, and around it:
@@ -12,13 +12,13 @@
  *  - two trapped doors (one spotted, one disarmed) and a trapped chest, disarmed.
  * Read on the GM's client and on the real player's client, highlight key released then held:
  *  1. the player's drawing is, line for line, the one recorded on the code before this change (`PLAYER`);
- *  2. the GM, per-client setting on (default), the same with the key released or held: A in red / purple / fuchsia with full lines,
- *     E red with a fuchsia halo, B dashed and C dashed and pale (trigger, origin and area), D's trigger alone as a thin pale red
+ *  2. the GM, per-client setting on (default), the same with the key released or held: A in red / purple / orange with full lines,
+ *     E red with a orange halo, B dashed and C dashed and pale (trigger, origin and area), D's trigger alone as a thin pale red
  *     line (nor its origin nor its area), the disarmed door and chest alike, the spotted door red;
  *  3. the GM, setting off: line for line the drawing recorded before this change (`GM_BEFORE`), nothing for D.
  * Each region keeps its own shape for the GM (a created trap's origin image sits inside its trigger and its area).
- *  4. the regions a created trap gets wear those colours (trigger red, area fuchsia); at « Save », an effect area still wearing a
- *     former module colour is repainted fuchsia, one the GM coloured himself is left alone.
+ *  4. the regions a created trap gets wear those colours (trigger red, area orange); at « Save », an effect area still wearing a
+ *     former module colour is repainted orange, one the GM coloured himself is left alone.
  * With `DLO_CAPTURES=<folder>`, a picture of the scene is saved for the GM and for the player.
  * Needs the bench's player client. Restored: active scene, the test scene, stores, the GM's client setting.
  *
@@ -39,7 +39,7 @@ const GM_BEFORE = { plain: PLAYER.plain, key: `#9d8cd6/10/18/line×4 #9d8cd6/3/9
 
 /** The close view of the captures: traps A, B and C. */
 const ZOOM = { x: 100, y: 100, width: 1500, height: 500 };
-const RED = "#e0312b", PURPLE = "#8e6fc8", FUCHSIA = "#ff5ee0", MAUVE = "#9d8cd6", FORMER = ["#3f8fd2", "#e08a2c"];
+const RED = "#e0312b", PURPLE = "#8e6fc8", ORANGE = "#ff9f1c", MAUVE = "#9d8cd6", FORMER = ["#3f8fd2", "#e08a2c"];
 
 /**
  * Runs in a client's page: sets the highlight key (or just redraws), then reads our layer — every line really drawn, and what the
@@ -175,7 +175,7 @@ export default {
     ctx.log(`player, key held: ${player.key?.lines}`);
     ctx.expect(player.plain?.lines === PLAYER.plain, `player, key released: the drawing recorded before the change (${player.plain?.lines})`);
     ctx.expect(player.key?.lines === PLAYER.key, `player, key held: the drawing recorded before the change (${player.key?.lines})`);
-    ctx.expect(player.plain?.pieces == null && !/#8e6fc8|#ff5ee0/.test(`${player.plain?.lines} ${player.key?.lines}`),
+    ctx.expect(player.plain?.pieces == null && !/#8e6fc8|#ff9f1c/.test(`${player.plain?.lines} ${player.key?.lines}`),
       `player: no piece colour, no piece list (${JSON.stringify(player.plain?.pieces)})`);
     ctx.expect(player.plain?.traps === 4 && player.plain.effects === 1 && player.plain.doors === 1,
       `player: A's and E's trigger and origin in red, A's area, the spotted door; nothing of B, C, D (${JSON.stringify(player.plain)})`);
@@ -199,8 +199,8 @@ export default {
     ctx.expect(z["A.trigger"] === "100x100" && z["A.area"] === "300x300" && z["A.origin"] && !["100x100", "300x300"].includes(z["A.origin"]),
       `GM: each piece keeps its own shape — the trigger its square, the area its 3 × 3, the origin its image (${JSON.stringify(z)})`);
     const lines = on.plain?.lines ?? "";
-    ctx.expect([RED, PURPLE, FUCHSIA].every(c => lines.includes(c)) && !lines.includes(MAUVE) && !FORMER.some(c => lines.includes(c)),
-      `GM, colours on: red, purple and fuchsia lines, no mauve, blue nor orange trap line (${lines})`);
+    ctx.expect([RED, PURPLE, ORANGE].every(c => lines.includes(c)) && !lines.includes(MAUVE) && !FORMER.some(c => lines.includes(c)),
+      `GM, colours on: red, purple and orange lines, no mauve nor former blue or orange trap line (${lines})`);
     ctx.expect(/dash/.test(lines), `GM: dashed lines for what the players do not see, with no key (${lines})`);
 
     // 4. The colours of the regions themselves, and the repaint of a former effect area at « Save ».
@@ -220,9 +220,9 @@ export default {
       const own = colour("B.area");
       await region.update({ color: made.area });
       return { made, former, own };`, { names: setup.names });
-    ctx.expect(paint?.made?.trigger === RED && paint.made.area === FUCHSIA,
-      `a created trap's regions wear the window's colours: trigger red, area fuchsia (${JSON.stringify(paint?.made)})`);
-    ctx.expect(paint?.former === FUCHSIA, `« Save » repaints an effect area still wearing a former module colour (${paint?.former})`);
+    ctx.expect(paint?.made?.trigger === RED && paint.made.area === ORANGE,
+      `a created trap's regions wear the window's colours: trigger red, area orange (${JSON.stringify(paint?.made)})`);
+    ctx.expect(paint?.former === ORANGE, `« Save » repaints an effect area still wearing a former module colour (${paint?.former})`);
     ctx.expect(paint?.own === "#123456", `« Save » leaves a colour the GM chose (${paint?.own})`);
     if ( captures ) save(captures, `gm-${tag}-colours-key-released.jpg`, await gm(`const highlight = await import("/modules/darsh-loot/scripts/runtime/highlight.mjs"); highlight.redraw(); ${SHOT}`), ctx);
     if ( captures ) {

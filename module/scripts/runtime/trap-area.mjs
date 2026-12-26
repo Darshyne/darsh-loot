@@ -24,7 +24,7 @@ import { trapsOfElement, outsideUsers } from "../adapter/trap-group.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
 import { pieceCss, FORMER_AREA_COLORS, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 
-/** The colour of an effect area made here: the effect area's, fuchsia (TRP-122). */
+/** The colour of an effect area made here: the effect area's, orange (TRP-122). */
 const AREA_COLOR = pieceCss("area");
 
 /** Out of the core's Ctrl+Z history: the window's operation undoes these writes (see above). */
@@ -302,7 +302,7 @@ async function dropMadeArea(target, op, label) {
 
 /**
  * TRP-122: at « Save », an effect area of its own still wearing a colour the module gave it before (orange, dark red) takes the
- * effect area's fuchsia. Any other colour is the GM's choice and stays; a region that is also the trigger keeps the trigger's.
+ * effect area's orange. Any other colour is the GM's choice and stays; a region that is also the trigger keeps the trigger's.
  * @param {foundry.abstract.Document} doc  the trap's carrier document
  * @returns {Promise<boolean>} true when repainted
  */

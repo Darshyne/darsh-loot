@@ -12,7 +12,7 @@
  * - Forme : la zone qui contient une tuile visible prend le **contour de l'image** de la tuile (adapter/tile-outline.mjs,
  *   gardé en cache) ; sinon les polygones de la région ; un cadavre, un anneau sous son token.
  * - TRP-121, TRP-122 (2026-12-26): on a GM's client, unless its setting `trapPieceColors` is off, the traps are drawn by piece
- *   instead — trigger red, origin purple, effect area fuchsia, the line telling the state — and **every** piece of every trap, with
+ *   instead — trigger red, origin purple, effect area orange, the line telling the state — and **every** piece of every trap, with
  *   no key held and in combat too; a disarmed trap keeps its trigger as a thin pale line (core/trap-draw.mjs `trapPiecesToDraw`,
  *   runtime/trap-piece-draw.mjs). A player's client never takes that path.
  * - Tout est dessiné dans un conteneur de `canvas.interface` qui **ne prend aucun évènement** (`eventMode = "none"`) : leçon

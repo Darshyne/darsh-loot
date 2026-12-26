@@ -181,7 +181,7 @@
       },
       "TrapPieceColors": {
         "Name": "Couleurs des éléments de piège (MJ)",
-        "Hint": "Sur la scène, le MJ voit en permanence chaque élément de chaque piège, en combat aussi, dans la couleur que lui donne la fenêtre du piège : le déclencheur en rouge, la source en violet, la zone d’effet en rose fuchsia. Le trait indique l’état : plein pour un élément que les joueurs voient, en pointillé pour un élément qu’ils ne voient pas encore, en pointillé pâle pour un piège hors jeu. D’un piège désamorcé, seul le déclencheur reste dessiné, d’un trait fin et pâle. Rien ne change pour les joueurs : ils voient toujours en rouge les pièges repérés. Décoché, le MJ retrouve le contour rouge et mauve. Réglage de cet ordinateur."
+        "Hint": "Sur la scène, le MJ voit en permanence chaque élément de chaque piège, en combat aussi, dans la couleur que lui donne la fenêtre du piège : le déclencheur en rouge, la source en violet, la zone d’effet en orange. Le trait indique l’état : plein pour un élément que les joueurs voient, en pointillé pour un élément qu’ils ne voient pas encore, en pointillé pâle pour un piège hors jeu. D’un piège désamorcé, seul le déclencheur reste dessiné, d’un trait fin et pâle. Rien ne change pour les joueurs : ils voient toujours en rouge les pièges repérés. Décoché, le MJ retrouve le contour rouge et mauve. Réglage de cet ordinateur."
       },
       "TrapArea": {
         "Name": "Pièges : zone d’effet d’un nouveau piège",

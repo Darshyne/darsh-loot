@@ -55,19 +55,19 @@ export function trapsToDraw(traps, { concealedToo=false, visible=() => true }={}
 
 /**
  * The colour of each piece on the GM's canvas: the trap window's (styles/darsh-loot.css `--dlo-section-trigger|source|area`) —
- * trigger red, origin purple, effect area fuchsia (owner, 2026-12-26). They are also the colours the module gives the regions it makes.
+ * trigger red, origin purple, effect area orange (owner, 2026-12-26; fuchsia the same day, too close to the red). They are also the colours the module gives the regions it makes.
  */
-export const TRAP_PIECE_COLORS = Object.freeze({ trigger: 0xe0312b, origin: 0x8e6fc8, area: 0xff5ee0 });
+export const TRAP_PIECE_COLORS = Object.freeze({ trigger: 0xe0312b, origin: 0x8e6fc8, area: 0xff9f1c });
 
 /** A piece colour as the `#rrggbb` a Region document takes. */
 export const pieceCss = role => `#${TRAP_PIECE_COLORS[role].toString(16).padStart(6, "0")}`;
 
 /**
- * The colours the module gave an effect area before (orange at creation, dark red from the « Effect area » block, the first fuchsia
+ * The colours the module gave an effect area before (orange at creation, dark red from the « Effect area » block, the two fuchsias
  * of TRP-122, too close to the trigger's red): a region still wearing one is repainted at the next « Save » of its trap; any other
  * colour is the GM's own and stays.
  */
-export const FORMER_AREA_COLORS = Object.freeze(["#f08c2b", "#c62828", "#f02fb0"]);
+export const FORMER_AREA_COLORS = Object.freeze(["#f08c2b", "#c62828", "#f02fb0", "#ff5ee0"]);
 
 /**
  * The state the GM's line tells. The GM sees every piece of every trap, with no key held and in combat too (TRP-122, owner,

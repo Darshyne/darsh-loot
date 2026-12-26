@@ -42,7 +42,7 @@
 .dlo-scene-edit-bar button:hover, .dlo-scene-edit-bar button:focus-visible { background: rgb(255 255 255 / 24%); }
 
 /* The parts of the trap window: a title that stands above everything inside its part, and one colour per element of the trap —
-   trigger red, origin purple, effect area fuchsia (`--dlo-section-*`, darsh-loot.css), in the advanced and the simple view.
+   trigger red, origin purple, effect area orange (`--dlo-section-*`, darsh-loot.css), in the advanced and the simple view.
    The ink is the colour pulled towards the text colour, so that it reads on the paper of the light theme and on the dark one. */
 .dlo-trap-editor .tab > fieldset > legend { font-family: var(--dnd5e-font-roboto-slab, inherit); font-size: var(--font-size-18, 18px);
   font-weight: bold; line-height: 1.3; padding: 0 6px; }
