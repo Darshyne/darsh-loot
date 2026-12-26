@@ -139,7 +139,8 @@ export default {
     ctx.expect(same(g?.C, "follow", C.trap, "spotted"), "GM: C, its trap spotted, is red with a pictogram (OBJ-22)");
     ctx.expect(same(g?.D, "follow", C.disarmed, "disarmed"), "GM: D, its trap disarmed, is orange");
     ctx.expect(same(g?.F, "follow", C.disarmed, "disarmed"), "GM: F, disarmed but never found, is orange: the GM sees the true state");
-    ctx.expect(same(g?.G, "follow", C.trap, "spotted"), `GM: G, the image of a spotted trap out of play, is red (${JSON.stringify(g?.G)})`);
+    // TRP-123: a trap's own image has no line in its texture on a GM's client — the GM's drawing by piece gives it its line.
+    ctx.expect(same(g?.G, "follow", null, "spotted"), `GM: G, the image of a spotted trap out of play, keeps its pictogram and has no line of its own (${JSON.stringify(g?.G)})`);
 
     // 2. Player: A tells nothing.
     let p = await player(2500);

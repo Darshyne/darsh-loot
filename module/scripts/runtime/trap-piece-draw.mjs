@@ -66,7 +66,7 @@ function nameOf(piece) {
     for ( let k = 0; k < points.length; k += 2 ) { xs.push(points[k]); ys.push(points[k + 1]); }
   }
   if ( !xs.length ) return null;
-  const text = new PIXI.Text(piece.label, { fontFamily: CONFIG.defaultFontFamily, fontSize: Math.max(14, Math.round(canvas.grid.size * 0.16)),
+  const text = new PIXI.Text(piece.label, { fontFamily: CONFIG.defaultFontFamily, fontSize: Math.max(16, Math.round(canvas.grid.size * 0.24)),
     fontWeight: "bold", fill: piece.color, stroke: 0x000000, strokeThickness: 4, lineJoin: "round" });
   text.resolution = 2;
   const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
