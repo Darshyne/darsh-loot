@@ -1,7 +1,8 @@
 /**
  * TRP-124 to TRP-131 (2026-12-26, owner's request) — a trap's source is a region with its own image. On a temporary ACTIVE scene of two
  * levels (ground 0–20, upper 20–40), a token of « claude player »'s character on the ground:
- *  1. (TRP-124) a created trap: three regions, the image linked to the source region only, the trap naming that region;
+ *  1. (TRP-124) a created trap: three regions, the image linked to the source region only, the trap naming that region; with « The
+ *     square alone », two regions (trigger and effect area in one, and the source) and the image; an exported trap carries no scene id;
  *  2. (TRP-125, TRP-126) ungrouped: the source region moved, raised → its image does the same, the rest stays; sent upstairs → its image too, and the
  *     whole trap with it (TRP-12); the image
  *     moved, raised, turned, resized → alone, even out of its region. Grouped: the source region or the trigger moved → the three
@@ -67,7 +68,31 @@ async function shape(ctx, gm, setup) {
   ctx.expect(r?.links?.[0] === null && r.links[1] === null && r.links[2] === r.t.image && r.hidden,
     `the image is the source region's only, born hidden (${JSON.stringify(r?.links)})`);
   ctx.expect(!!r?.at?.source && JSON.stringify(r.at.source) === JSON.stringify(r.at.trigger), `the source is on the trigger's square, on its level (${JSON.stringify(r?.at)})`);
+  await squareAlone(ctx, gm, setup);
   return r?.t;
+}
+
+async function squareAlone(ctx, gm, setup) {
+  const r = await gm(`
+    const { exportTrap } = await import(S + "core/trap-export.mjs");
+    const { deleteTrapPlan, planTrapDeletion } = await import(S + "runtime/trap-delete.mjs");
+    const count = () => [scene.regions.size, scene.tiles.size].join();
+    const before = count();
+    const made = await api.createTrap({ scene, point: { x: 1450, y: 1050 }, area: "cell", level: args.ground, name: "DAS test alone" });
+    const out = { before, after: count(), one: made.trigger.id === made.effect.id, apart: made.origin.id !== made.trigger.id,
+      named: made.behavior.system.source.uuid === made.origin.uuid, linked: made.origin.getFlag(L, "tile") === made.image.id,
+      trigger: made.trigger.getFlag(L, "tile") ?? null, kind: made.origin.getFlag(L, "trapSource"),
+      squares: [made.trigger, made.origin].map(r => r._source.shapes.map(s => [s.x, s.y, s.width, s.height])) };
+    const file = JSON.stringify(exportTrap(carrierOf(made.behavior).draft, { name: "alone" }));
+    out.leaked = [made.trigger, made.origin, made.image].some(d => file.includes(d.id));
+    await deleteTrapPlan(scene, planTrapDeletion(scene, { starts: [made.origin.uuid] })); await wait(800);
+    return { ...out, gone: count() };`, setup);
+  ctx.log(`the square alone: ${JSON.stringify(r)}`);
+  ctx.expect(r?.before === "3,1" && r.after === "5,2" && r.one && r.apart && r.named && r.linked && (r.kind === true) && (r.trigger === null)
+    && JSON.stringify(r.squares[0]) === JSON.stringify(r.squares[1]),
+  `« The square alone »: one region for trigger and area, a source region of its own with the image (${JSON.stringify(r)})`);
+  ctx.expect(r?.leaked === false, "exported: the file names neither the source region nor its image, as for any element of the scene");
+  ctx.expect(!!r && (r.gone === r.before), `deleted from its source region: its two regions and its image go (${r?.gone})`);
 }
 
 async function moves(ctx, gm, setup, t) {
