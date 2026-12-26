@@ -187,7 +187,7 @@ export default {
       const query = CONFIG.queries["dnd5e-combat.timer"];
       log.query = query;
       CONFIG.queries["dnd5e-combat.timer"] = (payload, ...rest) => { note(payload.action === "stop" ? "bar stopped" : "bar", { full: payload.startedAt + payload.seconds * 1000 }); return query(payload, ...rest); };
-      log.hooks.push(["createChatMessage", Hooks.on("createChatMessage", m => note(m.rolls.length ? "roll" : (m.getFlag("darsh-loot", "feedback") ? "result" : "message")))]);
+      log.hooks.push(["createChatMessage", Hooks.on("createChatMessage", m => note((m.rolls.length || m.getFlag("darsh-loot", "searchRoll")) ? "roll" : (m.getFlag("darsh-loot", "feedback") ? "result" : "message")))]);
       return true;`, { doc });
     ctx.restore(() => gm(`const log = globalThis.dloSearchLog; if ( !log ) return true;
       CONFIG.queries["dnd5e-combat.timer"] = log.query; for ( const [name, id] of log.hooks ) Hooks.off(name, id); delete globalThis.dloSearchLog; return true;`));
