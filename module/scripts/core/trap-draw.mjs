@@ -8,8 +8,8 @@
  *   origin, and was orange). Drawn as a thinner line without a veil, so that the trigger inside it stays readable;
  * - nothing for a disarmed trap; nothing for a trap out of play, except for the GM with the key;
  * - one place is drawn once: a solid outline wins over an effect line (a one-square trap, a trigger inside its area);
- * - `shape` says along what a region is drawn: `"own"`, its own polygons — the effect area, and a trigger creatures walk on, so that
- *   a player sees every square not to step on; `"image"`, the outline of its own image when it has one — an origin, and a trigger that
+ * - `shape` says along what a region is drawn: `"own"`, its own polygons — the effect area, the origin, and a trigger creatures walk on, so that
+ *   a player sees every square not to step on; `"image"`, the outline of its own image when it has one — a trigger that
  *   is an object (a trapped chest, a lever); never the image of another piece of the trap standing inside it. Before, any region holding an image was drawn as that image: a 2 × 2
  *   trigger and its effect area both shrank to the origin's image standing inside them (owner, 2026-12-26).
  * Whether the client sees the place (level, sight) is the caller's `visible` test.
@@ -48,8 +48,10 @@ export function trapsToDraw(traps, { concealedToo=false, visible=() => true }={}
     const own = t.walkedOn ? "own" : "image";
     if ( t.triggerKnown ) add(t.trigger, TRAP_DRAW_COLORS.trap, "solid", own);
     else if ( concealedToo && t.triggerConcealed ) add(t.trigger, TRAP_DRAW_COLORS.concealed, "solid", own);
-    if ( t.sourceKnown ) add(t.source, TRAP_DRAW_COLORS.trap, "solid", "image");
-    else if ( concealedToo && t.sourceConcealed ) add(t.source, TRAP_DRAW_COLORS.concealed, "solid", "image");
+    // The origin along its region too (owner, 2026-12-26: the player sees the region's square, as the GM does, not the image's
+    // outline). An older origin that is a tile or a token has no region: it keeps its own outline (runtime/highlight.mjs).
+    if ( t.sourceKnown ) add(t.source, TRAP_DRAW_COLORS.trap, "solid", "own");
+    else if ( concealedToo && t.sourceConcealed ) add(t.source, TRAP_DRAW_COLORS.concealed, "solid", "own");
   }
   for ( const t of shown ) {
     if ( (t.triggerKnown || t.sourceKnown) && t.armed ) add(t.effect, TRAP_DRAW_COLORS.trap, "effect", "own");
