@@ -19,7 +19,7 @@ const UNSAVED_NAMES = { "hidden.enabled": "TrapEditor.Kind.Unsaved.Fields.hidden
   "source.hidden.enabled": "TrapEditor.Kind.Unsaved.Fields.hidden",
   "source.hidden.found": "TrapEditor.Kind.Unsaved.Fields.hidden", minSize: "TrapEditor.Kind.Unsaved.Fields.minSize", triggerRegion: "TrapEditor.Kind.Unsaved.Fields.triggerRegion" };
 
-/** The key under which the window keeps the banner tile's former image, beside the « Edit on the scene » snapshots. */
+/** The key under which the window keeps the banner tile's former image, beside the snapshots of the edits on the scene. */
 export const BANNER_KEY = "banner:";
 
 /** A hazard keeps its former trigger region on the scene, unused (core/hazards.mjs `HAZARD_ONE_AREA`): the window says so. */
@@ -106,8 +106,8 @@ export function addTrashButton(app, frame) {
   header.insertBefore(button, close ?? null);
 }
 
-/** Redraw what shows the whole-trap state: the banner's pills, the advanced view, the footer's lock. */
-const redraw = (app, parts=["header", "advanced", "footer"]) => app.render({ parts });
+/** Redraw what shows the whole-trap state: the banner's pills, the advanced view and its row of buttons. */
+const redraw = (app, parts=["header", "advanced"]) => app.render({ parts });
 
 /** Lock / Unlock (TRP-42). */
 async function onLock() {
@@ -117,7 +117,7 @@ async function onLock() {
 }
 
 /**
- * The trash (TRP-68). Once the trap is deleted, what the window had changed and kept (« Edit on the scene », the banner image) is put
+ * The trash (TRP-68). Once the trap is deleted, what the window had changed and kept (the edits on the scene, the banner image) is put
  * back on what remains of it (a shared slab, a chest), then the window closes.
  */
 async function onDeleteTrap() {

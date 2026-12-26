@@ -10,12 +10,13 @@
  *  5. the token and the prototype token: the name is the token's, not editable; a change lands in the flag (prototype: in
  *     `prototypeToken`);
  *  6. advanced view (4a-3): three cards in the order trigger → origin → effect area, each element described in words, its id folded;
- *     « To discover » folds when unticked; « Pick on the scene » sets the origin in the draft only; « Reset » arms the trap again;
+ *     « To discover » folds when unticked; nothing to pick, clear or paste (TRP-135), the origin placed before keeps
+ *     its own detection, unfolded (TRP-136); « Reset » arms the trap again;
  *  7. lot 3e: an Arcana trap (disarm check and both finding skills Arcana) opens with Arcana shown everywhere, a save of another field
  *     keeps it untouched, and it can be switched back to thieves' tools;
  *  8. lot 3d: a hazard zone opens with nothing to discover and nothing to rearm; « Save » untouched writes nothing; saving the disarm DC
- *     keeps `variant`, `disarmable`, `hazardHits`, the `beforeHazard` memo, and its hidden state off; one area only: no distant
- *     trigger to pick or clear, no creature size.
+ *     keeps `variant`, `disarmable`, `hazardHits`, the `beforeHazard` memo, and its hidden state off; one area only: no
+ *     creature size.
  * Restored: scene, actor, open windows.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/trap-editor.mjs"`
@@ -184,7 +185,7 @@ export default {
     ctx.expect(tokens?.token === 11, `token: change saved in its flag (${tokens?.token})`);
     ctx.expect(tokens?.protoOpened && !tokens.protoState && tokens.proto === 9, `prototype: no state, change saved in prototypeToken (${tokens?.proto})`);
 
-    // 6. The advanced view (4a-3): the cards in words, folding, « Pick on the scene » into the draft only, « Reset ».
+    // 6. The advanced view (4a-3): the cards in words, folding, no picking, « Reset ».
     const adv = await gm(`
       const doc = fromUuidSync(args.zone);
       await doc.update({ "system.armed": false, "system.triggeredAt": game.time.worldTime });
@@ -205,18 +206,9 @@ export default {
       out.folded = el.querySelector('[data-fold="hidden.enabled"]')?.hidden === true;
       await set(app, "hidden.enabled", true);
       out.unfolded = el.querySelector('[data-fold="hidden.enabled"]')?.hidden === false;
-      el.querySelector('[data-action="clearElement"][data-path="source.uuid"]')?.click();
-      await new Promise(r => setTimeout(r, 400));
-      out.cleared = app.draft.source.uuid === null;
-      out.noOrigin = app.element.querySelector('fieldset[data-card="origin"] .dlo-trap-what')?.textContent.includes(game.i18n.localize("DLO.TrapEditor.Element.NoOrigin")) ?? false;
-      app.element.querySelector('[data-action="pick"][data-path="source.uuid"]')?.click();
-      await new Promise(r => setTimeout(r, 400));
-      const at = canvas.clientCoordinatesFromCanvas({ x: 350, y: 350 });
-      canvas.app.view.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientX: at.x, clientY: at.y, button: 0 }));
-      await until(() => app.draft.source.uuid, 3000);
-      await new Promise(r => setTimeout(r, 400));
-      out.picked = app.draft.source.uuid;
-      out.docOrigin = doc.system.source.uuid;
+      out.picking = el.querySelectorAll('[data-action="pick"], [data-action="clearElement"], [data-action="editOnScene"], [data-draft="source.uuid"], [data-draft="triggerRegion"]').length;
+      out.same = el.querySelector('[data-draft="source.likeTrigger"]')?.checked ?? null;
+      out.ownFold = el.querySelector('[data-unfold="source.likeTrigger"]')?.hidden ?? null;
       app.element.querySelector('[data-action="reset"]')?.click();
       await until(() => doc.system.armed, 3000);
       await new Promise(r => setTimeout(r, 400));
@@ -236,10 +228,10 @@ export default {
     ctx.expect(adv.idFolded && adv.idCode === setup.slab, "the id is folded and holds the trigger's UUID");
     ctx.expect(adv.armedBox === false && adv.last.length > 0, `state shown: not armed, last went off (« ${adv.last} »)`);
     ctx.expect(adv.folded && adv.unfolded, "« To discover » folds while unticked");
-    ctx.expect(adv.cleared && adv.noOrigin, "« None » empties the origin in the draft");
-    ctx.expect(adv.picked === setup.slab && adv.docOrigin === setup.tile, `« Pick on the scene » sets the draft only (${adv.picked})`);
+    ctx.expect(adv.picking === 0, `no part offers to pick, clear or paste an element (${adv.picking})`);
+    ctx.expect(adv.same === false && adv.ownFold === false, `a trap placed before, its origin hidden apart: « Same as the trigger » unticked, unfolded (${adv.same}, ${adv.ownFold})`);
     ctx.expect(adv.resetDoc?.armed === true && adv.resetDoc.triggeredAt === null && adv.resetDraft === true, `« Reset » written at once (${JSON.stringify(adv.resetDoc)})`);
-    ctx.expect(adv.closed && adv.after?.armed === true && adv.after.initiative === 15 && adv.after.origin === setup.slab,
+    ctx.expect(adv.closed && adv.after?.armed === true && adv.after.initiative === 15 && adv.after.origin === setup.tile,
       `« Save » after a reset keeps it armed, writes the rest (${JSON.stringify(adv.after)})`);
 
     // 7. An Arcana trap (lot 3e).
@@ -291,7 +283,6 @@ export default {
       const el = app.element;
       const out = { start, spot: !!el.querySelector('[data-draft="spotDc"]'), rearm: !!el.querySelector('[data-draft="rearm"]'),
         detect: !!el.querySelector('[data-draft="hidden.enabled"], [data-draft="source.hidden.enabled"]'), initiative: !!el.querySelector('[data-draft="initiative"]'),
-        triggerPick: !!el.querySelector('[data-action="pick"][data-path="triggerRegion"], [data-action="clearElement"][data-path="triggerRegion"]'),
         minSize: !!el.querySelector('[data-draft="minSize"]'), raw: raw(app) };
       await app.submit();
       await closed(app);
@@ -308,7 +299,7 @@ export default {
     ctx.log(`hazard: ${JSON.stringify(hz)}`);
     ctx.expect(hz && !hz.spot && !hz.rearm && !hz.detect && !hz.initiative && !hz.raw.length,
       `a hazard: no DC to spot, nothing to discover, no rearm, no initiative (${JSON.stringify(hz)})`);
-    ctx.expect(hz && !hz.triggerPick && !hz.minSize, `one area only: no distant trigger to pick or clear, no creature size (${hz?.triggerPick}, ${hz?.minSize})`);
+    ctx.expect(hz && !hz.minSize, `one area only: no creature size (${hz?.minSize})`);
     ctx.expect(hz?.untouchedWrites === 0, `« Save » untouched writes nothing (${hz?.untouchedWrites} writes)`);
     ctx.expect(hz?.after?.disarmDc === 18 && hz.after.variant === "hazard" && hz.after.disarmable === true && hz.after.hidden === false
       && JSON.stringify(hz.after.hits) === JSON.stringify(hz.start.hits) && JSON.stringify(hz.after.memo) === JSON.stringify(hz.start.memo),

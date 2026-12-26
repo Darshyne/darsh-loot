@@ -168,7 +168,7 @@ export function parseTrapFile(text) {
 
 const ACTIVATIONS = ["enter", "click", "both"];
 const STRINGS = { label: 120, activity: 64, "hidden.text": 2000, "source.hidden.text": 2000 };
-const BOOLEANS = new Set(["hidden.enabled", "source.hidden.enabled"]);
+const BOOLEANS = new Set(["hidden.enabled", "source.likeTrigger", "source.hidden.enabled"]);
 const ENUMS = {
   activation: v => ACTIVATIONS.includes(v),
   trigger: v => normalizeTrap({ trigger: v }).trigger === v,
@@ -211,6 +211,9 @@ function flatSettings(settings) {
   for ( const [key, value] of Object.entries(settings) ) {
     if ( key === "source" ) {
       const hidden = value?.hidden;
+      // TRP-136: a file written before the box describes an origin found on its own.
+      const like = value?.likeTrigger ?? (hidden ? false : undefined);
+      if ( like !== undefined ) out.push(["source.likeTrigger", like, "source.likeTrigger"]);
       if ( hidden && (typeof hidden === "object") ) for ( const [k, v] of Object.entries(hidden) ) out.push([`source.hidden.${k}`, v, "source.hidden"]);
     } else if ( key === "hidden" ) {
       if ( value && (typeof value === "object") ) for ( const [k, v] of Object.entries(value) ) out.push([`hidden.${k}`, v, "hidden"]);

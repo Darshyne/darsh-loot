@@ -42,7 +42,7 @@ const HIDDEN_KEYS = ["enabled", "skill", "dc", "passive", "radius", "found", "te
 /*  Which settings each carrier has             */
 /* -------------------------------------------- */
 
-const COMMON = ["activity", "initiative", "hidden", "source.hidden", "rearm", "delay", "disarmDc", "disarmCheck", "failure",
+const COMMON = ["activity", "initiative", "hidden", "source.likeTrigger", "source.hidden", "rearm", "delay", "disarmDc", "disarmCheck", "failure",
   "animation", "sound"];   // lot 4c (TRP-70): « Automatic », « None » or a chosen file
 const STATE = ["armed", "disarmed", "triggeredAt"];
 /** `minSize`: only what one steps on; a door or a container opened goes off for any size, a value stored earlier stays unread (TRP-22). */
@@ -57,7 +57,7 @@ const BY_KIND = {
  * What a hazard (lot 3d) does not have: nothing to discover, no initiative, nothing to rearm — and one area only, struck by any size
  * (runtime/hazards.mjs forces `triggerRegion: null`, `minSize: "tiny"`).
  */
-const NOT_HAZARD = new Set(["hidden", "source.hidden", "initiative", "rearm", "delay", "triggerRegion", "minSize"]);
+const NOT_HAZARD = new Set(["hidden", "source.likeTrigger", "source.hidden", "initiative", "rearm", "delay", "triggerRegion", "minSize"]);
 
 /**
  * The settings the window shows for this carrier (NOTES.md §2 is the checklist).
@@ -77,6 +77,17 @@ export function fieldsFor(kind, variant="trap") {
 
 const text = v => (typeof v === "string") ? v : "";
 const height = v => (Number.isFinite(Number(v)) && (v !== null) && (v !== "") && (Number(v) >= 0)) ? Number(v) : 0;
+
+/**
+ * TRP-136: is the origin's detection the trigger's? As written; not written, only when nothing says otherwise — a trap with an origin of
+ * its own placed before the box keeps its separate detection, a prototype too once its origin's detection was set.
+ */
+function likeTrigger(kind, raw, trap) {
+  const written = raw.source?.likeTrigger;
+  if ( typeof written === "boolean" ) return written;
+  if ( kind === "prototype" ) return !Object.keys(raw.source?.hidden ?? {}).length;
+  return !(trap.source.uuid || ((kind === "token") && trap.triggerRegion));
+}
 
 /**
  * The draft of a carrier's settings.
@@ -105,7 +116,7 @@ export function toDraft(kind, raw={}, { handout=null, enabled=false }={}) {
     minSize: t.minSize,
     height: height(raw.height),
     hidden: normalizeHidden({ enabled: true, ...(raw.hidden ?? {}) }),
-    source: { uuid: t.source.uuid, hidden: normalizeHidden({ enabled: true, ...(t.source.hidden ?? {}) }) },
+    source: { uuid: t.source.uuid, likeTrigger: likeTrigger(kind, raw, t), hidden: normalizeHidden({ enabled: true, ...(t.source.hidden ?? {}) }) },
     effectRegion: t.effectRegion,
     effectMode: t.effectMode,   // lot 4b (TRP-82)
     armed: t.armed,
@@ -200,7 +211,8 @@ export function numberProblem(path, value) {
 }
 
 const FX_PATHS = new Set(["animation.mode", "animation.src", "sound.mode", "sound.src"]);
-const BOOLEANS = new Set(["enabled", "armed", "disarmed", "hidden.enabled", "hidden.found", "source.hidden.enabled", "source.hidden.found"]);
+const BOOLEANS = new Set(["enabled", "armed", "disarmed", "hidden.enabled", "hidden.found", "source.likeTrigger",
+  "source.hidden.enabled", "source.hidden.found"]);
 const UUIDS = new Set(["actor", "triggerRegion", "source.uuid", "effectRegion"]);
 
 /**
@@ -228,20 +240,39 @@ export function setDraftValue(draft, path, value) {
 
 /**
  * The simple view's single DC to spot (TRP-64): the trigger's. It « differs » when an origin of its own exists (an origin chosen, or a
- * token whose trigger is elsewhere: the token is then the origin) and has another DC.
+ * token whose trigger is elsewhere: the token is then the origin), with a detection of its own (TRP-136) and another DC.
  * @returns {{ value: number, differs: boolean }}
  */
 export function spotDc(draft) {
-  return { value: draft.hidden.dc, differs: hasOwnOrigin(draft) && (draft.source.hidden.dc !== draft.hidden.dc) };
+  return { value: draft.hidden.dc, differs: ownDetection(draft) && (draft.source.hidden.dc !== draft.hidden.dc) };
 }
 
 /** An origin of its own: one chosen, or a token whose trigger is elsewhere (the token is then the origin). */
 export const hasOwnOrigin = draft => !!draft.source?.uuid || ((draft.kind === "token") && !!draft.triggerRegion);
 
-/** The simple view's DC to spot, written to the trigger, and to the origin when the trap has one (TRP-64). */
+/** An origin of its own that is also found on its own (TRP-136). */
+export const ownDetection = draft => hasOwnOrigin(draft) && !draft.source.likeTrigger;
+
+/**
+ * TRP-136: the box « Same as the trigger ». Unticked on a trap that opened with it ticked, the origin starts from the trigger's settings
+ * as they are now (hidden or found with it): nothing changes in play until the GM changes a field. One that opened with settings of
+ * its own finds them again.
+ * @param {object} draft
+ * @param {boolean} like
+ * @param {object} initial   the draft read when the window opened
+ */
+export function setSourceLike(draft, like, initial) {
+  const next = setDraftValue(draft, "source.likeTrigger", like);
+  if ( !next.source.likeTrigger && draft.source.likeTrigger && initial?.source.likeTrigger ) {
+    next.source.hidden = { ...structuredClone(next.hidden), text: draft.source.hidden.text };
+  }
+  return next;
+}
+
+/** The simple view's DC to spot, written to the trigger, and to the origin when the trap has one found on its own (TRP-64, TRP-136). */
 export function setSpotDc(draft, value) {
   const next = setDraftValue(draft, "hidden.dc", value);
-  return hasOwnOrigin(draft) ? setDraftValue(next, "source.hidden.dc", value) : next;
+  return ownDetection(draft) ? setDraftValue(next, "source.hidden.dc", value) : next;
 }
 
 /**

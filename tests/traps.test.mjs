@@ -150,7 +150,7 @@ describe("pièges v2 : réglages", () => {
     const t = normalizeTrap({ minSize: "med", initiative: "10", source: { uuid: " Scene.a.Tile.b ", hidden: { dc: 18 } } });
     expect(t.minSize).toBe("med");
     expect(t.initiative).toBe(10);
-    expect(t.source).toEqual({ uuid: "Scene.a.Tile.b", hidden: { dc: 18 } });
+    expect(t.source).toEqual({ uuid: "Scene.a.Tile.b", hidden: { dc: 18 }, likeTrigger: false });
     expect(normalizeTrap({ minSize: "énorme" }).minSize).toBe("sm");
   });
 });

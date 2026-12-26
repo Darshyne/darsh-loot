@@ -3,13 +3,6 @@
  * size in squares and its level. Pure: the caller reads the document (adapter or window) and translates the result.
  */
 
-/** The kinds of element a trap can name, and the scene objects that may hold each of its parts. */
-export const ELEMENT_TYPES = Object.freeze({
-  trigger: ["Region"],
-  origin: ["Region", "Tile"],
-  area: ["Region"]
-});
-
 /**
  * @param {object} info
  * @param {string} info.type        "Region", "Tile", "Token", "Wall"

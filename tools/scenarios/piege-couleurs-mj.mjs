@@ -124,9 +124,9 @@ export default {
       await trap("C", 1350, "one", { outOfPlay: true });
       const d = await trap("D", 1850, "one");
       const e = await trap("E", 2350, "cell");
-      await a.behavior.update({ "system.hidden.found": true, "system.source.hidden.found": true });
+      await a.behavior.update({ "system.hidden.found": true });   // the origin with it (TRP-136)
       await d.behavior.update({ "system.disarmed": true });
-      await e.behavior.update({ "system.hidden.found": true, "system.source.hidden.found": true });
+      await e.behavior.update({ "system.hidden.found": true });
       const doors = await scene.createEmbeddedDocuments("Wall", [{ c: [400, 1300, 400, 1500], door: 1 }, { c: [800, 1300, 800, 1500], door: 1 }]);
       const [spotted, disarmed] = [doors.find(w => w.c[0] === 400), doors.find(w => w.c[0] === 800)];
       for ( const door of doors ) await api.createTrap({ carrier: door });

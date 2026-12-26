@@ -1,8 +1,9 @@
 /**
  * Lot 4c — what the single trap window gains from lots 1a and 3 (apps/trap-editor-group.mjs, runtime/trap-editor-group.mjs). On a
  * temporary scene with a trap zone (trigger elsewhere, an origin tile), a trapped door and a trap actor:
- *  1. the door's window has no Lock / Unlock (TRP-69) but has the trash; the prototype's window has neither, nor « Disabled »;
- *  2. the zone's window: « Unlock » in the footer, written at once (`system.linked`), and back;
+ *  1. the door's window has no Lock / Unlock (TRP-69) but has the trash; the prototype's window has neither, nor « Disabled »; the
+ *     door has no region and no image: « Edit the regions » and « Edit the image » are greyed with the reason (TRP-133);
+ *  2. the zone's window: « Unlock » in the row of buttons at the top of the advanced view (TRP-133), written at once (`system.linked`), and back;
  *  3. « Disabled (out of play) » ticked puts the whole trap out of play at once (its regions hidden, the pill shown), unticked back;
  *  4. « Trap / Hazard » → hazard at once: one visible area, its settings kept in the memo; the simple view says « Which hazard? »
  *     with only « My own hazard »; « Disarmable » written at once, alone (the « once per turn » memory stays); an unsaved size makes
@@ -30,6 +31,8 @@ const TOOLS = `
     return true;
   };
   const click = async (app, action, ms=1000) => { const b = app.element.querySelector('[data-action="' + action + '"]'); b?.click(); await new Promise(r => setTimeout(r, ms)); return !!b; };
+  const tools = app => ["editRegions", "editImage"].map(a => { const b = app.element.querySelector('[data-action="' + a + '"]');
+    return b ? { off: b.disabled, why: b.closest("[data-tooltip]")?.dataset.tooltip ?? "" } : null; });
   const pills = app => [...app.element.querySelectorAll(".dlo-trap-pill")].map(p => p.textContent.trim());
   const dialogs = () => [...foundry.applications.instances.values()].filter(a => a.options?.classes?.includes("dlo-trap-delete") && a.rendered);
   const closed = app => until(() => !app.rendered, 4000);
@@ -85,17 +88,22 @@ export default {
     const carriers = await gm(`
       const door = await open(fromUuidSync(args.door));
       const out = { door: { lock: !!door.element.querySelector('[data-action="lock"]'), trash: !!door.element.querySelector('[data-action="deleteTrap"]'),
-        masked: !!door.element.querySelector('[data-apply="masked"]'), pills: pills(door) } };
+        masked: !!door.element.querySelector('[data-apply="masked"]'), pills: pills(door), tools: tools(door) },
+        why: ["NoRegion", "NoImage"].map(k => game.i18n.localize("DLO.TrapEditor.SceneEdit." + k)) };
       await door.close();
       const proto = await open(game.actors.get(args.actor));
       out.proto = { lock: !!proto.element.querySelector('[data-action="lock"]'), trash: !!proto.element.querySelector('[data-action="deleteTrap"]'),
-        masked: !!proto.element.querySelector('[data-apply="masked"]') };
+        masked: !!proto.element.querySelector('[data-apply="masked"]'), row: !!proto.element.querySelector(".dlo-trap-tools") };
       await proto.close();
       return out;`, setup);
     ctx.log(`carriers: ${JSON.stringify(carriers)}`);
     ctx.expect(carriers?.door && !carriers.door.lock && carriers.door.trash && carriers.door.masked,
       `door: no Lock / Unlock (TRP-69), the trash and « Disabled (out of play) » (${JSON.stringify(carriers?.door)})`);
     ctx.expect(carriers?.proto && !carriers.proto.lock && !carriers.proto.trash && !carriers.proto.masked, "prototype: no lock, trash or out of play");
+
+    ctx.expect(carriers?.door?.tools?.every((t, i) => t?.off && t.why === carriers.why[i]),
+      `door with no effect area: « Edit the regions » and « Edit the image » greyed, the reason in the tooltip (${JSON.stringify(carriers?.door?.tools)})`);
+    ctx.expect(carriers?.proto?.row === false, "prototype: a model, no row of scene buttons");
 
     // 2. Lock / Unlock, written at once.
     const lock = await gm(`

@@ -112,7 +112,9 @@ export function trapPlan(scene, { place, n, level, name, img, actor, system=null
   // Lot 5: `system` adds settings (a prototype token's, core/trap-draft.mjs `prototypeSystem`); the trap's own links always win.
   const own = { label: name, actor: actor?.uuid ?? null, triggerRegion: n ? uuid("Region", ids.trigger) : null, source: { uuid: uuid("Region", ids.source) } };
   const extra = foundry.utils.deepClone(system ?? {});
-  const behavior = { name, type: TRAP_ZONE, system: { ...extra, ...own, source: { ...(extra.source ?? {}), ...own.source } } };
+  // TRP-136: a new trap's origin is found with its trigger, unless the settings given say how it is found.
+  const likeTrigger = extra.source?.likeTrigger ?? !extra.source?.hidden;
+  const behavior = { name, type: TRAP_ZONE, system: { ...extra, ...own, source: { ...(extra.source ?? {}), ...own.source, likeTrigger } } };
   const region = (id, regionName, color, shape, behaviors) => ({ _id: id, name: regionName, color, levels, shapes: [shape], behaviors,
     // Seen by the GM on the regions layer only: players see the red outline once spotted (runtime/highlight.mjs).
     visibility: CONST.REGION_VISIBILITY.LAYER,

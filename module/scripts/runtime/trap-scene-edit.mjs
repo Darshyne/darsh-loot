@@ -1,7 +1,10 @@
 /**
- * Lot 4 (TRP-41, TRP-42, TRP-63): « Edit on the scene » from the trap window. No hand-made handles: the window steps aside, the view
- * pans to the element, the core's layer is activated with its select tool and the element is controlled; the GM moves or reshapes it
- * with the core's own gestures, then « Done » brings the window back. Those gestures write for real, and a locked trap moves as one
+ * Lot 4 (TRP-41, TRP-42), TRP-134: « Edit the regions » and « Edit the image » from the trap window. No hand-made handles: the window
+ * steps aside, the view pans to the elements, the core's layer is activated with its select tool and the first one is controlled. A
+ * new trap's trigger and source share one square, its area lies under them: a click on the scene only reaches the one on top, so the
+ * bar has a button for each region, which selects it (the core draws the selected one above the others). One at a time: the core
+ * drags every selected region, and a grouped trap follows by itself. The GM moves or reshapes with the core's own gestures, then
+ * « Done » brings the window back. Those gestures write for real, and a locked trap moves as one
  * block (lot 3b, runtime/follow.mjs): the window keeps what every element of the trap was before the edit starts, and « Cancel » (or
  * closing the window, even in the middle of an edit) writes it back (`revertScene`). A world reload in the middle of an edit keeps it.
  */
@@ -19,10 +22,10 @@ const KEPT = {
   Wall: ["c"]
 };
 
-/** The scene documents of the trap (lot 3a's block: regions, tiles, door, token), the edited element first. */
-function groupOf(carrierDoc, uuid) {
+/** The scene documents of the trap (lot 3a's block: regions, tiles, door, token), the edited elements first. */
+function groupOf(carrierDoc, edited) {
   const h = trapHandle(carrierDoc);
-  const uuids = new Set([uuid]);
+  const uuids = new Set(edited);
   for ( const e of (h ? describeTrap(h).elements : []) ) {
     uuids.add(e.uuid);
     if ( e.parent ) uuids.add(e.parent);
@@ -33,8 +36,19 @@ function groupOf(carrierDoc, uuid) {
 /** The edit under way, if any: its window and how to end it (« Done », or the window closed). */
 let current = null;
 
+/** The bar's button that selects one element, named and coloured as its part of the window. */
+function selectButton({ uuid, role, label }) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.dataset.role = role;
+  button.dataset.uuid = uuid;
+  button.append(label);
+  button.addEventListener("click", () => fromUuidSync(uuid, { strict: false })?.object?.control({ releaseOthers: true }));
+  return button;
+}
+
 /** The bar shown on the scene while the GM edits (main-page UI, outside any window). Resolves true on « Done », false if stopped. */
-function doneBar(app) {
+function doneBar(app, elements) {
   return new Promise(resolve => {
     const bar = document.createElement("div");
     bar.className = "dlo-loot dlo-scene-edit-bar";
@@ -42,11 +56,12 @@ function doneBar(app) {
     text.textContent = loc("TrapEditor.SceneEdit.Prompt");
     const button = document.createElement("button");
     button.type = "button";
+    button.className = "dlo-scene-edit-done";
     button.innerHTML = `<i class="fa-solid fa-check" inert></i> `;
     button.append(loc("TrapEditor.SceneEdit.Done"));
     const finish = done => { bar.remove(); current = null; resolve(done); };
     button.addEventListener("click", () => finish(true));
-    bar.append(text, button);
+    bar.append(text, ...((elements.length > 1) ? elements.map(selectButton) : []), button);
     document.body.append(bar);
     current = { app, finish };
   });
@@ -57,32 +72,39 @@ export function stopSceneEdit(app) {
   if ( current?.app === app ) current.finish(false);
 }
 
+/** The middle of what these documents cover on the scene. */
+function middleOf(docs) {
+  const boxes = docs.map(d => d.object.bounds);
+  const left = Math.min(...boxes.map(b => b.x)), top = Math.min(...boxes.map(b => b.y));
+  return { x: (left + Math.max(...boxes.map(b => b.x + b.width))) / 2, y: (top + Math.max(...boxes.map(b => b.y + b.height))) / 2 };
+}
+
 /**
- * Edits one element of the trap on the scene.
+ * Edits the trap's regions, or its image, on the scene.
  * @param {foundry.abstract.Document} carrierDoc  the trap's carrier (behavior, wall, token)
- * @param {string} uuid  a region or a tile of the scene shown
+ * @param {{ uuid: string, role: string, label: string }[]} elements  regions, or one tile, of the scene shown; the first is selected
  * @param {ApplicationV2} app  the trap window (minimized meanwhile)
  * @param {function(Map<string, object>)} keep  given, before anything moves, what each element of the trap was (UUID → `toObject()`)
  * @returns {Promise<boolean>} true when the GM clicked « Done », false when it could not be edited or the window was closed
  */
-export async function editOnScene(carrierDoc, uuid, app, keep) {
-  const doc = uuid ? fromUuidSync(uuid, { strict: false }) : null;
-  if ( !doc?.object || !["Region", "Tile"].includes(doc.documentName) ) return false;
-  if ( doc.parent !== canvas.scene ) {
+export async function editOnScene(carrierDoc, elements, app, keep) {
+  const shown = elements.map(e => ({ ...e, doc: fromUuidSync(e.uuid, { strict: false }) }))
+    .filter(e => ["Region", "Tile"].includes(e.doc?.documentName) && (e.doc.parent === canvas.scene) && e.doc.object);
+  if ( !shown.length ) {
     ui.notifications.warn(loc("TrapEditor.Element.OtherScene"));
     return false;
   }
+  const docs = shown.map(e => e.doc);
   if ( current ) current.finish(false);
-  keep(new Map(groupOf(carrierDoc, uuid).map(d => [d.uuid, d.toObject()])));
+  keep(new Map(groupOf(carrierDoc, docs.map(d => d.uuid)).map(d => [d.uuid, d.toObject()])));
   await app.minimize();
   const previous = canvas.activeLayer;
-  const layer = (doc.documentName === "Tile") ? canvas.tiles : canvas.regions;
-  layer.activate((doc.documentName === "Region") ? { tool: "select" } : {});
-  const { x, y, width, height } = doc.object.bounds;
-  await canvas.animatePan({ x: x + (width / 2), y: y + (height / 2) });
-  doc.object.control({ releaseOthers: true });
-  const done = await doneBar(app);
-  doc.object?.release();
+  const layer = (docs[0].documentName === "Tile") ? canvas.tiles : canvas.regions;
+  layer.activate({ tool: "select" });
+  await canvas.animatePan(middleOf(docs));
+  docs[0].object?.control({ releaseOthers: true });
+  const done = await doneBar(app, shown);
+  for ( const doc of docs ) doc.object?.release();
   previous?.activate();   // back to the layer the GM was on (the tokens, usually)
   if ( done && app.rendered ) await app.maximize();
   return done && app.rendered;
@@ -97,7 +119,7 @@ async function putBackImage(uuid, { src, set }) {
 }
 
 /**
- * « Cancel » after « Edit on the scene »: each edited element gets back its place and shape (without the lot 3b follow).
+ * « Cancel » after an edit on the scene: each edited element gets back its place and shape (without the lot 3b follow).
  * @param {Map<string, object>} snapshots  UUID → what the element was before its first edit
  */
 export async function revertScene(snapshots) {

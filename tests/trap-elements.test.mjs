@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { describeElement, ELEMENT_TYPES } from "../module/scripts/core/trap-elements.mjs";
+import { describeElement } from "../module/scripts/core/trap-elements.mjs";
 
 describe("trap elements in words (TRP-63)", () => {
   it("a region's box in squares, its name trimmed, its levels", () => {
@@ -15,10 +15,5 @@ describe("trap elements in words (TRP-63)", () => {
     expect(describeElement({ type: "Region", width: 100, height: 100, gridSize: 0 }).cells).toBeNull();
     expect(describeElement({ type: "Region", gridSize: 100 }).cells).toBeNull();
     expect(describeElement().name).toBe("");
-  });
-  it("what each part may be picked on", () => {
-    expect(ELEMENT_TYPES.trigger).toEqual(["Region"]);
-    expect(ELEMENT_TYPES.origin).toEqual(["Region", "Tile"]);
-    expect(ELEMENT_TYPES.area).toEqual(["Region"]);
   });
 });

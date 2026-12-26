@@ -2,16 +2,17 @@
  * Lot 4 (TRP-40 to TRP-75): the single trap window, in dnd5e's look, for the five carriers (zone, container, door, token, prototype
  * token). A simple view and an advanced view, two tabs of one form. The window never works on the document: it edits a draft
  * (core/trap-draft.mjs) and « Save » hands it to `actions.saveDraft`, which writes only what changed. It writes nothing itself and does
- * not know `runtime/`: its gestures are passed in (`actions.saveDraft(initial, draft, options)`, `actions.pick(types, app)`,
- * `actions.reset()`, lot 4d's `exportFile` and `resolveImport`).
+ * not know `runtime/`: its gestures are passed in (`actions.saveDraft(initial, draft, options)`,
+ * `actions.editOnScene(elements, app, keep)`, `actions.reset()`, lot 4d's `exportFile` and `resolveImport`).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
-import { setDraftValue, setSpotDc, numberProblem } from "../core/trap-draft.mjs";
+import { setDraftValue, setSpotDc, setSourceLike, numberProblem } from "../core/trap-draft.mjs";
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
 import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, exportedArea, importedArea } from "./trap-editor-area.mjs";
 import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap, newTrap } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
+import { SCENE_ACTIONS } from "./trap-editor-scene.mjs";
 import { STRIKE_ACTIONS, chooseActor, followActor, onDropActor } from "./trap-editor-strike.mjs";
 import { SIMPLE_ACTIONS, checkSimple, onSimpleChange, simpleUnsaved } from "./trap-editor-simple.mjs";
 import { importTrapDialog, missingText } from "./trap-import-dialog.mjs";
@@ -23,15 +24,15 @@ const TEMPLATES = `modules/${MODULE_ID}/templates/trap-editor`;
 const STATE_PATHS = ["armed", "disarmed", "triggeredAt", "hidden.found", "source.hidden.found"];
 
 /** Changing these redraws the banner (its pills). */
-const HEADER_PATHS = new Set(["armed", "disarmed", "hidden.enabled", "hidden.found", "source.uuid"]);
+const HEADER_PATHS = new Set(["armed", "disarmed", "hidden.enabled", "hidden.found"]);
 /** Changing these redraws both views (the actor's activities, the band, the one DC). */
-const BOTH_PATHS = new Set(["actor", "dmgActor", "spotDc", "hidden.dc", "source.hidden.dc", "source.uuid", "triggerRegion"]);
+const BOTH_PATHS = new Set(["actor", "dmgActor", "spotDc", "hidden.dc", "source.hidden.dc", "source.likeTrigger"]);
 
 export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
    * @param {object} options
    * @param {object} options.carrier   adapter/trap-carrier.mjs `carrierOf`
-   * @param {object} options.actions   `save(changes) → boolean`, `pick(types, app) → uuid|null`, `reset() → void`
+   * @param {object} options.actions   the gestures of runtime/trap-editor.mjs `openTrapEditor`
    */
   constructor({ carrier, actions, ...options }) {
     super({ id: `${MODULE_ID}-trap-editor-${carrier.doc.uuid.replaceAll(".", "-")}`, ...options });
@@ -54,16 +55,14 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     actions: {
       ...STRIKE_ACTIONS,
       ...SIMPLE_ACTIONS,
-      pick: TrapEditor.#onPick,
-      clearElement: TrapEditor.#onClearElement,
       goCard: TrapEditor.#onGoCard,
-      editOnScene: TrapEditor.#onEditOnScene,
       reset: TrapEditor.#onReset,
       cancel: TrapEditor.#onCancel,
       areaLayout: TrapEditor.#onAreaLayout,
       areaRotate: TrapEditor.#onAreaRotate,
       ...GROUP_ACTIONS,   // lot 4c: lock, trash
       ...FX_ACTIONS,
+      ...SCENE_ACTIONS,   // TRP-133: edit the regions, edit the image
       exportTrap: TrapEditor.#onExport,
       importTrap: TrapEditor.#onImport
     }
@@ -72,7 +71,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   static PARTS = {
     header: { template: `${TEMPLATES}/header.hbs` },
     simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/simple-trap.hbs`, `${TEMPLATES}/area.hbs`, `${TEMPLATES}/fx.hbs`], scrollable: [""] },
-    advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`, `${TEMPLATES}/kind.hbs`], scrollable: [""] },
+    advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`, `${TEMPLATES}/kind.hbs`, `${TEMPLATES}/tools.hbs`], scrollable: [""] },
     footer: { template: `${TEMPLATES}/footer.hbs` }
   };
 
@@ -129,6 +128,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const value = (el.type === "checkbox") ? el.checked : el.value;
     if ( !this.#checkNumber(el, (path === "spotDc") ? "hidden.dc" : path, value) ) return;
     if ( path === "spotDc" ) this.draft = setSpotDc(this.draft, value);
+    else if ( path === "source.likeTrigger" ) this.draft = setSourceLike(this.draft, value, this.initial);   // TRP-136
     else if ( (path === "dmgActor") || (path === "actor") ) chooseActor(this, value);
     else this.draft = setDraftValue(this.draft, path, value);
     this.#applyToggles();
@@ -172,16 +172,17 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     }
   }
 
-  /** What shows or folds without a redraw: the rearm delay, the « To discover » blocks (TRP-73). */
+  /** What shows or folds without a redraw: the rearm delay, the « To discover » blocks (TRP-73), the origin's detection (TRP-136). */
   #applyToggles() {
     const root = this.element;
     if ( !root ) return;
     for ( const el of root.querySelectorAll("[data-show-rearm]") ) el.hidden = this.draft.rearm !== el.dataset.showRearm;
     for ( const el of root.querySelectorAll("[data-show-pick]") ) el.hidden = foundry.utils.getProperty(this.draft, el.dataset.showPick) !== "pick";
     for ( const el of root.querySelectorAll("[data-fold]") ) el.hidden = !foundry.utils.getProperty(this.draft, el.dataset.fold);
+    for ( const el of root.querySelectorAll("[data-unfold]") ) el.hidden = !!foundry.utils.getProperty(this.draft, el.dataset.unfold);
   }
 
-  /** Closing without « Save » (« Cancel », the cross, even during « Edit on the scene ») puts back what was edited on the scene. */
+  /** Closing without « Save » (« Cancel », the cross, even in the middle of an edit on the scene) puts back what was edited on the scene. */
   _onClose(options) {
     super._onClose(options);
     TrapEditor.open.delete(this.carrier.doc.uuid);
@@ -205,28 +206,6 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     this.sceneSnapshots.clear();
     await this.close();
     if ( snapshots.size ) await this.actions.revert?.(snapshots);
-  }
-
-  /** « Pick on the scene »: the window steps aside, the GM clicks a region or a tile; the draft takes it (TRP-63). */
-  static async #onPick(event, target) {
-    const { path, types } = target.dataset;
-    const uuid = await this.actions.pick(types.split(","), this);
-    if ( !uuid ) return;
-    this.draft = setDraftValue(this.draft, path, uuid);
-    this.render();
-  }
-
-  /** « Edit on the scene » (TRP-41): the core's gestures, then « Done »; what the trap's elements were is kept for « Cancel ». */
-  static async #onEditOnScene(event, target) {
-    const keep = before => { for ( const [key, data] of before ) if ( !this.sceneSnapshots.has(key) ) this.sceneSnapshots.set(key, data); };
-    const done = await this.actions.editOnScene?.(target.dataset.uuid, this, keep);
-    if ( done ) this.render();
-  }
-
-  /** « None »: the element goes back to its default (the zone itself, the opener, no origin). */
-  static #onClearElement(event, target) {
-    this.draft = setDraftValue(this.draft, target.dataset.path, null);
-    this.render();
   }
 
   /** The chain Trigger → Origin → Effect area: each link brings its card into view. */

@@ -107,14 +107,16 @@ export function convertTrapToken({ raw, flags={}, token, actor, links, masked=fa
   raw ??= {};
   const where = convertedLinks(links, { masked, areaHidden });
   const draft = toDraft("token", raw, { handout: flags.handout, enabled: true });
-  const originHidden = where.oneDetection ? draft.hidden : draft.source.hidden;
+  // One detection for both, or « same as the trigger » written on the trap (TRP-136): the new zone's origin is found with its trigger.
+  const like = where.oneDetection || normalizeTrap(raw).source.likeTrigger;
+  const originHidden = like ? draft.hidden : draft.source.hidden;
   const writes = fromDraft("zone", { ...draft, kind: "zone", label: token.name ?? "", actor, activation: "enter",
-    activity: activityMissing ? "" : draft.activity, triggerRegion: where.trigger, source: { uuid: links.origin ?? null, hidden: originHidden },
+    activity: activityMissing ? "" : draft.activity, triggerRegion: where.trigger, source: { uuid: links.origin ?? null, likeTrigger: like, hidden: originHidden },
     effectRegion: null });   // null: a zone with this field reads as a 0.16.0 trap
   const system = { ...nest(writes, PREFIX.zone), triggeredAt: normalizeTrap(raw).triggeredAt, linked: trapLinked(raw), ...(masked ? { masked: true } : {}) };
 
   const tried = [...(flags.trapTried ?? [])];
-  const originTried = where.oneDetection ? [...tried] : [...(flags.sourceTried ?? [])];
+  const originTried = like ? [...tried] : [...(flags.sourceTried ?? [])];
   const own = { checksFrom: actor };   // the DCs stand as they are: never read again from the actor's text (runtime/traps.mjs)
   if ( tried.length ) own.tried = tried;
   if ( originTried.length ) own.sourceTried = originTried;
@@ -122,7 +124,7 @@ export function convertTrapToken({ raw, flags={}, token, actor, links, masked=fa
 
   // What the token showed players: its own state, or the one it had before it was put out of play.
   const wasHidden = masked && (flags.trapMaskWas !== undefined) ? (flags.trapMaskWas === true) : ((token.hidden === true) && !masked);
-  const found = !concealed((links.trigger && !links.origin) ? draft.source.hidden : draft.hidden);
+  const found = !concealed((links.trigger && !links.origin) ? originHidden : draft.hidden);
   const madeTile = where.origin === "tile";
   const notCarried = [];
   if ( actorChanged(delta) ) notCarried.push("actor");

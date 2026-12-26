@@ -100,6 +100,15 @@ function placed(uuid, scene, types) {
   return (doc && types.includes(doc.documentName) && (doc.parent === scene)) ? doc : null;
 }
 
+/**
+ * The origin of a trap's handle: its document and the detection that counts for it — the trigger's own (`like`) when the trap says
+ * « same as the trigger » (TRP-136), else its own settings.
+ */
+function sourceOf(doc, trap, hidden) {
+  const like = trap.source?.likeTrigger === true;
+  return { doc, like, hidden: normalizeHidden(like ? hidden : { enabled: true, ...(trap.source?.hidden ?? {}) }) };
+}
+
 function handle(kind, doc, prefix, trap, hidden) {
   if ( kind === "token" ) return tokenHandle(doc, prefix, trap, hidden);
   const region = (kind === "door") ? null : doc.region;
@@ -123,7 +132,7 @@ function handle(kind, doc, prefix, trap, hidden) {
     region,
     wall: (kind === "door") ? doc : null,
     triggerRegion, effectRegion,
-    source: { doc: sourceDoc, hidden: normalizeHidden({ enabled: true, ...(trap.source?.hidden ?? {}) }) },
+    source: sourceOf(sourceDoc, trap, hidden),
     trap: { ...trap, actor: trap.actor ?? null, activity: trap.activity ?? "", effectRegion: trap.effectRegion ?? null,
       minSize: trap.minSize ?? "sm", initiative: trap.initiative ?? 20 },
     hidden: normalizeHidden(hidden),
@@ -152,7 +161,7 @@ function tokenHandle(token, prefix, trap, hidden) {
     token,
     triggerRegion: trigger ?? auto,
     effectRegion: placed(trap.effectRegion, scene, ["Region"]) ?? auto,
-    source: { doc: sourceDoc, hidden: normalizeHidden({ enabled: true, ...(trap.source?.hidden ?? {}) }) },
+    source: sourceOf(sourceDoc, trap, hidden),
     trap: { ...trap, activity: trap.activity ?? "", minSize: trap.minSize ?? "sm", initiative: trap.initiative ?? 20 },
     hidden: normalizeHidden(hidden),
     name: token.name ?? "",
@@ -339,13 +348,14 @@ export function sourceThing(h) {
 /**
  * Ce qui est encore caché des pièges d'une scène (ni trouvé ni désamorcé) : leurs déclencheurs et leurs sources à part. Les zones
  * « DAS · Piège » en font partie depuis la 0.17.0 (leur déclencheur peut être ailleurs que leur région).
+ * TRP-136: an origin « same as the trigger » is no thing to find: it shows once the trigger is found.
  */
 export function concealedTraps(scene) {
   const out = [];
   for ( const h of allTraps(scene) ) {
     if ( h.trap.disarmed || trapMasked(h) ) continue;
     if ( concealed(h.hidden) && (h.wall || h.triggerRegion || h.region) ) out.push(trapThing(h));
-    if ( h.source.doc && concealed(h.source.hidden) ) out.push(sourceThing(h));
+    if ( h.source.doc && !h.source.like && concealed(h.source.hidden) ) out.push(sourceThing(h));
   }
   return out;
 }

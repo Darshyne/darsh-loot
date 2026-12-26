@@ -4,12 +4,13 @@
  * small. Visible text from `module/lang/` only.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
-import { fieldsFor, spotDc, hasOwnOrigin } from "../core/trap-draft.mjs";
+import { fieldsFor, spotDc, ownDetection } from "../core/trap-draft.mjs";
 import { HIDDEN_SKILLS } from "../core/hidden.mjs";
 import { disarmCheckChoices } from "../core/trap-disarm.mjs";
 import { dmgTraps, isDmgActor, activitiesOf, autoBand } from "../adapter/trap-carrier.mjs";
 import { sourceTile } from "../adapter/trap-origin.mjs";
 import { cardsContext } from "./trap-editor-cards.mjs";
+import { sceneToolsContext } from "./trap-editor-scene.mjs";
 import { areaContext } from "./trap-editor-area.mjs";
 import { groupContext } from "./trap-editor-group.mjs";
 import { fxContext } from "./trap-editor-fx.mjs";
@@ -132,10 +133,11 @@ export async function editorContext(app) {
     strike: await strikeContext(app, actor),
     lists: listsContext(),
     cards: cardsContext(app),
+    tools: sceneToolsContext(app),   // TRP-133
     area: areaContext(app),   // lot 4b
     group: groupContext(app),   // lot 4c
     fx: fxContext(app),
-    spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: hasOwnOrigin(app.draft) },   // only when the origin's DC is really written
+    spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: ownDetection(app.draft) },   // only when the origin's DC is really written
     arcana: app.draft.disarmCheck === "arc",
     moduleId: MODULE_ID
   };

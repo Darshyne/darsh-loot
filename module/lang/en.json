@@ -832,6 +832,10 @@
             "label": "Source",
             "hint": "A region or a tile of the scene, picked on the map. Empty: the trigger itself. Once spotted, the effect area shows too."
           },
+          "likeTrigger": {
+            "label": "Same as the trigger",
+            "hint": "Ticked: the origin is hidden and found together with the trigger. Unticked: it has a detection of its own."
+          },
           "hidden": {
             "label": "Hidden source",
             "enabled": {
@@ -1970,6 +1974,7 @@
         "initiative": "Initiative",
         "minSize": "Minimum size",
         "hidden": "To discover (trigger)",
+        "source_likeTrigger": "Origin: same as the trigger",
         "source_hidden": "To discover (origin)",
         "rearm": "Rearm",
         "delay": "Rearm delay",
@@ -2144,17 +2149,9 @@
         "TheToken": "The token itself",
         "NoOrigin": "Where it was set off",
         "Opener": "The one who opens",
-        "None": "None",
-        "Id": "Identifier (to copy and paste)",
-        "Paste": "Paste an identifier",
-        "Pick": "Pick on the scene",
-        "PickOther": "Pick another region",
+        "Id": "Identifier (to copy)",
         "Image": "Its image:",
-        "MoveImage": "Move the image",
-        "ClearTrigger": "Back to the default trigger",
-        "ClearOrigin": "No origin of its own",
-        "ClearArea": "Back to the default area",
-        "OtherScene": "Show the trap's scene first to pick on it.",
+        "OtherScene": "The trap is on another scene: view that scene first.",
         "Named": "“{name}”"
       },
       "GoesOff": "Goes off when",
@@ -2180,6 +2177,8 @@
         "Text": "What is seen",
         "TextHint": "A slab sits slightly lower than the others.",
         "OriginTitle": "Origin to discover",
+        "Same": "Same as the trigger",
+        "SameHint": "Ticked: the origin is hidden and found together with the trigger. Unticked: a detection of its own, found apart.",
         "OriginHint": "The origin hidden on its own: found apart from the trigger.",
         "OriginTextHint": "Tiny holes in the wall."
       },
@@ -2211,9 +2210,14 @@
         "Hint": "Its settings are in the trap window (« Trap… »), saved apart from this one."
       },
       "SceneEdit": {
-        "Button": "Edit on the scene",
-        "Prompt": "Move or reshape it with the scene's own tools, then:",
-        "Done": "Done"
+        "Prompt": "Move or reshape with the scene's own tools, then:",
+        "Done": "Done",
+        "Regions": "Edit the regions",
+        "Image": "Edit the image",
+        "RegionsTip": "Trigger, origin and effect area on the scene, to move or reshape.",
+        "ImageTip": "The origin's image on the scene, to move, turn or resize. The regions stay.",
+        "NoRegion": "This trap has no region: nothing to edit on the scene.",
+        "NoImage": "This trap has no origin image: nothing to edit on the scene."
       },
       "Invalid": {
         "Range": "Enter a whole number from {min} to {max}.",
@@ -2221,8 +2225,8 @@
         "Save": "A field is not valid: fix it before saving."
       },
       "Lock": {
-        "Lock": "Group",
-        "Unlock": "Ungroup",
+        "Lock": "Group the elements",
+        "Unlock": "Ungroup the elements",
         "TipLinked": "Grouped: moving one element moves all the others. A click ungroups it, at once.",
         "TipFree": "Ungrouped: each element moves alone. A click groups it, at once."
       },

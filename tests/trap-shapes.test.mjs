@@ -79,7 +79,7 @@ describe("the documents of a new trap (trapPlan)", () => {
     const [behavior] = effect.behaviors;
     expect(behavior.type).toBe(TRAP_ZONE);
     expect(behavior.system).toEqual({ label: "Darts", actor: "Actor.A", triggerRegion: `Scene.S.Region.${ids.trigger}`,
-      source: { uuid: `Scene.S.Region.${ids.source}` } });
+      source: { uuid: `Scene.S.Region.${ids.source}`, likeTrigger: true } });   // TRP-136: found with its trigger
     // TRP-124: the image is the source region's, the trigger has none.
     expect(source).toMatchObject({ _id: ids.source, color: "#8e6fc8", shapes: trigger.shapes, behaviors: [],
       flags: { "darsh-loot": { createdTrap: true, trapSource: true, tile: ids.tile } } });

@@ -136,30 +136,65 @@ async function windowSide(ctx, gm, setup, t) {
     const t = args.t;
     const out = { before: at(t) };
     const app = openTrapEditor(fromUuidSync(t.behavior));
-    await until(() => app.rendered && app.element.querySelector('[data-action="editOnScene"]'));
+    await until(() => app.rendered && app.element.querySelector('[data-action="editRegions"]'));
     app.changeTab("advanced", "view");
     await wait(400);
-    const button = uuid => app.element.querySelector('[data-action="editOnScene"][data-uuid="' + uuid + '"]');
-    Object.assign(out, { region: !!button(R(t.source).uuid), image: !!button(T(t.image).uuid), label: button(T(t.image).uuid)?.textContent.trim(),
-      expected: game.i18n.localize("DLO.TrapEditor.Element.MoveImage"), named: app.element.textContent.includes(R(t.source).name) });
-    const edit = async (uuid, move) => {
-      button(uuid)?.click();
-      const done = await until(() => document.querySelector(".dlo-scene-edit-bar button"));
+    const row = () => app.element.querySelector(".dlo-trap-tools"), chain = app.element.querySelector(".dlo-trap-chain");
+    const button = action => row()?.querySelector('[data-action="' + action + '"]');
+    const word = key => game.i18n.localize("DLO.TrapEditor." + key);
+    Object.assign(out, { labels: ["lock", "editRegions", "editImage"].map(a => button(a)?.textContent.trim()),
+      expected: [word("Lock.Unlock"), word("SceneEdit.Regions"), word("SceneEdit.Image")], enabled: ["lock", "editRegions", "editImage"].every(a => button(a)?.disabled === false),
+      under: chain?.nextElementSibling === row() && row().nextElementSibling?.tagName === "FIELDSET", inFooter: !!app.element.querySelector('footer [data-action="lock"]'),
+      removed: app.element.querySelectorAll('[data-action="pick"], [data-action="clearElement"], [data-action="editOnScene"], [data-draft="source.uuid"], [data-draft="triggerRegion"], [data-draft="effectRegion"]').length,
+      named: app.element.textContent.includes(R(t.source).name) && app.element.textContent.includes(R(t.trigger).name),
+      ids: [...app.element.querySelectorAll("details.dlo-trap-id code")].map(c => c.textContent), image: app.element.querySelector('fieldset[data-card="origin"]').textContent.includes(word("Element.Image")) });
+    const bar = () => document.querySelector(".dlo-scene-edit-bar");
+    const edit = async (action, move) => {
+      button(action)?.click();
+      const done = await until(() => bar()?.querySelector(".dlo-scene-edit-done"));
       const layer = (canvas.activeLayer === canvas.tiles) ? "tiles" : (canvas.activeLayer === canvas.regions) ? "regions" : "other";
+      const controlled = () => canvas.activeLayer.controlled.map(o => o.document.id);
+      const seen = { layer, tool: ui.controls.tool?.name, minimized: app.minimized, first: controlled(), picks: [] };
+      for ( const pick of bar()?.querySelectorAll("button[data-role]") ?? [] ) {
+        pick.click(); await wait(150);
+        seen.picks.push([pick.dataset.role, controlled().join(), pick.textContent.trim()]);
+      }
       await move(); await wait(1000);
       done?.click();
-      await until(() => !app.minimized, 4000); await wait(300);
-      return layer;
+      await until(() => !app.minimized && !bar(), 4000); await wait(300);
+      return { ...seen, released: controlled().length === 0 };
     };
-    out.imageLayer = await edit(T(t.image).uuid, () => T(t.image).update({ x: T(t.image).x + 100 }));
-    out.regionLayer = await edit(R(t.source).uuid, () => shift(R(t.source), 0, 100));
+    out.turnedStart = [T(t.image).rotation, T(t.image).width];
+    out.image1 = await edit("editImage", () => T(t.image).update({ x: T(t.image).x + 100, rotation: 90, width: 150 }));
+    out.regions1 = await edit("editRegions", () => shift(R(t.trigger), 0, 100));   // grouped: the three go
     out.during = at(t);
+    out.turned = [T(t.image).rotation, T(t.image).width];
+    button("lock")?.click(); await until(() => fromUuidSync(t.behavior).system.linked === false); await wait(500);
+    out.freeLabel = button("lock")?.textContent.trim();
+    button("editRegions")?.click();
+    await until(() => bar()); await shift(R(t.source), 100, 0); await wait(1000);   // ungrouped: that one alone
+    bar()?.querySelector(".dlo-scene-edit-done")?.click(); await until(() => !app.minimized, 4000); await wait(300);
+    out.free = at(t);
+    button("lock")?.click(); await until(() => fromUuidSync(t.behavior).system.linked !== false); await wait(500);
     await app.cancel(); await until(() => !app.rendered); await wait(1200);
     out.after = at(t);
+    out.turnedBack = [T(t.image).rotation, T(t.image).width];
     return out;`, { ...setup, t });
   ctx.log(`window: ${JSON.stringify(r)}`);
-  ctx.expect(r?.region && r.image && r.named && r.label === r.expected, `the source card names the region, and offers to move its image (« ${r?.label} »)`);
-  ctx.expect(r?.imageLayer === "tiles" && r.regionLayer === "regions", `« Move the image » edits a tile, « Edit on the scene » a region (${r?.imageLayer}, ${r?.regionLayer})`);
+  ctx.expect(r?.enabled && r.under && !r.inFooter && JSON.stringify(r.labels) === JSON.stringify(r.expected),
+    `one row of three buttons under the « Trigger … Effect area » line, none in the footer (${JSON.stringify(r?.labels)})`);
+  ctx.expect(r?.removed === 0 && r.named && r.image && r.ids?.some(i => i.endsWith(t.trigger)) && r.ids.some(i => i.endsWith(t.source)),
+    `the parts name their element and give its id to copy, with nothing to pick, clear or paste (${r?.removed}, ${r?.ids})`);
+  const i1 = r?.image1, r1 = r?.regions1;
+  ctx.expect(i1?.layer === "tiles" && i1.tool === "select" && i1.minimized && i1.first.join() === t.image && !i1.picks.length && i1.released,
+    `« Edit the image »: Tiles layer, the image selected (${JSON.stringify(i1)})`);
+  ctx.expect(r1?.layer === "regions" && r1.tool === "select" && r1.first.join() === t.trigger && r1.released
+    && r1.picks.map(p => p.slice(0, 2).join()).join(" ") === `trigger,${t.trigger} origin,${t.source} area,${t.effect}`,
+  `« Edit the regions »: Regions layer, the trigger selected, one button for each region selects it (${JSON.stringify(r1)})`);
+  ctx.expect(JSON.stringify(r?.turned) === "[90,150]" && JSON.stringify(r.turnedBack) === JSON.stringify(r.turnedStart),
+    `the image turned and resized, « Cancel » puts that back too (${JSON.stringify([r?.turnedStart, r?.turned, r?.turnedBack])})`);
+  ctx.expect(r?.freeLabel !== r?.labels?.[0] && moved(r?.during, r?.free, { source: [100, 0], image: [100, 0] }),
+    `ungrouped: the source region moves with its image, the others stay (${JSON.stringify(r?.free)})`);
   ctx.expect(moved(r?.before, r?.during, { trigger: [0, 100], effect: [0, 100], source: [0, 100], image: [100, 100] }),
     `during the edits: the image alone, then the whole trap (${JSON.stringify(r?.during)})`);
   ctx.expect(moved(r?.before, r?.after, {}), `« Cancel » puts the image and the regions back (${JSON.stringify(r?.after)})`);
@@ -181,7 +216,7 @@ async function playerSide(ctx, gm, setup) {
   const write = code => gm(`const t = args.t, b = fromUuidSync(t.behavior); ${code}; await wait(1200);
     return { image: T(t.image).hidden, regions: ["trigger", "effect", "source"].map(k => R(t[k]).hidden), masked: trapMasked(trapHandle(b)) };`, { ...setup, t });
   const s = { born: await look() };
-  await write(`await b.update({ "system.source.hidden.found": true })`);
+  await write(`await b.update({ "system.source.likeTrigger": false, "system.source.hidden.found": true })`);   // found on its own (TRP-136)
   s.found = await look();
   const out = await write(`await maskTrapGroup(trapHandle(b), true)`);
   s.out = await look();
@@ -260,7 +295,7 @@ async function conversion(ctx, gm, setup) {
     const t = args.t, b = fromUuidSync(t.behavior), out = {};
     const save = async () => {
       const app = openTrapEditor(b);
-      await until(() => app.rendered && app.element.querySelector('[data-action="editOnScene"]')); await wait(500);
+      await until(() => app.rendered && app.element.querySelector('[data-action="editRegions"]')); await wait(500);
       await app.submit(); await until(() => !app.rendered); await wait(1200);
       return !app.rendered;
     };

@@ -5,12 +5,53 @@ import { toDraft } from "../module/scripts/core/trap-draft.mjs";
 
 installFakeFoundry();
 const { editorContext } = await import("../module/scripts/apps/trap-editor-context.mjs");
+const editorScene = await import("../module/scripts/apps/trap-editor-scene.mjs");
 
 const context = kind => {
   const scene = { regions: [], tiles: [], tokens: [], walls: [], getFlag: () => undefined, grid: { size: 100, distance: 5 } };
   const doc = { uuid: `Scene.s.${kind}`, id: "x", parent: scene, name: "Test", system: {}, getFlag: () => undefined, flags: {} };
   return editorContext({ carrier: { kind, doc, scene }, draft: toDraft(kind, { enabled: true, minSize: "lg" }), dmgList: [], which: "own" });
 };
+
+describe("the row of buttons (TRP-133)", () => {
+  const { sceneElements, sceneToolsContext } = editorScene;
+  const scene = {}, at = (documentName, id, flags={}) => ({ documentName, id, uuid: `Scene.s.${documentName}.${id}`, parent: { ...scene, tiles }, object: {},
+    getFlag: (_, key) => flags[key] });
+  const tiles = new Map();
+  const docs = { trigger: at("Region", "t"), origin: at("Region", "o", { trapSource: true, tile: "i" }), area: at("Region", "a"), image: at("Tile", "i") };
+  tiles.set("i", docs.image);
+  const byUuid = new Map(Object.values(docs).map(d => [d.uuid, d]));
+  const with_ = (kind, draft, run) => {
+    const before = [globalThis.fromUuidSync, globalThis.canvas];
+    globalThis.fromUuidSync = uuid => byUuid.get(uuid) ?? null;
+    globalThis.canvas = { ...before[1], scene: docs.trigger.parent };
+    for ( const d of Object.values(docs) ) d.parent = globalThis.canvas.scene;
+    try { return run({ carrier: { kind, doc: { region: docs.area } }, draft: { source: { uuid: null }, triggerRegion: null, effectRegion: null, ...draft } }); }
+    finally { [globalThis.fromUuidSync, globalThis.canvas] = before; }
+  };
+  const FULL = { triggerRegion: docs.trigger.uuid, source: { uuid: docs.origin.uuid } };
+  it("a trap zone: its three regions in the order of events, its origin's image", () => with_("zone", FULL, app => {
+    const { regions, image } = sceneElements(app);
+    expect(regions.map(r => [r.doc.id, r.roles.join()])).toEqual([["t", "trigger"], ["o", "origin"], ["a", "area"]]);
+    expect(image).toBe(docs.image);
+    expect(sceneToolsContext(app)).toMatchObject({ regions: { locked: false }, image: { locked: false } });
+  }));
+  it("one region with two parts is listed once; a hazard has its area alone", () => {
+    with_("zone", {}, app => expect(sceneElements(app).regions).toMatchObject([{ roles: ["trigger", "area"] }]));
+    with_("zone", { ...FULL, source: { uuid: null }, variant: "hazard" }, app => expect(sceneElements(app).regions).toMatchObject([{ roles: ["area"] }]));
+  });
+  it("a chest, a door: nothing to edit, both greyed with the reason, until the trap has an effect area", () => {
+    for ( const kind of ["container", "door"] ) {
+      with_(kind, {}, app => expect(sceneToolsContext(app)).toEqual({ regions: { locked: true, tip: expect.stringContaining("NoRegion") }, image: { locked: true, tip: expect.stringContaining("NoImage") } }));
+      with_(kind, { effectRegion: docs.area.uuid }, app => expect(sceneToolsContext(app)).toMatchObject({ regions: { locked: false }, image: { locked: true } }));
+    }
+  });
+  it("another scene shown: greyed, that reason; a prototype has no row", () => {
+    with_("zone", FULL, app => { globalThis.canvas = { ...globalThis.canvas, scene: {} };
+      expect(sceneToolsContext(app)).toMatchObject({ regions: { locked: true, tip: expect.stringContaining("OtherScene") }, image: { locked: true } }); });
+    with_("prototype", {}, app => expect(sceneToolsContext(app)).toBeNull());
+  });
+});
 
 describe("the trap window's context", () => {
   it.each([["door", undefined], ["container", undefined], ["zone", true]])("%s: smallest creature shown: %s (TRP-22)", async (kind, shown) => {

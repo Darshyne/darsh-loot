@@ -26,12 +26,16 @@ export const TRAP_RELAY = `${MODULE_ID}.trapTrigger`;
 /** Les tailles minimales proposées pour déclencher (libellés de dnd5e). */
 const SIZE_CHOICES = () => Object.fromEntries(SIZES.map(k => [k, CONFIG.DND5E?.actorSizes?.[k]?.label ?? k]));
 
-/** Le groupe `source` : la région ou la tuile d'où part l'effet, et sa propre détection. */
+/**
+ * The `source` group: the region or tile the effect comes from, and its detection. `likeTrigger` (TRP-136): the trigger's detection
+ * is the origin's too — hidden while it is, found with it. Null (every trap made before the box): a detection of its own.
+ */
 function sourceField() {
   const hidden = hiddenField();
   hidden.fields.enabled.initial = true;
   return new fields.SchemaField({
     uuid: new fields.DocumentUUIDField({ nullable: true, initial: null }),
+    likeTrigger: new fields.BooleanField({ required: false, nullable: true, initial: null }),
     hidden
   });
 }

@@ -8,7 +8,6 @@ import { loc, log } from "../shared.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { carrierOf } from "../adapter/trap-carrier.mjs";
 import { TrapEditor } from "../apps/trap-editor.mjs";
-import { pickOnMap } from "./pick.mjs";
 import { resetTrap } from "./traps.mjs";
 import { editOnScene, revertScene, stopSceneEdit } from "./trap-scene-edit.mjs";
 import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea, repaintFormerArea } from "./trap-area.mjs";
@@ -52,18 +51,6 @@ export async function saveTrap(carrier, changes, { draft, area }={}) {
 }
 
 /**
- * « Pick on the scene » (TRP-63): a region or a tile of the carrier's own scene, which must be the one shown.
- * @returns {Promise<string|null>} the UUID picked
- */
-async function pickElement(carrier, types, app) {
-  if ( canvas.scene !== carrier.scene ) {
-    ui.notifications.warn(loc("TrapEditor.Element.OtherScene"));
-    return null;
-  }
-  return pickOnMap(types, app);
-}
-
-/**
  * Opens the trap window on this document, at a GM's (nothing at a player's).
  * @param {foundry.abstract.Document} doc  a « DAS · Trap » or « DAS · Container » behavior, a door, a token, an actor (prototype)
  * @param {{ enabled?: boolean, undo?: Function, putInPlay?: Function }} [options] `enabled`: the « Trapped » box was just ticked, not
@@ -84,8 +71,7 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
     preview: (draft, area) => drawAreaPreview(carrier, draft, area),
     // TRP-123: the window is gone — its trap goes back to the lines of the game view.
     clearPreview: () => { clearAreaPreview(); redrawHighlight(); },
-    pick: (types, app) => pickElement(carrier, types, app),
-    editOnScene: (uuid, app, keep) => editOnScene(carrier.doc, uuid, app, keep),
+    editOnScene: (elements, app, keep) => editOnScene(carrier.doc, elements, app, keep),
     stopSceneEdit: app => stopSceneEdit(app),
     revert: snapshots => revertScene(snapshots).catch(err => log.warn("trap editor: revert failed:", err.message)),
     exportFile: (draft, name, area) => exportTrapFile(carrier, draft, name, area),

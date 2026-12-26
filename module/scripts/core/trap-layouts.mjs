@@ -17,7 +17,7 @@
 /** dnd5e's cone angle, used when the caller passes none (dnd5e 6.1.2 sets `CONFIG.MeasuredTemplate.defaults.angle`). */
 export const CONE_ANGLE = 53.13;
 
-/** Longest line, corridor or cone, in squares (TRP-80); beyond it the GM draws the area with "Edit on the scene". */
+/** Longest line, corridor or cone, in squares (TRP-80); beyond it the GM draws the area with "Edit the regions". */
 export const MAX_LENGTH = 12;
 
 /** Length bounds and defaults per layout (NOTES §4 bis). */

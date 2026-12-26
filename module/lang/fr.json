@@ -832,6 +832,10 @@
             "label": "Source",
             "hint": "Une région ou une tuile de la scène, choisie sur la carte. Vide : le déclencheur lui-même. Repérée, elle montre aussi la zone d'effet."
           },
+          "likeTrigger": {
+            "label": "Idem que le déclencheur",
+            "hint": "Coché : la source est cachée et trouvée en même temps que le déclencheur. Décoché : elle a sa propre détection."
+          },
           "hidden": {
             "label": "Source cachée",
             "enabled": {
@@ -1970,6 +1974,7 @@
         "initiative": "Initiative",
         "minSize": "Taille minimale",
         "hidden": "Caché aux joueurs (déclencheur)",
+        "source_likeTrigger": "Source : idem que le déclencheur",
         "source_hidden": "Caché aux joueurs (source)",
         "rearm": "Réarmement",
         "delay": "Délai de réarmement",
@@ -2144,17 +2149,9 @@
         "TheToken": "Le token lui-même",
         "NoOrigin": "L'endroit du déclenchement",
         "Opener": "La créature qui ouvre",
-        "None": "Aucune",
-        "Id": "Identifiant (pour copier-coller)",
-        "Paste": "Coller un identifiant",
-        "Pick": "Choisir sur la scène",
-        "PickOther": "Choisir une autre région",
+        "Id": "Identifiant (à copier)",
         "Image": "Son image :",
-        "MoveImage": "Déplacer l'image",
-        "ClearTrigger": "Revenir au déclencheur par défaut",
-        "ClearOrigin": "Pas de source à part",
-        "ClearArea": "Revenir à la zone par défaut",
-        "OtherScene": "Afficher d'abord la scène du piège pour y choisir.",
+        "OtherScene": "Le piège est sur une autre scène : affichez-la d'abord.",
         "Named": "« {name} »"
       },
       "GoesOff": "Se déclenche quand",
@@ -2180,6 +2177,8 @@
         "Text": "Indice visible",
         "TextHint": "Une dalle est un peu plus basse que les autres.",
         "OriginTitle": "Options de détection de la source",
+        "Same": "Idem que le déclencheur",
+        "SameHint": "Coché : la source est cachée et trouvée en même temps que le déclencheur. Décoché : sa propre détection, trouvée à part.",
         "OriginHint": "La source est cachée séparément : elle se trouve indépendamment du déclencheur.",
         "OriginTextHint": "De petits trous dans le mur."
       },
@@ -2211,9 +2210,14 @@
         "Hint": "Ses réglages sont dans la fenêtre du piège (« Piège… »), enregistrés à part de celle-ci."
       },
       "SceneEdit": {
-        "Button": "Modifier sur la scène",
-        "Prompt": "Déplacer ou retoucher avec les outils de la scène, puis :",
-        "Done": "Terminé"
+        "Prompt": "Déplacer ou redessiner avec les outils de la scène, puis :",
+        "Done": "Terminé",
+        "Regions": "Modifier les régions",
+        "Image": "Modifier le visuel",
+        "RegionsTip": "Déclencheur, source et zone d'effet sur la scène, à déplacer ou à redessiner.",
+        "ImageTip": "Image de la source sur la scène, à déplacer, tourner ou agrandir. Les régions ne bougent pas.",
+        "NoRegion": "Aucune région pour ce piège : rien à modifier sur la scène.",
+        "NoImage": "Aucune image de source pour ce piège : rien à modifier sur la scène."
       },
       "Invalid": {
         "Range": "Saisir un nombre entier de {min} à {max}.",
@@ -2221,8 +2225,8 @@
         "Save": "Un champ n'est pas valide : le corriger avant d'enregistrer."
       },
       "Lock": {
-        "Lock": "Grouper",
-        "Unlock": "Dégrouper",
+        "Lock": "Grouper les éléments",
+        "Unlock": "Dégrouper les éléments",
         "TipLinked": "Groupé : déplacer un élément déplace tous les autres. Cliquer dégroupe, tout de suite.",
         "TipFree": "Dégroupé : chaque élément bouge seul. Cliquer groupe, tout de suite."
       },

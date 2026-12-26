@@ -1,7 +1,11 @@
 /* DAS · Loot & Trade — the single trap window, lot 4c's and 4d's additions (darsh-loot.css is over 500 lines and does not grow). */
 
-/* The lock, Import and Export on the footer's left, as in the mock-up (lot 4d: Export closes the left group). */
+/* Import and Export on the footer's left, as in the mock-up (lot 4d: Export closes the left group). */
 .dlo-trap-editor .dlo-trap-footer button[data-action="exportTrap"] { margin-right: auto; }
+
+/* TRP-133: what is done to the trap on the scene, one row under the chain. */
+.dlo-trap-editor .dlo-trap-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.dlo-trap-editor .dlo-trap-tools button { width: auto; padding: 0 10px; }
 
 /* TRP-93: the banner image of an origin tile is a button (Enter and Space work), drawn like the plain image. */
 .dlo-trap-editor .dlo-trap-ident button.dlo-trap-img-edit { grid-row: span 2; width: 64px; height: 64px; padding: 0; margin: 0;
@@ -34,12 +38,16 @@
 .dlo-trap-editor .dlo-simple-problem, .dlo-trap-editor .dlo-simple-shared { color: var(--dlo-warn); }
 .dlo-trap-editor .dlo-strike-summary { margin: 4px 0 0; padding-left: 18px; }
 
-/* The bar of « Edit on the scene » sits on the page, outside any window: no system theme reaches it (the card ground stayed light
+/* The bar of an edit on the scene sits on the page, outside any window: no system theme reaches it (the card ground stayed light
    under the dark theme's light ink), so it carries its own dark ground and light ink. */
 .dlo-scene-edit-bar { --dlo-bar: var(--color-cool-5-90, rgb(11 10 19 / 90%)); --dlo-bar-ink: var(--color-light-2, #efe6d8);
   font-size: var(--font-size-14, 14px); box-shadow: 0 0 10px rgb(0 0 0 / 60%); }
 .dlo-scene-edit-bar button { color: var(--dlo-bar-ink); border: 1px solid var(--dlo-edge); background: rgb(255 255 255 / 12%); }
 .dlo-scene-edit-bar button:hover, .dlo-scene-edit-bar button:focus-visible { background: rgb(255 255 255 / 24%); }
+/* TRP-134: one button per region, with the colour of its part. */
+.dlo-scene-edit-bar button[data-role="trigger"] { border: 2px solid var(--dlo-section-trigger); }
+.dlo-scene-edit-bar button[data-role="origin"] { border: 2px solid var(--dlo-section-source); }
+.dlo-scene-edit-bar button[data-role="area"] { border: 2px solid var(--dlo-section-area); }
 
 /* The parts of the trap window: a title that stands above everything inside its part, and one colour per element of the trap —
    trigger red, origin purple, effect area orange (`--dlo-section-*`, darsh-loot.css), in the advanced and the simple view.

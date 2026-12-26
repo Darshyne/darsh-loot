@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toDraft, fromDraft, fieldsFor, draftChanges, setDraftValue, spotDc, setSpotDc, numberProblem, hasOwnOrigin, PREFIX, CARRIERS, prototypeSystem }
+import { toDraft, fromDraft, fieldsFor, draftChanges, setDraftValue, spotDc, setSpotDc, setSourceLike, numberProblem, hasOwnOrigin, PREFIX, CARRIERS, prototypeSystem }
   from "../module/scripts/core/trap-draft.mjs";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 import { normalizeHidden } from "../module/scripts/core/hidden.mjs";
@@ -209,6 +209,40 @@ describe("trap draft: one DC to spot (TRP-64)", () => {
     expect([d.hidden.dc, d.source.hidden.dc]).toEqual([18, 12]);
     const t = setSpotDc(toDraft("token", { hidden: { dc: 14 }, source: { hidden: { dc: 11 } } }), 16);
     expect([t.hidden.dc, t.source.hidden.dc]).toEqual([16, 11]);
+  });
+});
+
+describe("the origin found with its trigger (TRP-136)", () => {
+  const own = { enabled: true, skill: "inv", dc: 11, passive: 5, radius: 20, found: false, text: "holes" };
+  const like = { ...ZONE, source: { uuid: "Scene.s.Region.o", likeTrigger: true, hidden: own } };
+  it("what is written wins; nothing written: separate on a trap placed with an origin of its own, ticked otherwise", () => {
+    expect(toDraft("zone", like).source.likeTrigger).toBe(true);
+    expect(toDraft("zone", { ...like, source: { ...like.source, likeTrigger: false } }).source.likeTrigger).toBe(false);
+    expect(toDraft("zone", { ...like, source: { ...like.source, likeTrigger: null } }).source.likeTrigger).toBe(false);
+    expect(toDraft("zone", { source: { uuid: null } }).source.likeTrigger).toBe(true);
+    expect(toDraft("token", { triggerRegion: "Scene.s.Region.t" }).source.likeTrigger).toBe(false);
+    expect([toDraft("prototype", {}), toDraft("prototype", { source: { hidden: own } })].map(d => d.source.likeTrigger)).toEqual([true, false]);
+  });
+  it("one DC to spot while ticked, the origin's own is left alone", () => {
+    const d = toDraft("zone", like);
+    expect(spotDc(d)).toEqual({ value: 15, differs: false });
+    expect(draftChanges("zone", d, setSpotDc(d, 18))).toEqual({ "system.hidden.dc": 18 });
+  });
+  it("unticked on a trap that opened ticked: the trigger's settings as they are now, the origin's own text kept", () => {
+    const d = setDraftValue(toDraft("zone", like), "hidden.dc", 19);
+    const next = setSourceLike(d, false, toDraft("zone", like));
+    expect(next.source.likeTrigger).toBe(false);
+    expect(next.source.hidden).toEqual({ ...next.hidden, text: "holes" });
+    expect(d.source.hidden.dc).toBe(11);   // the draft given is not touched
+  });
+  it("ticked then unticked on a trap found apart: its own settings again", () => {
+    const initial = toDraft("zone", { ...like, source: { ...like.source, likeTrigger: false } });
+    const back = setSourceLike(setSourceLike(initial, true, initial), false, initial);
+    expect(draftChanges("zone", initial, back)).toEqual({});
+  });
+  it("a prototype's box goes with its settings to a new trap", () => {
+    expect(prototypeSystem({ enabled: true, disarmDc: 18 }).source.likeTrigger).toBe(true);
+    expect(prototypeSystem({ enabled: true, source: { hidden: own } }).source.likeTrigger).toBe(false);
   });
 });
 

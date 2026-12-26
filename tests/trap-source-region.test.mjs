@@ -6,7 +6,7 @@ import { describe, it, expect, beforeEach } from "vitest";
 import { world, put, square, state, arm, DAS } from "./fake-trap-scene.mjs";
 import { operation } from "../module/scripts/adapter/ledger.mjs";
 
-const { trapHandle, trapMasked, maskingRegions } = await import("../module/scripts/adapter/trapped.mjs");
+const { trapHandle, trapMasked, maskingRegions, concealedTraps, sourceKnown } = await import("../module/scripts/adapter/trapped.mjs");
 const { describeTrap, clearTrapGroups, outsideUsers, sceneTrapGroups } = await import("../module/scripts/adapter/trap-group.mjs");
 const { deletionPlan } = await import("../module/scripts/core/trap-group.mjs");
 const { sourceTile, trapSourceTiles, originTileUpdates, carriesObject } = await import("../module/scripts/adapter/trap-origin.mjs");
@@ -78,6 +78,26 @@ describe("the image shows with the source region's own detection (TRP-127)", () 
     await scene.tiles.get("img").update({ hidden: false, [`flags.${DAS}.-=concealedTile`]: null });
     await scene.regions.get("plate2").update({ hidden: true });
     expect(mine()).toEqual([{ _id: "img", hidden: true, [`flags.${DAS}.concealedTile`]: false }]);
+  });
+});
+
+describe("the origin found with its trigger (TRP-136)", () => {
+  const toFind = t => concealedTraps(scene).filter(x => x.doc === t.doc).map(x => x.kind);
+  it("ticked: one thing to find, the image hidden while the trigger is, shown with it", async () => {
+    const t = trap();
+    await t.doc.update({ "system.source.likeTrigger": true, "system.source.hidden": { enabled: true, found: true } });
+    expect(toFind(t)).toEqual(["trap"]);
+    expect([sourceKnown(t.h()), t.h().source.hidden.found]).toEqual([false, false]);
+    await t.doc.update({ "system.hidden.found": true });
+    expect([toFind(t), sourceKnown(t.h())]).toEqual([[], true]);
+  });
+  it("unticked, or never written: found on its own", async () => {
+    const t = trap();
+    await t.doc.update({ "system.hidden.found": true, "system.source.hidden": { enabled: true, found: false } });
+    for ( const like of [null, false] ) {
+      await t.doc.update({ "system.source.likeTrigger": like });
+      expect([toFind(t), sourceKnown(t.h())]).toEqual([["trapSource"], false]);
+    }
   });
 });
 

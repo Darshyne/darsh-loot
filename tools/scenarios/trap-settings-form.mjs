@@ -7,7 +7,7 @@
  *  2. the NPC token's and its prototype's windows: the same box and button in the Identity tab, nothing else of the trap;
  *  3. the container's window: Contents, Lock, Cache, then « Trap » with the box and « Trap… » only;
  *  4. the trap zone's behavior window and the GM menu's « Settings » open the trap window (one window per trap);
- *  5. « Edit on the scene » on the origin tile: the window steps aside, a « Done » bar shows; the tile moved, then « Cancel »: the tile
+ *  5. « Edit the image » on the origin tile (TRP-134): the window steps aside, a « Done » bar shows; the tile moved, then « Cancel »: the tile
  *     is back where it was;
  *  6. the window closed by its cross in the middle of an edit: the tile and the zone are put back, the bar goes, no error;
  *  7. a number out of its bounds (disarm DC 41): the field is marked, « Save » refuses, nothing is written.
@@ -177,7 +177,7 @@ export default {
       if ( !editor ) return { opened: false };
       editor.changeTab("advanced", "view");
       await new Promise(r => setTimeout(r, 300));
-      const button = editor.element.querySelector('[data-action="editOnScene"][data-uuid="' + args.tile + '"]');
+      const button = editor.element.querySelector('[data-action="editImage"]');
       const out = { opened: true, button: !!button };
       if ( !button ) return out;
       const zoneRegion = fromUuidSync(args.zone).parent;
@@ -189,7 +189,7 @@ export default {
       out.minimized = editor.minimized;
       out.controlled = fromUuidSync(args.tile).object?.controlled ?? false;
       await fromUuidSync(args.tile).update({ x: 400, y: 600 });
-      bar?.querySelector("button")?.click();
+      bar?.querySelector(".dlo-scene-edit-done")?.click();
       await until(() => !editor.minimized, 3000);
       out.moved = fromUuidSync(args.tile).x;
       out.layerBack = canvas.activeLayer?.options?.name ?? canvas.activeLayer?.constructor.name;
@@ -202,7 +202,7 @@ export default {
       out.zoneBack = shapes() === zoneBefore;
       return out;`, setup);
     ctx.log(`edit on the scene: ${JSON.stringify(edit)}`);
-    if ( !ctx.expect(edit?.opened && edit.button, "« Edit on the scene » on the origin tile") ) return;
+    if ( !ctx.expect(edit?.opened && edit.button, "« Edit the image » on the origin tile") ) return;
     ctx.expect(edit.bar && edit.minimized && edit.controlled, `the window steps aside, the tile is selected, « Done » shows (${JSON.stringify(edit)})`);
     ctx.expect(edit.moved === 400 && edit.closed && edit.back?.x === 100 && edit.back.y === 100, `« Cancel » puts the tile back (${JSON.stringify(edit.back)})`);
     ctx.expect(edit.zoneBack, `and the rest of the trap, which followed it as a block (followed: ${edit.zoneFollowed})`);
@@ -220,7 +220,7 @@ export default {
       const errors = [];
       const onError = e => errors.push(String(e.reason?.message ?? e.message ?? e));
       window.addEventListener("unhandledrejection", onError);
-      editor.element.querySelector('[data-action="editOnScene"][data-uuid="' + args.tile + '"]')?.click();
+      editor.element.querySelector('[data-action="editImage"]')?.click();
       const bar = await until(() => document.querySelector(".dlo-scene-edit-bar"));
       await fromUuidSync(args.tile).update({ x: 500, y: 500 });
       const moved = fromUuidSync(args.tile).x;
@@ -233,7 +233,7 @@ export default {
         barGone: !document.querySelector(".dlo-scene-edit-bar"), closed: !editor.rendered, errors };`, setup);
     ctx.log(`cross: ${JSON.stringify(cross)}`);
     ctx.expect(cross?.bar && cross.moved === 500 && cross.back === 100 && cross.zoneBack,
-      `closed by its cross during « Edit on the scene »: the tile and the zone are put back (${JSON.stringify(cross)})`);
+      `closed by its cross during « Edit the image »: the tile and the zone are put back (${JSON.stringify(cross)})`);
     ctx.expect(cross?.barGone && cross.closed && !cross.errors.length, "the « Done » bar goes with the window, no error");
 
     // 7. A number out of its bounds.

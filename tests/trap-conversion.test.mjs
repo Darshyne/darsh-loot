@@ -674,12 +674,13 @@ describe("the zone trap given another trigger and another image since", () => {
     const scene = await world();
     const vase = put(scene, "Tile", { _id: "vase", x: 1300, y: 1300, texture: { src: "vase.webp" } });
     let behavior = await convertToken(scene.tokens.get("tok"));
-    await behavior.update({ "system.source": { uuid: vase.uuid, hidden: { enabled: true, found: true } } });
+    // An origin found on its own (TRP-136): a converted trap whose token was trigger and origin has one detection for both.
+    await behavior.update({ "system.source": { uuid: vase.uuid, likeTrigger: false, hidden: { enabled: true, found: true } } });
     await syncTrapParts(scene);
     await putTokenBack(scene, behavior.id);
     expect(vase.hidden).toBe(false);
     behavior = await convertToken(scene.tokens.get("tok"));
-    await behavior.update({ "system.source": { uuid: vase.uuid, hidden: { enabled: true, found: false } } });
+    await behavior.update({ "system.source": { uuid: vase.uuid, likeTrigger: false, hidden: { enabled: true, found: false } } });
     await scene.tokens.get("other").update({ [`flags.${DAS}.trap.source`]: { uuid: vase.uuid, hidden: { enabled: true, found: false } } });
     await syncTrapParts(scene);
     await putTokenBack(scene, behavior.id);

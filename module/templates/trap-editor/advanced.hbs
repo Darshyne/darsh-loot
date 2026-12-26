@@ -8,12 +8,14 @@
     <a class="dlo-part-area" data-action="goCard" data-card="area"><i class="fa-solid fa-bullseye" inert></i> {{localize "DLO.TrapEditor.Card.Area"}}</a>
   </div>
 
+  {{#if tools}}{{> "modules/darsh-loot/templates/trap-editor/tools.hbs"}}{{/if}}
+
   {{> "modules/darsh-loot/templates/trap-editor/kind.hbs"}}
 
   {{!-- Card 1: the trigger --}}
   <fieldset class="card dlo-trap-el dlo-trap-part dlo-part-trigger" data-card="trigger">
     <legend><i class="fa-solid fa-shoe-prints" inert></i> {{localize "DLO.TrapEditor.Card.Trigger"}} <small>{{localize "DLO.TrapEditor.Card.TriggerHint"}}</small></legend>
-    {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.trigger pickLabel="DLO.TrapEditor.Element.PickOther" clearHint="DLO.TrapEditor.Element.ClearTrigger"}}
+    {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.trigger}}
     {{#if has.activation}}
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.GoesOff"}}</label>
@@ -52,11 +54,11 @@
   {{!-- Card 2: the origin --}}
   <fieldset class="card dlo-trap-el dlo-trap-part dlo-part-origin" data-card="origin">
     <legend><i class="fa-solid fa-crosshairs" inert></i> {{localize "DLO.TrapEditor.Card.Origin"}} <small>{{localize "DLO.TrapEditor.Card.OriginHint"}}</small></legend>
-    {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.origin pickLabel="DLO.TrapEditor.Element.Pick" clearHint="DLO.TrapEditor.Element.ClearOrigin"}}
+    {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.origin}}
     <p class="hint">{{localize "DLO.TrapEditor.Card.OriginKinds"}}</p>
     {{#if has.source_hidden}}
     {{> "modules/darsh-loot/templates/trap-editor/detect.hbs" prefix="source.hidden" block=draft.source.hidden skills=lists.skills
-        title="DLO.TrapEditor.Detect.OriginTitle" hint="DLO.TrapEditor.Detect.OriginHint" found="DLO.TrapEditor.Detect.FoundOrigin"
+        same="source.likeTrigger" sameChecked=draft.source.likeTrigger title="DLO.TrapEditor.Detect.OriginTitle" hint="DLO.TrapEditor.Detect.OriginHint" found="DLO.TrapEditor.Detect.FoundOrigin"
         textHint="DLO.TrapEditor.Detect.OriginTextHint"}}
     {{/if}}
   </fieldset>
@@ -64,7 +66,7 @@
   {{!-- Card 3: the effect area --}}
   <fieldset class="card dlo-trap-el dlo-trap-part dlo-part-area" data-card="area">
     <legend><i class="fa-solid fa-bullseye" inert></i> {{localize "DLO.TrapEditor.Card.Area"}} <small>{{localize "DLO.TrapEditor.Card.AreaHint"}}</small></legend>
-    {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.area pickLabel="DLO.TrapEditor.Element.Pick" clearHint="DLO.TrapEditor.Element.ClearArea"}}
+    {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.area}}
     {{#if is.opener}}<p class="hint">{{localize "DLO.TrapEditor.Card.AreaOpener"}}</p>{{/if}}
     {{!-- What strikes: a box of the effect area's part (owner, 2026-12-26) --}}
     <fieldset class="dlo-trap-sub dlo-trap-strike">

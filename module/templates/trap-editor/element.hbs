@@ -1,36 +1,15 @@
-{{!-- One element of the trap (trigger, origin, effect area): described in words, its buttons, its id folded (TRP-63). --}}
+{{!-- One element of the trap (trigger, origin, effect area): described in words, its image, its id folded (TRP-63, TRP-135). --}}
 <div class="dlo-trap-where">
   <span class="dlo-trap-what"><i class="{{el.where.icon}}" inert></i> {{el.where.lead}} <b>{{el.where.name}}</b>{{#if el.where.details}} · {{el.where.details}}{{/if}}</span>
-  {{#if el.pick}}
-  <button type="button" data-action="pick" data-path="{{el.path}}" data-types="{{el.types}}">
-    <i class="fa-solid fa-hand-pointer" inert></i> {{localize pickLabel}}
-  </button>
-  {{/if}}
-  {{#if el.edit}}
-  <button type="button" data-action="editOnScene" data-uuid="{{el.edit}}">
-    <i class="fa-solid fa-up-down-left-right" inert></i> {{localize "DLO.TrapEditor.SceneEdit.Button"}}
-  </button>
-  {{/if}}
-  {{#if el.clear}}
-  <button type="button" data-action="clearElement" data-path="{{el.path}}" data-tooltip="{{localize clearHint}}">
-    <i class="fa-solid fa-rotate-left" inert></i> {{localize "DLO.TrapEditor.Element.None"}}
-  </button>
-  {{/if}}
 </div>
 {{#if el.image}}
 <div class="dlo-trap-where">
-  <span class="dlo-trap-what"><i class="fa-solid fa-image" inert></i> {{localize "DLO.TrapEditor.Element.Image"}} <b>{{el.image.name}}</b></span>
-  {{#if el.image.uuid}}
-  <button type="button" data-action="editOnScene" data-uuid="{{el.image.uuid}}">
-    <i class="fa-solid fa-image" inert></i> {{localize "DLO.TrapEditor.Element.MoveImage"}}
-  </button>
-  {{/if}}
+  <span class="dlo-trap-what"><i class="fa-solid fa-image" inert></i> {{localize "DLO.TrapEditor.Element.Image"}} <b>{{el.image}}</b></span>
 </div>
 {{/if}}
-{{#if el.showId}}
+{{#if el.uuid}}
 <details class="dlo-trap-id">
   <summary>{{localize "DLO.TrapEditor.Element.Id"}}</summary>
-  {{#if el.uuid}}<code>{{el.uuid}}</code>{{/if}}
-  <input type="text" data-draft="{{el.path}}" value="{{el.uuid}}" placeholder="{{localize "DLO.TrapEditor.Element.Paste"}}">
+  <code>{{el.uuid}}</code>
 </details>
 {{/if}}

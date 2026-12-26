@@ -1,0 +1,72 @@
+/**
+ * TRP-133, TRP-134 (owner, 2026-12-26): the row of buttons at the top of the advanced view — « Group / Ungroup the elements », « Edit
+ * the regions », « Edit the image » — in place of the buttons each part carried. What each one acts on is read from the window's draft;
+ * one with nothing to act on is greyed, the reason in its tooltip. The gestures themselves are `actions` (runtime/trap-scene-edit.mjs).
+ */
+import { loc } from "../shared.mjs";
+import { sourceTile } from "../adapter/trap-origin.mjs";
+
+/** The name of each part, as on its card. */
+const PARTS = Object.freeze({ trigger: "TrapEditor.Card.Trigger", origin: "TrapEditor.Card.Origin", area: "TrapEditor.Card.Area" });
+
+const placed = uuid => (uuid ? fromUuidSync(uuid, { strict: false }) : null);
+
+/**
+ * The trap's regions as the draft names them, in the order of events, and its origin's image. A region with two parts (« The square
+ * alone », a hazard's area) is listed once. A chest's own region is the chest, a trap token's squares are the token: neither is listed.
+ * @param {{ carrier: object, draft: object }} app
+ * @returns {{ regions: { doc: RegionDocument, roles: string[] }[], image: TileDocument|null }}
+ */
+export function sceneElements({ carrier, draft }) {
+  const zone = carrier.kind === "zone";
+  const own = zone ? carrier.doc.region : null;
+  const origin = placed(draft.source.uuid);
+  const parts = [["trigger", (draft.variant === "hazard") ? null : (placed(draft.triggerRegion) ?? own)], ["origin", origin],
+    ["area", zone ? own : placed(draft.effectRegion)]];
+  const regions = new Map();
+  for ( const [role, doc] of parts ) {
+    if ( doc?.documentName !== "Region" ) continue;
+    if ( regions.has(doc) ) regions.get(doc).roles.push(role);
+    else regions.set(doc, { doc, roles: [role] });
+  }
+  return { regions: [...regions.values()], image: sourceTile(origin) };
+}
+
+/** Why these elements cannot be edited on the scene now, as a lang key, or null: none, or none of them on the scene shown. */
+function refusal(docs, none) {
+  if ( !docs.length ) return none;
+  return docs.some(d => (d.parent === canvas.scene) && d.object) ? null : "TrapEditor.Element.OtherScene";
+}
+
+/**
+ * The two scene buttons of the row, or null for a prototype (a model: nothing of it is on a scene).
+ * @returns {{ regions: { locked: boolean, tip: string }, image: { locked: boolean, tip: string } }|null}
+ */
+export function sceneToolsContext(app) {
+  if ( app.carrier.kind === "prototype" ) return null;
+  const { regions, image } = sceneElements(app);
+  const button = (reason, tip) => ({ locked: !!reason, tip: loc(reason ?? tip) });
+  return {
+    regions: button(refusal(regions.map(r => r.doc), "TrapEditor.SceneEdit.NoRegion"), "TrapEditor.SceneEdit.RegionsTip"),
+    image: button(refusal(image ? [image] : [], "TrapEditor.SceneEdit.NoImage"), "TrapEditor.SceneEdit.ImageTip")
+  };
+}
+
+/** The core's gestures, then « Done »; what the trap's elements were is kept for « Cancel » (TRP-95). */
+async function edit(app, elements) {
+  const keep = before => { for ( const [key, data] of before ) if ( !app.sceneSnapshots.has(key) ) app.sceneSnapshots.set(key, data); };
+  if ( await app.actions.editOnScene?.(elements, app, keep) ) app.render();
+}
+
+function onEditRegions() {
+  const { regions } = sceneElements(this);
+  return edit(this, regions.map(({ doc, roles }) => ({ uuid: doc.uuid, role: roles[0], label: roles.map(r => loc(PARTS[r])).join(" · ") })));
+}
+
+function onEditImage() {
+  const { image } = sceneElements(this);
+  return image ? edit(this, [{ uuid: image.uuid, role: "origin", label: "" }]) : null;
+}
+
+/** The actions of this part, merged into the window's `DEFAULT_OPTIONS.actions` (called with the window as `this`). */
+export const SCENE_ACTIONS = { editRegions: onEditRegions, editImage: onEditImage };

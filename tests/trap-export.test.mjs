@@ -42,6 +42,17 @@ describe("trap-export: what goes into the file", () => {
     expect(s.source.hidden.dc).toBe(12);
   });
 
+  it("« Same as the trigger » (TRP-136) travels; a file from before the box describes an origin found on its own", () => {
+    const like = toDraft("zone", { ...RAW, source: { ...RAW.source, likeTrigger: true } });
+    expect(exportedSettings(like).source.likeTrigger).toBe(true);
+    const born = toDraft("zone", { source: { likeTrigger: true } });
+    const take = settings => importPlan({ kind: "zone", settings }, born).draft.source;
+    expect(take({ source: { hidden: { dc: 12 } } })).toMatchObject({ likeTrigger: false, hidden: { dc: 12 } });
+    expect(take({ source: { likeTrigger: true, hidden: { dc: 12 } } }).likeTrigger).toBe(true);
+    expect(take({ hidden: { dc: 12 } }).likeTrigger).toBe(true);
+    expect(importPlan({ kind: "zone", settings: { source: { likeTrigger: "yes" } } }, born)).toMatchObject({ refused: ["source.likeTrigger"] });
+  });
+
   it("a DMG actor goes as a link only: no text, no image, no data", () => {
     const file = exportTrap(toDraft("zone", { ...RAW, actor: DMG }), { name: "Roof", actor: { uuid: DMG, name: "Collapsing Roof" } });
     expect(file.actor).toEqual({ name: "Collapsing Roof", link: { uuid: DMG, module: "dnd-dungeon-masters-guide" } });

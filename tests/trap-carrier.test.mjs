@@ -34,7 +34,7 @@ describe("the new trap's fields", () => {
   it("armed, hidden, locked, clean state, no effect area, the object as origin", () => {
     expect(carrierTrapFields("Actor.A")).toEqual({
       enabled: true, actor: "Actor.A", effectRegion: null, armed: true, disarmed: false, triggeredAt: null, linked: true,
-      hidden: { enabled: true, found: false }, source: { uuid: null, hidden: { enabled: true, found: false } }
+      hidden: { enabled: true, found: false }, source: { uuid: null, likeTrigger: true, hidden: { enabled: true, found: false } }
     });
     expect(carrierTrapFields(undefined).actor).toBeNull();
   });

@@ -30,6 +30,8 @@ const TOOLS = `
   const until = async (test, ms=8000) => { for ( let i = 0; i < ms / 100; i++ ) { const r = test(); if ( r ) return r; await new Promise(r => setTimeout(r, 100)); } return null; };
   const api = game.modules.get("darsh-loot").api;
   const scene = game.scenes.get(args.scene);
+  // An origin found on its own: a new trap's is found with its trigger (TRP-136, tools/scenarios/piege-source-idem.mjs).
+  const APART = { system: { source: { likeTrigger: false } } };
   const shape = r => { const s = r?.shapes?.[0]; return s ? { type: s.type, x: s.x, y: s.y, w: s.width, h: s.height, n: s.offsets?.length ?? null } : null; };
   // A review trap leaves the scene at the end of its step, so the player side counts only its own trap.
   const drop = async made => {
@@ -60,7 +62,7 @@ async function originOrders(ctx, gm, setup) {
   const cases = [["one", "origin", 1250, 250], ["one", "trigger", 1650, 250], ["cell", "origin", 1250, 650], ["cell", "trigger", 1650, 650]];
   for ( const [area, first, x, y] of cases ) {
     const r = await gm(`
-      const made = await api.createTrap({ scene, point: { x: args.x, y: args.y }, area: args.area, level: args.upper, name: "DAS test order" });
+      const made = await api.createTrap({ scene, point: { x: args.x, y: args.y }, area: args.area, level: args.upper, name: "DAS test order", ...APART });
       const tile = () => scene.tiles.get(made.image.id);
       const keys = args.first === "origin" ? ["system.source.hidden.found", "system.hidden.found"] : ["system.hidden.found", "system.source.hidden.found"];
       await made.behavior.update({ [keys[0]]: true });
@@ -153,8 +155,8 @@ async function secrecy(ctx, gm, setup) {
     // The decoration is there first: the trap made on its square must not hide it (the trigger's sync runs when the trap is made).
     const [deco] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/item-bag.svg" }, x: 1100, y: 300, width: 100,
       height: 100, levels: [args.ground], hidden: false }]);
-    const one = await api.createTrap({ scene, point: { x: 1150, y: 350 }, area: "one", level: args.ground, name: "DAS test secret" });
-    const two = await api.createTrap({ scene, point: { x: 1150, y: 750 }, area: "one", level: args.ground, name: "DAS test out of play" });
+    const one = await api.createTrap({ scene, point: { x: 1150, y: 350 }, area: "one", level: args.ground, name: "DAS test secret", ...APART });
+    const two = await api.createTrap({ scene, point: { x: 1150, y: 750 }, area: "one", level: args.ground, name: "DAS test out of play", ...APART });
     await new Promise(r => setTimeout(r, 1500));
     return { one: { behavior: one.behavior.uuid, trigger: one.trigger.id, effect: one.effect.id, origin: one.origin.id, image: one.image.id },
       two: { behavior: two.behavior.uuid, trigger: two.trigger.id, effect: two.effect.id, origin: two.origin.id, image: two.image.id }, deco: deco.id };`, setup);
@@ -262,12 +264,12 @@ async function hazardRoundTrip(ctx, gm, setup) {
  */
 async function backInPlay(ctx, gm, setup) {
   const made = await gm(`
-    const one = await api.createTrap({ scene, point: { x: 1550, y: 750 }, area: "one", level: args.ground, name: "DAS test back in play" });
+    const one = await api.createTrap({ scene, point: { x: 1550, y: 750 }, area: "one", level: args.ground, name: "DAS test back in play", ...APART });
     const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [1800, 1100, 1800, 1300], door: 1 }]);
     await api.createTrap({ carrier: door });
     const [statue] = await scene.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/statue.svg" }, x: 1700, y: 1150, width: 100,
       height: 100, levels: [args.ground], hidden: false }]);
-    await door.update({ "flags.darsh-loot.trap.source": { uuid: statue.uuid, hidden: { enabled: true, found: false } } });
+    await door.update({ "flags.darsh-loot.trap.source": { uuid: statue.uuid, likeTrigger: false, hidden: { enabled: true, found: false } } });
     await new Promise(r => setTimeout(r, 1500));
     return { zone: one.behavior.uuid, zoneTile: one.image.id, zoneRegions: [one.trigger.id, one.effect.id, one.origin.id], door: door.uuid, doorTile: statue.id };`, setup);
   if ( !ctx.expect(made?.doorTile, `back in play: a zone and a door with a tile origin (${JSON.stringify(made)})`) ) return;
@@ -320,7 +322,7 @@ async function chestImage(ctx, gm, setup) {
     const [chest] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test chest image", levels: [args.ground],
       shapes: [{ type: "rectangle", x: 300, y: 1500, width: 100, height: 100 }], behaviors: [{ type: "darsh-loot.container", name: "Chest" }],
       flags: { "darsh-loot": { tile: image.id } } }]);
-    const other = await api.createTrap({ scene, point: { x: 750, y: 1550 }, area: "cell", level: args.ground, name: "DAS test other" });
+    const other = await api.createTrap({ scene, point: { x: 750, y: 1550 }, area: "cell", level: args.ground, name: "DAS test other", ...APART });
     await other.behavior.update({ "system.source": { uuid: image.uuid, hidden: { enabled: true, found: true } } });
     await new Promise(r => setTimeout(r, 1500));
     return { image: image.id, chest: chest.id, other: { trigger: other.trigger.id, origin: other.origin.id, image: other.image.id } };`, setup);
@@ -450,7 +452,7 @@ export default {
     // 5. Player side.
     if ( !setup.token ) { ctx.log("no character owned by « claude player »: player side not applicable"); return; }
     const trap = await gm(`
-      const made = await api.createTrap({ scene, point: { x: 550, y: 350 }, area: "one", level: args.ground, name: "DAS test seen trap" });
+      const made = await api.createTrap({ scene, point: { x: 550, y: 350 }, area: "one", level: args.ground, name: "DAS test seen trap", ...APART });
       return { behavior: made.behavior.uuid, trigger: made.trigger.id, effect: made.effect.id, image: made.image.id };`, setup);
     // `force: false` reads what is drawn without redrawing first: what the module's own hooks drew.
     const look = (force = true) => ctx.asPlayer(`

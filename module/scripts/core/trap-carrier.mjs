@@ -29,7 +29,7 @@ export function carrierTrapFields(actor) {
     enabled: true, actor: actor ?? null, effectRegion: null,
     armed: true, disarmed: false, triggeredAt: null, linked: true,
     hidden: { enabled: true, found: false },
-    source: { uuid: null, hidden: { enabled: true, found: false } }
+    source: { uuid: null, likeTrigger: true, hidden: { enabled: true, found: false } }
   };
 }
 
