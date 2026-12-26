@@ -125,7 +125,7 @@
       },
       "AdvancedTraps": {
         "Name": "Mode piège avancé",
-        "Hint": "Hors combat, un piège qui part arrête les déplacements, met le jeu en pause (réglage suivant) et lance un combat avec les personnages des joueurs de la scène (les personnages Surpris si personne ne l'avait repéré) ; le piège agit à son initiative (20 par défaut). En combat, on ne relance pas l'initiative. Dans les deux cas, pas de jet automatique : le MJ donne à chaque créature de la zone l'Avantage ou le Désavantage, puis lance le piège. Éteint : le piège frappe aussitôt."
+        "Hint": "Hors combat, un piège qui se déclenche arrête les déplacements, met le jeu en pause (réglage suivant) et lance un combat avec les personnages des joueurs de la scène (les personnages Surpris si personne ne l'avait repéré) ; le piège agit à son initiative (20 par défaut). En combat, on ne relance pas l'initiative. Dans les deux cas, pas de jet automatique : le MJ donne à chaque créature de la zone l'Avantage ou le Désavantage, puis lance le piège. Éteint : le piège frappe aussitôt."
       },
       "TrapImmunities": {
         "Name": "Pièges : immunités d’objet",
@@ -136,8 +136,8 @@
         "Hint": "Les coffres, tas et pièges posés par le module se dessinent au plus à cette part de leurs cases, pour laisser de l'air autour. Affichage seulement : la zone de fouille ou de déclenchement garde ses cases. Les tuiles de votre carte transformées en zone ne changent pas."
       },
       "TrapPause": {
-        "Name": "Pause quand un piège part",
-        "Hint": "Mode piège avancé, hors combat : le jeu se met en pause quand un piège part. Éteint : pas de pause, seuls les déplacements s'arrêtent, et le combat du piège commence."
+        "Name": "Pause quand un piège se déclenche",
+        "Hint": "Mode piège avancé, hors combat : le jeu se met en pause quand un piège se déclenche. Éteint : pas de pause, seuls les déplacements s'arrêtent, et le combat du piège commence."
       },
       "Pickpocket": {
         "Name": "Vol à la tire",
@@ -738,7 +738,7 @@
           },
           "text": {
             "label": "Texte de découverte",
-            "hint": "Ce que lit le joueur qui la trouve. Vide : un texte générique (« Vous remarquez une cachette. »)."
+            "hint": "Texte lu par le joueur qui la trouve. Vide : un texte générique (« Vous remarquez une cachette. »)."
           }
         }
       },
@@ -791,7 +791,7 @@
       "NotDisarmable": "Désamorçage impossible pour {hazard}."
     },
     "TrapZone": {
-      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le fait partir : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun. Un déclencheur ou une source repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; le chemin du moteur évite un déclencheur repéré. L'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
+      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le déclenche : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et l'origine se repèrent chacun. Un déclencheur ou une origine repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; le chemin du moteur évite un déclencheur repéré. L'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
       "FIELDS": {
         "variant": {
           "label": "Genre",
@@ -815,24 +815,24 @@
         },
         "minSize": {
           "label": "Taille minimale",
-          "hint": "La plus petite créature qui le fait partir. Petite par défaut : un rat, un familier Très petit passent dessus."
+          "hint": "La plus petite créature qui le déclenche. Petite par défaut : un rat, un familier Très petit passent dessus."
         },
         "height": {
           "label": "Hauteur",
-          "hint": "Au-dessus du sol de la zone (unités de la scène), un token ne déclenche pas : une créature qui vole passe. 0 : seulement ce qui touche le sol."
+          "hint": "Au-dessus du sol de la zone (unités de la scène), un token ne déclenche pas : une créature qui vole passe. 0 : seules les créatures au sol le déclenchent."
         },
         "source": {
-          "label": "Source",
-          "hint": "D'où part l'effet (les orifices dans le mur, la statue).",
+          "label": "Origine",
+          "hint": "D'où vient l'effet (les orifices dans le mur, la statue).",
           "uuid": {
-            "label": "Source",
+            "label": "Origine",
             "hint": "Une région ou une tuile de la scène, choisie sur la carte. Vide : le déclencheur lui-même. Repérée, elle montre aussi la zone d'effet."
           },
           "hidden": {
-            "label": "Source cachée",
+            "label": "Origine cachée",
             "enabled": {
               "label": "Cachée",
-              "hint": "On ne voit pas la source tant qu'un personnage ne l'a pas trouvée (Perception passive, ou « Fouiller les environs »). Son propre DD : trouver la source ne trouve pas le reste."
+              "hint": "On ne voit pas l'origine tant qu'un personnage ne l'a pas trouvée (Perception passive, ou « Fouiller les environs »). Son propre DD : trouver l'origine ne révèle pas le reste."
             },
             "skill": {
               "label": "Compétence",
@@ -856,7 +856,7 @@
             },
             "text": {
               "label": "Texte de découverte",
-              "hint": "Ce que lit le joueur qui la trouve. Vide : un texte générique."
+              "hint": "Texte lu par le joueur qui la trouve. Vide : un texte générique."
             }
           }
         },
@@ -900,11 +900,11 @@
         },
         "hidden": {
           "label": "Déclencheur caché",
-          "hint": "Comment se trouve le déclencheur (la dalle). La source a sa propre détection."
+          "hint": "Comment se trouve le déclencheur (la dalle). L'origine a sa propre détection."
         },
         "activation": {
           "label": "Déclenchement",
-          "hint": "Ce qui fait partir le piège : un token qui entre dans le déclencheur (une dalle), un clic sur le déclencheur (un levier ou un bouton piégé : curseur main, à portée), ou les deux. Au clic, le déclencheur reste visible des joueurs ; seul le piège est caché."
+          "hint": "Le piège se déclenche quand un token entre dans le déclencheur (une dalle), quand un personnage clique sur le déclencheur (un levier ou un bouton piégé : curseur main, à portée), ou dans les deux cas. Au clic, le déclencheur reste visible des joueurs ; seul le piège est caché."
         }
       },
       "Rearm": {
@@ -949,7 +949,7 @@
     },
     "TrapRelay": {
       "Name": "DAS · Déclencheur de piège",
-      "Hint": "Ajouté par DAS · Butin et commerce sur la région choisie comme déclencheur d'un piège : un token qui y entre fait partir ce piège. Rien à régler.",
+      "Hint": "Ajouté par DAS · Butin et commerce sur la région choisie comme déclencheur d'un piège : un token qui y entre déclenche ce piège. Rien à régler.",
       "FIELDS": {
         "trap": {
           "label": "Piège",
@@ -1002,7 +1002,7 @@
       "FIELDS": {
         "trap": {
           "label": "Coffre piégé",
-          "hint": "Un piège qui part quand on ouvre le coffre, ou quand on rate son crochetage.",
+          "hint": "Un piège qui se déclenche à l'ouverture du coffre, ou quand son crochetage échoue.",
           "enabled": {
             "label": "Piégé",
             "hint": "Le coffre porte un piège."
@@ -1081,7 +1081,7 @@
             },
             "text": {
               "label": "Texte de découverte",
-              "hint": "Ce que lit le joueur qui le trouve. Vide : « Vous remarquez un piège. »"
+              "hint": "Texte lu par le joueur qui le trouve. Vide : « Vous remarquez un piège. »"
             }
           },
           "initiative": {
@@ -1089,17 +1089,17 @@
             "hint": "Sa place dans l'initiative en mode piège avancé (20 par défaut)."
           },
           "source": {
-            "label": "Source",
-            "hint": "D'où part l'effet, si ce n'est pas le conteneur lui-même.",
+            "label": "Origine",
+            "hint": "D'où vient l'effet, si ce n'est pas le conteneur lui-même.",
             "uuid": {
-              "label": "Source",
+              "label": "Origine",
               "hint": "Une région ou une tuile de la scène, choisie sur la carte. Vide : le conteneur lui-même."
             },
             "hidden": {
-              "label": "Source cachée",
+              "label": "Origine cachée",
               "enabled": {
                 "label": "Cachée",
-                "hint": "On ne voit pas la source tant qu'un personnage ne l'a pas trouvée (Perception passive, ou « Fouiller les environs »). Son propre DD : trouver la source ne trouve pas le reste."
+                "hint": "On ne voit pas l'origine tant qu'un personnage ne l'a pas trouvée (Perception passive, ou « Fouiller les environs »). Son propre DD : trouver l'origine ne révèle pas le reste."
               },
               "skill": {
                 "label": "Compétence",
@@ -1123,7 +1123,7 @@
               },
               "text": {
                 "label": "Texte de découverte",
-                "hint": "Ce que lit le joueur qui la trouve. Vide : un texte générique."
+                "hint": "Texte lu par le joueur qui la trouve. Vide : un texte générique."
               }
             }
           }
@@ -1146,7 +1146,7 @@
         "StillPlaying": "Le piège de la porte n'a pas fini d'agir. Ouvrez-la quand ce sera terminé.",
         "NoGM": "La porte ne bouge pas : rien ne se passe sans MJ connecté.",
         "Stuck": "La porte ne s'ouvre pas. Essayez encore.",
-        "NotSetOff": "Une porte piégée a été ouverte sans aucune créature à moins de {distance} : son piège n'est pas parti et reste armé.",
+        "NotSetOff": "Une porte piégée a été ouverte sans aucune créature à moins de {distance} : son piège ne s'est pas déclenché et reste armé.",
         "SetOffFromAfar": "{user} a voulu ouvrir de loin une porte piégée : le piège s'est déclenché et la porte reste fermée. Il ne touche que les créatures à sa portée, s'il y en a.",
         "Holds": "{name} a brisé la serrure, mais la porte tient encore : elle reste fermée pour l'instant.",
         "ReleaseText": "La porte reste fermée tant que son piège n'a pas fini d'agir. Vous pouvez l'ouvrir quand même : elle s'ouvrira alors pour tout le monde. Le piège, lui, continue.",
@@ -1237,7 +1237,7 @@
       "Removed": "Supprimé avec eux :",
       "TurnedOff": "Leur piège est retiré ; le conteneur ou la porte reste, avec son contenu :",
       "Kept": "Gardé :",
-      "Warn": "Ces mécanismes ne le feront plus partir :",
+      "Warn": "Ces mécanismes ne le déclencheront plus :",
       "Restore": "Un message privé te permettra de restaurer le piège pendant 10 minutes.",
       "Yes": "Supprimer le piège",
       "No": "Annuler",
@@ -1389,7 +1389,7 @@
       },
       "Trap": {
         "Legend": "Piège",
-        "Hint": "Ce qui frappe : l'acteur piège (un piège du DMG 2024, ou un PNJ fait main), son activité, sa place dans l'initiative."
+        "Hint": "L'effet du piège : l'acteur piège (un piège du DMG 2024, ou un PNJ fait main), son activité, sa place dans l'initiative."
       },
       "Contents": {
         "Legend": "Contenu",
@@ -1438,7 +1438,7 @@
       "Disarm": "Désamorçage…"
     },
     "MechanismZone": {
-      "Hint": "Un levier, un bouton ou une dalle : au clic (à portée) ou quand un token y entre, le MJ actif fait ses actions — ouvrir ou verrouiller une porte, allumer une lumière, montrer une tuile, jouer un son, faire partir un piège, lancer une macro. À bascule, chaque fois inverse la précédente.",
+      "Hint": "Un levier, un bouton ou une dalle : au clic (à portée) ou quand un token y entre, le MJ actif fait ses actions — ouvrir ou verrouiller une porte, allumer une lumière, montrer une tuile, jouer un son, déclencher un piège, lancer une macro. À bascule, chaque fois inverse la précédente.",
       "Sheet": "DAS · Mécanisme (actions)",
       "Activation": {
         "click": "Au clic",
@@ -1461,7 +1461,7 @@
         },
         "mode": {
           "label": "Fonctionnement",
-          "hint": "À bascule : deux positions, et chaque actionnement inverse les actions (la porte ouverte se referme ; un piège ne repart pas). Une seule fois : ensuite, rien ne se passe. À chaque fois : les mêmes actions."
+          "hint": "À bascule : deux positions, et chaque actionnement inverse les actions (la porte ouverte se referme ; un piège ne se déclenche pas une seconde fois). Une seule fois : ensuite, rien ne se passe. À chaque fois : les mêmes actions."
         },
         "active": {
           "label": "Actionné",
@@ -1521,7 +1521,7 @@
           "show": "Montrer",
           "hide": "Cacher",
           "play": "Jouer",
-          "fire": "Faire partir",
+          "fire": "Déclencher",
           "gm": "Lancer chez le MJ",
           "user": "Lancer chez celui qui actionne"
         }
@@ -1862,8 +1862,8 @@
     },
     "TrapArea": {
       "Layout": {
-        "opener": "Seulement qui ouvre",
-        "openerAround": "Qui ouvre et ses voisins",
+        "opener": "Seulement la créature qui ouvre",
+        "openerAround": "La créature qui ouvre et ses voisines",
         "single": "La case seule",
         "area3": "1 case autour (3 × 3)",
         "area5": "2 cases autour (5 × 5)",
@@ -1881,7 +1881,7 @@
         "around5": "Autour {obj} (5 × 5)"
       },
       "Legend": "Zone touchée",
-      "Hint": "Un clic dispose ce que le piège touche autour de son déclencheur, ou à partir de qui ouvre. Rien n'est écrit avant « Enregistrer ».",
+      "Hint": "Un clic choisit la forme de la zone touchée, autour du déclencheur ou à partir de la créature qui ouvre. Rien n'est écrit avant « Enregistrer ».",
       "Hex": {
         "single": "L'hexagone seul",
         "area3": "1 hexagone autour",
@@ -1904,18 +1904,18 @@
         "line": "cases en tout, celle du déclencheur comprise",
         "corridor": "cases de chaque côté",
         "cone": "cases de long (gabarit de cône de dnd5e, 53°)",
-        "front": "cases, celle de qui ouvre comprise",
-        "frontCone": "cases de long, celle de qui ouvre comprise (gabarit de cône de dnd5e, 53°)"
+        "front": "cases, celle de la créature qui ouvre comprise",
+        "frontCone": "cases de long, celle de la créature qui ouvre comprise (gabarit de cône de dnd5e, 53°)"
       },
       "Rotate": "Tourner",
       "Key": {
         "hit": "touché",
         "trigger": "déclencheur",
         "object": "coffre ou porte",
-        "opener": "qui ouvre"
+        "opener": "créature qui ouvre"
       },
       "CentreHint": "Une zone touche une créature dont le centre est à l'intérieur.",
-      "AroundHint": "Calculé quand le piège part : qui ouvre et toute créature sur une case à côté.",
+      "AroundHint": "Calculé quand le piège se déclenche : la créature qui ouvre et toute créature sur une case voisine.",
       "Blocked": {
         "trigger": "Le déclencheur est la zone elle-même. Choisissez-lui un déclencheur à part dans la vue avancée, ou dessinez la zone avec « Autre forme ».",
         "scene": "Affichez la scène du piège pour disposer sa zone.",
@@ -1969,8 +1969,8 @@
         "disarmDc": "DD de désamorçage",
         "disarmCheck": "Jet de désamorçage",
         "failure": "Désamorçage raté",
-        "activation": "Part quand",
-        "trigger": "Part à l'ouverture ou au crochetage",
+        "activation": "Se déclenche quand",
+        "trigger": "Se déclenche à l'ouverture ou au crochetage",
         "height": "Hauteur",
         "handout": "Image d'ambiance",
         "effectMode": "Qui est touché",
@@ -2014,7 +2014,7 @@
       },
       "Pill": {
         "Armed": "Armé",
-        "NotArmed": "Pas armé",
+        "NotArmed": "Non armé",
         "ToDiscover": "À découvrir",
         "Linked": "Éléments liés",
         "Free": "Éléments libres",
@@ -2045,7 +2045,7 @@
         "Actor": "Acteur du piège",
         "TokenActor": "L'acteur de ce token ({name})",
         "Remove": "Retirer",
-        "Legend": "Ce qui frappe",
+        "Legend": "Effet du piège",
         "ActorHint": "Glisser ici un acteur piège (barre latérale ou compendium).",
         "Effect": "Effet lancé",
         "EffectHint": "Automatique : l'activité qui convient à la tranche du moment.",
@@ -2055,7 +2055,7 @@
       "Power": {
         "Label": "Puissance",
         "Auto": "Automatique : s'adapte au groupe",
-        "Hint": "Un piège du Guide du maître a un effet par tranche de niveaux. En automatique, le piège prend la tranche du personnage le plus haut de la scène (sans personnage : le FP le plus haut parmi les cibles).",
+        "Hint": "Un piège du Guide du maître a un effet par tranche de niveaux. En automatique, le piège prend la tranche du personnage de plus haut niveau de la scène (sans personnage : le FP le plus élevé parmi les cibles).",
         "Band": "Aujourd'hui : niveau {level} → effet des niveaux {min} à {max}."
       },
       "Difficulty": {
@@ -2082,7 +2082,7 @@
       },
       "Failure": {
         "nothing": "Rien ne se passe",
-        "trigger": "Le piège part",
+        "trigger": "Le piège se déclenche",
         "Label": "Si le désamorçage rate"
       },
       "Activation": {
@@ -2096,13 +2096,13 @@
         "both": "Les deux"
       },
       "MinSize": {
-        "tiny": "Très petite (tout le fait partir)",
+        "tiny": "Très petite (toute créature le déclenche)",
         "sm": "Petite",
         "med": "Moyenne",
         "lg": "Grande",
         "huge": "Très grande",
         "grg": "Gigantesque",
-        "Label": "Plus petite créature qui le fait partir",
+        "Label": "Taille minimale pour le déclencher",
         "Hint": "Petite par défaut : un rat, un familier Très petit passent dessus."
       },
       "Cancel": "Annuler",
@@ -2113,15 +2113,15 @@
       "NoRight": "Vous ne pouvez pas modifier ce piège.",
       "Card": {
         "Trigger": "Déclencheur",
-        "TriggerHint": "ce qui le fait partir",
-        "Sets": "fait partir",
+        "TriggerHint": "l'élément qui déclenche le piège",
+        "Sets": "active",
         "Origin": "Origine",
-        "OriginHint": "d'où part le coup",
-        "OriginKinds": "Une région ou une tuile : un trou dans le mur, une statue, une arbalète. Sans elle, le coup part de l'endroit du déclenchement.",
+        "OriginHint": "d'où vient le coup",
+        "OriginKinds": "Une région ou une tuile : un trou dans le mur, une statue, une arbalète. Sans origine, le coup vient du déclencheur.",
         "Strikes": "frappe",
         "Area": "Zone touchée",
-        "AreaHint": "qui est frappé",
-        "AreaOpener": "Sans zone, seul celui qui ouvre est frappé."
+        "AreaHint": "les créatures touchées",
+        "AreaOpener": "Sans zone, seule la créature qui ouvre est touchée."
       },
       "Element": {
         "Region": "Région",
@@ -2136,7 +2136,7 @@
         "TokenCells": "Les cases du token",
         "TheToken": "Le token lui-même",
         "NoOrigin": "L'endroit du déclenchement",
-        "Opener": "Celui qui ouvre",
+        "Opener": "La créature qui ouvre",
         "None": "Aucune",
         "Id": "Identifiant (pour copier-coller)",
         "Paste": "Coller un identifiant",
@@ -2148,12 +2148,12 @@
         "OtherScene": "Afficher d'abord la scène du piège pour y choisir.",
         "Named": "« {name} »"
       },
-      "GoesOff": "Part quand",
-      "DoorHint": "Une porte part aussi quand elle est forcée.",
+      "GoesOff": "Se déclenche quand",
+      "DoorHint": "Le piège d'une porte se déclenche aussi quand elle est forcée.",
       "Height": {
-        "Label": "Ne part pas au-dessus de",
+        "Label": "Ne se déclenche pas au-dessus de",
         "Unit": "unités de la scène au-dessus du sol",
-        "Hint": "Une créature qui vole plus haut passe. 0 : seulement ce qui touche le sol."
+        "Hint": "Une créature qui vole plus haut passe. 0 : seules les créatures au sol le déclenchent."
       },
       "Detect": {
         "Title": "À découvrir",
@@ -2161,31 +2161,31 @@
         "Enabled": "À découvrir",
         "Skill": "Compétence",
         "Dc": "DD pour le trouver",
-        "Passive": "Repéré en passant à",
-        "PassiveUnit": "pieds (0 : jamais en passant)",
+        "Passive": "Distance de repérage passif",
+        "PassiveUnit": "pieds (0 : jamais)",
         "Radius": "Portée d'une fouille",
         "Feet": "pieds",
         "Found": "Déjà découvert",
         "FoundOrigin": "Déjà découverte (origine)",
         "FoundHint": "Coché par le jeu quand quelqu'un le trouve ; décocher pour le cacher à nouveau.",
-        "Text": "Ce qui se voit",
+        "Text": "Indice visible",
         "TextHint": "Une dalle est un peu plus basse que les autres.",
         "OriginTitle": "Origine à découvrir",
-        "OriginHint": "L'origine cachée à part : trouvée séparément du déclencheur.",
+        "OriginHint": "L'origine est cachée séparément : elle se trouve indépendamment du déclencheur.",
         "OriginTextHint": "De petits trous dans le mur."
       },
       "Arming": {
         "Legend": "Désamorçage et réarmement"
       },
       "State": {
-        "Legend": "État en ce moment",
+        "Legend": "État actuel",
         "Armed": "Armé",
         "Disarmed": "Désamorcé",
         "Last": "Dernier déclenchement",
         "Never": "Jamais",
         "Ago": "Il y a {minutes} min (temps du monde)",
         "Reset": "Remettre en état",
-        "ResetHint": "Armé à nouveau, plus désamorcé, caché à nouveau : écrit tout de suite."
+        "ResetHint": "Le piège est réarmé, n'est plus désamorcé et redevient caché. Appliqué immédiatement."
       },
       "Note": {
         "container": "Les réglages propres du contenant (contenu, serrure, image) restent dans sa fenêtre.",
@@ -2217,20 +2217,20 @@
         "TipLinked": "Verrouillé : déplacer un élément déplace tous les autres. Cliquer déverrouille, tout de suite.",
         "TipFree": "Déverrouillé : chaque élément bouge seul. Cliquer verrouille, tout de suite."
       },
-      "Trash": "Supprimer le piège (confirmation qui liste ce qui partage ses éléments)",
+      "Trash": "Supprimer le piège (une confirmation liste les éléments partagés)",
       "OutOfPlay": {
         "Label": "Désactivé (hors jeu)",
-        "Hint": "Tout le piège (déclencheur, zone d'effet, origine) disparaît pour les joueurs : impossible de le trouver ou de le fouiller, et il ne part pas. Écrit tout de suite. Décocher remet le piège en jeu.",
-        "HintDoor": "Le piège de la porte sort du jeu : la porte reste visible et s'ouvre comme une porte ordinaire, son piège ne peut être ni trouvé ni déclenché. Écrit tout de suite. Décocher remet le piège en jeu.",
+        "Hint": "Tout le piège (déclencheur, zone d'effet, origine) disparaît pour les joueurs : impossible de le trouver ou de le fouiller, et il ne se déclenche pas. Appliqué immédiatement. Décocher remet le piège en jeu.",
+        "HintDoor": "Le piège de la porte sort du jeu : la porte reste visible et s'ouvre comme une porte ordinaire, son piège ne peut être ni trouvé ni déclenché. Appliqué immédiatement. Décocher remet le piège en jeu.",
         "HintContainer": "Le piège du coffre est hors jeu (laissé ainsi par un piège créé ici et jamais enregistré) : le coffre reste tel quel, son piège ne peut être ni trouvé ni déclenché. Décocher remet le piège en jeu.",
         "Tip": "Coché : désactivé (hors jeu). Décocher : remettre en jeu."
       },
       "Kind": {
         "Legend": "Piège ou danger",
         "Label": "Piège / Danger",
-        "Hint": "Écrit tout de suite. Un danger est visible de tous et frappe à l'entrée et au début du tour ; redevenu piège, il retrouve ses réglages d'avant.",
+        "Hint": "Appliqué immédiatement. Un danger est visible de tous et frappe à l'entrée et au début du tour ; redevenu piège, il retrouve ses réglages d'avant.",
         "Disarmable": "Désamorçable",
-        "DisarmableHint": "Décoché : le danger ne se désamorce pas (les joueurs n'ont pas « Désamorcer »). Écrit tout de suite.",
+        "DisarmableHint": "Décoché : le danger ne se désamorce pas (les joueurs n'ont pas « Désamorcer »). Appliqué immédiatement.",
         "HazardDone": "{name} : c'est maintenant un danger.",
         "TrapDone": "{name} : c'est de nouveau un piège, avec ses réglages d'avant.",
         "DisarmableOn": "{name} : le danger peut être désamorcé.",
@@ -2261,10 +2261,10 @@
           "noneSound": "Aucun",
           "pickSound": "Choisir un fichier…"
         },
-        "AnimationHint": "Automatique : DAS · Animations joue l'animation de ce piège quand il part, s'il est actif.",
-        "SoundHint": "Par défaut, Butin et commerce ne joue aucun son quand le piège part. « Choisir un fichier… » : ce son est joué, entendu de tous.",
+        "AnimationHint": "Automatique : DAS · Animations joue l'animation de ce piège quand il se déclenche, si ce module est actif.",
+        "SoundHint": "Par défaut, Butin et commerce ne joue aucun son quand le piège se déclenche. « Choisir un fichier… » : ce son est joué, entendu de tous.",
         "HearNone": "Aucun son choisi pour ce piège.",
-        "AnimationsActive": "DAS · Animations est actif : il joue encore son propre son quand le piège part. Un son choisi ici s'entend en plus du sien."
+        "AnimationsActive": "DAS · Animations est actif : il joue encore son propre son quand le piège se déclenche. Un son choisi ici s'entend en plus du sien."
       },
       "Image": {
         "Change": "Changer l'image de l'origine (la tuile sur la scène)",
@@ -2296,14 +2296,14 @@
       "SceneHint": "Un joueur ouvre les tas, conteneurs et marchands de cette scène d'un clic, sans distance ni token ; ce qu'il prend va à son personnage attribué.",
       "SceneDefault": "Réglage du monde ({choice})",
       "TrapTitle": "Piège en mode libre",
-      "TrapText": "Ouverture de {container} par {name} : il y a un piège. {name} n'a pas de token sur cette scène, le piège n'est pas parti. Le joueur attend votre choix pour ouvrir.",
-      "TrapFire": "Faire partir le piège",
-      "TrapHold": "Ne pas le faire partir",
-      "TrapFireNote": "Faire partir le piège : ce personnage n'a pas de token, il n'est pas visé ; le piège touche seulement les créatures de sa zone d'effet, ou celles autour du conteneur, selon son réglage. Reportez vous-même les dégâts sur la fiche du personnage.",
+      "TrapText": "Ouverture de {container} par {name} : il y a un piège. {name} n'a pas de token sur cette scène, le piège ne s'est pas déclenché. Le joueur attend votre choix pour ouvrir.",
+      "TrapFire": "Déclencher le piège",
+      "TrapHold": "Ne pas le déclencher",
+      "TrapFireNote": "Déclencher le piège : ce personnage n'a pas de token, il n'est pas visé ; le piège touche seulement les créatures de sa zone d'effet, ou celles autour du conteneur, selon son réglage. Reportez vous-même les dégâts sur la fiche du personnage.",
       "TrapWait": "Ce conteneur a un piège : le MJ décide de la suite.",
       "TrapPending": "Le MJ décide du piège de ce conteneur : attendez sa réponse.",
       "DepositOther": "En mode libre, seul votre personnage attribué dépose : glissez depuis sa fiche.",
-      "TrapTextPick": "{name} n'a pas réussi à crocheter la serrure de {container}, qui a un piège. {name} n'a pas de token sur cette scène, le piège n'est pas parti."
+      "TrapTextPick": "{name} n'a pas réussi à crocheter la serrure de {container}, qui a un piège. {name} n'a pas de token sur cette scène, le piège ne s'est pas déclenché."
     },
     "TrapGesture": {
       "Title": "Créer un piège",
@@ -2313,7 +2313,7 @@
       "Trapped": "Cet objet porte déjà un piège (armé, déclenché, désamorcé ou hors jeu) et n’a de place que pour un seul : un second effacerait le premier. Ouvrez son piège pour le modifier ou le réarmer, ou supprimez-le (« Supprimer le piège » dans son menu) avant d’en créer un autre.",
       "Occupied": {
         "trap": "Cette case porte déjà un élément du piège « {name} » (déclencheur, zone d’effet ou image). Un second piège ici les mêlerait.",
-        "container": "Cette case porte déjà le conteneur « {name} ». Un piège ici partirait sur qui l’ouvre."
+        "container": "Cette case porte déjà le conteneur « {name} ». Un piège ici se déclencherait sur la créature qui l’ouvre."
       },
       "Unnamed": "sans nom",
       "NoRight": "Vous ne pouvez pas créer de régions et de tuiles : le piège ne peut pas être créé.",
