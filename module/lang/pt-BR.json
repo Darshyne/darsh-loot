@@ -107,7 +107,7 @@
       },
       "AdvancedTraps": {
         "Name": "Modo avançado de armadilhas",
-        "Hint": "Fora de combate, uma armadilha acionada interrompe o movimento, pausa o jogo (configuração seguinte) e inicia um combate com os personagens dos jogadores presentes na cena (eles ficam Surpreendidos se ninguém a tiver percebido); a armadilha age na própria Iniciativa (20 por padrão). Em combate, a Iniciativa não é rolada novamente. Em ambos os casos, não há rolagem automática: o mestre concede Vantagem ou Desvantagem a cada criatura na área e então aciona a armadilha. Desativado: a armadilha atinge os alvos imediatamente."
+        "Hint": "Fora de combate, uma armadilha acionada interrompe o movimento, pausa o jogo se a configuração seguinte estiver ativada, e inicia um combate com os personagens dos jogadores presentes na cena (eles ficam Surpreendidos se ninguém a tiver percebido); a armadilha age na própria Iniciativa (20 por padrão). Em combate, a Iniciativa não é rolada novamente. Em ambos os casos, não há rolagem automática: o mestre concede Vantagem ou Desvantagem a cada criatura na área e então aciona a armadilha. Desativado: a armadilha atinge os alvos imediatamente."
       },
       "DisarmDuration": {
         "Name": "Duração para desarmar",
@@ -115,7 +115,7 @@
       },
       "TrapPause": {
         "Name": "Pausar quando uma armadilha for acionada",
-        "Hint": "No modo avançado de armadilhas, fora de combate: o jogo pausa quando uma armadilha é acionada. Desativado: não há pausa, somente o movimento é interrompido e o combate da armadilha começa."
+        "Hint": "No modo avançado de armadilhas, fora de combate. Desativado (padrão): não há pausa, somente o movimento é interrompido e o combate da armadilha começa. Ativado: o jogo também pausa quando uma armadilha é acionada."
       },
       "ClickToLoot": {
         "Name": "Revistar com clique esquerdo",

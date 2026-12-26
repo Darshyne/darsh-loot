@@ -116,7 +116,8 @@ export function registerSettings() {
   // 2026-10-28 : en mode avancé, mettre le jeu en pause quand un piège part (éteint : seuls les déplacements s'arrêtent).
   game.settings.register(MODULE_ID, "trapPause", {
     name: "DLO.Settings.TrapPause.Name", hint: "DLO.Settings.TrapPause.Hint",
-    scope: "world", config: true, type: Boolean, default: true
+    // Off by default since 2026-12-26 (owner): movement is stopped and the trap's combat starts anyway; a world that set it keeps it.
+    scope: "world", config: true, type: Boolean, default: false
   });
   // 2026-10-28 : un token piège est un objet — immunités aux dégâts de poison et psychiques, et aux états d'objet, ajoutées à sa pose.
   game.settings.register(MODULE_ID, "trapImmunities", {

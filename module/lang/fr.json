@@ -125,7 +125,7 @@
       },
       "AdvancedTraps": {
         "Name": "Mode piège avancé",
-        "Hint": "Hors combat, un piège qui se déclenche arrête les déplacements, met le jeu en pause (réglage suivant) et lance un combat avec les personnages des joueurs de la scène (les personnages Surpris si personne ne l'avait repéré) ; le piège agit à son initiative (20 par défaut). En combat, on ne relance pas l'initiative. Dans les deux cas, pas de jet automatique : le MJ donne à chaque créature de la zone l'Avantage ou le Désavantage, puis lance le piège. Éteint : le piège frappe aussitôt."
+        "Hint": "Hors combat, un piège qui se déclenche arrête les déplacements, met le jeu en pause si le réglage suivant est allumé, et lance un combat avec les personnages des joueurs de la scène (les personnages Surpris si personne ne l'avait repéré) ; le piège agit à son initiative (20 par défaut). En combat, l'initiative n'est pas relancée. Dans les deux cas, pas de jet automatique : le MJ donne à chaque créature de la zone l'Avantage ou le Désavantage, puis lance le piège. Éteint : le piège frappe aussitôt."
       },
       "TrapImmunities": {
         "Name": "Pièges : immunités d’objet",
@@ -137,7 +137,7 @@
       },
       "TrapPause": {
         "Name": "Pause quand un piège se déclenche",
-        "Hint": "Mode piège avancé, hors combat : le jeu se met en pause quand un piège se déclenche. Éteint : pas de pause, seuls les déplacements s'arrêtent, et le combat du piège commence."
+        "Hint": "Mode piège avancé, hors combat. Éteint (par défaut) : pas de pause, seuls les déplacements s'arrêtent, et le combat du piège commence. Allumé : le jeu se met aussi en pause quand un piège se déclenche."
       },
       "Pickpocket": {
         "Name": "Vol à la tire",
