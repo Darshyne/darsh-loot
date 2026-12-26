@@ -2075,7 +2075,7 @@
       "Difficulty": {
         "Legend": "Difficulté",
         "Spot": "DD pour le repérer",
-        "SpotHint": "Perception passive en passant, ou fouille.",
+        "SpotHint": "Compétence : {skill} — sa valeur passive en passant, ou une fouille. La vue avancée change la compétence.",
         "SpotBoth": "Le déclencheur et la source reçoivent ce DD ; la vue avancée leur en donne un chacun.",
         "Differs": "différents — voir la vue avancée",
         "Disarm": "DD pour le désamorcer",

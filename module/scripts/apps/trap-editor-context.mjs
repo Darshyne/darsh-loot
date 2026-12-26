@@ -145,7 +145,10 @@ export async function editorContext(app) {
     area: areaContext(app),   // lot 4b
     group: groupContext(app),   // lot 4c
     fx: fxContext(app),
-    spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: ownDetection(app.draft) },   // only when the origin's DC is really written
+    // The hint names the skill the trap is really spotted with (owner, 2026-12-26: it said « Perception » for a trap whose sheet
+    // gave Investigation — a search that rolled 18 in Perception found nothing, and nothing told why).
+    spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: ownDetection(app.draft),
+      hint: loc("TrapEditor.Difficulty.SpotHint", { skill: game.i18n.localize(HIDDEN_SKILLS[app.draft.hidden?.skill] ?? HIDDEN_SKILLS.prc) }) },   // only when the origin's DC is really written
     arcana: app.draft.disarmCheck === "arc",
     moduleId: MODULE_ID
   };

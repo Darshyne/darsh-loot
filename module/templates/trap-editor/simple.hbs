@@ -88,7 +88,7 @@
         <input type="number" min="1" max="40" step="1" data-draft="spotDc" value="{{spot.value}}"
                {{#if spot.differs}}placeholder="{{localize "DLO.TrapEditor.Difficulty.Differs"}}"{{/if}}>
       </div>
-      <p class="hint">{{localize "DLO.TrapEditor.Difficulty.SpotHint"}}{{#if spot.both}} {{localize "DLO.TrapEditor.Difficulty.SpotBoth"}}{{/if}}</p>
+      <p class="hint">{{spot.hint}}{{#if spot.both}} {{localize "DLO.TrapEditor.Difficulty.SpotBoth"}}{{/if}}</p>
     </div>
     {{/if}}
     <div class="form-group">

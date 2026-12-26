@@ -2075,7 +2075,7 @@
       "Difficulty": {
         "Legend": "Difficulty",
         "Spot": "DC to spot it",
-        "SpotHint": "Passive Perception in passing, or a search.",
+        "SpotHint": "Skill: {skill} — its passive value in passing, or a search. The advanced view changes the skill.",
         "SpotBoth": "The trigger and the origin both get this DC; the advanced view gives each its own.",
         "Differs": "different — see the advanced view",
         "Disarm": "DC to disarm it",
