@@ -8,7 +8,7 @@
 import { MODULE_ID, loc, log, sentence } from "../shared.mjs";
 import { askGM } from "./take.mjs";
 import { tellGMs } from "./feedback.mjs";
-import { worldCopyOf, makeWorldCopy, canPlay } from "../adapter/trap-actor.mjs";
+import { worldCopyOf, makeWorldCopy, canPlay, playedActor } from "../adapter/trap-actor.mjs";
 import { trapLevelOf } from "../adapter/dnd5e.mjs";
 import { pickTier, targetsLevel } from "../core/traps.mjs";
 
@@ -35,11 +35,8 @@ async function handleCopy({ uuid, toPlace=false }, { user }) {
 
 /** The actor that plays: a world actor as it is, a compendium one through its copy (dnd5e uses nothing from a compendium). */
 async function playable(uuid) {
-  if ( !uuid.startsWith("Compendium.") ) return actorOf(uuid);
-  const copy = worldCopyOf(uuid);   // first: its compendium may be gone since (module turned off)
-  if ( copy ) return copy;
-  const actor = await actorOf(uuid);
-  if ( !canPlay(actor) ) return actor;   // nothing to play: said so (« empty »), not copied
+  const actor = await playedActor(uuid);   // the trap window shows this one's values (TRP-180)
+  if ( !actor?.pack || !canPlay(actor) ) return actor;   // nothing to play: said so (« empty »), not copied
   const made = await askGM(COPY_QUERY, handleCopy, { uuid });
   return made ? actorOf(made.uuid) : null;
 }

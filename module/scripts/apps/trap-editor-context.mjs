@@ -19,6 +19,7 @@ import { simpleContext } from "./trap-editor-simple.mjs";
 import { readBody } from "../core/trap-body.mjs";
 import { wordsContext, word } from "./trap-editor-words.mjs";
 import { strikeSummary } from "../adapter/simple-trap-edit.mjs";
+import { changedHere, playedActor } from "../adapter/trap-actor.mjs";
 
 /** Pictogram and label key of each carrier (the banner's first pill, the banner's image without an actor). */
 const CARRIER = {
@@ -53,14 +54,12 @@ export function defaultName(carrier) {
   return doc.prototypeToken?.name || doc.name || "";
 }
 
-/** The trap actor: the token's or the prototype's own, else the one the draft names (cached on the window by UUID). */
+/** The trap actor: the token's or the prototype's own, else the one that plays for the draft's (TRP-180; a compendium's is read once). */
 async function actorOf(app) {
   if ( app.carrier.actor ) return (app.carrier.kind === "token") ? app.carrier.doc.actor : app.carrier.actor;
   const uuid = app.draft.actor;
   if ( !uuid ) return null;
-  app.actorCache ??= new Map();
-  if ( !app.actorCache.has(uuid) ) app.actorCache.set(uuid, await fromUuid(uuid).catch(() => null));
-  return app.actorCache.get(uuid);
+  return playedActor(uuid);
 }
 
 /** The banner (TRP-40): image (decision 7: the origin's tile, else the token's own picture, else the trap actor's), name, pills. */
@@ -109,6 +108,7 @@ async function strikeContext(app, actor) {
     edit: editStrikeContext(app, actor),   // TRP-116
     simple,
     summary: simple ? [] : strikeSummary(actor),
+    changedHere: !simple && await changedHere(actor),   // TRP-180
     bandHint: band ? loc("TrapEditor.Power.Band", band) : ""
   };
 }

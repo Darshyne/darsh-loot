@@ -8,6 +8,8 @@
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { isDuplicate } from "../core/simple-trap-model.mjs";
+import { playsAlike, sheetPlayed } from "../core/trap-played-sheet.mjs";
+import { sourcesOf } from "../core/trap-export-link.mjs";
 
 /** Is this item marked « trap » (a world item only)? */
 export const isMarkedTrapItem = item => (item?.documentName === "Item") && !item.parent && !item.pack
@@ -68,6 +70,20 @@ export function worldCopyOf(uuid) {
   const ours = list => list.find(a => a.getFlag(MODULE_ID, "trapCopy"));
   const able = copies.filter(canPlay);
   return ours(able) ?? able[0] ?? ours(copies) ?? null;
+}
+
+/** TRP-180: the actor whose sheet this trap plays now — nothing is made here: a compendium trap not copied yet is its compendium's. */
+export async function playedActor(uuid) {
+  const played = sheetPlayed(uuid, worldCopyOf);
+  return played.copy ?? (played.uuid ? fromUuid(played.uuid).catch(() => null) : null);
+}
+
+/** TRP-180: does this actor of the world play otherwise than the compendium sheet it came from? False when that one cannot be read. */
+export async function changedHere(actor) {
+  if ( !actor || actor.pack || isDuplicate(actor) ) return false;
+  const source = sourcesOf(actor).find(s => s.startsWith("Compendium.") && !s.startsWith("Compendium.world."));
+  const original = source ? await fromUuid(source).catch(() => null) : null;
+  return !!original && !playsAlike(game.actors.fromCompendium(original), actor.toObject());
 }
 
 /** The copies being made, by compendium UUID. */

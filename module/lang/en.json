@@ -2094,7 +2094,8 @@
         "Effect": "Effect used",
         "EffectHint": "Automatic: the activity that fits today's band.",
         "First": "The first on the sheet",
-        "OnSheet": "Roll and damage: set on the trap's sheet."
+        "OnSheet": "Roll and damage: set on the trap's sheet.",
+        "ChangedHere": "This world's sheet, different from the original."
       },
       "Power": {
         "Label": "Power",

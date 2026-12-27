@@ -5,6 +5,7 @@
 import { loc } from "../shared.mjs";
 import { setDraftValue } from "../core/trap-draft.mjs";
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
+import { playedActor } from "../adapter/trap-actor.mjs";
 import { lockedTrapActor, trapSheetOf } from "../adapter/trap-sheet.mjs";
 
 /** Why « Edit » is not offered (the button's tooltip). */
@@ -38,7 +39,7 @@ export function followActor(app, actor) {
   app.followed = (actor && !actor.pack) ? actor : null;
   // A token's or a prototype's own actor gone, so is the trap: nothing left to draw.
   if ( app.followed ) app.followed.apps[app.id] = { render: () => { if ( app.rendered ) app.render(); },
-    close: async () => { if ( app.carrier.actor ) return; app.actorCache?.clear(); app.render(); } };
+    close: async () => { if ( app.carrier.actor ) return; app.render(); } };
 }
 
 /** An actor dropped on the window (sidebar, compendium) becomes the trap actor (TRP-40, « My own trap »). */
@@ -67,7 +68,7 @@ function onRemoveActor() {
 /** « Edit »: the dnd5e sheet of what the trap launches. */
 async function onEditStrike() {
   const { kind, doc, actor: own } = this.carrier;
-  const actor = own ? ((kind === "token") ? doc.actor : own) : this.draft.actor ? await fromUuid(this.draft.actor).catch(() => null) : null;
+  const actor = own ? ((kind === "token") ? doc.actor : own) : await playedActor(this.draft.actor);
   if ( !actor || editStrikeContext(this, actor).locked ) return;
   trapSheetOf(actor, this.draft.activity).render({ force: true });
 }
