@@ -27,7 +27,13 @@ A trap needs an **actor** carrying the activity to cast:
 
 - one of the **eight traps of the 2024 Dungeon Master's Guide** (official module, actor compendium): ready to place, with one activity per
   level tier (1–4, 5–10, 11–16, 17–20). Their DCs (detection, disarming) are read automatically from their description;
-- or **any home-made NPC**: a creature of type "Trap", or any NPC on which you tick "Trap".
+- or **any home-made NPC**: a creature of type "Trap", or any NPC marked with a right-click in the actors
+  sidebar, **"Mark as trap (DAS)"**;
+- or, with no premium content at all, the **"Simple trap"** actor the module makes in the "DAS · Traps" folder: each drop on the scene makes
+  a new trap of your own ("Simple trap 2", "3"…) and opens its settings. To start with: a DC 12 Dexterity save, 1d10 piercing damage, half
+  on a success, DC 12 to spot it and to disarm it.
+
+Duplicated in the sidebar (Foundry's **"Duplicate"**), a trap actor becomes a trap of its own, free to edit.
 
 > **Disarm DC 1?** That is on purpose. A Dungeon Master's Guide trap whose text calls for a Sleight of Hand check (the poisoned
 > needle, DC 15) gets that DC, and a failure sets it off. The ones you neutralize without a roll once spotted (an iron spike wedged
@@ -51,25 +57,25 @@ Drag a trap actor (a Dungeon Master's Guide trap, for instance) **onto the map**
   "Pickpocket"; it gets the **immunities of an object** (Poison and Psychic damage, and the conditions an object can't have);
 - it shows once it has gone off or been spotted.
 
-To set it up: token window, **Identity** tab, **"DAS · Trap"** section. Set on the actor's **prototype token**, the settings are copied to
-every placed token; each placed token then keeps its own state (armed, found, disarmed…). A trigger or an area elsewhere (another region)
+To set it up: right-click the token, **"Trap settings"**. Set on the actor's **prototype token** (**Identity** tab, **"DAS · Trap"** section),
+the settings are copied to every placed token; each placed token then keeps its own state (armed, found, disarmed…). A trigger or an area elsewhere (another region)
 is chosen on a placed token, with **"Pick on the map"**.
 
-![The "DAS · Trap" section of the token window](images/en/piege-token-reglages.webp)
+![The "DAS · Trap" section of the prototype token](images/en/piege-token-reglages.webp)
 
 ### 2. An area trap (region)
 
 For a trap that hits a larger area than its flagstone, or whose source is elsewhere:
 
-1. Draw the **area** as a region (the corridor).
-2. Add the **"DAS · Trap"** behavior to it and choose the **trap actor** and its **activity**.
-3. **Trigger**: empty, it is the area itself; otherwise, draw the flagstone as a region and choose it with **"Pick on the map"**. The
-   module adds a small **"DAS · Trap trigger"** behavior to it by itself: nothing to set there.
+1. Drop the trap actor on the scene, as above: its token is the trap.
+2. **Area**: draw the corridor as a region, then choose it in the trap's settings with **"Pick on the map"**.
+3. **Trigger**: by default, the token's squares; otherwise, draw the flagstone as a region and choose it the same way. The module adds a small **"DAS · Trap trigger"** behavior to it by itself: nothing to set there.
 4. **Source** (optional): a region or a tile of the scene (the statue), picked on the map.
 
-You can also start from a tile (a drawn flagstone): tile HUD → **"Create a DAS zone shaped like this tile"** → **Trap**.
-
 ### 3. A trapped chest
+
+Drop a trap actor **on the chest** and answer **"Trap this chest"**: the chest carries the trap itself, with no token on the scene, and its
+settings open (**"Cancel"** leaves it without a trap). A right-click on the chest offers the same.
 
 In a **"DAS · Container"**'s settings, **Trapped container** section, tick **Trapped**, then choose the actor and the activity.
 
@@ -78,6 +84,8 @@ In a **"DAS · Container"**'s settings, **Trapped container** section, tick **Tr
 - Once spotted, the chest glows red, and opening it first asks: **Disarm**, **Open anyway** or give up.
 
 ### 4. A trapped door
+
+The same gesture: a trap actor dropped **on the door**, then **"Trap this door"**, or its right-click.
 
 In a **door wall**'s window, **"DAS · Trapped door"** section: the same settings as the chest (you can drop an actor on the "Trap actor"
 field).
