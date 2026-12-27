@@ -188,6 +188,23 @@ export function readSimple(name, items) {
 }
 
 /**
+ * TRP-174: the changes made on one trap's form, carried to another trap of the same kind — it keeps what the GM did not touch, and its own
+ * kind of effect when that is not what changed. Never a trap left with nothing to do.
+ * @param {object} target   the other trap's values
+ * @param {object} was      the form as it opened
+ * @param {object} now      the form saved
+ */
+export function mergeSimple(target, was, now) {
+  if ( was.kind !== now.kind ) return { ...now, name: target.name };
+  const out = { ...target };
+  for ( const field of ["bonus", "ability", "dc", "half", "condition"] ) if ( was[field] !== now[field] ) out[field] = now[field];
+  if ( (was.formula !== now.formula) || (was.type !== now.type) ) Object.assign(out, { formula: now.formula, type: now.type });
+  if ( !out.formula && ((out.kind !== "save") || !out.condition) ) Object.assign(out, { formula: target.formula, type: target.type });
+  if ( !out.formula && !out.condition ) out.condition = target.condition;
+  return out;
+}
+
+/**
  * What a saved form writes on the item it was read from: only the fields that changed; another kind replaces the activity, which keeps
  * its id (the trap may name it) and what the form does not hold (its name, its range…).
  * @param {{ values: object, ids: object }} read   `readSimple`

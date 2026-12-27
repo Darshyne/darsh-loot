@@ -514,7 +514,8 @@ export async function applyTrapChecks(target) {
   const h = asHandle(target);
   const uuid = h?.trap.actor;
   const flag = (h?.kind === "zone") ? "checksFrom" : "trapChecksFrom";
-  if ( !uuid || (h.doc.getFlag(MODULE_ID, flag) === uuid) ) return;
+  // TRP-174: a trap token whose kind already has its DCs (« Every trap of this kind ») is born with the kind's mark.
+  if ( !uuid || [uuid, h.token?.baseActor?.uuid].includes(h.doc.getFlag(MODULE_ID, flag) ?? null) ) return;
   const actor = await fromUuid(uuid);
   if ( !actor ) return;
   const texts = actor.items.contents.flatMap(i => [i.system.description?.value ?? "",

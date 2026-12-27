@@ -16,6 +16,7 @@ import { SCENE_ACTIONS } from "./trap-editor-scene.mjs";
 import { word } from "./trap-editor-words.mjs";
 import { STRIKE_ACTIONS, chooseActor, followActor, onDropActor } from "./trap-editor-strike.mjs";
 import { SIMPLE_ACTIONS, checkSimple, onSimpleChange, simpleUnsaved } from "./trap-editor-simple.mjs";
+import { askScope } from "./trap-editor-scope.mjs";
 import { importTrapDialog, missingText } from "./trap-import-dialog.mjs";
 
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -261,12 +262,13 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     }
     const simple = checkSimple(this, this.draft.label || defaultName(this.carrier));   // TRP-117
     const check = (simple !== false) && await checkNoTrap(this);   // TRP-111
-    if ( !check || this.saving ) return;
+    const scope = check && !this.saving && await askScope(this, simple);   // TRP-174
+    if ( !scope || this.saving ) return;
     this.saving = true;   // a second click while the first one writes would make a second actor
     let saved = false;
     try {
       saved = await this.actions.saveDraft(this.initial, this.draft,
-        { area: areaChanged(this), trigger: areaChanged(this, "trigger"), imported: this.imported ?? [], simple });
+        { area: areaChanged(this), trigger: areaChanged(this, "trigger"), imported: this.imported ?? [], simple, scope });
     }
     catch(err) { log.warn("trap editor: save failed:", err.message); }
     finally { this.saving = false; }

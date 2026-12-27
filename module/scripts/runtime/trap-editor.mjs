@@ -5,7 +5,7 @@
  * trap actor (`applyTrapChecks`, never over a field set by hand — TRP-16).
  */
 import { loc, log } from "../shared.mjs";
-import { operation } from "../adapter/ledger.mjs";
+import { operation, updateWithin } from "../adapter/ledger.mjs";
 import { carrierOf } from "../adapter/trap-carrier.mjs";
 import { TrapEditor } from "../apps/trap-editor.mjs";
 import { resetTrap } from "./traps.mjs";
@@ -22,6 +22,7 @@ import { redraw as redrawHighlight } from "./highlight.mjs";
 import { exportTrapFile, resolveImport, saveDraft } from "./trap-export.mjs";
 import { convertSource } from "./trap-source-region.mjs";
 import { dropBorn, saveSimple } from "./trap-simple.mjs";
+import { saveKind } from "./trap-kind.mjs";
 
 /**
  * Writes the window's changes on the carrier. Refused (false) without the right to; a failed write is undone and told to the GM.
@@ -47,9 +48,7 @@ export async function saveTrap(carrier, changes, { draft, area, trigger }={}) {
     // A region written in this « Save » is out of Ctrl+Z (runtime/trap-area.mjs): the trap's own update goes out with it, or Ctrl+Z
     // on a door or a token would undo the link alone and leave a region owned by nobody (lot 4b, second review, A).
     const options = (written?.wrote || reached?.wrote || converted.wrote) ? { isUndo: true } : {};
-    const before = Object.fromEntries(Object.keys(all).map(k => [k, foundry.utils.getProperty(target._source, k) ?? null]));
-    await target.update(all, options);
-    op.did(loc("TrapEditor.SaveLabel"), () => target.update(before, options));
+    await updateWithin(op, loc("TrapEditor.SaveLabel"), target, all, options);
   });
   await repaintFormerArea(carrier.doc);   // TRP-122: an old effect area takes the window's colour
   log.info(`trap editor: ${carrier.kind} ${target.uuid} saved (${[...Object.keys(all), ...(area ? [`area ${area.id}`] : [])].join(", ")})`);
@@ -73,8 +72,11 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
   const actions = {
     ...groupActions(carrier),   // lot 4c: lock, out of play, trash, trap / hazard
     ...stateActions(carrier),
-    saveDraft: (initial, draft, options) => saveSimple(options.simple, draft,
-      final => saveDraft(carrier, initial, final, options, (changes, extra) => saveTrap(carrier, changes, extra)), born),
+    saveDraft: (initial, draft, options) => {
+      const own = () => saveSimple(options.simple, draft,
+        final => saveDraft(carrier, initial, final, options, (changes, extra) => saveTrap(carrier, changes, extra)), born);
+      return (options.scope === "kind") ? saveKind(carrier, initial, draft, options.simple, own) : own();   // TRP-174
+    },
     areaInfo: part => areaInfo(carrier, part),
     preview: (draft, area, trigger) => drawAreaPreview(carrier, draft, area, trigger),
     attackArea: draft => attackAreaInfo(carrier, draft),   // TRP-157
