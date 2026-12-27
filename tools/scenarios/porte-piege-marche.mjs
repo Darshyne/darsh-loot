@@ -16,10 +16,12 @@ const TOOLS = `
   const hp = () => hero().actor.system.attributes.hp.value;
   /** « Move here » beyond the door: what is said, how many windows open, where the character ends. \`answer\`: the button to press, once. */
   const walk = async (answer=null, ms=6000) => {
-    const said = [], back = {}, windows = new Set();
+    const said = [], back = {}, windows = new Set(), dialog = a => (a instanceof foundry.applications.api.DialogV2) && a.rendered;
+    // A window already on screen (one the client opened while loading, say) is not this gesture's; named so that it can be recognised.
+    const standing = [...foundry.applications.instances.values()].filter(dialog), there = new Set(standing.map(a => a.id));
     for ( const k of ["info", "warn", "error"] ) { back[k] = ui.notifications[k]; ui.notifications[k] = function(m, ...rest) { said.push(m); return back[k].call(this, m, ...rest); }; }
     const watch = setInterval(() => { for ( const a of foundry.applications.instances.values() ) {
-      if ( !(a instanceof foundry.applications.api.DialogV2) || !a.rendered || windows.has(a.id) ) continue;
+      if ( !dialog(a) || there.has(a.id) || windows.has(a.id) ) continue;
       windows.add(a.id);
       if ( answer ) setTimeout(() => a.element?.querySelector('button[data-action="' + answer + '"]')?.click(), 700);
     } }, 50);
@@ -30,7 +32,7 @@ const TOOLS = `
       await entry?.run(new Event("click")); await wait(ms);
     } finally { clearInterval(watch); for ( const k of Object.keys(back) ) ui.notifications[k] = back[k]; }
     const own = ["StaysClosed", "StillPlaying"].map(k => L("DLO.TrappedTrap.Door." + k));
-    return { ds: door().ds, armed: door().getFlag("darsh-loot", "trap").armed, lost: before - hp(), x: hero()._source.x, windows: windows.size,
+    return { ds: door().ds, armed: door().getFlag("darsh-loot", "trap").armed, lost: before - hp(), x: hero()._source.x, windows: windows.size, already: standing.map(a => a.title),
       reasons: said.filter(m => own.includes(m)).length, noPath: said.filter(m => m === L("DND5ECOMBAT.Deplacement.AucunChemin")).length, other: said.filter(m => !own.includes(m) && (m !== L("DND5ECOMBAT.Deplacement.AucunChemin"))) };
   };`;
 

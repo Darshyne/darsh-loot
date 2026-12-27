@@ -61,12 +61,12 @@ export default {
       await scene.view();
       for ( let i = 0; i < 60 && ((canvas.scene?.id !== scene.id) || !canvas.ready); i++ ) await new Promise(r => setTimeout(r, 250));
       const hero = await Actor.create({ name: "DAS trap walker", type: "character", flags: TEST, ownership: { default: 0, [user.id]: 3 },
-        system: { attributes: { hp: { value: 200, max: 200 } } } });
+        system: { attributes: { hp: { value: 200, max: 200 }, movement: { walk: 30 } } } });
       const [token] = await scene.createEmbeddedDocuments("Token", [{ name: hero.name, actorId: hero.id, actorLink: true, disposition: 1, x: 300, y: 400 }]);
       const trap = await Actor.create({ name: "DAS dart trap", type: "npc", flags: TEST, items: [args.DART] });
       const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS trap square", flags: TEST, shapes: [{ type: "rectangle", x: 600, y: 400, width: 100, height: 100 }],
         behaviors: [{ type: "darsh-loot.trap", name: "DAS trap square", system: { actor: trap.uuid, rearm: "gm", hidden: { enabled: true, dc: 30, passive: 0 } } }] }]);
-      return { previous, paused, scene: scene.id, hero: hero.id, token: token.id, trap: region.behaviors.contents[0].uuid };`, args: { DART }, waitMs: 40000 }))?.result);
+      return { previous, paused, scene: scene.id, hero: hero.id, token: token.id, trap: region.behaviors.contents[0].uuid };`, args: { DART }, waitMs: 30000 }))?.result);
     if ( s.missing ) { ctx.log("no player connected: not applicable"); return; }
     if ( !ctx.expect(!!s.trap, `the test scene is ready (${show(s)})`) ) return;
     ctx.restore(() => gm(`
@@ -106,6 +106,7 @@ export default {
     const asked = await gm(`await until(windowed, 5000); return world();`);
     ctx.log(`in combat, the window open: ${show({ held, asked })}`);
     ctx.expect(asked.window && asked.hp === 200, `in combat: the GM's window at once, nothing struck yet (${show(asked)})`);
+    if ( !asked.window ) return;
     ctx.expect(asked.order?.length === 1 && asked.round === 1 && asked.turn === 0 && !asked.paused && !asked.surprised, "the turn order untouched, no pause, not Surprised");
     ctx.expect(held.hp === 200 && !held.opened.length, `the player: not hurt, no window (${show([held.notices, held.chat, held.opened])})`);
     const struck = await gm(`windowed()?.element.querySelector('button[data-action="fire"]')?.click();
