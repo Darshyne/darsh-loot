@@ -168,13 +168,14 @@ export default {
     ctx.expect(byHand?.asked && byHand.armed && byHand.fired && byHand.lost > 0 && !byHand.after, `set off by hand: the creature clicked is struck, no window (${tell(byHand)})`);
     ctx.expect(after?.shown, `then it opens (${tell(after)})`);
 
-    // 7. No combat: the trap strikes at once.
-    await gm(`for ( const c of game.combats.filter(c => c.scene?.id === scene.id) ) await c.delete();
-      if ( game.paused ) await game.togglePause(false, { broadcast: true }); await wait(500); return true;`);
+    // 7. No combat: the trap strikes at once. A window another module had already open is not the trap's.
+    const others = await gm(`for ( const c of game.combats.filter(c => c.scene?.id === scene.id) ) await c.delete();
+      if ( game.paused ) await game.togglePause(false, { broadcast: true }); await wait(500);
+      return [...foundry.applications.instances.values()].filter(a => a.rendered && (a instanceof foundry.applications.api.DialogV2)).map(a => a.id);`);
     await reset();
     a = await open();
     const calm = await gm(`return { combats: game.combats.filter(c => c.scene?.id === scene.id).length, paused: game.paused,
-      window: [...foundry.applications.instances.values()].some(a => a.rendered && (a instanceof foundry.applications.api.DialogV2)) };`);
+      window: [...foundry.applications.instances.values()].some(a => a.rendered && !args.others.includes(a.id) && (a instanceof foundry.applications.api.DialogV2)) };`, { others });
     b = await open();
     ctx.expect(shut(a) && a.fired && a.lost > 0 && calm?.combats === 0 && !calm.paused && !calm.window, `out of combat: struck at once, no combat, no pause, no window (${tell([a, calm])})`);
     ctx.expect(b?.shown && !b.lost, `out of combat: the next try opens it (${tell(b)})`);
