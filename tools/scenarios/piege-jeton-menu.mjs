@@ -23,7 +23,7 @@ const MENU = `
     const e = entries().find(e => e.label.startsWith(text(key).split("{")[0]));
     const done = e?.run();
     const app = await until(() => choice()?.rendered && choice());
-    const seen = { text: app?.element.querySelector("h3")?.textContent ?? "", buttons: [...(app?.element.querySelectorAll("button[data-action]") ?? [])].map(b => b.dataset.action) };
+    const seen = { text: app?.element.querySelector("h3")?.textContent ?? "", buttons: [...(app?.element.querySelectorAll("button[data-action]") ?? [])].map(b => b.dataset.action).filter(a => !["toggleControls", "close"].includes(a)) };
     app?.element.querySelector(\`button[data-action="\${action}"]\`)?.click();
     await done; await wait(500);
     return seen;

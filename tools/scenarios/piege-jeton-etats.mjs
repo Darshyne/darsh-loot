@@ -50,6 +50,7 @@ export default {
       spotted: { icon: "spotted", lines: 1, token: true }, sprung: { icon: "sprung", token: true }, disarmed: { icon: "disarmed", lines: 0, token: true, tint: GREY },
       destroyed: { icon: "destroyed", lines: 0, token: true, tint: BROKEN }, out: { icon: null, lines: 0, token: false }, hidden: { icon: null, lines: 0, token: false }
     };
+    // Out of play is apart from « found »: what the players knew of the trap is kept for its return.
     for ( const [id, w] of Object.entries(want) ) {
       const g = await gm(`const now = await tick(args.id); return { now, ...seen() };`, { id });
       const p = await player(PLAYER_LOOK);
@@ -59,7 +60,7 @@ export default {
         `${id}: the player sees ${w.token ? "the token and its icon" : "nothing"}`);
       if ( !w.token ) ctx.expect(!p?.children, `${id}: no icon exists on the player's client`);
       if ( id === "spotted" ) ctx.expect(p?.outline.join() === "100x100", `spotted: the token's own squares are drawn as not to step on (${p?.outline})`);
-      ctx.expect(g?.hidden === !w.token && g.found === ["spotted", "sprung", "disarmed", "destroyed"].includes(id), `${id}: the token's « hidden » says the same`);
+      ctx.expect(g?.hidden === !w.token && ((id === "out") || (g.found === w.token)), `${id}: the token's « hidden » says the same`);
     }
 
     // 2. The eye.

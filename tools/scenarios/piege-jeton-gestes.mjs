@@ -38,8 +38,16 @@ export default {
     s.trap = (await gm(`if ( game.paused ) await game.togglePause(false, { broadcast: true });
       const { token } = await drop("Actor", args.darts, 850, 850); return token?.id ?? null;`));
     if ( !ctx.expect(s.trap, "a trap dropped") ) return;
-    const before = await player(`const was = game.settings.get(L, "clickToLoot"); await game.settings.set(L, "clickToLoot", "walk"); return { was };`);
-    ctx.restore(() => player(`await game.settings.set(L, "clickToLoot", args.was); return true;`, { was: before?.was ?? "off" }));
+    const before = await player(`const was = { click: game.settings.get(L, "clickToLoot"), stack: game.settings.get("dnd5e-combat", "stackUnfold") };
+      await game.settings.set(L, "clickToLoot", "walk"); return was;`);
+    // Given back here: the player's client is closed before the runner's own restoring.
+    try { await this.steps(ctx, { s, gm, player }); }
+    finally {
+      if ( before ) await player(`await game.settings.set(L, "clickToLoot", args.was.click); await game.settings.set("dnd5e-combat", "stackUnfold", args.was.stack); return true;`, { was: before });
+    }
+  },
+
+  async steps(ctx, { s, gm, player }) {
     const write = path => gm(`await trapHandle(trap()).update(args.path); await wait(700); return true;`, { path });
 
     // 1. Hidden, then spotted.
@@ -85,9 +93,14 @@ export default {
     ctx.expect(stands?.own.includes(stands.want) && stands.under, "the GM: the trap keeps all its entries, under the creature");
     ctx.expect(stands?.twice === 0, "the GM: no second portrait beside the token's own");
     const covered = await player(`const out = { portraits: portraits(850, 850), cursor: await cursorAt(850, 850), want: text("TrappedTrap.Disarm") };
-      await click(850, 850, 2); out.lines = lines(); out.strip = menu()?.querySelectorAll(".dnd5e-combat-menu-portraits button").length ?? 0; await shut(); return out;`);
+      // The pile's chips are the Core's own scenarios: here, the same element in the menu's portraits.
+      await game.settings.set("dnd5e-combat", "stackUnfold", false); await wait(500);
+      await click(850, 850, 2); out.lines = lines();
+      const strip = [...(menu()?.querySelectorAll(".dnd5e-combat-menu-portraits > button") ?? [])]; out.strip = strip.length;
+      strip.at(-1)?.click(); await wait(500); out.trap = lines(); await shut(); return out;`);
     ctx.log(`player, a creature on it: ${JSON.stringify(covered)}`);
     ctx.expect(covered?.portraits.length === 1 && covered.portraits[0].entries.join() === covered.want && !covered.portraits[0].area, "the player: the trap is offered under the creature, with « Disarm the trap » alone");
+    ctx.expect(covered?.strip === 2 && !covered.lines.includes(covered.want) && covered.trap.join() === covered.want, "the player: a right click opens the creature's menu; the trap's portrait, its own");
     ctx.expect(covered && !["go", "disarm"].includes(covered.cursor), "the creature keeps its own hover and click");
     const done = await player(`const r = await game.users.activeGM.query("darsh-loot.disarm", { behavior: trap().uuid, looter: hero().uuid, total: 30 }); await wait(900);
       return { ok: r?.ok, portraits: portraits(850, 850).length, menu: square(850, 850).length };`);
