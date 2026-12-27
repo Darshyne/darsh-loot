@@ -2409,17 +2409,13 @@
       "Unmarked": "« {name} » is no longer marked as a trap: dropped on the scene, it falls on the ground as loot."
     },
     "TrapTool": {
-      "Title": "Create a trap (DAS)",
       "TitleHazard": "Create a hazard (DAS)",
-      "Prompt": "Click a square to create a trap there (right click or Escape: give up).",
       "PromptHazard": "Click a square to create a hazard there (right click or Escape: give up)."
     },
     "PointTargets": {
       "Trap": "Trap"
     },
     "PlaceMenu": {
-      "CreateTrap": "Create a trap here",
-      "CreateHazard": "Create a hazard here",
       "CreateChest": "Create a chest here",
       "TrapChest": "Trap this chest",
       "TrapDoor": "Trap this door",
