@@ -46,10 +46,10 @@ beforeEach(() => {
   UUID = `Scene.s.Wall.w${++count}`;
   documents.clear();
   near = true;
-  game.combats = new Map();
+  game.combats = [];
   Object.assign(game.user, { isSelf: true, active: true });
   game.users.activeGM = game.user;
-  game.settings.get = (scope, key) => ({ reach: 5, advancedTraps: false })[key];
+  game.settings.get = (scope, key) => ({ reach: 5 })[key];
   token = { uuid: "Scene.s.Token.t", id: "t", name: "Ann", documentName: "Token", actor: { hasPlayerOwner: true, testUserPermission: () => true, system: { traits: { size: "med" } } },
     x: 0, y: 0, width: 1, height: 1, elevation: 0, _source: { x: 0, y: 0, width: 1, height: 1, elevation: 0 }, getFlag: () => undefined };
   documents.set(token.uuid, token);

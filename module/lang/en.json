@@ -123,10 +123,6 @@
         "Name": "Disarm duration",
         "Hint": "Real seconds that « Disarm the trap » takes before the roll: a progress bar for the player, a ping and a tool noise around the token; moving interrupts it (0: at once)."
       },
-      "AdvancedTraps": {
-        "Name": "Advanced trap mode",
-        "Hint": "Out of combat, a trap that goes off stops movement, pauses the game if the next setting is on, and starts a combat with the scene's player characters (player characters Surprised if nobody had spotted it); the trap acts at its own initiative (20 by default). In combat, initiative isn't rerolled. Either way, no automatic roll: the GM gives each creature in the area Advantage or Disadvantage, then launches the trap. Off: the trap strikes at once."
-      },
       "TrapImmunities": {
         "Name": "Traps: object immunities",
         "Hint": "A placed trap token gets the immunities of an object (Dungeon Master's Guide): Poison and Psychic damage, and the conditions an object can't have (all but Invisible). Existing ones stay; nothing is removed if you uncheck this."
@@ -134,10 +130,6 @@
       "ObjectSize": {
         "Name": "Size of placed objects (%)",
         "Hint": "Chests, piles and traps placed by the module are drawn at most at this share of their squares, to leave some room around them. Display only: the search or trigger area keeps its squares. Map tiles turned into a zone are not changed."
-      },
-      "TrapPause": {
-        "Name": "Pause when a trap goes off",
-        "Hint": "Advanced trap mode, out of combat. Off (the default): no pause, only movement stops, and the trap's combat starts. On: the game also pauses when a trap goes off."
       },
       "Pickpocket": {
         "Name": "Pickpocketing",
@@ -895,7 +887,7 @@
         },
         "initiative": {
           "label": "Initiative",
-          "hint": "Its place in the initiative in advanced trap mode: 20 by default, lower for a slow trap (a descending ceiling)."
+          "hint": "The trap's place in the initiative. Kept with the trap, not used at the moment."
         },
         "armed": {
           "label": "Armed",
@@ -1000,9 +992,7 @@
       "Disadvantage": "Disadvantage",
       "Tier": "Level tier",
       "Fire": "Launch the trap",
-      "Cancel": "Cancel the trap",
-      "Surprised": "Surprised",
-      "SurprisedHint": "Caught off guard: nobody had spotted the trap (Disadvantage on Initiative). Keep it in mind for their save."
+      "Cancel": "Cancel the trap"
     },
     "Pack": {
       "Outils": "DAS · Loot & Trade · GM tools"
@@ -1119,7 +1109,7 @@
           },
           "initiative": {
             "label": "Initiative",
-            "hint": "Its place in the initiative in advanced trap mode (20 by default)."
+            "hint": "The trap's place in the initiative. Kept with the trap, not used at the moment."
           },
           "source": {
             "label": "Source",
@@ -1348,7 +1338,6 @@
       },
       "InCombat": "A combat is under way on this scene.",
       "LeavesInitiative": "This token is in the initiative: it will leave it, and the zone trap will not take its place there.",
-      "LosesTurn": "If this trap is still waiting for its turn in the initiative, that turn will be lost.",
       "WindowOpen": "This trap was just created and its window is still open. Save it or cancel it first.",
       "Unsaved": "Its settings window holds changes that are not saved: they will be lost. To keep them, cancel, save, then try again.",
       "WindowLost": "Another GM removed or replaced the trap “{name}”. Its settings window was closed: the changes you had not saved are lost.",
@@ -2102,9 +2091,7 @@
         "Legend": "What strikes",
         "ActorHint": "Drop a trap actor here (sidebar or compendium).",
         "Effect": "Effect used",
-        "EffectHint": "Automatic: the activity that fits today's band.",
-        "Initiative": "Trap's initiative",
-        "InitiativeHint": "Its place in a fight it starts."
+        "EffectHint": "Automatic: the activity that fits today's band."
       },
       "Power": {
         "Label": "Power",

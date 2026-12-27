@@ -16,10 +16,12 @@ const TOOLS = `
   const hp = () => hero().actor.system.attributes.hp.value;
   /** « Move here » beyond the door: what is said, how many windows open, where the character ends. \`answer\`: the button to press, once. */
   const walk = async (answer=null, ms=6000) => {
-    const said = [], back = {}, windows = new Set();
+    const said = [], back = {}, windows = new Set(), dialog = a => (a instanceof foundry.applications.api.DialogV2) && a.rendered;
+    // A window already on screen (one the client opened while loading, say) is not this gesture's; named so that it can be recognised.
+    const standing = [...foundry.applications.instances.values()].filter(dialog), there = new Set(standing.map(a => a.id));
     for ( const k of ["info", "warn", "error"] ) { back[k] = ui.notifications[k]; ui.notifications[k] = function(m, ...rest) { said.push(m); return back[k].call(this, m, ...rest); }; }
     const watch = setInterval(() => { for ( const a of foundry.applications.instances.values() ) {
-      if ( !(a instanceof foundry.applications.api.DialogV2) || !a.rendered || windows.has(a.id) ) continue;
+      if ( !dialog(a) || there.has(a.id) || windows.has(a.id) ) continue;
       windows.add(a.id);
       if ( answer ) setTimeout(() => a.element?.querySelector('button[data-action="' + answer + '"]')?.click(), 700);
     } }, 50);
@@ -30,7 +32,7 @@ const TOOLS = `
       await entry?.run(new Event("click")); await wait(ms);
     } finally { clearInterval(watch); for ( const k of Object.keys(back) ) ui.notifications[k] = back[k]; }
     const own = ["StaysClosed", "StillPlaying"].map(k => L("DLO.TrappedTrap.Door." + k));
-    return { ds: door().ds, armed: door().getFlag("darsh-loot", "trap").armed, lost: before - hp(), x: hero()._source.x, windows: windows.size,
+    return { ds: door().ds, armed: door().getFlag("darsh-loot", "trap").armed, lost: before - hp(), x: hero()._source.x, windows: windows.size, already: standing.map(a => a.title),
       reasons: said.filter(m => own.includes(m)).length, noPath: said.filter(m => m === L("DND5ECOMBAT.Deplacement.AucunChemin")).length, other: said.filter(m => !own.includes(m) && (m !== L("DND5ECOMBAT.Deplacement.AucunChemin"))) };
   };`;
 
@@ -49,8 +51,7 @@ export default {
       const user = game.users.find(u => u.name === "claude player");
       if ( !user ) return { missing: true };
       const TEST = { "darsh-loot": { test: true } };
-      const advanced = game.settings.get("darsh-loot", "advancedTraps"), paused = game.paused, previous = canvas.scene?.id ?? null;
-      await game.settings.set("darsh-loot", "advancedTraps", false);
+      const paused = game.paused, previous = canvas.scene?.id ?? null;
       if ( paused ) await game.togglePause(false, { broadcast: true });
       const scene = await Scene.create({ name: "DAS Loot — walk through a trapped door (test)", width: 1500, height: 1000, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
         tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
@@ -63,11 +64,10 @@ export default {
       const [wall] = await scene.createEmbeddedDocuments("Wall", [{ c: [500, 400, 500, 500], door: 1 }]);
       const trapActor = await Actor.create({ name: "DAS dart trap", type: "npc", flags: TEST, items: [args.DART] });
       await new Promise(r => setTimeout(r, 1000));
-      return { advanced, paused, previous, scene: scene.id, hero: hero.id, token: token.id, door: wall.id, trapActor: trapActor.uuid };`, { DART }, ""));
+      return { paused, previous, scene: scene.id, hero: hero.id, token: token.id, door: wall.id, trapActor: trapActor.uuid };`, { DART }, ""));
     if ( s.missing ) { ctx.log("no user « claude player »: not applicable"); return; }
     if ( !ctx.expect(!!s.door, `the test scene is ready (${JSON.stringify(s)})`) ) return;
     ctx.restore(() => gm(`
-      await game.settings.set("darsh-loot", "advancedTraps", args.advanced);
       if ( args.previous ) await game.scenes.get(args.previous)?.view();
       await scene.delete();
       await Actor.deleteDocuments([args.hero, args.trapActor.split(".")[1]].filter(id => game.actors.has(id)));

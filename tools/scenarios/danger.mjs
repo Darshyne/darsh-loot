@@ -232,14 +232,12 @@ export default {
     const onOld = await step("on the old trigger", `const n = await walk(1250, 250); await walk(1700, 250); return n;`);
     const asTrap = await step("a trap again", FAR + `await hazardSet({ uuid: b().uuid, hazard: false }); await pause(1500);
       return b().system.triggerRegion;`, far);
-    // A trap (no actor here) shows it went off by its own state: no longer armed, found (runtime/traps.mjs fireTrap); advanced mode
-    // may open its combat — ended right after.
+    // A trap (no actor here) shows it went off by its own state: no longer armed, found (runtime/traps.mjs fireTrap).
     const onTrigger = await step("on the trigger", FAR + `const before = fired(); await walk(1250, 250);
       const went = { armed: b().system.armed, found: b().system.hidden.found };
       const last = globalThis.dloDangerFired.slice(before).map(f => f.kind);
-      for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
-      if ( game.paused ) game.togglePause(false, { broadcast: true });
-      return { went, last };`, far);
+      return { went, last, combats: game.combats.filter(c => c.scene?.id === args.scene).length, paused: game.paused };`, far);
+    ctx.expect(onTrigger?.combats === 0 && onTrigger.paused === false, `a trap out of combat: no combat, no pause (TRP-151; ${JSON.stringify(onTrigger)})`);
     await step("walker away again", `return await walk(1700, 1700);`);
     const distant = { slab: far?.slab, asHazard, onOld, asTrap, went: onTrigger?.went, last: onTrigger?.last ?? [] };
     ctx.expect(distant?.asHazard?.trigger === null && distant.asHazard.memo === distant.slab && distant.onOld === 0,

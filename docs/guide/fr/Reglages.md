@@ -62,7 +62,5 @@ honnête. Pour une macro ou un module voisin : `game.modules.get("darsh-loot").a
 
 | Réglage | Par défaut | Ce qu'il fait |
 |---|---|---|
-| **Mode piège avancé** | Oui | Hors combat, un piège qui part arrête les déplacements, lance un combat (Surpris s'il n'était pas repéré) et laisse le MJ donner Avantage ou Désavantage à chaque créature. Décoché : le piège frappe aussitôt. |
-| **Pause quand un piège part** | Oui | En mode avancé, hors combat, la pause. Décoché : seuls les déplacements s'arrêtent. |
 | **Durée d'un désamorçage** | 5 s | Secondes réelles avant le jet de désamorçage (0 : aussitôt). |
 | **Pièges : immunités d'objet** | Oui | Un token piège posé reçoit les immunités d'un objet (dégâts de poison et psychiques, états sauf Invisible). Rien n'est retiré si vous décochez. |

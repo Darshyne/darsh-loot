@@ -10,7 +10,7 @@ Il vaut pour DAS · Loot & Trade (`darsh-loot`, butin et commerce) **0.18** et p
 ## Les pages
 
 - [Conteneurs](Conteneurs) — coffres, tas au sol, contenu, trésor, serrure, son, cachette.
-- [Pièges](Pieges) — les trois parties d'un piège, les quatre façons d'en poser un, détection, désamorçage, mode avancé.
+- [Pièges](Pieges) — les trois parties d'un piège, les quatre façons d'en poser un, détection, désamorçage, ce qui se passe quand il part.
 - [Réglages](Reglages) — les réglages du module qui concernent les conteneurs et les pièges.
 
 ## En deux mots

@@ -72,8 +72,7 @@ export async function trapTokenScene(ctx, label) {
     const actor = game.actors.find(a => (a.type === "character") && user && a.testUserPermission(user, "OWNER"));
     if ( !actor ) return { missing: true };
     const previous = { active: game.scenes.active?.id ?? null, viewed: canvas.scene?.id ?? null, level: canvas.level?.id ?? null, paused: game.paused,
-      advanced: game.settings.get(L, "advancedTraps"), folder: game.folders.some(f => f.getFlag(L, "trapActors")), actors: game.actors.map(a => a.id) };
-    await game.settings.set(L, "advancedTraps", false);
+      folder: game.folders.some(f => f.getFlag(L, "trapActors")), actors: game.actors.map(a => a.id) };
     const flags = { [L]: { test: true } };
     const made = await Scene.create({ name: "DAS Loot — " + args.label + " (test)", width: 2000, height: 1500, padding: 0, grid: { size: 100, distance: 5 },
       tokenVision: true, environment: { darknessLevel: 0, globalLight: { enabled: true } }, flags });
@@ -93,7 +92,6 @@ export async function trapTokenScene(ctx, label) {
     const p = args.previous;
     for ( const c of game.combats.filter(c => c.scene?.id === scene?.id) ) await c.delete();
     if ( game.paused !== p.paused ) await game.togglePause(p.paused, { broadcast: true });
-    await game.settings.set(L, "advancedTraps", p.advanced);
     if ( p.active ) await game.scenes.get(p.active)?.activate();
     if ( p.viewed ) await game.scenes.get(p.viewed)?.view(p.level ? { level: p.level } : {});
     await scene?.delete();

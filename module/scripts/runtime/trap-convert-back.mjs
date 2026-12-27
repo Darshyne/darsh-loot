@@ -229,8 +229,7 @@ export async function askBack(scene, trapId) {
     }
     const trap = convertedTrap(scene, trapId);
     if ( trap ) settingsWindow(trap);
-    // Its turn still to come names the zone trap; the other way round, the token's finds the zone trap (runtime/traps.mjs `onEventTurn`).
-    const gate = await combatGate(scene, () => (trap ? loc("TrapConvert.LosesTurn") : ""));
+    const gate = await combatGate(scene);
     if ( !gate.go || !(await confirmBack({ name: backup.name, deleted: !trap, added: addedElements(scene, trapId) })) ) return false;
     notUnderWay(scene, trapId);
     if ( trap ) await settingsWindow(trap)?.cancel();

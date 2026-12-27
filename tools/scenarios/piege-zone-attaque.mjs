@@ -15,7 +15,7 @@
  *  6. (TRP-163) « Set off » by the GM with nobody on the trigger: the Core's aim opens on the trap token; given up, the trap is still
  *     armed and nothing happened; aimed elsewhere than the trigger and confirmed, those creatures are hit; the sphere is placed at a
  *     distance the same way; a stored direction asks nothing.
- * Everything is found by id. Restored: the setting, the viewed scene; the test scene and actors are deleted.
+ * Everything is found by id. Restored: the viewed scene; the test scene and actors are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
  * With the environment variable DAS_CAPTURES (a folder), a picture of the GM's scene with the arrow and the area is written there.
@@ -48,8 +48,7 @@ const SETUP = `
   const user = game.users.find(u => u.name === "claude player");
   if ( !user ) return { missing: true };
   const TEST = { [L]: { test: true } };
-  const previous = canvas.scene?.id ?? null, advanced = game.settings.get(L, "advancedTraps");
-  await game.settings.set(L, "advancedTraps", false);   // no pause, no combat, no window to launch: it strikes at once
+  const previous = canvas.scene?.id ?? null;
   const made = await Scene.create({ name: "DAS Loot — a trap's own attack area (test)", width: 2600, height: 1400, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
     tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
   await made.view();
@@ -83,7 +82,7 @@ const SETUP = `
   globalThis.dasTrapFired = [];
   globalThis.dasTrapHook = Hooks.on("darsh-loot.trapFired", d => globalThis.dasTrapFired.push({ trap: d.token?.id ?? null, hit: d.targets.map(t => t.name).sort() }));
   await wait(1500);
-  return { previous, advanced, scene: made.id, hero: people.find(t => t.name === hero.name).id, level, traps, slabs: slabs.map(r => r.uuid), regions: made.regions.size, actors: [hero, extra, ...Object.values(actors)].map(a => a.id),
+  return { previous, scene: made.id, hero: people.find(t => t.name === hero.name).id, level, traps, slabs: slabs.map(r => r.uuid), regions: made.regions.size, actors: [hero, extra, ...Object.values(actors)].map(a => a.id),
     effects: Object.fromEntries(Object.entries(traps).map(([k, id]) => [k, made.tokens.get(id).getFlag(L, "trap").effectOn ?? null])) };`;
 
 const CLEAN = `
@@ -91,7 +90,6 @@ const CLEAN = `
   const { TrapEditor } = await import(S + "apps/trap-editor.mjs");
   for ( const app of [...TrapEditor.open.values()] ) await app.close();
   for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
-  await game.settings.set(L, "advancedTraps", args.advanced);
   if ( args.previous ) await game.scenes.get(args.previous)?.view();
   await scene?.delete();
   await Actor.deleteDocuments(args.actors.filter(id => game.actors.has(id)));

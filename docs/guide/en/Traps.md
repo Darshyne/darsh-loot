@@ -98,7 +98,6 @@ The settings window is split into sections: **Trap**, **Area**, **Source**, **Tr
 | Field | What it does |
 |---|---|
 | **Trap actor**, **Activity** | What strikes (see above). |
-| **Initiative** | Its place in initiative in advanced trap mode (20 by default; less for a slow trap). |
 | **Minimum size** | The smallest creature that sets it off. **Small** by default: a rat or a Tiny familiar walks over it. |
 | **Height** | Above the floor, a token doesn't trigger it: a creature flying higher passes. 0: only what touches the floor. |
 | **Armed** | Unticked: the trap doesn't go off. Tick it again to re-arm it by hand. |
@@ -137,25 +136,14 @@ Distances are in feet, converted automatically on a metric scene.
 
 ## When it goes off
 
-### Simple mode
+The trap strikes **at once**, in a combat as out of one, and the engine resolves the save or the attack against each creature in the
+area. No combat starts, the game is not paused, the turn order is not touched.
 
-**"Advanced trap mode"** unticked: the trap strikes **at once**, and the engine resolves the save or the attack against each creature in
-the area.
+**Set off by hand** ("Set off the trap", in the GM menu below), it first opens a window: for each creature **in the area at that
+moment**, **Advantage**, **Normal** or **Disadvantage** depending on what the players did, or remove it; choose the level tier, then
+**"Launch the trap"**.
 
-### Advanced mode (default)
-
-Out of combat, when a trap goes off:
-
-1. **Movement stops**, and the game **pauses** ("Pause when a trap goes off" setting; unticked, only movement stops).
-2. A **combat** starts with the scene's player characters and whoever set it off. If nobody had spotted the trap, the characters are
-   **Surprised**.
-3. The trap takes its place in initiative (20 by default), as an event.
-4. On its turn, the GM gets a window: for each creature **in the area at that moment**, **Advantage**, **Normal** or **Disadvantage**
-   depending on what the players did, or remove it; choose the level tier, then **"Launch the trap"**.
-
-In combat, the window opens at once, without rolling initiative again.
-
-![The GM window in advanced mode](images/en/piege-fenetre-mj.webp)
+![The GM window when the GM sets a trap off by hand](images/en/piege-fenetre-mj.webp)
 
 ## The GM menu
 

@@ -1,7 +1,7 @@
 /**
  * Lot 4c (TRP-70) — a trap's sound choice, from the window to the moment it goes off. Owner's decisions (2026-12-21): no default
  * sound, as before lot 4c (« pas de son par défaut, comme aujourd'hui ») and the animation list hidden for now. A trap zone with the
- * DMG's poisoned darts (simple mode, `advancedTraps` off for the scenario):
+ * DMG's poisoned darts:
  *  1. an old trap (never edited, « Automatic »), set off: Loot & Trade plays nothing of its own;
  *  2. the window's « Sound » block: no animation list, no « None » (hidden too); the DAS · Animations hint shown exactly when that
  *     module is active; a trap that already stores « None » shows it and keeps it; set off: the hook carries `sound: { mode: "none" }`,
@@ -38,7 +38,7 @@ const TOOLS = `
     const hook = Hooks.on("darsh-loot.trapFired", p => payloads.push({ sound: p.sound, animation: p.animation }));
     try {
       await resetTrap(behavior);
-      await fireTrap(behavior, null, { gm: true });
+      await fireTrap(behavior);
       await new Promise(r => setTimeout(r, 2500));
     } finally {
       Audio.play = play;
@@ -57,8 +57,7 @@ export default {
     const setup = await gm(`
       const pack = game.packs.find(p => (p.documentName === "Actor") && p.index.has("dmgPoisonedDarts"));
       if ( !pack ) return { skipped: "no DMG 2024 compendium" };
-      const previous = { scene: canvas.scene?.id ?? null, advanced: game.settings.get("darsh-loot", "advancedTraps") };
-      await game.settings.set("darsh-loot", "advancedTraps", false);
+      const previous = { scene: canvas.scene?.id ?? null };
       const TEST = { "darsh-loot": { test: true } };
       const data = game.actors.fromCompendium(await pack.getDocument("dmgPoisonedDarts"));
       delete data._id;
@@ -75,7 +74,6 @@ export default {
     if ( !ctx.expect(setup?.zone, `scene with a trap zone and the DMG's darts (${JSON.stringify(setup)})`) ) return;
     ctx.restore(() => gm(`
       for ( const app of foundry.applications.instances.values() ) if ( app.constructor.name === "TrapEditor" ) await app.close();
-      await game.settings.set("darsh-loot", "advancedTraps", args.previous.advanced);
       if ( args.previous.scene ) await game.scenes.get(args.previous.scene)?.view();
       await game.scenes.get(args.scene)?.delete();
       await game.actors.get(args.actor)?.delete();

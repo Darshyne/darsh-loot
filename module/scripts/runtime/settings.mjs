@@ -107,18 +107,6 @@ export function registerSettings() {
     scope: "world", config: true, type: Number, default: 5,
     range: { min: 0, max: 30, step: 1 }
   });
-  // 0.17.0 : mode piège avancé — hors combat, un piège qui part met le jeu en pause et lance un combat où il a son initiative ; le
-  // MJ juge ensuite chaque cible (Avantage / Désavantage) avant de le lancer. Éteint : l'effet est instantané, comme avant.
-  game.settings.register(MODULE_ID, "advancedTraps", {
-    name: "DLO.Settings.AdvancedTraps.Name", hint: "DLO.Settings.AdvancedTraps.Hint",
-    scope: "world", config: true, type: Boolean, default: true
-  });
-  // 2026-10-28 : en mode avancé, mettre le jeu en pause quand un piège part (éteint : seuls les déplacements s'arrêtent).
-  game.settings.register(MODULE_ID, "trapPause", {
-    name: "DLO.Settings.TrapPause.Name", hint: "DLO.Settings.TrapPause.Hint",
-    // Off by default since 2026-12-26 (owner): movement is stopped and the trap's combat starts anyway; a world that set it keeps it.
-    scope: "world", config: true, type: Boolean, default: false
-  });
   // 2026-10-28 : un token piège est un objet — immunités aux dégâts de poison et psychiques, et aux états d'objet, ajoutées à sa pose.
   game.settings.register(MODULE_ID, "trapImmunities", {
     name: "DLO.Settings.TrapImmunities.Name", hint: "DLO.Settings.TrapImmunities.Hint",

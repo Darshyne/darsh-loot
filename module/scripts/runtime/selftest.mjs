@@ -7,9 +7,9 @@
 import { MODULE_ID, setting, loc } from "../shared.mjs";
 import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
 import { trapHandle, isTrapToken, autoRegionOf, anyKnown, regionHiddenByTraps } from "../adapter/trapped.mjs";
-import { engineAvoids, engineObjectToken, engineTestApi, TOKEN_MENU_HOOK, RESOLUTION_HOOK } from "../adapter/engine.mjs";
+import { engineAvoids, engineTestApi, TOKEN_MENU_HOOK, RESOLUTION_HOOK } from "../adapter/engine.mjs";
 import { livingNPC, victimView } from "../adapter/theft.mjs";
-import { requestDisarm, springTrap, knownTrapPlaces, gmTrapEntries, resetTrap } from "./traps.mjs";
+import { requestDisarm, springTrap, gmFire, knownTrapPlaces, gmTrapEntries, resetTrap } from "./traps.mjs";
 import { requestSearch } from "./hidden.mjs";
 import { ensureRolled } from "./treasure.mjs";
 import { requestTake } from "./take.mjs";
@@ -214,124 +214,111 @@ async function secretDoors(b) {
   b.expect(!!hard.getFlag(MODULE_ID, "hidden")?.found === ((r?.found ?? 0) > 0), "fouille : porte DD 30 trouvée ⇔ la fouille a trouvé quelque chose");
 }
 
-/** Piège de zone : caché, repéré, menus, évitement, tir simple, réinitialisation, taille minimale, désamorçage. */
+/** Piège de zone : caché, repéré, menus, évitement, tir, réinitialisation, taille minimale, désamorçage. */
 async function zoneTrap(b) {
   const actor = await trapActor(b);
   if ( !actor ) { b.note("compendium du DMG 2024 absent : partie sautée"); return; }
-  const before = { advanced: setting("advancedTraps") };
-  await game.settings.set(MODULE_ID, "advancedTraps", false);
-  try {
-    const pc = await testCharacter(b);
-    const looter = await b.token(pc, 0, 0);
-    const target = await b.token(await testCreature(b), 6, 3);
-    const tiny = await b.token(await testCreature(b, "Essai rat", "tiny"), 6, 0);
-    const region = await b.region({ name: "Essai piège zone", shapes: [b.rect(3, 2, 2, 2)],
-      behaviors: [{ type: TRAP_ZONE, name: "Essai piège zone", system: { actor: actor.uuid, hidden: { enabled: true, dc: 30, passive: 0 }, disarmDc: 10 } }] });
-    const behavior = region.behaviors.find(x => x.type === TRAP_ZONE);
-    const h = () => trapHandle(behavior);
+  const pc = await testCharacter(b);
+  const looter = await b.token(pc, 0, 0);
+  const target = await b.token(await testCreature(b), 6, 3);
+  const tiny = await b.token(await testCreature(b, "Essai rat", "tiny"), 6, 0);
+  const region = await b.region({ name: "Essai piège zone", shapes: [b.rect(3, 2, 2, 2)],
+    behaviors: [{ type: TRAP_ZONE, name: "Essai piège zone", system: { actor: actor.uuid, hidden: { enabled: true, dc: 30, passive: 0 }, disarmDc: 10 } }] });
+  const behavior = region.behaviors.find(x => x.type === TRAP_ZONE);
+  const h = () => trapHandle(behavior);
 
-    b.expect(!anyKnown(h()), "caché, le piège n'est pas repéré");
-    b.expect(!knownTrapPlaces(b.scene).some(p => p.h.uuid === behavior.uuid), "caché : rien de cliquable pour les joueurs");
-    b.expect(!engineAvoids(region), "caché : le moteur ne l'évite pas (le chemin ne le trahit pas)");
+  b.expect(!anyKnown(h()), "caché, le piège n'est pas repéré");
+  b.expect(!knownTrapPlaces(b.scene).some(p => p.h.uuid === behavior.uuid), "caché : rien de cliquable pour les joueurs");
+  b.expect(!engineAvoids(region), "caché : le moteur ne l'évite pas (le chemin ne le trahit pas)");
 
-    await behavior.update({ "system.hidden.found": true });
-    await sleep(600);
-    b.expect(anyKnown(h()), "trouvé : repéré");
-    b.expect(knownTrapPlaces(b.scene).some(p => p.h.uuid === behavior.uuid), "trouvé : cliquable (désamorcer)");
-    b.expect(await until(() => engineAvoids(region)), "trouvé : le moteur l'évite");
+  await behavior.update({ "system.hidden.found": true });
+  await sleep(600);
+  b.expect(anyKnown(h()), "trouvé : repéré");
+  b.expect(knownTrapPlaces(b.scene).some(p => p.h.uuid === behavior.uuid), "trouvé : cliquable (désamorcer)");
+  b.expect(await until(() => engineAvoids(region)), "trouvé : le moteur l'évite");
 
-    const gm = gmTrapEntries(h()).map(e => e.label);
-    b.expect(gm.length >= 5, `entrées du MJ : ${gm.join(" | ")}`);
-    const ground = await engineTestApi()?.mcp?.placeMenu?.({ tokenId: looter.id, ...b.center(3, 2) });
-    b.expect(ground?.labels?.some(l => /désamorcer|disarm/i.test(l)), `menu de la case : ${ground?.labels?.join(" | ") ?? "pas de moteur"}`);
+  const gm = gmTrapEntries(h()).map(e => e.label);
+  b.expect(gm.length >= 5, `entrées du MJ : ${gm.join(" | ")}`);
+  const ground = await engineTestApi()?.mcp?.placeMenu?.({ tokenId: looter.id, ...b.center(3, 2) });
+  b.expect(ground?.labels?.some(l => /désamorcer|disarm/i.test(l)), `menu de la case : ${ground?.labels?.join(" | ") ?? "pas de moteur"}`);
 
-    // Une créature Très petite y passe sans le déclencher.
-    await b.moveTo(tiny, 3, 2);
-    await sleep(800);
-    b.expect(h().trap.armed && !h().trap.triggeredAt, "une créature Très petite ne le déclenche pas (taille minimale Petite)");
-    await b.moveTo(tiny, 6, 0);
+  // Une créature Très petite y passe sans le déclencher.
+  await b.moveTo(tiny, 3, 2);
+  await sleep(800);
+  b.expect(h().trap.armed && !h().trap.triggeredAt, "une créature Très petite ne le déclenche pas (taille minimale Petite)");
+  await b.moveTo(tiny, 6, 0);
 
-    // Une créature moyenne entre : il part (mode simple, le moteur lance l'activité).
-    const since = Date.now();
-    await b.moveTo(target, 3, 3);
-    const fired = await until(() => !h().trap.armed && h().trap.triggeredAt !== null, 10000);
-    b.expect(fired, "une créature moyenne qui entre le déclenche (désarmé, heure notée)");
-    const used = await until(() => messagesAfter(since, m => m.speaker?.actor === actor.id).length, 15000);
-    b.expect(used, `l'activité du piège est lancée (${used || 0} message(s) du piège)`);
+  // Une créature moyenne entre : il part (le moteur lance l'activité).
+  const since = Date.now();
+  await b.moveTo(target, 3, 3);
+  const fired = await until(() => !h().trap.armed && h().trap.triggeredAt !== null, 10000);
+  b.expect(fired, "une créature moyenne qui entre le déclenche (désarmé, heure notée)");
+  const used = await until(() => messagesAfter(since, m => m.speaker?.actor === actor.id).length, 15000);
+  b.expect(used, `l'activité du piège est lancée (${used || 0} message(s) du piège)`);
 
-    // Réinitialiser (MJ) : armé, recaché.
-    await resetTrap(h());
-    await sleep(500);
-    b.expect(h().trap.armed && !h().trap.disarmed && !anyKnown(h()), "réinitialisé : armé, pas désamorcé, de nouveau caché");
+  // Réinitialiser (MJ) : armé, recaché.
+  await resetTrap(h());
+  await sleep(500);
+  b.expect(h().trap.armed && !h().trap.disarmed && !anyKnown(h()), "réinitialisé : armé, pas désamorcé, de nouveau caché");
 
-    // Désamorcer au contact (jet réel) : désamorcé, ou raté (et parti s'il le doit) — retour à la table dans les deux cas.
-    await behavior.update({ "system.hidden.found": true });
-    await b.moveTo(target, 6, 3);
-    await b.moveTo(looter, 2, 2);
-    const d0 = Date.now();
-    await requestDisarm(h(), looter, { confirm: false });
-    const after = h().trap;
-    b.expect(after.disarmed || !after.armed || after.armed, `désamorçage : ${after.disarmed ? "désamorcé" : (after.armed ? "raté, toujours armé" : "raté, parti")}`);
-    b.expect(!(after.disarmed && after.armed), "désamorcé ⇒ plus armé");
-    const fb = await until(() => feedbackAfter(d0).length);
-    b.expect(fb, "désamorçage : carte de retour pour la table");
-    const took = Date.now() - d0;
-    b.expect(took >= (setting("disarmDuration") * 1000) - 500, `le désamorçage prend ses ${setting("disarmDuration")} s (${Math.round(took / 100) / 10} s)`);
-  } finally {
-    await game.settings.set(MODULE_ID, "advancedTraps", before.advanced);
-  }
+  // Désamorcer au contact (jet réel) : désamorcé, ou raté (et parti s'il le doit) — retour à la table dans les deux cas.
+  await behavior.update({ "system.hidden.found": true });
+  await b.moveTo(target, 6, 3);
+  await b.moveTo(looter, 2, 2);
+  const d0 = Date.now();
+  await requestDisarm(h(), looter, { confirm: false });
+  const after = h().trap;
+  b.expect(after.disarmed || !after.armed || after.armed, `désamorçage : ${after.disarmed ? "désamorcé" : (after.armed ? "raté, toujours armé" : "raté, parti")}`);
+  b.expect(!(after.disarmed && after.armed), "désamorcé ⇒ plus armé");
+  const fb = await until(() => feedbackAfter(d0).length);
+  b.expect(fb, "désamorçage : carte de retour pour la table");
+  const took = Date.now() - d0;
+  b.expect(took >= (setting("disarmDuration") * 1000) - 500, `le désamorçage prend ses ${setting("disarmDuration")} s (${Math.round(took / 100) / 10} s)`);
 }
 
-/** Mode avancé : le combat d'un piège ne prend que les personnages de la scène et qui l'a déclenché ; pause selon le réglage. */
-async function advancedTrap(b) {
+/** TRP-151, TRP-166: a trap strikes at once, out of combat and in one (no combat created, no pause, nobody Surprised, no line in the tracker); set off by hand, the GM's window. */
+async function strikesAtOnce(b) {
   const actor = await trapActor(b);
   if ( !actor ) { b.note("compendium du DMG 2024 absent : partie sautée"); return; }
-  if ( game.combats.some(c => c.started && c.scene?.id === b.scene.id) ) { b.note("un combat est en cours sur la scène : partie sautée"); return; }
-  const before = { advanced: setting("advancedTraps"), pause: setting("trapPause"), paused: game.paused };
-  await game.settings.set(MODULE_ID, "advancedTraps", true);
-  const surprised = [];
+  const here = () => game.combats.filter(c => c.scene?.id === b.scene.id);
+  if ( here().some(c => c.started) ) { b.note("un combat est en cours sur la scène : partie sautée"); return; }
+  const judge = () => foundry.applications.instances.values().find(a => a.rendered && a.element?.classList.contains("dlo-trap-window"));
+  const wasPaused = game.paused, combats = here().length;
+  if ( game.paused ) game.togglePause(false, { broadcast: true });
   try {
-    for ( const pause of [false, true] ) {
-      await game.settings.set(MODULE_ID, "trapPause", pause);
-      if ( game.paused ) game.togglePause(false, { broadcast: true });
-      const triggerer = await b.token(await testCreature(b, "Essai déclencheur"), 0, pause ? 4 : 0);
-      const npc = await b.token(await testCreature(b, "Essai spectateur"), 8, pause ? 4 : 0);
-      const region = await b.region({ name: "Essai piège avancé", shapes: [b.rect(3, pause ? 4 : 0, 2, 2)],
-        behaviors: [{ type: TRAP_ZONE, name: "Essai piège avancé", system: { actor: actor.uuid, hidden: { enabled: true, dc: 30, passive: 0 } } }] });
-      const windows = new Set(foundry.applications.instances.keys());
-      await b.moveTo(triggerer, 3, pause ? 4 : 0);
-      const combat = await until(() => game.combats.find(c => c.scene?.id === b.scene.id && !b.created.combats.includes(c.id) && c.started), 15000);
-      b.expect(combat, `mode avancé (pause ${pause ? "oui" : "non"}) : un combat commence`);
-      if ( combat ) {
+    for ( const [fighting, y] of [[false, 0], [true, 4]] ) {
+      const walker = await b.token(await testCreature(b, "Essai déclencheur"), 0, y);
+      const zone = await b.region({ name: "Essai piège qui frappe", shapes: [b.rect(3, y, 2, 2)],
+        behaviors: [{ type: TRAP_ZONE, name: "Essai piège qui frappe", system: { actor: actor.uuid, hidden: { enabled: true, dc: 30, passive: 0 } } }] });
+      let combat = null;
+      if ( fighting ) {
+        combat = await Combat.implementation.create({ scene: b.scene.id, active: true });
         b.created.combats.push(combat.id);
-        const tokens = combat.combatants.filter(c => c.token).map(c => c.token);
-        const pcs = b.scene.tokens.filter(t => t.actor?.hasPlayerOwner && (t.actor.type !== "group") && !t.actor.statuses?.has("dead")
-          && !engineObjectToken(t) && !isTrapToken(t));
-        b.expect(tokens.some(t => t.id === triggerer.id), "le déclencheur est dans le combat");
-        b.expect(!tokens.some(t => t.id === npc.id), "un PNJ de la scène qui ne l'a pas déclenché n'y est pas");
-        b.expect(tokens.every(t => (t.id === triggerer.id) || pcs.some(p => p.id === t.id)), `seulement les personnages des joueurs et le déclencheur (${tokens.length} / ${pcs.length + 1})`);
-        surprised.push(...tokens.filter(t => t.actor?.statuses?.has("surprised")));
+        await combat.createEmbeddedDocuments("Combatant", [{ tokenId: walker.id, sceneId: b.scene.id, initiative: 10 }]);
+        await combat.startCombat();
       }
-      await sleep(800);
-      b.expect(game.paused === pause, `réglage « pause » ${pause ? "allumé : jeu en pause" : "éteint : pas de pause"} (en pause : ${game.paused})`);
-      // Laisser le combat commencer pour de bon (le tour du piège) avant de le retirer : supprimé trop tôt, dnd5e et le moteur
-      // écrivent encore sur un combat parti (erreurs du test, pas du jeu).
-      await sleep(3000);
-      // Closing the trap's window passes its turn (runtime/traps.mjs `passTurn`): the combat is removed only once that write has
-      // landed — deleted in between, the turn change reached a combat that was gone (a console error of the test, 2026-11-26).
-      const trapTurn = combat?.combatant?.id ?? null;
-      const wasTrap = !!combat?.combatant && !combat.combatant.token;
-      await closeNew(windows);
-      if ( combat && wasTrap ) await until(() => combat.combatant?.id !== trapTurn, 5000);
-      await sleep(800);
-      if ( combat ) await combat.delete().catch(() => {});
-      await sleep(500);
+      let since = Date.now();
+      const used = () => messagesAfter(since, m => m.speaker?.actor === actor.id).length, when = fighting ? "en combat" : "hors combat";
+      await b.moveTo(walker, 3, y);
+      b.expect(await until(used, 15000), `${when} : l'activité du piège est lancée aussitôt`);
+      await sleep(1500);
+      b.expect(!judge(), `${when} : pas de fenêtre du MJ`);
+      if ( !fighting ) b.expect(here().length === combats, `hors combat : aucun combat créé (${here().length - combats})`);
+      else {
+        b.expect((combat.combatants.size === 1) && (combat.round === 1) && (combat.turn === 0), "en combat : ni ligne ajoutée au suivi, ni tour passé");
+        since = Date.now() + 1;
+        await gmFire(zone.behaviors.find(x => x.type === TRAP_ZONE));
+        const app = await until(judge, 10000);
+        b.expect(app && !used(), "déclenché à la main : la fenêtre du MJ s'ouvre, rien n'est lancé avant sa réponse");
+        await app?.close();
+        await sleep(500);
+        await combat.delete();
+      }
+      b.expect(!game.paused, "pas de pause");
+      b.expect(!walker.actor.statuses.has("surprised"), "personne n'est Surpris");
     }
   } finally {
-    for ( const t of surprised ) await t.actor?.toggleStatusEffect("surprised", { active: false }).catch(() => {});
-    await game.settings.set(MODULE_ID, "advancedTraps", before.advanced);
-    await game.settings.set(MODULE_ID, "trapPause", before.pause);
-    if ( game.paused !== before.paused ) game.togglePause(before.paused, { broadcast: true });
+    if ( game.paused !== wasPaused ) game.togglePause(wasPaused, { broadcast: true });
   }
 }
 
@@ -339,82 +326,70 @@ async function advancedTrap(b) {
 async function tokenTrap(b) {
   const actor = await trapActor(b, "Essai piège token");
   if ( !actor ) { b.note("compendium du DMG 2024 absent : partie sautée"); return; }
-  const before = { advanced: setting("advancedTraps") };
-  await game.settings.set(MODULE_ID, "advancedTraps", false);
-  try {
-    const pc = await testCharacter(b);
-    const walker = await b.token(pc, 0, 1);
-    const trap = await b.token(actor, 3, 1);
-    b.expect(isTrapToken(trap), "un PNJ de type « Trap » posé est un piège");
-    b.expect(await until(() => autoRegionOf(trap)), "une région est posée sous lui (déclencheur et zone d'effet)");
-    b.expect(!livingNPC(trap), "pas de « Voler » sur un piège");
-    // 2026-10-28 : immunités d'objet (poison, psychique, états), sur l'acteur du token.
-    const imm = await until(() => trap.actor?.system.traits.di.value.has?.("psychic") && trap.actor.system.traits.ci.value.has?.("charmed"));
-    b.expect(imm && trap.actor.system.traits.di.value.has("poison") && !trap.actor.system.traits.ci.value.has("invisible"),
-      `immunités d'objet : ${[...trap.actor.system.traits.di.value].join(", ")} / ${[...trap.actor.system.traits.ci.value].length} états`);
-    b.expect(!game.actors.get(actor.id)?.system.traits.di.value.has("psychic") || trap.actorLink, "l'acteur du monde n'est pas touché (token non lié)");
-    const hp0 = trap.actor.system.attributes.hp.value;
-    await trap.actor.applyDamage([{ value: 5, type: "psychic" }, { value: 5, type: "poison" }]);
-    b.expect(trap.actor.system.attributes.hp.value === hp0, `5 psychiques + 5 poison : PV inchangés (${hp0} → ${trap.actor.system.attributes.hp.value})`);
-    // 2026-10-28 : dessiné au plus à `objectSize` % de sa case.
-    const max = setting("objectSize") / 100;
-    const m = trap.object?.mesh;
-    if ( m && !trap.object.hasDynamicRing ) b.expect((Math.abs(m.width) <= (max * b.G) + 1) && (Math.abs(m.height) <= (max * b.G) + 1),
-      `piège dessiné dans ${Math.round(max * 100)} % de sa case (${Math.round(Math.abs(m.width))}×${Math.round(Math.abs(m.height))} pour ${b.G})`);
-    else b.note("piège non dessiné ou à anneau : taille à l'écran non vérifiée");
-    const engine = engineTestApi();
-    if ( engine?.canHear ) b.expect(!engine.canHear(walker.object ?? walker, trap.object ?? trap), "un piège ne s'entend pas");
-    const menu = await engine?.mcp?.menu?.({ tokenId: walker.id, targetId: trap.id });
-    if ( menu ) {
-      b.expect(!menu.labels.some(l => /suivre|follow|voler|pickpocket/i.test(l)), `menu du piège sans « Suivre » ni « Voler » : ${menu.labels.join(" | ")}`);
-      b.expect(gmTrapEntries(trapHandle(trap)).length >= 5, "entrées du MJ sur le token piège");
-    }
-    // Le chemin du moteur ne le contourne pas et peut finir sur sa case (intangible).
-    const plan = await engine?.mcp?.plan?.({ tokenId: walker.id, point: b.center(5, 1), maxCost: 999 });
-    if ( plan ) {
-      const ends = plan.waypoints?.at(-1);
-      const via = (plan.waypoints ?? []).some(w => (Math.abs(w.x - b.pt(3, 1).x) < 2) && (Math.abs(w.y - b.pt(3, 1).y) < 2));
-      b.expect(!!ends, `chemin trouvé à travers le piège (${plan.waypoints?.length ?? 0} points${via ? ", par sa case" : ""})`);
-    }
-    // On marche dessus : il part.
-    const h = () => trapHandle(trap);
-    await b.moveTo(walker, 3, 1);
-    b.expect(await until(() => !h().trap.armed && h().trap.triggeredAt !== null, 10000), "marcher sur sa case le déclenche");
-  } finally {
-    await game.settings.set(MODULE_ID, "advancedTraps", before.advanced);
+  const pc = await testCharacter(b);
+  const walker = await b.token(pc, 0, 1);
+  const trap = await b.token(actor, 3, 1);
+  b.expect(isTrapToken(trap), "un PNJ de type « Trap » posé est un piège");
+  b.expect(await until(() => autoRegionOf(trap)), "une région est posée sous lui (déclencheur et zone d'effet)");
+  b.expect(!livingNPC(trap), "pas de « Voler » sur un piège");
+  // 2026-10-28 : immunités d'objet (poison, psychique, états), sur l'acteur du token.
+  const imm = await until(() => trap.actor?.system.traits.di.value.has?.("psychic") && trap.actor.system.traits.ci.value.has?.("charmed"));
+  b.expect(imm && trap.actor.system.traits.di.value.has("poison") && !trap.actor.system.traits.ci.value.has("invisible"),
+    `immunités d'objet : ${[...trap.actor.system.traits.di.value].join(", ")} / ${[...trap.actor.system.traits.ci.value].length} états`);
+  b.expect(!game.actors.get(actor.id)?.system.traits.di.value.has("psychic") || trap.actorLink, "l'acteur du monde n'est pas touché (token non lié)");
+  const hp0 = trap.actor.system.attributes.hp.value;
+  await trap.actor.applyDamage([{ value: 5, type: "psychic" }, { value: 5, type: "poison" }]);
+  b.expect(trap.actor.system.attributes.hp.value === hp0, `5 psychiques + 5 poison : PV inchangés (${hp0} → ${trap.actor.system.attributes.hp.value})`);
+  // 2026-10-28 : dessiné au plus à `objectSize` % de sa case.
+  const max = setting("objectSize") / 100;
+  const m = trap.object?.mesh;
+  if ( m && !trap.object.hasDynamicRing ) b.expect((Math.abs(m.width) <= (max * b.G) + 1) && (Math.abs(m.height) <= (max * b.G) + 1),
+    `piège dessiné dans ${Math.round(max * 100)} % de sa case (${Math.round(Math.abs(m.width))}×${Math.round(Math.abs(m.height))} pour ${b.G})`);
+  else b.note("piège non dessiné ou à anneau : taille à l'écran non vérifiée");
+  const engine = engineTestApi();
+  if ( engine?.canHear ) b.expect(!engine.canHear(walker.object ?? walker, trap.object ?? trap), "un piège ne s'entend pas");
+  const menu = await engine?.mcp?.menu?.({ tokenId: walker.id, targetId: trap.id });
+  if ( menu ) {
+    b.expect(!menu.labels.some(l => /suivre|follow|voler|pickpocket/i.test(l)), `menu du piège sans « Suivre » ni « Voler » : ${menu.labels.join(" | ")}`);
+    b.expect(gmTrapEntries(trapHandle(trap)).length >= 5, "entrées du MJ sur le token piège");
   }
+  // Le chemin du moteur ne le contourne pas et peut finir sur sa case (intangible).
+  const plan = await engine?.mcp?.plan?.({ tokenId: walker.id, point: b.center(5, 1), maxCost: 999 });
+  if ( plan ) {
+    const ends = plan.waypoints?.at(-1);
+    const via = (plan.waypoints ?? []).some(w => (Math.abs(w.x - b.pt(3, 1).x) < 2) && (Math.abs(w.y - b.pt(3, 1).y) < 2));
+    b.expect(!!ends, `chemin trouvé à travers le piège (${plan.waypoints?.length ?? 0} points${via ? ", par sa case" : ""})`);
+  }
+  // On marche dessus : il part.
+  const h = () => trapHandle(trap);
+  await b.moveTo(walker, 3, 1);
+  b.expect(await until(() => !h().trap.armed && h().trap.triggeredAt !== null, 10000), "marcher sur sa case le déclenche");
 }
 
 /** Coffre et porte piégés : ouvrir les fait partir une fois ; désamorcer. */
 async function trappedThings(b) {
   const actor = await trapActor(b, "Essai piège coffre");
   if ( !actor ) { b.note("compendium du DMG 2024 absent : partie sautée"); return; }
-  const before = { advanced: setting("advancedTraps") };
-  await game.settings.set(MODULE_ID, "advancedTraps", false);
-  try {
-    const looter = await b.token(await testCharacter(b), 1, 1);
-    const region = await b.region({ name: "Essai coffre piégé", shapes: [b.rect(2, 1, 1, 1)],
-      behaviors: [{ type: `${MODULE_ID}.container`, name: "Essai coffre piégé", system: { trap: { enabled: true, actor: actor.uuid,
-        hidden: { enabled: true, dc: 30, passive: 0 }, disarmDc: 10 } } }] });
-    const chest = region.behaviors.contents[0];
-    b.expect(trapHandle(chest)?.kind === "container", "le coffre porte un piège");
-    b.expect(await springTrap(chest, looter, "open"), "ouvrir le coffre fait partir son piège");
-    b.expect(!(await springTrap(chest, looter, "open")), "une seconde ouverture ne le refait pas partir (pas de réarmement)");
-    await openerNeighboursCheck(b, actor, looter);   // lot 4b (TRP-82)
+  const looter = await b.token(await testCharacter(b), 1, 1);
+  const region = await b.region({ name: "Essai coffre piégé", shapes: [b.rect(2, 1, 1, 1)],
+    behaviors: [{ type: `${MODULE_ID}.container`, name: "Essai coffre piégé", system: { trap: { enabled: true, actor: actor.uuid,
+      hidden: { enabled: true, dc: 30, passive: 0 }, disarmDc: 10 } } }] });
+  const chest = region.behaviors.contents[0];
+  b.expect(trapHandle(chest)?.kind === "container", "le coffre porte un piège");
+  b.expect(await springTrap(chest, looter, "open"), "ouvrir le coffre fait partir son piège");
+  b.expect(!(await springTrap(chest, looter, "open")), "une seconde ouverture ne le refait pas partir (pas de réarmement)");
+  await openerNeighboursCheck(b, actor, looter);   // lot 4b (TRP-82)
 
-    const door = await b.wall({ c: [b.pt(5, 0).x, b.pt(5, 0).y, b.pt(5, 2).x, b.pt(5, 2).y], door: CONST.WALL_DOOR_TYPES.DOOR,
-      flags: { [MODULE_ID]: { trap: { enabled: true, actor: actor.uuid, hidden: { enabled: true, dc: 30, passive: 0 }, disarmDc: 10 } } } });
-    b.expect(trapHandle(door)?.kind === "door", "la porte porte un piège");
-    await trapHandle(door).update({ "hidden.found": true });
-    const menu = await engineTestApi()?.mcp?.placeMenu?.({ tokenId: looter.id, wallId: door.id });
-    b.expect(menu?.labels?.some(l => /désamorcer|disarm/i.test(l)), `menu de la porte piégée repérée : ${menu?.labels?.join(" | ") ?? "pas de moteur"}`);
-    await b.moveTo(looter, 4, 1);
-    await requestDisarm(trapHandle(door), looter, { confirm: false });
-    const t = trapHandle(door)?.trap;
-    b.expect(t && (t.disarmed || t.armed || t.triggeredAt), `porte : ${t?.disarmed ? "désamorcée" : (t?.armed ? "raté, toujours armée" : "ratée, partie")}`);
-  } finally {
-    await game.settings.set(MODULE_ID, "advancedTraps", before.advanced);
-  }
+  const door = await b.wall({ c: [b.pt(5, 0).x, b.pt(5, 0).y, b.pt(5, 2).x, b.pt(5, 2).y], door: CONST.WALL_DOOR_TYPES.DOOR,
+    flags: { [MODULE_ID]: { trap: { enabled: true, actor: actor.uuid, hidden: { enabled: true, dc: 30, passive: 0 }, disarmDc: 10 } } } });
+  b.expect(trapHandle(door)?.kind === "door", "la porte porte un piège");
+  await trapHandle(door).update({ "hidden.found": true });
+  const menu = await engineTestApi()?.mcp?.placeMenu?.({ tokenId: looter.id, wallId: door.id });
+  b.expect(menu?.labels?.some(l => /désamorcer|disarm/i.test(l)), `menu de la porte piégée repérée : ${menu?.labels?.join(" | ") ?? "pas de moteur"}`);
+  await b.moveTo(looter, 4, 1);
+  await requestDisarm(trapHandle(door), looter, { confirm: false });
+  const t = trapHandle(door)?.trap;
+  b.expect(t && (t.disarmed || t.armed || t.triggeredAt), `porte : ${t?.disarmed ? "désamorcée" : (t?.armed ? "raté, toujours armée" : "ratée, partie")}`);
 }
 
 /** Butin : un cadavre fouillé (trésor tiré une fois, objet pris), un objet posé au sol. */
@@ -632,8 +607,6 @@ async function clickLoot(b) {
  * (un rat ne l'enfonce pas), un levier piégé (visible, ne part pas quand on marche dessus, part au clic, le chemin ne l'évite pas).
  */
 async function mechanism(b) {
-  const before = { advanced: setting("advancedTraps") };
-  await game.settings.set(MODULE_ID, "advancedTraps", false);
   const lights = [];
   const tiles = [];
   try {
@@ -712,7 +685,6 @@ async function mechanism(b) {
   } finally {
     if ( lights.length ) await b.scene.deleteEmbeddedDocuments("AmbientLight", lights.filter(id => b.scene.lights.has(id))).catch(() => {});
     if ( tiles.length ) await b.scene.deleteEmbeddedDocuments("Tile", tiles.filter(id => b.scene.tiles.has(id)), { dloTrapDelete: true }).catch(() => {});
-    await game.settings.set(MODULE_ID, "advancedTraps", before.advanced);
   }
 }
 
@@ -1466,7 +1438,7 @@ const ownSearch = fn => async b => {
   finally { await game.settings.set(MODULE_ID, "searchMerge", merged); }
 };
 
-const PARTS = { "portes-secretes": [ownSearch(secretDoors), 9, 3], "piege-zone": [zoneTrap, 8, 6], "piege-avance": [advancedTrap, 10, 7],
+const PARTS = { "portes-secretes": [ownSearch(secretDoors), 9, 3], "piege-zone": [zoneTrap, 8, 6], "piege-frappe": [strikesAtOnce, 7, 7],
   "piege-token": [tokenTrap, 7, 3], "coffre-porte": [trappedThings, 7, 3], butin: [loot, 6, 2], sons: [sounds, 7, 2], fouille: [ownSearch(search), 5, 3],
   "groupe-conteneur": [groupContainer, 5, 2], "clic-gauche": [clickLoot, 6, 2],
   mecanisme: [mechanism, 9, 4], vol: [npcTheft, 4, 2],

@@ -6,14 +6,14 @@ import { installFakeFoundry } from "./fake-foundry.mjs";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 
 installFakeFoundry();
-const { startRun, trapPlaying, releaseTrap, waitForTurn, givePass, usePass, refuseWhilePlaying } = await import("../module/scripts/runtime/trap-playing.mjs");
+const { startRun, trapPlaying, releaseTrap, givePass, usePass, refuseWhilePlaying } = await import("../module/scripts/runtime/trap-playing.mjs");
 
 const UUID = "Scene.s.Region.r.RegionBehavior.c";
 const handle = (trap={}) => ({ kind: "container", uuid: UUID, trap: { ...normalizeTrap({ enabled: true, rearm: "time" }), delay: 0, triggeredAt: 60, ...trap } });
 const ann = { uuid: "Token.a" }, bob = { uuid: "Token.b" };
 
 // Whatever the last test left is given up; going off anew forgets that a GM let the chest open.
-beforeEach(() => { releaseTrap(UUID); startRun("fire", UUID)(); game.combats = new Map(); });
+beforeEach(() => { releaseTrap(UUID); startRun("fire", UUID)(); });
 
 describe("a trap being played", () => {
   it("is playing from its start to its end, once at a time", () => {
@@ -42,32 +42,17 @@ describe("a trap being played", () => {
     expect(trapPlaying(handle())).toBe(false);
   });
 
-  it("waits for its turn until its round is over, or its combat is gone", () => {
-    const combat = { id: "c", round: 1 };
-    game.combats.set("c", combat);
-    waitForTurn(UUID, combat);
-    expect(trapPlaying(handle())).toBe(true);
-    combat.round = 2;
-    expect(trapPlaying(handle())).toBe(false);
-    combat.round = 1;
-    waitForTurn(UUID, combat);
-    game.combats.delete("c");
-    expect(trapPlaying(handle())).toBe(false);
-  });
-
-  it("released while it waits for its turn: that turn does not close the chest again, the next time it goes off does", () => {
-    const combat = { id: "c", round: 1 };
-    game.combats.set("c", combat);
+  it("released while the GM's window is open: the chest is not closed again, the next time the trap goes off closes it", () => {
     startRun("fire", UUID)();
-    waitForTurn(UUID, combat);
+    const judged = startRun("judge", UUID);
+    expect(trapPlaying(handle())).toBe(true);
     releaseTrap(UUID);
-    const judged = startRun("judge", UUID);   // its turn has come, the GM's window is open
-    expect(judged).toBeInstanceOf(Function);
     expect(trapPlaying(handle())).toBe(false);
     judged();
     const again = startRun("fire", UUID);
     expect(trapPlaying(handle())).toBe(true);
     again();
+    expect(trapPlaying(handle())).toBe(false);
   });
 
   it("nothing is taken by a player meanwhile; a GM may", () => {

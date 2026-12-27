@@ -60,7 +60,5 @@ macro or another module: `game.modules.get("darsh-loot").api.npcSteal(npc, chara
 
 | Setting | Default | What it does |
 |---|---|---|
-| **Advanced trap mode** | Yes | Out of combat, a trap that goes off stops movement, starts a combat (Surprised if it wasn't spotted) and lets the GM give each creature Advantage or Disadvantage. Unticked: the trap strikes at once. |
-| **Pause when a trap goes off** | Yes | In advanced mode, out of combat, the pause. Unticked: only movement stops. |
 | **Disarm duration** | 5 s | Real seconds before the disarm roll (0: at once). |
 | **Traps: object immunities** | Yes | A placed trap token gets the immunities of an object (Poison and Psychic damage, conditions except Invisible). Nothing is removed if you untick it. |

@@ -23,7 +23,7 @@ const TRAPPED_PLAN = {
   regions: [zone("slab", "Dalle à fléchettes", 9, 8), chest("chest", "Coffre ancien", 9, 4, { trap: carried(false) })],
   tokens: [token("hero", 5, 2), token("tiny", 2, 9), token("small", 2, 7)],
   spots: [spot("1–2", "Porte", 4, 1), spot("3–4", "Porte repérée", 3, 4), spot("5", "Porte du Familier", 3, 8), spot("6–7", "Dalle", 8, 7), spot("8–9", "Coffre", 8, 3),
-    spot("10–11", "Porte", 12, 1), spot("12", "Porte de loin", 12, 4), spot("13–14", "Mode avancé", 12, 7)]
+    spot("10–11", "Porte", 12, 1), spot("12", "Porte de loin", 12, 4), spot("13–14", "En combat", 12, 7)]
 };
 
 const SEARCH_PLAN = {

@@ -26,7 +26,7 @@ const DOORS = {
 const TRAPPED = {
   key: "pieges", title: "Portes et coffres piégés", checks: "Le piège part d'abord. La porte ou le coffre reste fermé, et s'ouvre à l'essai suivant.",
   need: "Le MJ dans Foundry, et le joueur dans un second navigateur.",
-  before: "Dans « {{SettingsWindow.Title}} », onglet « {{SettingsWindow.Tab.traps}} », décochez « {{Settings.AdvancedTraps.Name}} ». Chaque piège de cette scène fait toujours 5 dégâts : regardez les points de vie.",
+  before: "Vérifiez qu'aucun combat n'est en cours sur la scène. Chaque piège de cette scène fait toujours 5 dégâts : regardez les points de vie.",
   steps: [
     { who: "J", do: "Cliquez l'icône de la porte « 1–2 ». L'Aventurière est devant.", see: `L'Aventurière perd 5 points de vie. ${TRAP_CLOSED} La porte est toujours fermée.` },
     { who: "J", do: "Attendez deux secondes, puis cliquez de nouveau la même icône.", see: "La porte s'ouvre. Aucun nouveau dégât." },
@@ -40,8 +40,8 @@ const TRAPPED = {
     { who: "MJ", do: "Posez l'Aventurière juste devant la porte « 10–11 ». Son piège se réarme tout seul. Puis, côté joueur, cliquez l'icône.", see: "Elle perd 5 points de vie. La porte reste fermée." },
     { who: "J", do: "Attendez deux secondes, cliquez de nouveau l'icône, puis « {{TrappedTrap.GateOpen}} ».", see: "Le piège est maintenant connu : la fenêtre « {{TrappedTrap.GateTitle}} » s'affiche. La porte s'ouvre, sans dégât. Fermez-la et recommencez : le piège repart, car il s'est réarmé." },
     { who: "MJ", set: "DAS · Core, onglet « {{core:Reglages.Onglet.movement}} » : décochez « {{core:Reglage.doorReach.Nom}} ». Éloignez tous les tokens de la porte « 12 ».", do: "Côté joueur, cliquez l'icône de la porte « 12 ».", see: "La porte reste fermée. Le MJ reçoit : « {{TrappedTrap.Door.SetOffFromAfar|user=claude player}} » (avec le nom de votre joueur). Recochez ensuite le réglage." },
-    { who: "MJ", set: "DAS · Loot & Trade, onglet « {{SettingsWindow.Tab.traps}} » : cochez « {{Settings.AdvancedTraps.Name}} ». Posez l'Aventurière devant la porte « 13 ».", do: "Côté joueur, cliquez l'icône de la porte.", see: "La porte reste fermée. Un combat commence, et le piège y a son tour. À ce tour, la fenêtre « {{TrapWindow.Title|name=Fléchette}} » s'ouvre chez le MJ, avec « {{TrapWindow.Fire}} ». Si ce n'est pas encore à lui, le MJ clique « tour suivant ». Laissez la fenêtre ouverte." },
-    { who: "MJ", do: "Sans lancer le piège, cliquez l'icône de la même porte, puis « {{TrappedTrap.GateOpen}} ».", see: "La fenêtre « {{TrappedTrap.ReleaseTitle}} » s'affiche. Après « {{TrappedTrap.GateOpen}} », la porte s'ouvre. Fermez les fenêtres, supprimez le combat, enlevez la pause s'il y en a une, et décochez « {{Settings.AdvancedTraps.Name}} »." }
+    { who: "MJ", set: "Posez l'Aventurière devant la porte « 13 », ajoutez-la à un combat et commencez ce combat.", do: "Côté joueur, cliquez l'icône de la porte.", see: "La porte reste fermée, l'Aventurière perd 5 points de vie aussitôt. Aucune fenêtre ne s'ouvre, le suivi de combat ne change pas." },
+    { who: "MJ", do: "Clic droit sur la même porte, puis « {{TrapMenu.Fire}} ». Laissez ouverte la fenêtre « {{TrapWindow.Title|name=Fléchette}} ». Cliquez l'icône de la porte, puis « {{TrappedTrap.GateOpen}} ».", see: "La fenêtre « {{TrappedTrap.ReleaseTitle}} » s'affiche. Après « {{TrappedTrap.GateOpen}} », la porte s'ouvre. Fermez les fenêtres et supprimez le combat." }
   ]
 };
 

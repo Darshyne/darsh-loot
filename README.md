@@ -24,11 +24,9 @@ each user's light or dark theme. It brings:
   creature type "Trap") or any NPC ticked as a trap on its token. Its placed token is the trap, hidden until found and
   ignored by the engine as a creature; it goes off when a creature walks onto its squares (or onto a trigger picked
   elsewhere), so traps can be kept in a compendium, listed next to monsters and treasure, and dropped from a journal. A minimum creature size sets them off (Small by default: a rat
-  walks over the plate). **Advanced trap mode** (world setting, on by default): out of combat, a trap stops movement
-  and starts a combat (player characters Surprised if nobody had spotted it), acting at its own initiative (20 by
-  default) through the engine's initiative events; in combat, nothing is rerolled. The game also pauses when the setting
-  « Pause when a trap goes off » is on (off by default). When it strikes, the GM gives each
-  creature in the area Advantage or Disadvantage according to how it was played, then launches it. Traps rearm never,
+  walks over the plate). A trap that goes off **strikes at once**, resolved by
+  the engine, in a combat as out of one: no combat starts, the turn order is not touched. When the GM sets a trap off by
+  hand, a window first lets them give each creature in the area Advantage or Disadvantage. Traps rearm never,
   by hand or after a delay in world time. A "DAS · Trap" can also go off **on click** instead of (or as well as) when a
   token steps in: a trapped lever or button, which stays visible while its trap is hidden;
 - **mechanisms**: a "DAS · Mechanism" region behavior for levers, buttons and pressure plates — on click (hand cursor,

@@ -10,7 +10,7 @@ It applies to DAS · Loot & Trade (`darsh-loot`) **0.18** and later, with DAS ·
 ## Pages
 
 - [Containers](Containers) — chests, piles on the ground, contents, treasure, lock, sound, hiding place.
-- [Traps](Traps) — the three parts of a trap, the four ways to place one, detection, disarming, advanced mode.
+- [Traps](Traps) — the three parts of a trap, the four ways to place one, detection, disarming, what happens when it goes off.
 - [Settings](Settings) — the module settings that concern containers and traps.
 
 ## In a nutshell

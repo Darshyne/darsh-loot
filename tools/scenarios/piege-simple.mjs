@@ -55,8 +55,6 @@ const FIRE = `
 
 const SETUP = `
   const TEST = { "darsh-loot": { test: true } };
-  const advanced = game.settings.get("darsh-loot", "advancedTraps");
-  await game.settings.set("darsh-loot", "advancedTraps", false);
   const previous = canvas.scene?.id ?? null;
   const known = { actors: game.actors.map(a => a.id), folders: game.folders.map(f => f.id) };
   const scene = await Scene.create({ name: "DAS Loot — simple trap (test)", width: 1500, height: 1000, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
@@ -70,11 +68,10 @@ const SETUP = `
     behaviors: [{ type: "darsh-loot.container", name, system: { label: name, trap: { enabled: true } } }] });
   const [region] = await scene.createEmbeddedDocuments("Region", [chestAt("Test chest", 500)]);
   const [other] = await scene.createEmbeddedDocuments("Region", [chestAt("Other chest", 800)]);
-  return { advanced, previous, known, scene: scene.id, hero: hero.id, token: token.id,
+  return { previous, known, scene: scene.id, hero: hero.id, token: token.id,
     chest: region.behaviors.contents[0].uuid, other: other.behaviors.contents[0].uuid };`;
 
 const CLEAN = `
-  await game.settings.set("darsh-loot", "advancedTraps", args.advanced);
   for ( const a of [...foundry.applications.instances.values()].filter(a => a.element?.classList.contains("dlo-trap-editor")) ) await a.close();
   if ( args.previous ) await game.scenes.get(args.previous)?.view();
   await scene.delete();

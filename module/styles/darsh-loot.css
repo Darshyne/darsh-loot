@@ -422,13 +422,12 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
   flex-shrink: 0;
 }
 
-/* 0.17.0: the GM's window when a trap strikes in advanced mode. */
+/* 0.17.0: the GM's window when a trap goes off in a running combat. */
 .dlo-trap-window .dlo-trap-targets { width: 100%; margin: 0.5rem 0; }
 .dlo-trap-window .dlo-trap-targets td { vertical-align: middle; padding: 2px 4px; }
 .dlo-trap-window .dlo-trap-who { display: flex; align-items: center; gap: 0.5rem; }
 .dlo-trap-window .dlo-trap-who img { width: 32px; height: 32px; object-fit: contain; border: none; }
 /* 2026-11-06: a character caught by surprise, in the GM's trap window. */
-.dlo-trap-window .dlo-trap-surprised { color: var(--dlo-caution); font-weight: 600; font-size: var(--font-size-12, 12px); white-space: nowrap; }
 
 /* 0.17.0: « Pick on the map » beside a field naming a region or a tile. */
 .dlo-pick { flex: 0 0 auto; width: 28px; }

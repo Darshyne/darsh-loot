@@ -123,10 +123,6 @@
         "Name": "Durée d'un désamorçage",
         "Hint": "Secondes réelles que dure « Désamorcer le piège » avant le jet : une barre de progression chez le joueur, un ping et un bruit d'outils autour du token ; bouger l'interrompt (0 : aussitôt)."
       },
-      "AdvancedTraps": {
-        "Name": "Mode piège avancé",
-        "Hint": "Hors combat, un piège qui se déclenche arrête les déplacements, met le jeu en pause si le réglage suivant est allumé, et lance un combat avec les personnages des joueurs de la scène (les personnages Surpris si personne ne l'avait repéré) ; le piège agit à son initiative (20 par défaut). En combat, l'initiative n'est pas relancée. Dans les deux cas, pas de jet automatique : le MJ donne à chaque créature de la zone l'Avantage ou le Désavantage, puis lance le piège. Éteint : le piège frappe aussitôt."
-      },
       "TrapImmunities": {
         "Name": "Pièges : immunités d’objet",
         "Hint": "Un token piège posé reçoit les immunités d’un objet (Guide du maître) : dégâts de poison et psychiques, et les états qu’un objet ne subit pas (tous sauf Invisible). Celles déjà présentes restent ; rien n’est retiré si vous décochez."
@@ -134,10 +130,6 @@
       "ObjectSize": {
         "Name": "Taille des objets posés (%)",
         "Hint": "Les coffres, tas et pièges posés par le module se dessinent au plus à cette part de leurs cases, pour laisser de l'air autour. Affichage seulement : la zone de fouille ou de déclenchement garde ses cases. Les tuiles de votre carte transformées en zone ne changent pas."
-      },
-      "TrapPause": {
-        "Name": "Pause quand un piège se déclenche",
-        "Hint": "Mode piège avancé, hors combat. Éteint (par défaut) : pas de pause, seuls les déplacements s'arrêtent, et le combat du piège commence. Allumé : le jeu se met aussi en pause quand un piège se déclenche."
       },
       "Pickpocket": {
         "Name": "Vol à la tire",
@@ -895,7 +887,7 @@
         },
         "initiative": {
           "label": "Initiative",
-          "hint": "Sa place dans l'initiative en mode piège avancé : 20 par défaut, moins pour un piège lent (un plafond qui descend)."
+          "hint": "La place du piège dans l'initiative. Gardée avec le piège, sans effet pour le moment."
         },
         "armed": {
           "label": "Armé",
@@ -1000,9 +992,7 @@
       "Disadvantage": "Désavantage",
       "Tier": "Tranche de niveaux",
       "Fire": "Lancer le piège",
-      "Cancel": "Annuler le piège",
-      "Surprised": "Surpris",
-      "SurprisedHint": "Pris au dépourvu : personne n'avait repéré le piège (Désavantage à l'initiative). Pensez-y pour sa sauvegarde."
+      "Cancel": "Annuler le piège"
     },
     "Pack": {
       "Outils": "DAS · Butin et commerce · Outils du MJ"
@@ -1119,7 +1109,7 @@
           },
           "initiative": {
             "label": "Initiative",
-            "hint": "Sa place dans l'initiative en mode piège avancé (20 par défaut)."
+            "hint": "La place du piège dans l'initiative. Gardée avec le piège, sans effet pour le moment."
           },
           "source": {
             "label": "Source",
@@ -1348,7 +1338,6 @@
       },
       "InCombat": "Un combat est en cours sur cette scène.",
       "LeavesInitiative": "Ce token est dans l’initiative : il en sera retiré, et le piège en zone n’y prendra pas sa place.",
-      "LosesTurn": "Si ce piège attend encore son tour dans l’initiative, ce tour sera perdu.",
       "WindowOpen": "Ce piège vient d’être créé et sa fenêtre est encore ouverte. Enregistrez-le ou annulez d’abord.",
       "Unsaved": "Sa fenêtre de réglages contient des changements non enregistrés : ils seront perdus. Pour les garder, annulez, enregistrez, puis recommencez.",
       "WindowLost": "Un autre MJ a retiré ou remplacé le piège « {name} ». Sa fenêtre de réglages a été fermée : vos changements non enregistrés sont perdus.",
@@ -2102,9 +2091,7 @@
         "Legend": "Effet du piège",
         "ActorHint": "Glisser ici un acteur piège (barre latérale ou compendium).",
         "Effect": "Effet lancé",
-        "EffectHint": "Automatique : l'activité qui convient à la tranche du moment.",
-        "Initiative": "Initiative du piège",
-        "InitiativeHint": "Sa place dans un combat qu'il déclenche."
+        "EffectHint": "Automatique : l'activité qui convient à la tranche du moment."
       },
       "Power": {
         "Label": "Puissance",

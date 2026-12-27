@@ -105,17 +105,9 @@
         "Name": "Disponibilizar \"Vasculhar os arredores\"",
         "Hint": "Adiciona a ação \"Vasculhar os arredores\" ao menu de contexto do próprio token. Desmarcado: a ação deixa de aparecer no menu, mas objetos ocultos ainda são encontrados pela Percepção passiva. Útil principalmente para exploração de masmorras."
       },
-      "AdvancedTraps": {
-        "Name": "Modo avançado de armadilhas",
-        "Hint": "Fora de combate, uma armadilha acionada interrompe o movimento, pausa o jogo se a configuração seguinte estiver ativada, e inicia um combate com os personagens dos jogadores presentes na cena (eles ficam Surpreendidos se ninguém a tiver percebido); a armadilha age na própria Iniciativa (20 por padrão). Em combate, a Iniciativa não é rolada novamente. Em ambos os casos, não há rolagem automática: o mestre concede Vantagem ou Desvantagem a cada criatura na área e então aciona a armadilha. Desativado: a armadilha atinge os alvos imediatamente."
-      },
       "DisarmDuration": {
         "Name": "Duração para desarmar",
         "Hint": "Segundos reais que « Desarmar a armadilha » leva antes da rolagem: uma barra de progresso para o jogador, um sinal e um ruído de ferramentas ao redor do token; mover-se interrompe a tentativa (0: instantâneo)."
-      },
-      "TrapPause": {
-        "Name": "Pausar quando uma armadilha for acionada",
-        "Hint": "No modo avançado de armadilhas, fora de combate. Desativado (padrão): não há pausa, somente o movimento é interrompido e o combate da armadilha começa. Ativado: o jogo também pausa quando uma armadilha é acionada."
       },
       "ClickToLoot": {
         "Name": "Revistar com clique esquerdo",
@@ -807,7 +799,7 @@
         },
         "initiative": {
           "label": "Iniciativa",
-          "hint": "Sua posição na Iniciativa no modo avançado de armadilhas: 20 por padrão; menor para uma armadilha lenta (um teto que desce)."
+          "hint": "A posição da armadilha na Iniciativa. Guardada com a armadilha, sem efeito por enquanto."
         },
         "hidden": {
           "label": "Gatilho oculto",
@@ -971,7 +963,7 @@
           },
           "initiative": {
             "label": "Iniciativa",
-            "hint": "Sua posição na Iniciativa no modo avançado de armadilhas (20 por padrão)."
+            "hint": "A posição da armadilha na Iniciativa. Guardada com a armadilha, sem efeito por enquanto."
           },
           "source": {
             "label": "Origem",
@@ -1043,9 +1035,7 @@
       "Disadvantage": "Desvantagem",
       "Tier": "Faixa de níveis",
       "Fire": "Acionar a armadilha",
-      "Cancel": "Cancelar a armadilha",
-      "Surprised": "Surpreendido",
-      "SurprisedHint": "Pego desprevenido: ninguém havia avistado a armadilha (Desvantagem na Iniciativa). Leve isso em conta na salvaguarda."
+      "Cancel": "Cancelar a armadilha"
     },
     "Pick": {
       "Button": "Selecionar no mapa",
