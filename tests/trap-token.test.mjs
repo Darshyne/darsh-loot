@@ -2,8 +2,9 @@
  * The trap token (spec section 12, core/trap-token.mjs): what a dropped trap is born with (TRP-142, TRP-143).
  */
 import { describe, it, expect } from "vitest";
-import { bornTrap, effectOnOf } from "../module/scripts/core/trap-token.mjs";
+import { bornTrap, effectOnOf, partField, turnBy } from "../module/scripts/core/trap-token.mjs";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
+import { trapEdges } from "../module/scripts/core/trap-group.mjs";
 
 describe("a trap dropped on the scene (TRP-143)", () => {
   it("hits whoever sets it off, with no region and no source of its own, armed and undiscovered", () => {
@@ -27,5 +28,24 @@ describe("a trap dropped on the scene (TRP-143)", () => {
     expect(normalizeTrap({ enabled: true }).effectOn).toBeNull();
     expect(effectOnOf({ effectOn: "somewhere" })).toBeNull();
     expect(effectOnOf(null)).toBeNull();
+  });
+});
+
+describe("grouped or free (TRP-145)", () => {
+  const trap = over => ({ kind: "token", elements: [{ uuid: "T", documentName: "Token" }, { uuid: "R", documentName: "Region" }], ...over });
+  it("grouped: moves and changes level with its token; ungrouped: neither", () => {
+    for ( const onlyLinked of [true, false] ) {
+      expect(trapEdges([trap({ linked: true, free: true })], { onlyLinked }).get("T")).toEqual(new Set(["R"]));
+      expect(trapEdges([trap({ linked: false, free: true })], { onlyLinked }).size).toBe(0);
+    }
+  });
+  it("another ungrouped trap still changes level as a whole (TRP-12)", () => {
+    expect(trapEdges([trap({ linked: false })], { onlyLinked: false }).size).toBe(2);
+  });
+  it("how far the token turned, by the shorter way", () => {
+    expect([turnBy(0, 90), turnBy(350, 10), turnBy(10, 350), turnBy(90, 90), turnBy(undefined, 180)]).toEqual([90, 20, -20, 0, 180]);
+  });
+  it("the setting of each part", () => {
+    expect([partField("trigger"), partField("effect")]).toEqual(["triggerRegion", "effectRegion"]);
   });
 });

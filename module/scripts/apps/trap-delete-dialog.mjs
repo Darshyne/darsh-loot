@@ -3,7 +3,8 @@
  * stay with their trap turned off, what stays because something else uses it, and which mechanisms lose the trap they fired. Decides
  * nothing: it only returns yes or no.
  */
-import { loc } from "../shared.mjs";
+import { MODULE_ID, loc } from "../shared.mjs";
+import { effectOnOf } from "../core/trap-token.mjs";
 
 const escape = text => foundry.utils.escapeHTML(String(text ?? ""));
 
@@ -20,12 +21,19 @@ function section(title, rows) {
   return `<p><strong>${escape(title)}</strong></p><ul>${rows.map(r => `<li>${r}</li>`).join("")}</ul>`;
 }
 
+/** TRP-144: the region that only hears the steps on a trap token is not a region the GM made: it goes with the token, unsaid. */
+function technical(e) {
+  const region = (e.documentName === "Region") ? fromUuidSync(e.uuid, { strict: false }) : null;
+  const token = region?.parent?.tokens.get(region.getFlag(MODULE_ID, "trapToken"));
+  return !!token && (effectOnOf(token.getFlag(MODULE_ID, "trap")) !== null);
+}
+
 /** The text of the window, from core/trap-group.mjs `deletionPlan`. `copies` (lot 5d): the trap tokens whose copy stays, by name. */
 export function trapDeleteContent(plan, copies=[]) {
   const trapName = t => escape(t.name || loc(`TrapDelete.Kind.${t.kind}`));
   return [
     section(loc("TrapDelete.Traps"), plan.traps.map(trapName)),
-    section(loc("TrapDelete.Removed"), plan.remove.map(label)),
+    section(loc("TrapDelete.Removed"), plan.remove.filter(e => !technical(e)).map(label)),
     section(loc("TrapDelete.TurnedOff"), plan.disable.map(d => `${escape(d.name || loc(`TrapDelete.Kind.${d.kind}`))}`)),
     section(loc("TrapDelete.Kept"), plan.kept.map(k => `${label(k)} — ${escape(loc(`TrapDelete.Reason.${k.reason}`))}${by(k.by)}`)),
     section(loc("TrapDelete.Warn"), plan.warn.map(w => `${label(w)}${by(w.by)}`)),

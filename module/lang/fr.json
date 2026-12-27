@@ -2403,7 +2403,14 @@
     "TrapToken": {
       "NoRight": "Vous ne pouvez pas créer de tokens : le piège ne peut pas être posé.",
       "NoActor": "Acteur du piège introuvable : aucun piège posé.",
-      "Placed": "Piège posé : {name}, caché aux joueurs. Ses options sont dans son menu (clic droit)."
+      "Placed": "Piège posé : {name}, caché aux joueurs. Ses options sont dans son menu (clic droit).",
+      "DrawTrigger": "Déclencheur du piège : tracer la zone sur la scène (autres formes dans la barre de gauche).",
+      "DrawEffect": "Zone d’effet du piège : tracer la zone sur la scène (autres formes dans la barre de gauche).",
+      "DrawCancel": "Annuler",
+      "TriggerName": "Déclencheur — {name}",
+      "EffectName": "Zone d’effet — {name}",
+      "TriggerDrawn": "{name} : le piège part désormais dans la zone tracée.",
+      "EffectDrawn": "{name} : le piège touche désormais la zone tracée."
     },
     "TrapActor": {
       "Folder": "DAS · Pièges",

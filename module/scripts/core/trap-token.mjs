@@ -30,3 +30,12 @@ export function bornTrap(prototype) {
     source: { ...(raw.source ?? {}), uuid: null, likeTrigger: true, hidden: { ...(raw.source?.hidden ?? {}), found: false } }
   };
 }
+
+/** The setting that names the region of a part (« trigger » or « effect »). */
+export const partField = part => ((part === "trigger") ? "triggerRegion" : "effectRegion");
+
+/** How far a token turned, in degrees, between -180 (excluded) and 180; 0 when it did not. */
+export function turnBy(before, after) {
+  const angle = ((((Number(after) || 0) - (Number(before) || 0)) % 360) + 360) % 360;
+  return (angle > 180) ? angle - 360 : angle;
+}

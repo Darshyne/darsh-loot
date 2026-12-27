@@ -2403,14 +2403,21 @@
     "TrapToken": {
       "NoRight": "You cannot create tokens: the trap cannot be placed.",
       "NoActor": "The trap's actor was not found: no trap placed.",
-      "Placed": "Trap placed: {name}, hidden from the players. Its options are in its menu (right-click)."
+      "Placed": "Trap placed: {name}, hidden from the players. Its options are in its menu (right-click).",
+      "DrawTrigger": "The trap's trigger: draw the zone on the scene (other shapes in the left bar).",
+      "DrawEffect": "The trap's effect area: draw the zone on the scene (other shapes in the left bar).",
+      "DrawCancel": "Cancel",
+      "TriggerName": "Trigger — {name}",
+      "EffectName": "Effect area — {name}",
+      "TriggerDrawn": "{name}: the trap now goes off in the drawn zone.",
+      "EffectDrawn": "{name}: the trap now hits the drawn zone."
     },
     "TrapActor": {
       "Folder": "DAS · Traps",
       "Name": "Trap — {name}",
       "Mark": "Mark as trap (DAS)",
       "Unmark": "Remove the trap mark (DAS)",
-      "Marked": "« {name} » is marked as a trap: dropped on the scene by the GM, it makes a trap.",
+      "Marked": "« {name} » is marked as a trap: dropped on the scene by the GM, it places a trap.",
       "Unmarked": "« {name} » is no longer marked as a trap: dropped on the scene, it falls on the ground as loot."
     },
     "TrapTool": {

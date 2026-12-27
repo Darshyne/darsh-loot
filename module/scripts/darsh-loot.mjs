@@ -47,6 +47,7 @@ import { registerTrapRelease } from "./runtime/trap-release.mjs";
 import { registerTrapReady } from "./runtime/trap-ready.mjs";
 import { registerTrapSound } from "./runtime/trap-sound.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
+import { registerTrapZones } from "./runtime/trap-zones.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
 import { registerHandoutInit, registerHandout, showHandout } from "./runtime/handout.mjs";
 import { registerFreeModeInit, registerFreeMode } from "./runtime/free-mode.mjs";
@@ -140,6 +141,7 @@ Hooks.once("ready", () => {
   registerAimedSearch();
   registerTrapSound();
   registerTrapMask();
+  registerTrapZones();
   registerTraps();
   registerTrapEntry();   // lot 4: « Trapped » + « Trap… » in the door and token windows (before the ambience image section)
   registerHandout();

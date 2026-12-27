@@ -64,7 +64,7 @@ export function describeTrap(h) {
   if ( kept ) raw.push(element("trigger", kept), imageOf(kept));
   if ( h.effectRegion ) raw.push(element("effect", h.effectRegion), imageOf(h.effectRegion));
   if ( h.source?.doc ) raw.push(element("origin", h.source.doc), createdSource(h.source.doc) ? imageOf(h.source.doc) : null);
-  return { uuid: h.uuid, kind: h.kind, name: h.name || docName(h.doc), linked: trapLinked(h.trap),
+  return { uuid: h.uuid, kind: h.kind, name: h.name || docName(h.doc), linked: trapLinked(h.trap), free: !!h.trap.effectOn,
     elements: trapElements(raw.filter(Boolean)) };
 }
 
