@@ -1241,6 +1241,20 @@
     "TrapMask": {
       "AlsoOut": "Also disabled (out of play), through an element they share with it: {names}."
     },
+    "TrapAttack": {
+      "Layout": "The attack's own area",
+      "Card": "The attack's own area",
+      "Hint": "Laid from the token when the trap goes off, as the attack defines it and as far as the walls: every creature inside is hit, whoever set the trap off. Before that, players see only the trigger.",
+      "NoArea": "This trap's attack has no area: only the creature that sets it off is hit.",
+      "Aim": {
+        "Label": "Aim",
+        "triggerer": "At whoever sets it off",
+        "fixed": "In a fixed direction",
+        "Orient": "Orient the shot…",
+        "Release": "Aim at whoever sets it off",
+        "Mark": "The arrow at the edge of the token shows the direction, to the GM only. The area shows while the mouse is over the token."
+      }
+    },
     "TrapReady": {
       "Title": "{name}: the trap went off, but it has nothing to launch. Nothing was rolled.",
       "none": "No trap is chosen. If you describe its effect yourself, there is nothing to do. Otherwise, open its settings and answer “Which trap?”.",
@@ -2405,6 +2419,7 @@
       "Choice": {
         "cells": "its own squares",
         "opener": "whoever sets it off",
+        "attack": "its attack's own area",
         "zone": "a zone on the scene",
         "draw": "draw a zone on the scene"
       },
@@ -2416,7 +2431,7 @@
       "MenuEffect": "Effect area: {choice}…",
       "Now": "Now: {choice}.",
       "TriggerHint": "Where a step sets the trap off: its token's squares, or a zone on the scene.",
-      "EffectHint": "Who is hit: whoever sets the trap off, the creatures on its token's squares, or those in a zone on the scene.",
+      "EffectHint": "Who is hit: whoever sets the trap off, the creatures on its token's squares, those in a zone on the scene, or those in its attack's own area (when it has one).",
       "KeyToken": "the trap's token",
       "RegionsTip": "The trigger and the effect area on the scene, to move or reshape.",
       "Show": "Show to the players",

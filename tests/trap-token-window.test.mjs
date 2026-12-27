@@ -5,11 +5,12 @@
 import { describe, it, expect, vi } from "vitest";
 import { partChoice, partChoices } from "../module/scripts/core/trap-token.mjs";
 import { layoutsFor } from "../module/scripts/core/trap-layouts.mjs";
+import { ATTACK_LAYOUT } from "../module/scripts/core/trap-attack-area.mjs";
 import { toDraft, draftChanges, setDraftValue } from "../module/scripts/core/trap-draft.mjs";
 import { importArea } from "../module/scripts/core/trap-export-area.mjs";
 
 vi.mock("../module/scripts/shared.mjs", () => ({ loc: k => k, MODULE_ID: "darsh-loot" }));
-const { initArea, areaChanged, chooseLayout, rotateLayout } = await import("../module/scripts/apps/trap-editor-area.mjs");
+const { initArea, areaChanged, areaContext, chooseLayout, rotateLayout } = await import("../module/scripts/apps/trap-editor-area.mjs");
 
 const FLAG = "flags.darsh-loot.trap.";
 
@@ -74,6 +75,18 @@ describe("the window's two blocks", () => {
     chooseLayout(app, "area3");
     expect(writes()).toEqual({ [`${FLAG}effectOn`]: "cells" });
     expect(areaChanged(app)).toMatchObject({ id: "area3" });
+  });
+  it("« the attack's own area »: written with no region; a preset takes the region back (TRP-157)", () => {
+    const { app, writes } = windowOn({ effect: "R.hall" });
+    app.carrier = {};
+    app.areaInfo.layouts.unshift(ATTACK_LAYOUT);
+    chooseLayout(app, "attack");
+    expect(writes()).toEqual({ [`${FLAG}effectOn`]: "attack", [`${FLAG}effectRegion`]: null });
+    expect(areaChanged(app)).toMatchObject({ id: "attack" });
+    expect([areaContext(app).attack?.aim, areaContext(app, "trigger").attack]).toEqual(["triggerer", null]);
+    chooseLayout(app, "area3");
+    expect(writes()).toEqual({ [`${FLAG}effectOn`]: "attack" });
+    expect(areaContext(app).attack).toBeNull();
   });
   it("« draw »: with no zone yet, one is drawn, and « Cancel » can take it back; with one, the advanced view", async () => {
     const { app, shown, drawn, writes } = windowOn();

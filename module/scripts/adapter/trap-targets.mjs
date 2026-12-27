@@ -11,6 +11,7 @@
 import { aroundOpener } from "../core/trap-layouts.mjs";
 import { isTrapToken } from "./trapped.mjs";
 import { engineObjectToken } from "./engine.mjs";
+import { layAttackArea } from "./trap-attack-area.mjs";
 
 /** A token's box in pixels, from its source (its size in squares). */
 function box(token, size) {
@@ -98,6 +99,8 @@ const nextToObject = (h, token) => aroundObject(h).includes(token);
 export function trapTargets(h, triggerer) {
   const region = h.effectRegion ?? null;
   if ( region ) return tokensIn(region);
+  const attack = layAttackArea(h, triggerer);   // TRP-157
+  if ( attack ) return attack.targets;
   if ( (h.trap?.effectMode === "openerAround") && (!triggerer || !nextToObject(h, triggerer)) ) return aroundObject(h);
   // « Only the opener » keeps today's rule even from a lever: the puller, wherever they stand.
   return triggerer ? openerTargets(h, triggerer) : [];

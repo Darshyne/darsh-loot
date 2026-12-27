@@ -36,5 +36,19 @@
       <i class="fa-solid fa-rotate-right" inert></i> {{localize "DLO.TrapArea.Rotate"}}
     </button>
   </div>
-  <p class="hint">{{#if area.aroundHint}}{{localize "DLO.TrapArea.AroundHint"}}{{else if area.hint}}{{area.hint}}{{else}}{{words.areaHint}}{{/if}}{{#if area.centreHint}} {{localize "DLO.TrapArea.CentreHint"}}{{/if}}</p>
+  {{#if area.attack}}
+    {{#if area.attack.directional}}
+      <div class="form-group">
+        <label>{{localize "DLO.TrapAttack.Aim.Label"}}</label>
+        <div class="form-fields"><select data-area="aim">{{selectOptions area.attack.aims selected=area.attack.aim}}</select></div>
+        {{#if area.attack.fixed}}
+          <button type="button" data-action="areaOrient"><i class="fa-solid fa-location-arrow" inert></i> {{localize "DLO.TrapAttack.Aim.Orient"}}</button>
+          <p class="hint">{{localize "DLO.TrapAttack.Aim.Mark"}}</p>
+        {{/if}}
+      </div>
+    {{/if}}
+    <p class="hint">{{area.attack.hint}}</p>
+  {{else}}
+    <p class="hint">{{#if area.aroundHint}}{{localize "DLO.TrapArea.AroundHint"}}{{else if area.hint}}{{area.hint}}{{else}}{{words.areaHint}}{{/if}}{{#if area.centreHint}} {{localize "DLO.TrapArea.CentreHint"}}{{/if}}</p>
+  {{/if}}
 </fieldset>

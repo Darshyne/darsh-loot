@@ -1,6 +1,6 @@
 /**
- * The GM's right-click menu of a trap token (TRP-146): what is done to the trap, then its trigger, its effect, its grouping, its lock,
- * its window. The short way; the window is the full one (TRP-156: the zone layouts, the editing on the scene). A trap token of 0.17
+ * The GM's right-click menu of a trap token (TRP-146): what is done to the trap, then its trigger, its effect (and the direction
+ * of its shot, TRP-165), its grouping, its lock, its window. The short way; the window is the full one (TRP-156: the zone layouts, the editing on the scene). A trap token of 0.17
  * keeps the former entries (runtime/traps.mjs `gmTrapEntries`).
  *
  * The Core's menu has no submenu: « Trigger » and « Effect » each say what is chosen now and open a small choice. The gestures that
@@ -13,7 +13,9 @@
 import { loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
+import { tokenArea } from "../adapter/trap-attack-area.mjs";
 import { partRegion, setTrapPart, drawTrapZone } from "./trap-zones.mjs";
+import { shotEntries } from "./trap-shot.mjs";
 import { lockTrapEntry } from "./trap-menu.mjs";
 import { maskTrapEntries } from "./trap-mask.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
@@ -23,6 +25,7 @@ import { knownOf, sightChanges } from "../core/trap-token-state.mjs";
 
 const CHOICES = {
   cells: { icon: "fa-solid fa-square", label: "TrapToken.Choice.cells" },
+  attack: { icon: "fa-solid fa-bolt", label: "TrapToken.Choice.attack" },
   opener: { icon: "fa-solid fa-person-falling-burst", label: "TrapToken.Choice.opener" },
   zone: { icon: "fa-solid fa-draw-polygon", label: "TrapToken.Choice.zone" },
   draw: { icon: "fa-solid fa-pen-ruler", label: "TrapToken.Choice.draw" }
@@ -32,14 +35,15 @@ const PARTS = {
   effect: { icon: "fa-solid fa-bullseye", entry: "TrapToken.MenuEffect", title: "TrapToken.Part.effect", hint: "TrapToken.EffectHint" }
 };
 
-/** What this part is now: `cells`, `opener` or `zone`. */
+/** What this part is now: `cells`, `opener`, `attack` or `zone`. */
 const chosen = (h, part) => partChoice(part, h.trap.effectOn, !!partRegion(h, part));
 
 /** The small choice of one part. Nothing is written when it is closed. */
 export async function askTrapPart(h, part) {
   const now = chosen(h, part);
   const title = loc(PARTS[part].title);
-  const buttons = partChoices(part).map(id => ({ action: id, icon: CHOICES[id].icon, label: loc(CHOICES[id].label), default: id === now }));
+  const attack = (now === "attack") || !!tokenArea(h.token, h.trap.activity);   // TRP-157: offered when its attack has an area
+  const buttons = partChoices(part, attack).map(id => ({ action: id, icon: CHOICES[id].icon, label: loc(CHOICES[id].label), default: id === now }));
   // dnd5e's class hides a dialog's title bar text: the title is said again in the content.
   const content = document.createElement("div");
   const head = document.createElement("h3"), state = document.createElement("p"), hint = document.createElement("p");
@@ -101,7 +105,7 @@ export function trapTokenEntries(h, { fire, reset, settings }) {
     ...(h.trap.destroyed ? [] : [{ icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), run: () => fire(h) }]),
     { icon: "fa-solid fa-rotate-left", label: loc("TrapMenu.Reset"), run: () => reset(h) }
   ];
-  entries.push(...endEntries(h), ...sightEntries(h), partEntry(h, "trigger"), partEntry(h, "effect"));
+  entries.push(...endEntries(h), ...sightEntries(h), partEntry(h, "trigger"), partEntry(h, "effect"), ...shotEntries(h));   // TRP-165: next to the effect it aims
   if ( partRegion(h, "trigger") || partRegion(h, "effect") ) entries.push(lockTrapEntry(h));   // nothing to group without a zone
   entries.push(lockEntry(h), { icon: "fa-solid fa-gear", label: loc("TrapMenu.Configure"), run: () => settings(h) }, deleteTrapEntry(h));
   return entries;

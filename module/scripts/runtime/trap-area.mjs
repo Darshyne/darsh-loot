@@ -23,7 +23,10 @@ import { autoRegionOf, trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { trapsOfElement, outsideUsers } from "../adapter/trap-group.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
 import { partRegion, ownZone, disposable } from "./trap-zones.mjs";
-import { partField } from "../core/trap-token.mjs";
+import { partField, partChoice } from "../core/trap-token.mjs";
+import { ATTACK_AREA, ATTACK_LAYOUT } from "../core/trap-attack-area.mjs";
+import { attackAreaInfo } from "./trap-attack-area.mjs";
+import { refreshShotArrows } from "./trap-shot.mjs";
 import { pieceCss, FORMER_AREA_COLORS, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 
 /** The colour of an effect area made here: the effect area's, orange (TRP-122). */
@@ -31,6 +34,10 @@ const AREA_COLOR = pieceCss("area");
 
 /** Out of the core's Ctrl+Z history: the window's operation undoes these writes (see above). */
 const OUT_OF_HISTORY = Object.freeze({ isUndo: true });
+
+/** The layout that stands for each choice of a trap token without a region (core/trap-token.mjs `partChoice`). */
+const LAYOUT_OF = Object.freeze({ cells: "single", opener: "opener", [ATTACK_AREA]: ATTACK_AREA });
+const NO_REGION = new Set(Object.values(LAYOUT_OF));
 
 /** writeArea when nothing is written. */
 const NOTHING = Object.freeze({ changes: {}, wrote: false });
@@ -159,6 +166,10 @@ export function areaInfo(carrier, part="effect") {
   const lc = layoutCarrier(carrier);
   const rotations = (carrier.kind === "door") ? doorRotations(carrier.doc.c) : [0, 1, 2, 3];
   const layouts = layoutsFor(lc, carrier.scene.grid.type, part);
+  // TRP-157: a trap token whose attack has an area of its own may strike with it, first of the effect's choices.
+  if ( (lc === "trapToken") && (part === "effect") && ((carrier.draft.effectOn === ATTACK_AREA) || attackAreaInfo(carrier, carrier.draft)?.found) ) {
+    layouts.unshift(ATTACK_LAYOUT);
+  }
   const place = placeOf(carrier, carrier.draft, rotations[0], part);
   let current = null;
   const flag = place.target?.getFlag(MODULE_ID, "layout");
@@ -172,7 +183,7 @@ export function areaInfo(carrier, part="effect") {
   }
   if ( lc !== "trapToken" ) return { carrier: lc, layouts, rotations, blocked: place.blocked, current };
   const h = trapHandle(carrier.doc), region = h && partRegion(h, part);
-  if ( h && !region ) current = { id: ((part === "effect") && (h.trap.effectOn === "opener")) ? "opener" : "single", rotation: rotations[0], length: null };
+  if ( h && !region ) current = { id: LAYOUT_OF[partChoice(part, h.trap.effectOn, false)], rotation: rotations[0], length: null };
   return { carrier: lc, layouts, rotations, blocked: place.blocked, current, region: region?.uuid ?? null };
 }
 
@@ -216,6 +227,7 @@ export const areaPreviewState = () => (drawn ? { ...drawn } : null);
  */
 export function refreshAreaPreview() {
   erase();
+  refreshShotArrows();   // TRP-165: the direction chosen in the window
   if ( !shown || !canvas.ready ) return;
   if ( canvas.scene !== shown.carrier.scene ) return;
   const g = new PIXI.Graphics();
@@ -231,7 +243,7 @@ export function refreshAreaPreview() {
 /** One layout drawn on `g`: `{ cells, anchor }`, or null when there is nothing to show for it. */
 function drawLayout(g, { carrier, draft }, area, part) {
   const lc = layoutCarrier(carrier), token = lc === "trapToken";
-  if ( token && ["opener", "single"].includes(area.id) ) return null;   // no region: nothing would appear on the scene
+  if ( token && NO_REGION.has(area.id) ) return null;   // no region: nothing would appear on the scene
   const place = placeOf(carrier, draft, area.rotation, part);
   if ( !place.anchor ) return null;
   const options = { carrier: lc, rotation: area.rotation, length: area.length };
@@ -286,7 +298,7 @@ export async function writeArea(carrier, draft, area, op, part="effect") {
   const rule = layoutRule(area.id);
   const place = placeOf(carrier, draft, area.rotation, part);
   const label = loc("TrapArea.Undo");
-  if ( token && ["opener", "single"].includes(area.id) ) return dropTokenZone(trapHandle(carrier.doc), part, op, label);
+  if ( token && NO_REGION.has(area.id) ) return dropTokenZone(trapHandle(carrier.doc), part, op, label);
   if ( rule !== "region" ) return dropMadeArea(uuidDoc(carrier.draft.effectRegion), op, label);
   if ( place.blocked || !place.anchor ) return NOTHING;
   const length = clampLength(area.id, area.length);

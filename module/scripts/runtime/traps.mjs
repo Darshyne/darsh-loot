@@ -22,6 +22,9 @@ import { MODULE_ID, loc, log, setting, sceneSetting, sentence } from "../shared.
 import { perScene } from "./coalesce.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
+import { settled, flashAttackArea, withoutAttacker } from "./trap-attack-area.mjs";
+import { aimTrap } from "./trap-aim.mjs";
+import { layAttackArea } from "../adapter/trap-attack-area.mjs";
 import { channel, feedbackCard, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { haltScene } from "./hidden.mjs";
@@ -143,7 +146,10 @@ export async function fireTrap(target, triggerer=null, { gm=false, onFired=null 
  */
 export async function resolveTrap(h, triggerer, choice=null) {
   const scene = h.scene;
-  const targets = choice ? choice.targets : trapTargets(h, triggerer);
+  await settled(h, triggerer);   // TRP-157
+  const area = layAttackArea(h, triggerer);
+  const targets = choice ? choice.targets : (area?.targets ?? trapTargets(h, triggerer));
+  if ( area ) flashAttackArea(area.region);
   const { activity, reason } = choice?.activity ? { activity: choice.activity } : await trapActivity(h, targets);
   if ( !activity ) { tellNothingToPlay(h, reason); return false; }   // TRP-111: it went off all the same, the GMs know why nothing rolls
   const modes = choice?.modes ?? {};
@@ -158,8 +164,8 @@ export async function resolveTrap(h, triggerer, choice=null) {
   // Un jet d'attaque vaut pour toutes ses cibles : des faveurs différentes font une attaque par groupe (le moteur, son §249, n'inverse
   // le mode sur le jet que si ses cibles s'accordent). Une sauvegarde est demandée à chacune avec son mode : une seule utilisation.
   if ( (activity.type === "attack") && (new Set(targets.map(t => modes[t.uuid] ?? "")).size > 1) ) {
-    for ( const group of Object.values(Object.groupBy(targets, t => modes[t.uuid] ?? "")) ) await useOnTargets(activity, scene, group, modes);
-  } else await useOnTargets(activity, scene, targets, modes);
+    for ( const group of Object.values(Object.groupBy(targets, t => modes[t.uuid] ?? "")) ) await useOnTargets(activity, scene, group, modes, h.token);
+  } else await useOnTargets(activity, scene, targets, modes, h.token);
   return true;
 }
 
@@ -167,7 +173,7 @@ export async function resolveTrap(h, triggerer, choice=null) {
  * L'activité utilisée par le MJ sur ces cibles : dnd5e lit les cibles de l'utilisateur au moment de l'utilisation, il faut
  * donc les désigner, sur la scène affichée par le MJ. Ses cibles d'avant lui sont rendues. `modes` : la faveur donnée par cible.
  */
-async function useOnTargets(activity, scene, targets, modes={}) {
+async function useOnTargets(activity, scene, targets, modes={}, token=null) {
   if ( canvas.scene !== scene ) log.warn("trap: the GM is not viewing the trap's scene, the activity goes off without targets");
   const before = [...game.user.targets].map(t => t.id);
   const viewed = canvas.scene === scene;
@@ -177,7 +183,7 @@ async function useOnTargets(activity, scene, targets, modes={}) {
     // Sans gabarit : la zone d'effet est la nôtre. Un piège du DMG 2024 en déclare un (la Statue au souffle de feu : un cône
     // de 15 ft) que dnd5e ferait poser à la souris (activity/mixin.mjs:449-451, `create.measuredTemplate`).
     await activity.use({ ...engineUsageConfig(), consume: false, create: { measuredTemplate: false } }, { configure: false },
-      engineGivenTargetsMessage(given));
+      withoutAttacker(engineGivenTargetsMessage(given), activity, token));
   } finally {
     if ( viewed ) canvas.tokens.setTargets(before.filter(id => canvas.tokens.get(id)), { mode: "replace" });
   }
@@ -271,6 +277,7 @@ async function judgeTrap(h, triggerer, turn) {
   const done = startRun("judge", h.uuid);
   if ( !done ) return;
   try {
+    await settled(h, triggerer);   // TRP-157
     const targets = trapTargets(h, triggerer);
     const { activity: proposed } = await trapActivity(h, targets);
     const answer = await askTrapResolution({
@@ -663,6 +670,9 @@ async function gmDisarm(h) {
 export async function gmFire(target) {
   const h = asHandle(target);
   if ( !h || !game.user.isGM ) return false;
+  const aimed = await aimTrap(h);   // TRP-163: the GM aims a shot; given up, the trap stays as it was
+  if ( aimed === null ) return false;
+  if ( aimed ) return fireTrap({ ...trapHandle(h.doc), aimed }, null, { gm: true });
   if ( !holdsClosed(h) || isActiveGM() ) return fireTrap(h, null, { gm: true });
   return (await askGM(FIRE_QUERY, handleFire, { target: h.uuid }))?.fired === true;
 }

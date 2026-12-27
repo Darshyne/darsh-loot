@@ -11,6 +11,7 @@ import { loc } from "../shared.mjs";
 import { layoutThumb, layoutRule, clampLength, LAYOUT_LENGTHS, gridKind } from "../core/trap-layouts.mjs";
 import { setDraftValue } from "../core/trap-draft.mjs";
 import { partField } from "../core/trap-token.mjs";
+import { ATTACK_AREA } from "../core/trap-attack-area.mjs";
 
 /** Label key of each layout (written out, for the translation tests); a hex grid has its own words for the sizes. */
 const LABELS = {
@@ -18,14 +19,14 @@ const LABELS = {
   ring: "TrapArea.Layout.ring", pit: "TrapArea.Layout.pit", line: "TrapArea.Layout.line", corridor: "TrapArea.Layout.corridor",
   cone: "TrapArea.Layout.cone", custom: "TrapArea.Layout.custom", opener: "TrapArea.Layout.opener",
   openerAround: "TrapArea.Layout.openerAround", front: "TrapArea.Layout.front", frontCone: "TrapArea.Layout.frontCone",
-  sides: "TrapArea.Layout.sides", around3: "TrapArea.Layout.around3", around5: "TrapArea.Layout.around5"
+  attack: "TrapAttack.Layout", sides: "TrapArea.Layout.sides", around3: "TrapArea.Layout.around3", around5: "TrapArea.Layout.around5"
 };
 const HEX_LABELS = { single: "TrapArea.Hex.single", area3: "TrapArea.Hex.area3", area5: "TrapArea.Hex.area5",
   around3: "TrapArea.Hex.around3", around5: "TrapArea.Hex.around5" };
 /** TRP-156: a trap token's own words: its squares, whoever sets it off, a zone drawn. */
 const TOKEN_LABELS = { single: "TrapToken.Choice.cells", opener: "TrapToken.Choice.opener", custom: "TrapToken.Choice.draw" };
 /** What stands for a layout with no squares to draw. */
-const TOKEN_ICONS = { opener: "fa-solid fa-person-falling-burst", custom: "fa-solid fa-pen-ruler" };
+const TOKEN_ICONS = { opener: "fa-solid fa-person-falling-burst", custom: "fa-solid fa-pen-ruler", [ATTACK_AREA]: "fa-solid fa-bolt" };
 const UNITS = { line: "TrapArea.Length.line", corridor: "TrapArea.Length.corridor", cone: "TrapArea.Length.cone",
   front: "TrapArea.Length.front", frontCone: "TrapArea.Length.frontCone" };
 const OBJECTS = { container: { front: "TrapArea.Object.container.front", around: "TrapArea.Object.container.around" },
@@ -73,6 +74,34 @@ function thumbContext(app, layout, zone) {
   return { id: layout.id, chosen, disabled: !!info.blocked && (layout.rule === "region"), label: loc(key, { n: length ?? "", obj }), thumb, size, icon: thumb ? "" : icon };
 }
 
+/** TRP-157, TRP-165: what the block says of the attack's own area, when it is chosen: its hint, « Aim » for a line or a cone. */
+function attackContext(app) {
+  if ( app.area?.id !== ATTACK_AREA ) return null;
+  const { found, directional } = app.actions.attackArea?.(app.draft) ?? {};
+  return { hint: loc(found ? "TrapAttack.Hint" : "TrapAttack.NoArea"), directional: !!directional, fixed: app.draft.direction !== null,
+    aim: (app.draft.direction === null) ? "triggerer" : "fixed", aims: { triggerer: loc("TrapAttack.Aim.triggerer"), fixed: loc("TrapAttack.Aim.fixed") } };
+}
+
+/**
+ * « Orient the shot… » (TRP-165): the window steps aside while the GM aims on the scene; the direction is kept in the draft, written on
+ * « Save ». Given up, nothing changes: the block shows again what it had.
+ */
+export async function orientShot(app) {
+  await app.minimize();
+  const direction = await app.actions.orient?.(app.draft) ?? null;
+  if ( !app.rendered ) return;
+  await app.maximize();
+  if ( direction !== null ) app.draft = setDraftValue(app.draft, "direction", direction);
+  refresh(app);
+}
+
+/** « Aim » chosen: a fixed direction is given at once, on the scene; « whoever sets it off » removes the one it had. */
+export function setAim(app, value) {
+  if ( value === "fixed" ) return orientShot(app);
+  app.draft = setDraftValue(app.draft, "direction", null);
+  refresh(app);
+}
+
 /** The block's context, or null when the carrier has none (a prototype token: no scene). */
 export function areaContext(app, part="effect") {
   const zone = zoneOf(app, part), info = zone.areaInfo;
@@ -91,14 +120,15 @@ export function areaContext(app, part="effect") {
     aroundHint: id === "openerAround",
     // A region counts a creature by its centre; « the opener and their neighbours » counts the squares stood on (its own hint).
     centreHint: chosen?.rule === "region",
-    opener: ["container", "door"].includes(info.carrier)
+    opener: ["container", "door"].includes(info.carrier),
+    attack: (part === "effect") ? attackContext(app) : null
   };
 }
 
 /** Lot 4d: the area as « Export » carries it — the layout shown, « custom » for an area not made by a layout, null without the block. */
 export function exportedArea(app) {
   if ( !app.areaInfo ) return null;
-  return app.area ? { ...app.area } : "custom";
+  return (app.area && (app.area.id !== ATTACK_AREA)) ? { ...app.area } : "custom";   // the attack's own area is not carried (TRP-157)
 }
 
 /**
@@ -156,8 +186,8 @@ export function chooseLayout(app, id, part="effect") {
 }
 
 /**
- * TRP-156, a trap token's two parts: « its squares » and « whoever sets it off » take the part's region off the draft; any other layout
- * is written on « Save », on the region the part has or on a new one. « Draw on the scene » asks for the zone at once; a part that has
+ * TRP-156, a trap token's two parts: « its squares », « whoever sets it off » and « the attack's own area » (TRP-157) take the part's
+ * region off the draft; any other layout is written on « Save », on the region the part has or on a new one. « Draw on the scene » asks for the zone at once; a part that has
  * one already is edited from the advanced view.
  */
 function chooseTokenLayout(app, id, part) {

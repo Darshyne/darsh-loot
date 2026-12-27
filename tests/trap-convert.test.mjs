@@ -30,8 +30,9 @@ describe("every setting of a trap token", () => {
     triggerRegion: out => expect(out.behavior.system.triggerRegion).toBe(TRIGGER),
     effectRegion: out => { expect(out.behavior.system.effectRegion).toBeNull(); expect(out.links.area).toBe("named"); },
     "source.uuid": out => expect(out.behavior.system.source.uuid).toBe(ORIGIN),
-    // Not a setting: what marks a trap token of section 12, which is never converted to a zone (TRP-154).
+    // Not settings of a zone: what marks a trap token of section 12, which is never converted to one (TRP-154), and its attack's own area.
     effectOn: out => expect(out.behavior.system).not.toHaveProperty("effectOn"),
+    direction: out => expect(out.behavior.system).not.toHaveProperty("direction"),
     noImage: out => expect(out.behavior.system).not.toHaveProperty("noImage"),   // a zone has no token to hide (TRP-148)
     handout: out => expect(out.behavior.flags["darsh-loot"].handout).toEqual(HANDOUT)
   };

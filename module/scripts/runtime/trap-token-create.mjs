@@ -2,7 +2,7 @@
  * TRP-142, TRP-143: a trap dropped on the scene is one hidden trap token, and nothing else — no region, no window. The token is an
  * unlinked one of the world actor of that kind of trap: the actor dropped when it is a world one, else its one world copy, in the
  * folder « DAS · Traps » (adapter/trap-actor.mjs). Its trigger is its own squares, its effect whoever sets it off
- * (core/trap-token.mjs `bornTrap`); the GM opens its menu for the rest.
+ * (core/trap-token.mjs `bornTrap`) or, for an attack with an area of its own, that area (TRP-157, runtime/trap-attack-area.mjs); the GM opens its menu for the rest.
  * Feedback: a notification to the GM. No sound, no animation: the players do not see it.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";

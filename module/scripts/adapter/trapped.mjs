@@ -13,6 +13,7 @@
 import { MODULE_ID, loc } from "../shared.mjs";
 import { normalizeTrap, isTrapCreatureType } from "../core/traps.mjs";
 import { isHazard } from "../core/hazards.mjs";
+import { strikesWithArea } from "../core/trap-attack-area.mjs";
 import { activatesOn } from "../core/mechanisms.mjs";
 import { normalizeHidden, concealed, pointSegmentDistance, closestOnSegment, stepToward } from "../core/hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, sceneTraps } from "./trap-behavior.mjs";
@@ -151,7 +152,7 @@ function handle(kind, doc, prefix, trap, hidden) {
 function tokenHandle(token, prefix, trap, hidden) {
   const scene = token.parent;
   const auto = autoRegionOf(token);
-  const trigger = placed(trap.triggerRegion, scene, ["Region"]);
+  const trigger = placed(trap.triggerRegion, scene, ["Region"]), zone = placed(trap.effectRegion, scene, ["Region"]);
   const sourceDoc = placed(trap.source?.uuid, scene, ["Region", "Tile"]) ?? (trigger ? token : null);
   return {
     kind: "token", doc: token, uuid: token.uuid,
@@ -160,9 +161,11 @@ function tokenHandle(token, prefix, trap, hidden) {
     wall: null,
     token,
     triggerRegion: trigger ?? auto,
-    effectRegion: placed(trap.effectRegion, scene, ["Region"]) ?? ((trap.effectOn === "opener") ? null : auto),   // TRP-143
+    // TRP-143, TRP-157: no region for « whoever sets it off » nor for « the attack's own area ».
+    effectRegion: zone ?? (["opener", "attack"].includes(trap.effectOn) ? null : auto),
     source: sourceOf(sourceDoc, trap, hidden),
-    trap: { ...trap, activity: trap.activity ?? "", minSize: trap.minSize ?? "sm", initiative: trap.initiative ?? 20 },
+    // A zone deleted from the scene leaves its link behind: it no longer wins over the attack's own area (TRP-157).
+    trap: { ...trap, activity: trap.activity ?? "", effectRegion: zone ? trap.effectRegion : null, minSize: trap.minSize ?? "sm", initiative: trap.initiative ?? 20 },
     hidden: normalizeHidden(hidden),
     name: token.name ?? "",
     prefix,

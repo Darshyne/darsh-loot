@@ -26,6 +26,22 @@ export const TOOLS = `
   const entries = () => { canvas.tokens.releaseAll(); return game.modules.get("dnd5e-combat").api.ui.tokenMenu(trap().object ?? trap()) ?? []; };
 `;
 
+/** In a GM's code: `point(x, y, click)` answers the aim that opens (a click, else a right click); was it open? Needs `wait` and `until`. */
+export const POINT = `
+  const point = async (x, y, click) => {
+    await until(() => canvas.regions._placementContext, 4000); await wait(300);
+    const opened = !!canvas.regions._placementContext;
+    const send = type => {
+      const ev = new PIXI.FederatedPointerEvent(canvas.app.renderer.events), g = canvas.stage.worldTransform.apply(new PIXI.Point(x, y));
+      ev.global.set(g.x, g.y); ev.client.set(innerWidth / 2, innerHeight / 2); ev.button = 0; ev.target = ev.currentTarget = canvas.stage;
+      ev.nativeEvent = new PointerEvent(type); ev.type = type; canvas.stage.emit(type, ev);
+    };
+    canvas.mousePosition.set(x, y); send("pointermove");   // the click in the same breath: the core replays the real mouse in between
+    if ( click ) send("pointerdown"); else canvas.regions._cancelPlacement();
+    await until(() => !canvas.regions._placementContext); await wait(1200);
+    return opened;
+  };`;
+
 /** The body of a function on the player's client: the scene drawn there, and what it shows. */
 export const PLAYER = `
   const L = "darsh-loot", S = "/modules/darsh-loot/scripts/";

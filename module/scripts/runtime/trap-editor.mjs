@@ -14,6 +14,8 @@ import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea, repaintFormerAr
 import { drawTrapZone, setTrapPart } from "./trap-zones.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { groupActions } from "./trap-editor-group.mjs";
+import { attackAreaInfo } from "./trap-attack-area.mjs";
+import { aimDirection } from "./trap-aim.mjs";
 import { redraw as redrawHighlight } from "./highlight.mjs";
 import { exportTrapFile, resolveImport, saveDraft } from "./trap-export.mjs";
 import { convertSource } from "./trap-source-region.mjs";
@@ -72,6 +74,8 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
       final => saveDraft(carrier, initial, final, options, (changes, extra) => saveTrap(carrier, changes, extra)), born),
     areaInfo: part => areaInfo(carrier, part),
     preview: (draft, area, trigger) => drawAreaPreview(carrier, draft, area, trigger),
+    attackArea: draft => attackAreaInfo(carrier, draft),   // TRP-157
+    orient: draft => aimDirection(carrier.doc, draft.activity),   // TRP-165
     // TRP-156: a trap token's zone drawn from the window, and taken back when the window is not saved.
     drawZone: async part => (await drawTrapZone(trapHandle(carrier.doc), part))?.uuid ?? null,
     undoDraw: (parts, initial) => undoDraw(carrier.doc, parts, initial),

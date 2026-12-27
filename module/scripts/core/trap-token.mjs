@@ -4,12 +4,13 @@
  * What tells such a token from a trap token of 0.17 is `effectOn` in its settings (`flags.darsh-loot.trap`):
  *  - `"opener"`: it hits whoever sets it off — the state of a dropped trap;
  *  - `"cells"`: it hits the creatures on the token's own squares;
+ *  - `"attack"`: it strikes with the area its attack defines (core/trap-attack-area.mjs, TRP-157) — a dropped trap whose attack has one;
  *  - absent: a token of 0.17, whose own squares are its trigger and its effect area, with its former menu (TRP-154).
- * An effect area drawn or chosen (`effectRegion`) wins over the first two.
+ * An effect area drawn or chosen (`effectRegion`) wins over the first three.
  */
 
 /** What the effect of a trap token can be without a region of its own. */
-export const EFFECT_CHOICES = Object.freeze(["opener", "cells"]);
+export const EFFECT_CHOICES = Object.freeze(["opener", "cells", "attack"]);
 
 /** The stored choice, or null for a trap token of 0.17 (or any other carrier). */
 export const effectOnOf = raw => (EFFECT_CHOICES.includes(raw?.effectOn) ? raw.effectOn : null);
@@ -24,7 +25,7 @@ export function bornTrap(prototype) {
   const raw = structuredClone(prototype ?? {});
   return {
     ...raw, enabled: true, effectOn: effectOnOf(raw) ?? "opener", triggerRegion: null, effectRegion: null, linked: true, masked: false,
-    armed: true, disarmed: false, destroyed: false, triggeredAt: null,
+    armed: true, disarmed: false, destroyed: false, triggeredAt: null, direction: null,   // a direction is given on the scene (TRP-165)
     hidden: { ...(raw.hidden ?? {}), found: false },
     // One thing to find: the token is found with its trigger, wherever a drawn trigger stands (TRP-147, one single state).
     source: { ...(raw.source ?? {}), uuid: null, likeTrigger: true, hidden: { ...(raw.source?.hidden ?? {}), found: false } }
@@ -45,12 +46,16 @@ export function turnBy(before, after) {
  * @param {"trigger"|"effect"} part
  * @param {string|null} effectOn
  * @param {boolean} zone  has it a region of its own?
- * @returns {"zone"|"cells"|"opener"}
+ * @returns {"zone"|"cells"|"opener"|"attack"}
  */
 export function partChoice(part, effectOn, zone) {
   if ( zone ) return "zone";
-  return ((part === "effect") && (effectOn === "opener")) ? "opener" : "cells";
+  return ((part === "effect") && effectOnOf({ effectOn })) || "cells";
 }
 
-/** The choices the token's menu offers for a part, in order; the effect's list is where the attack's own area comes in (TRP-157). */
-export const partChoices = part => ((part === "trigger") ? ["cells", "draw"] : ["opener", "cells", "draw"]);
+/**
+ * The choices the token's menu offers for a part, in order.
+ * @param {"trigger"|"effect"} part
+ * @param {boolean} [attack]  has the trap's attack an area of its own (TRP-157)? Offered first then, as in the window
+ */
+export const partChoices = (part, attack=false) => ((part === "trigger") ? ["cells", "draw"] : [...(attack ? ["attack"] : []), "opener", "cells", "draw"]);

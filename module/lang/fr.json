@@ -1241,6 +1241,20 @@
     "TrapMask": {
       "AlsoOut": "Aussi désactivé (hors jeu), par un élément partagé : {names}."
     },
+    "TrapAttack": {
+      "Layout": "La zone de l'attaque",
+      "Card": "La zone de l'attaque",
+      "Hint": "Posée à partir du token quand le piège se déclenche, telle que l'attaque la définit et jusqu'aux murs : toute créature à l'intérieur est touchée, quelle que soit celle qui déclenche le piège. Avant cela, les joueurs ne voient que le déclencheur.",
+      "NoArea": "L'attaque de ce piège n'a pas de zone : seule la créature qui le déclenche est touchée.",
+      "Aim": {
+        "Label": "Visée",
+        "triggerer": "Vers la créature qui déclenche le piège",
+        "fixed": "Dans une direction fixe",
+        "Orient": "Orienter le tir…",
+        "Release": "Viser la créature qui déclenche le piège",
+        "Mark": "La flèche au bord du token montre la direction, au MJ seulement. La zone apparaît au survol du token."
+      }
+    },
     "TrapReady": {
       "Title": "{name} : le piège s'est déclenché, mais il n'a rien à lancer. Aucun jet n'a été fait.",
       "none": "Aucun piège n'est choisi. Si vous racontez vous-même son effet, il n'y a rien à faire. Sinon, ouvrez ses réglages et répondez à « Quel piège ? ».",
@@ -2405,6 +2419,7 @@
       "Choice": {
         "cells": "ses propres cases",
         "opener": "celui qui déclenche",
+        "attack": "la zone de son attaque",
         "zone": "zone sur la scène",
         "draw": "tracer une zone sur la scène"
       },
@@ -2416,7 +2431,7 @@
       "MenuEffect": "Zone d’effet : {choice}…",
       "Now": "Actuellement : {choice}.",
       "TriggerHint": "L’endroit où marcher fait partir le piège : les cases de son token, ou une zone de la scène.",
-      "EffectHint": "Les créatures touchées : celle qui déclenche le piège, celles qui sont sur les cases de son token, ou celles d’une zone de la scène.",
+      "EffectHint": "Les créatures touchées : celle qui déclenche le piège, celles qui sont sur les cases de son token, celles d’une zone de la scène, ou celles de la zone de son attaque (si elle en a une).",
       "KeyToken": "token du piège",
       "RegionsTip": "Déclencheur et zone d’effet sur la scène, à déplacer ou à redessiner.",
       "Show": "Montrer aux joueurs",

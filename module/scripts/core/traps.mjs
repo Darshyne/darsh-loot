@@ -12,6 +12,7 @@
 
 import { disarmCheckOf } from "./trap-disarm.mjs";
 import { effectOnOf } from "./trap-token.mjs";
+import { shotDirection } from "./trap-attack-area.mjs";
 
 const DETECT = new Set(["prc", "inv"]);
 const DISARM = new Set(["slt"]);
@@ -100,7 +101,7 @@ export function targetsLevel(targets) {
 export const TRAP_DEFAULTS = Object.freeze({
   enabled: false, actor: null, activity: "", effectRegion: null, effectMode: "opener", triggerRegion: null, trigger: "open", armed: true, rearm: "never", delay: 60,
   triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {}, likeTrigger: false }),
-  linked: true, disarmCheck: "thief", masked: false, effectOn: null, destroyed: false, noImage: false
+  linked: true, disarmCheck: "thief", masked: false, effectOn: null, direction: null, destroyed: false, noImage: false
 });
 
 /**
@@ -142,7 +143,8 @@ export function normalizeTrap(raw={}) {
     masked: raw.masked === true,
     disarmCheck: disarmCheckOf(raw),   // lot 3e (TRP-89)
     noImage: raw.noImage === true,   // TRP-148: a trap token the players never see, only its squares
-    effectOn: effectOnOf(raw)   // TRP-143: a trap token's effect without a region (null: any other trap)
+    effectOn: effectOnOf(raw),   // TRP-143, TRP-157: a trap token's effect without a region (null: any other trap)
+    direction: shotDirection(raw.direction)   // TRP-165: the fixed direction of its attack's own line or cone
   };
 }
 

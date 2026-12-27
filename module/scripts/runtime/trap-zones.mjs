@@ -52,7 +52,7 @@ async function dropRegion(region, h, part) {
 /**
  * A choice with no region of its own.
  * @param {"trigger"|"effect"} part
- * @param {"cells"|"opener"} choice  `opener` for the effect only
+ * @param {"cells"|"opener"|"attack"} choice  the last two for the effect only
  */
 export async function setTrapPart(h, part, choice) {
   if ( !game.user.isGM || (h?.kind !== "token") ) return false;
