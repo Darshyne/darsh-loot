@@ -166,13 +166,13 @@ export default {
       const text = await answer("yes"); const token = await until(() => scene.tokens.find(t => t.name === "DAS own"), 8000); await wait(1200);
       const now = token.flags["darsh-loot"].trap;
       const errors = game.modules.get("dnd5e-combat").api.debug.errors()
-        .filter(e => !/syntax for forced deletion/.test(e.message)).map(e   // Foundry's own notice of an older way to write, all over the module => JSON.stringify(e).slice(0, 700));
-      const said = [], warn = ui.notifications.warn; ui.notifications.warn = m => ((m === game.i18n.localize("DND5ECOMBAT.Debogueur.Avis")) ? null : said.push(m));   // `errors` says what it noted
+        .filter(e => /darsh-loot/.test(JSON.stringify(e)) && !/syntax for forced deletion/.test(e.message)).map(e => JSON.stringify(e).slice(0, 700));   // this module's; left out: Foundry's notice of an older way to write, used all over it
+      const said = [], warn = ui.notifications.warn; ui.notifications.warn = m => ((m === game.i18n.localize("DND5ECOMBAT.Debogueur.Avis")) ? null : said.push(m));   // "errors" says what it noted
       await entry(zoneOf(args.click), "TrapToToken.Menu").run(); ui.notifications.warn = warn;
       return { box, text, closed: !app?.rendered, source: now.source, noImage: now.noImage, end: [now.armed, now.disarmed, now.rearm], at: [token.x, token.y], vase: scene.tiles.has(args.vase), said, errors, click: !!zoneOf(args.click), asked: dialogs().length };`);
     ctx.expect(own.box && own.text && own.closed && own.source.uuid?.endsWith(s.vase) && own.source.likeTrigger === false && own.source.hidden.dc === 21 && own.source.hidden.found && own.vase, `from the window: the GM's own origin stays, with its own detection (${show(own)})`);
     ctx.expect(own.noImage && show(own.at) === show([700, 800]) && show(own.end) === show([false, true, "gm"]), `the token on the middle of its trigger, no image for the players; gone off and disarmed as it was (${show([own.noImage, own.at, own.end])})`);
-    ctx.expect(own.said.length === 1 && !own.errors.length && own.click && !own.asked, `a click trap: refused with the reason, nothing changed; the debugger noted nothing all along (${show([own.said, own.errors])})`);
+    ctx.expect(own.said.length === 1 && !own.errors.length && own.click && !own.asked, `a click trap: refused with the reason, nothing changed; the debugger noted nothing of this module all along (${show([own.said, own.errors])})`);
 
     // 6. In a combat; cut short by a reload.
     const fight = await gm(`
