@@ -3,7 +3,7 @@
  * marked as it is made, and a player's client takes the secret parts out of the card before it enters the page (dnd5e's own hook,
  * `dnd5e.renderChatMessage`, comes before the insertion: they are never in the document, neither folded nor hidden by a style).
  *
- * A player keeps: the trap's public name, its image, the roll asked (its buttons), the attack and the damage (dnd5e folds their messages
+ * A player keeps: the trap's public name (its real one once spotted, TRP-177), its image, the roll asked (its buttons), the attack and the damage (dnd5e folds their messages
  * into the card). Taken out: the description, the flavour, the activation, the properties, the activity's name, and the trap's own name
  * wherever it is written (TRP-119). It is what the page shows that is reduced: the message document itself still names its item, as
  * every dnd5e message does.
@@ -31,11 +31,10 @@ export function markTrapCard(message, activity, name) {
 /** The mark of a trap's card, or of a roll made from one (its attack, its damage); null for any other message. */
 export const trapCardOf = message => message.getFlag(MODULE_ID, FLAG) ?? message.getOriginatingMessage?.()?.getFlag?.(MODULE_ID, FLAG) ?? null;
 
-/** This text without the trap's own names. */
+/** This text without the trap's own names. One pass, the longest first: the name shown may hold one of them (TRP-177), and stays whole. */
 export function withoutNames(text, own, name) {
-  let out = text;
-  for ( const secret of [...own].sort((a, b) => b.length - a.length) ) out = out.replaceAll(secret, name);
-  return out;
+  const names = [...new Set([...own, name])].filter(Boolean).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
+  return names.length ? text.replace(new RegExp(names.join("|"), "g"), () => name) : text;
 }
 
 /** Takes out of a rendered message what a player must not read. */

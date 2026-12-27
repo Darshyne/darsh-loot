@@ -10,7 +10,7 @@ import { asksWho } from "../core/trap-by-hand.mjs";
 import { strikesWithArea } from "../core/trap-attack-area.mjs";
 import { isHazard } from "../core/hazards.mjs";
 import { tokenArea } from "../adapter/trap-attack-area.mjs";
-import { isTrapToken, publicTrapName } from "../adapter/trapped.mjs";
+import { isTrapToken, ownTrapName, publicTrapName, spottedBefore } from "../adapter/trapped.mjs";
 import { engineObjectToken } from "../adapter/engine.mjs";
 import { pickCreature } from "./pick.mjs";
 
@@ -36,8 +36,13 @@ export async function victimsByHand(h) {
   return picked ? [picked.document] : null;
 }
 
-/** The trap's own name when the players may read it (a chest's, a hazard's), else null. */
+/**
+ * The name the players read on the card of a trap that goes off, or null: « Trap ». One they had spotted has its real name (TRP-177); any
+ * other is a chest by the chest's name, a hazard by its own.
+ */
 export function publicOwnName(h) {
+  const own = (!isHazard(h.trap) && spottedBefore(h)) ? ownTrapName(h) : "";
+  if ( own ) return own;
   const name = publicTrapName(h);
   return (name === loc("TrapZone.ThisTrap")) ? null : name;
 }

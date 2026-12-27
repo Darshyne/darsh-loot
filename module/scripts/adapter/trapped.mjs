@@ -193,6 +193,19 @@ export function clickTrapsOn(region, byGM=game.user.isGM) {
  */
 export const publicTrapName = h => (((h.kind === "container") || (isHazard(h.trap) && !trapMasked(h))) && h.name) || loc("TrapZone.ThisTrap");
 
+/**
+ * TRP-177: had the players spotted this trap, by its trigger or its origin — whatever its state since: gone off, disarmed? Never one out
+ * of play. Read on the handle taken before the trap goes off: going off marks it found.
+ */
+export const spottedBefore = h => !!h && !trapMasked(h) && (!concealed(h.hidden) || (!!h.source?.doc && !concealed(h.source.hidden)));
+
+/** A trap's own name: a token's, else its label, else its actor's (a chest's or a zone's handle bears the object's name). */
+export function ownTrapName(h) {
+  if ( h.kind === "token" ) return h.name;
+  const label = (h.kind === "door") ? doorTrapRaw(h.doc).label : (h.kind === "container") ? h.doc.system.trap?.label : h.doc.system.label;
+  return String(label ?? "").trim() || (h.trap.actor ? fromUuidSync(h.trap.actor, { strict: false })?.name : "") || "";
+}
+
 /** Le déclencheur repéré (trouvé, ou jamais caché) et pas désamorcé : il se montre en rouge et se désamorce. */
 export const handleKnown = h => !!h && !concealed(h.hidden) && !h.trap.disarmed;
 
