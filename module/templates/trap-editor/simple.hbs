@@ -121,6 +121,19 @@
       </div>
       <p class="hint">{{localize "DLO.TrapEditor.Rearm.Hint"}}</p>
     </div>
+    {{!-- TRP-159: a trap token of section 12 and its kind only --}}
+    {{#if show.eachRound}}
+    <div class="form-group">
+      <label>{{localize "DLO.TrapEditor.EachRound.Label"}}</label>
+      <div class="form-fields"><input type="checkbox" data-draft="eachRound" {{checked draft.eachRound}}></div>
+      <p class="hint">{{localize "DLO.TrapEditor.EachRound.Hint"}}</p>
+    </div>
+    <div class="form-group" data-fold="eachRound">
+      <label>{{localize "DLO.TrapEditor.EachRound.Initiative"}}</label>
+      <div class="form-fields"><input type="number" min="1" max="40" step="1" class="dlo-trap-short" data-draft="initiative" value="{{draft.initiative}}"></div>
+      <p class="hint">{{localize "DLO.TrapEditor.EachRound.InitiativeHint"}}</p>
+    </div>
+    {{/if}}
   </fieldset>
   {{/if}}
 

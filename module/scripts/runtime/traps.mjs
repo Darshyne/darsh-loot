@@ -35,7 +35,6 @@ import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavio
 import { setsOff } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, disarmOffered, trapDistance, allTraps,
   isTokenTrap, disarmPlaces, sceneTrapTokens, enterActivated, trapMasked, publicTrapName } from "../adapter/trapped.mjs";
-import { trapReplacing } from "../adapter/trap-backup.mjs";
 import { trapChecks, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
 import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
@@ -51,8 +50,10 @@ import { releaseEntries, requestRelease } from "./trap-release.mjs";
 import { startRun, trapPlaying, givePass, usePass, holdsClosed } from "./trap-playing.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { trapTargets } from "../adapter/trap-targets.mjs";
-import { engineUsageConfig, engineGivenTargetsMessage, engineMenuTips, setEngineAvoid, engineCombatEvents,
-  DOOR_MENU_HOOK, EVENT_TURN_HOOK } from "../adapter/engine.mjs";
+import { combatOn } from "../adapter/trap-rounds.mjs";
+import { actsEachRound } from "../core/trap-rounds.mjs";
+import { engineUsageConfig, engineGivenTargetsMessage, engineMenuTips, setEngineAvoid,
+  DOOR_MENU_HOOK } from "../adapter/engine.mjs";
 
 const DISARM_QUERY = `${MODULE_ID}.disarm`;
 const FIRE_QUERY = `${MODULE_ID}.trapFire`;
@@ -115,7 +116,8 @@ async function snapToCell(token) {
  * s'il ne se réarme jamais (core/traps.mjs `firedUpdate`) —, tout s'arrête.
  * Then it strikes at once, the same in a combat and out of one, by a creature or by hand: no window, no combat started, no pause, nobody
  * Surprised (TRP-151, TRP-166, TRP-172). True once it has gone off.
- * `gm`: set off by hand by a GM, not by a creature; `choice`: what that GM chose (`{ targets, favour }`, see `resolveTrap`).
+ * `gm`: set off by hand by a GM, not by a creature; `choice`: what that GM chose (`{ targets, favour }`, see `resolveTrap`),
+ * or whom the trap strikes at its own turn (`{ targets, itsTurn: true }`, runtime/trap-rounds.mjs).
  * `onFired` (TRP-113): called as soon as it is certain the trap goes off, before it is played.
  */
 export async function fireTrap(target, triggerer=null, { gm=false, choice=null, onFired=null }={}) {
@@ -127,8 +129,11 @@ export async function fireTrap(target, triggerer=null, { gm=false, choice=null, 
   try {
     haltScene(h.scene);
     // Une zone : le déclencheur y a mis le pied, on le recale sur sa case. Un coffre, une porte : il est déjà arrêté devant.
-    if ( triggerer && ["zone", "token"].includes(h.kind) ) snapToCell(triggerer);
-    await h.update({ ...firedUpdate(h.trap, game.time.worldTime), "hidden.found": true, "source.hidden.found": true });
+    // TRP-159: at the trap's own turn nobody has just moved.
+    if ( triggerer && !choice?.itsTurn && ["zone", "token"].includes(h.kind) ) snapToCell(triggerer);
+    // TRP-159: in a running combat, one that acts each round stays armed whatever its rearm.
+    const stays = actsEachRound(h) && !!combatOn(h.scene);
+    await h.update({ ...(stays ? {} : firedUpdate(h.trap, game.time.worldTime)), "hidden.found": true, "source.hidden.found": true });
     if ( h.kind === "container" ) closeLid(h.uuid);   // TRP-113
     givePass(h, triggerer);
     onFired?.();
@@ -187,47 +192,6 @@ async function useOnTargets(activity, scene, targets, given, h) {
   } finally {
     if ( viewed ) canvas.tokens.setTargets(before.filter(id => canvas.tokens.get(id)), { mode: "replace" });
   }
-}
-
-/* -------------------------------------------- */
-/*  A trap's turn in the initiative             */
-/* -------------------------------------------- */
-
-/** The key of a trap's initiative event. */
-const eventKey = h => `${MODULE_ID}.trap:${h.uuid}`;
-
-/**
- * At the active GM: a line for this trap in a running combat's tracker, at its own initiative (the Core's temporary event, its §250; it
- * leaves by itself after `rounds`, null: until `engineCombatEvents().removeEvent(key, combat)`). At its turn, `onEventTurn`.
- * Nothing calls it since TRP-151 (a trap no longer starts a combat); kept for the traps that act every round (TRP-159).
- */
-export async function addTrapEvent(h, combat, { triggerer=null, rounds=1 }={}) {
-  const actor = h.trap.actor ? await fromUuid(h.trap.actor) : null;
-  return engineCombatEvents()?.addEvent({ combat, name: ((h.kind === "container") && h.name) || loc("PointTargets.Trap"), img: actor?.img ?? null,
-    initiative: h.trap.initiative, rounds, key: eventKey(h), data: { trap: h.uuid, triggerer: triggerer?.uuid ?? null } }) ?? null;
-}
-
-/** An initiative event's turn (Core §250), at the active GM: a trap strikes at once (TRP-166), then the turn passes. Also a line left by a combat started before TRP-151. */
-async function onEventTurn({ combat, combatant, data }={}) {
-  if ( !isActiveGM() || !data?.trap ) return;
-  // Lot 5d: a trap token replaced by a zone trap since keeps its turn, under the zone trap.
-  const h = trapHandle(fromUuidSync(data.trap, { strict: false }) ?? trapReplacing(data.trap));
-  if ( !h ) { log.warn(`trap ${data.trap}: gone, its turn is skipped`); passTurn(combat, combatant); return; }
-  const triggerer = data.triggerer ? fromUuidSync(data.triggerer, { strict: false }) : null;
-  try { await resolveTrap(h, triggerer); }
-  catch(err) { log.warn("trap:", err.message); }
-  finally { await passTurn(combat, combatant); }
-}
-
-/**
- * The trap's turn is over: the next one — if the combat is still there and it is still the trap's turn. A GM who ends the combat
- * while the trap is being played used to make the turn pass on a combat that no longer exists (a console error; seen on the bench,
- * 2026-11-26). Never throws.
- */
-async function passTurn(combat, combatant) {
-  if ( !combat || !game.combats.get(combat.id) || (combat.combatant?.id !== combatant?.id) ) return;
-  try { await combat.nextTurn(); }
-  catch(err) { log.warn("trap: its turn could not be passed —", err.message); }
 }
 
 /**
@@ -688,5 +652,4 @@ export function registerTraps() {
   route("createWall", "trapped door", syncTrapped);
   route(DOOR_MENU_HOOK, "menu: disarm a trapped door", onDoorMenu);
   registerTrapTokens({ syncScene, applyTrapChecks });   // runtime/trap-tokens.mjs
-  route(EVENT_TURN_HOOK, "trap: its turn in the initiative", onEventTurn);
 }

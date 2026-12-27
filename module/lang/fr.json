@@ -884,7 +884,7 @@
         },
         "initiative": {
           "label": "Initiative",
-          "hint": "La place du piège dans l'initiative. Gardée avec le piège, sans effet pour le moment."
+          "hint": "La place du piège dans l'initiative. Sert à un jeton de piège qui agit à chaque round."
         },
         "armed": {
           "label": "Armé",
@@ -1094,7 +1094,7 @@
           },
           "initiative": {
             "label": "Initiative",
-            "hint": "La place du piège dans l'initiative. Gardée avec le piège, sans effet pour le moment."
+            "hint": "La place du piège dans l'initiative. Sert à un jeton de piège qui agit à chaque round."
           },
           "source": {
             "label": "Source",
@@ -2005,6 +2005,7 @@
         "handout": "Image d'ambiance",
         "effectMode": "Qui est touché",
         "noImage": "Aucune image pour les joueurs",
+        "eachRound": "Agit à chaque round",
         "animation": "Animation au déclenchement",
         "sound": "Son au déclenchement",
         "enabled": "Piégé",
@@ -2104,6 +2105,12 @@
       },
       "After": {
         "Legend": "Après le déclenchement"
+      },
+      "EachRound": {
+        "Label": "Agit à chaque round",
+        "Hint": "En combat, le piège a sa ligne dans le suivi et frappe à son tour les créatures dans sa zone. Il reste armé jusqu'à son désamorçage, sa destruction ou la fin du combat. Caché, sa ligne n'est visible que du MJ.",
+        "Initiative": "Initiative",
+        "InitiativeHint": "De 1 à 40."
       },
       "Rearm": {
         "Label": "Se réarme",

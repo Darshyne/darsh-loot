@@ -34,6 +34,7 @@ describe("every setting of a trap token", () => {
     effectOn: out => expect(out.behavior.system).not.toHaveProperty("effectOn"),
     direction: out => expect(out.behavior.system).not.toHaveProperty("direction"),
     noImage: out => expect(out.behavior.system).not.toHaveProperty("noImage"),   // a zone has no token to hide (TRP-148)
+    eachRound: out => expect(out.behavior.system).not.toHaveProperty("eachRound"),   // TRP-159: a trap token's only
     handout: out => expect(out.behavior.flags["darsh-loot"].handout).toEqual(HANDOUT)
   };
   const out = convert(RAW, { flags: { handout: HANDOUT }, links: { trigger: TRIGGER, area: AREA, origin: ORIGIN } });

@@ -65,7 +65,7 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
       // Hauteur au-dessus du sol du déclencheur sous laquelle on déclenche (0 : seulement ce qui touche le sol).
       height: new fields.NumberField({ required: true, min: 0, initial: 0 }),
       source: sourceField(),
-      // Its place in the tracker (`addTrapEvent`). No field in its window since TRP-151 (a trap no longer starts a combat); kept for TRP-159.
+      // Its place in the tracker once converted into a trap token that acts each round (TRP-154, TRP-159). No field in a zone's window.
       initiative: new fields.NumberField({ required: true, integer: true, min: 1, max: 40, initial: TRAP_DEFAULTS.initiative }),
       // 0.16.0 : la zone d'effet quand le piège était posé sur sa dalle. Lu seulement par la reprise des données.
       effectRegion: new fields.DocumentUUIDField({ type: "Region", nullable: true, initial: null }),

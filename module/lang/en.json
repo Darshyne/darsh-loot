@@ -884,7 +884,7 @@
         },
         "initiative": {
           "label": "Initiative",
-          "hint": "The trap's place in the initiative. Kept with the trap, not used at the moment."
+          "hint": "The trap's place in the initiative. Used by a trap token that acts each round."
         },
         "armed": {
           "label": "Armed",
@@ -1094,7 +1094,7 @@
           },
           "initiative": {
             "label": "Initiative",
-            "hint": "The trap's place in the initiative. Kept with the trap, not used at the moment."
+            "hint": "The trap's place in the initiative. Used by a trap token that acts each round."
           },
           "source": {
             "label": "Source",
@@ -2005,6 +2005,7 @@
         "handout": "Ambience image",
         "effectMode": "Who is hit",
         "noImage": "No image for the players",
+        "eachRound": "Acts each round",
         "animation": "Animation when it goes off",
         "sound": "Sound when it goes off",
         "enabled": "Trapped",
@@ -2104,6 +2105,12 @@
       },
       "After": {
         "Legend": "After it goes off"
+      },
+      "EachRound": {
+        "Label": "Acts each round",
+        "Hint": "In combat, the trap has its own line in the tracker and strikes the creatures in its area on its turn. It stays armed until it is disarmed, destroyed or the combat ends. While it is hidden, only the GM sees its line.",
+        "Initiative": "Initiative",
+        "InitiativeHint": "From 1 to 40."
       },
       "Rearm": {
         "Label": "Rearms",

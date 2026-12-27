@@ -226,6 +226,9 @@ export function engineCombatEvents() {
   return (typeof api?.addEvent === "function") ? api : null;
 }
 
+/** The key an initiative event was added with, or null (a creature, an event without one). */
+export const engineEventKey = combatant => combatant?.getFlag(ENGINE_ID, "event")?.key ?? null;
+
 /**
  * Une région que le chemin du moteur doit contourner (son SPEC §103, `flags.dnd5e-combat.avoid`) : un piège repéré. Chez le MJ.
  */
