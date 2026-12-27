@@ -224,6 +224,7 @@ export function installFakeFoundry() {
     fromUuidSync: uuid => documents.get(uuid) ?? null,
     fromUuid: async uuid => documents.get(uuid) ?? null,
     game: {
+      combats: [],
       settings: { get: (_module, key) => (key in stored ? stored[key] : settings[key]),
         set: async (_module, key, value) => { await tick(); stored[key] = structuredClone(value); return value; } },
       i18n: { localize: key => key, format: key => key, lang: "en" },

@@ -28,10 +28,9 @@ import { haltScene } from "./hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf, trapFx } from "../adapter/trap-behavior.mjs";
 import { setsOff } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, disarmOffered, trapDistance, allTraps,
-  isTrapToken, sceneTrapTokens, enterActivated, trapMasked, publicTrapName } from "../adapter/trapped.mjs";
+  sceneTrapTokens, enterActivated, trapMasked, publicTrapName } from "../adapter/trapped.mjs";
 import { trapReplacing } from "../adapter/trap-backup.mjs";
 import { trapChecks, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
-import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
 import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
 import { trapGroupEntries } from "./trap-mask.mjs";
@@ -42,10 +41,10 @@ import { openTrapEditor } from "./trap-editor.mjs";
 import { trapActivity, tellNothingToPlay } from "./trap-ready.mjs";
 import { closeLid } from "./trap-lid.mjs";
 import { releaseEntries, requestRelease } from "./trap-release.mjs";
-import { waitForTurn, turnPlayed, startRun, trapPlaying, givePass, usePass, holdsClosed } from "./trap-playing.mjs";
+import { startRun, trapPlaying, givePass, usePass, holdsClosed } from "./trap-playing.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { trapTargets } from "../adapter/trap-targets.mjs";
-import { engineUsageConfig, engineGivenTargetsMessage, setEngineAvoid, engineCombatEvents, engineObjectToken,
+import { engineUsageConfig, engineGivenTargetsMessage, setEngineAvoid, engineCombatEvents,
   DOOR_MENU_HOOK, EVENT_TURN_HOOK } from "../adapter/engine.mjs";
 
 const DISARM_QUERY = `${MODULE_ID}.disarm`;
@@ -106,10 +105,10 @@ async function snapToCell(token) {
 
 /**
  * Chez le MJ actif : le piège part (zone, coffre ou porte). Il est repéré, désarmé (heure notée pour un réarmement) — et désamorcé
- * s'il ne se réarme jamais (core/traps.mjs `firedUpdate`) —, tout s'arrête. En mode simple, l'acteur piège utilise aussitôt son
- * activité sur les cibles, par le moteur. En mode avancé (0.17.0, réglage `advancedTraps`) : hors combat, pause, combat avec la
- * scène, le piège à son initiative ; en combat, la fenêtre du MJ tout de suite. Rend true si le piège est parti (ou attend son
- * tour). `onFired` (TRP-113): called as soon as it is certain the trap goes off, before it is played.
+ * s'il ne se réarme jamais (core/traps.mjs `firedUpdate`) —, tout s'arrête.
+ * Out of combat it strikes at once (TRP-151): the trap actor uses its activity on the targets, no combat started, no pause, nobody
+ * Surprised. While a combat runs on its scene, the GM's window opens at once (`judgeTrap`). True once it has gone off.
+ * `onFired` (TRP-113): called as soon as it is certain the trap goes off, before it is played.
  */
 export async function fireTrap(target, triggerer=null, { gm=false, onFired=null }={}) {
   const h = asHandle(target);
@@ -121,12 +120,11 @@ export async function fireTrap(target, triggerer=null, { gm=false, onFired=null 
     haltScene(h.scene);
     // Une zone : le déclencheur y a mis le pied, on le recale sur sa case. Un coffre, une porte : il est déjà arrêté devant.
     if ( triggerer && ["zone", "token"].includes(h.kind) ) snapToCell(triggerer);
-    const known = anyKnown(h);
     await h.update({ ...firedUpdate(h.trap, game.time.worldTime), "hidden.found": true, "source.hidden.found": true });
     if ( h.kind === "container" ) closeLid(h.uuid);   // TRP-113
     givePass(h, triggerer);
     onFired?.();
-    if ( setting("advancedTraps") && engineCombatEvents() ) return await springAdvanced(h, triggerer, { surprise: !known });
+    if ( combatOf(h.scene) ) { judgeTrap(h, triggerer); return true; }   // not awaited: the opener does not wait for the GM's answer
     return await resolveTrap(h, triggerer);
   } catch(err) {
     log.warn("trap:", err.message);
@@ -183,78 +181,40 @@ async function useOnTargets(activity, scene, targets, modes={}) {
 }
 
 /* -------------------------------------------- */
-/*  Mode piège avancé (0.17.0)                  */
+/*  In a running combat                         */
 /* -------------------------------------------- */
-
-/** La clé de l'évènement d'initiative d'un piège. */
-const eventKey = h => `${MODULE_ID}.trap:${h.uuid}`;
 
 /** Le combat commencé de cette scène, s'il y en a un. */
 const combatOf = scene => game.combats.find(c => c.started && (c.scene?.id === scene.id)) ?? null;
 
+/** The key of a trap's initiative event. */
+const eventKey = h => `${MODULE_ID}.trap:${h.uuid}`;
+
 /**
- * Chez le MJ actif, en mode avancé. **En combat** : on ne relance pas l'initiative, la fenêtre du MJ s'ouvre tout de suite. **Hors
- * combat** : le jeu se met en pause, un combat est créé avec les personnages des joueurs de la scène (et la créature qui l'a
- * déclenché), ceux qui n'avaient repéré ni le déclencheur
- * ni la source sont **Surpris** (dnd5e : Désavantage à l'initiative ; le moteur retire l'état une fois l'initiative lancée), le piège
- * entre dans l'initiative comme **évènement temporaire** du moteur (son §250), à son initiative, pour le round 1, et l'initiative est
- * tirée. La fenêtre s'ouvre à son tour (`onEventTurn`).
+ * At the active GM: a line for this trap in a running combat's tracker, at its own initiative (the Core's temporary event, its §250; it
+ * leaves by itself after `rounds`, null: until `engineCombatEvents().removeEvent(key, combat)`). At its turn, `onEventTurn`.
+ * Nothing calls it since TRP-151 (a trap no longer starts a combat); kept for the traps that act every round (TRP-159).
  */
-async function springAdvanced(h, triggerer, { surprise }) {
-  const scene = h.scene;
-  if ( combatOf(scene) ) {
-    judgeTrap(h, triggerer, null);
-    return true;
-  }
-  // 2026-10-28 (demande de l'utilisateur) : réglage `trapPause` éteint, pas de pause — les déplacements sont déjà arrêtés (`haltScene`).
-  if ( setting("trapPause") && !game.paused ) game.togglePause(true, { broadcast: true });
-  const combat = await foundry.documents.Combat.implementation.create({ scene: scene.id, active: true });
-  waitForTurn(h.uuid, combat);
-  // 0.17.0 (retour de l'utilisateur) : seulement les personnages des joueurs présents sur la scène — pas les monstres d'autres salles,
-  // ni les coffres, cercueils et autres trésors en token —, plus la créature qui l'a déclenché si ce n'en est pas un.
-  const playerCharacter = t => (t.actor.type !== "group") && t.actor.hasPlayerOwner;
-  const tokens = scene.tokens.filter(t => t.actor && !t.actor.statuses?.has("dead") && !engineObjectToken(t) && !isTrapToken(t)
-    && (playerCharacter(t) || (t.id === (triggerer?.document ?? triggerer)?.id)));
-  await combat.createEmbeddedDocuments("Combatant", tokens.map(t => ({ tokenId: t.id, sceneId: scene.id, actorId: t.actorId, hidden: t.hidden })));
-  // Surpris : les personnages des joueurs, quand personne n'avait repéré le piège (la découverte est commune à la table).
-  const surprised = surprise ? tokens.filter(t => t.actor.hasPlayerOwner).map(t => t.actor) : [];
-  await setSurprised(surprised, true);
+export async function addTrapEvent(h, combat, { triggerer=null, rounds=1 }={}) {
   const actor = h.trap.actor ? await fromUuid(h.trap.actor) : null;
-  await engineCombatEvents().addEvent({ combat, name: ((h.kind === "container") && h.name) || loc("PointTargets.Trap"), img: actor?.img ?? null,
-    initiative: h.trap.initiative, rounds: 1, key: eventKey(h),
-    data: { trap: h.uuid, triggerer: triggerer?.uuid ?? null, surprised: surprised.map(a => a.uuid) } });
-  // 2026-11-06 : les surpris sont notés dans l'évènement (le moteur retire l'état au jet d'initiative, son §210) : la fenêtre du MJ les
-  // montre à son tour.
-  await markTrapCombat(combat);
-  await combat.rollAll();
-  await combat.startCombat();
-  log.info(`trap ${h.name || h.kind}: combat started, trap at initiative ${h.trap.initiative}${surprise ? ", characters Surprised" : ""}`);
-  return true;
+  return engineCombatEvents()?.addEvent({ combat, name: ((h.kind === "container") && h.name) || loc("PointTargets.Trap"), img: actor?.img ?? null,
+    initiative: h.trap.initiative, rounds, key: eventKey(h), data: { trap: h.uuid, triggerer: triggerer?.uuid ?? null } }) ?? null;
 }
 
-/** Poser l'état Surpris de dnd5e sur ces acteurs (seulement s'il ne l'ont pas). */
-async function setSurprised(actors, active) {
-  for ( const actor of actors ) {
-    if ( !actor || (actor.statuses?.has("surprised") === active) ) continue;
-    try { await actor.toggleStatusEffect("surprised", { active }); }
-    catch(err) { log.warn(`trap: ${actor.name} — Surprised not ${active ? "set" : "removed"}`, err.message); }
-  }
-}
-
-/** Le tour d'un évènement d'initiative (moteur, son §250), chez le MJ actif : celui d'un piège ouvre la fenêtre du MJ. */
+/** An initiative event's turn (Core §250), at the active GM: a trap's opens the GM's window. Also a line left by a combat started before TRP-151. */
 function onEventTurn({ combat, combatant, data }={}) {
   if ( !isActiveGM() || !data?.trap ) return;
   // Lot 5d: a trap token replaced by a zone trap since keeps its turn, under the zone trap.
   const h = trapHandle(fromUuidSync(data.trap, { strict: false }) ?? trapReplacing(data.trap));
   if ( !h ) { log.warn(`trap ${data.trap}: gone, its turn is skipped`); passTurn(combat, combatant); return; }
   const triggerer = data.triggerer ? fromUuidSync(data.triggerer, { strict: false }) : null;
-  judgeTrap(h, triggerer, { combat, combatant, surprised: data.surprised ?? [] });
+  judgeTrap(h, triggerer, { combat, combatant });
 }
 
 /**
  * The trap's turn is over: the next one — if the combat is still there and it is still the trap's turn. A GM who ends the combat
  * while the trap's window is open, then closes the window, used to make the turn pass on a combat that no longer exists (a
- * console error; seen on the bench, part « piege-avance » of the selftest, 2026-11-26). Never throws.
+ * console error; seen on the bench, 2026-11-26). Never throws.
  */
 async function passTurn(combat, combatant) {
   if ( !combat || !game.combats.get(combat.id) || (combat.combatant?.id !== combatant?.id) ) return;
@@ -263,10 +223,10 @@ async function passTurn(combat, combatant) {
 }
 
 /**
- * La fenêtre du MJ (apps/trap-window.mjs) sur les créatures **à ce moment** dans la zone d'effet (elles ont pu en sortir avant le tour
- * du piège), puis le piège frappe, ou non. À son tour, le tour passe ensuite.
+ * The GM's window (apps/trap-window.mjs) on the creatures in the effect area now; then the trap strikes, or not. `turn`: the initiative
+ * event whose turn it is, passed afterwards; without it (a trap that has just gone off) the turn order is not touched.
  */
-async function judgeTrap(h, triggerer, turn) {
+async function judgeTrap(h, triggerer, turn=null) {
   const done = startRun("judge", h.uuid);
   if ( !done ) return;
   try {
@@ -274,9 +234,7 @@ async function judgeTrap(h, triggerer, turn) {
     const { activity: proposed } = await trapActivity(h, targets);
     const answer = await askTrapResolution({
       name: h.name || proposed?.item?.name || loc("TrapZone.ThisTrap"),
-      // 2026-11-06 (demande de l'utilisateur) : ceux qui ont été surpris par le piège sont marqués dans la liste.
-      targets: targets.map(t => ({ uuid: t.uuid, name: t.name, img: stillTokenImg(t),
-        surprised: !!t.actor && (turn?.surprised ?? []).includes(t.actor.uuid) })),
+      targets: targets.map(t => ({ uuid: t.uuid, name: t.name, img: stillTokenImg(t) })),
       activities: (proposed?.item.system.activities.contents ?? []).map(a => ({ id: a.id, name: a.name || a.item.name })),
       activity: proposed?.id ?? null,
       attack: proposed?.type === "attack"
@@ -291,8 +249,7 @@ async function judgeTrap(h, triggerer, turn) {
     log.warn("trap:", err.message);
   } finally {
     done();
-    turnPlayed(h.uuid);
-    if ( turn && !await endTrapCombatIfDone(turn.combat) ) await passTurn(turn.combat, turn.combatant);
+    if ( turn ) await passTurn(turn.combat, turn.combatant);
   }
 }
 
@@ -727,7 +684,7 @@ export function registerTraps() {
   route("createWall", "trapped door", syncTrapped);
   route(DOOR_MENU_HOOK, "menu: disarm a trapped door", onDoorMenu);
   registerTrapTokens({ syncScene, applyTrapChecks });   // runtime/trap-tokens.mjs
-  route(EVENT_TURN_HOOK, "advanced trap: its turn", onEventTurn);
+  route(EVENT_TURN_HOOK, "trap: its turn in the initiative", onEventTurn);
 }
 
 /**
