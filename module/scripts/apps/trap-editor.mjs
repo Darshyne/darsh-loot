@@ -9,7 +9,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { setDraftValue, setSpotDc, setSourceLike, numberProblem } from "../core/trap-draft.mjs";
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
-import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, setAim, orientShot, exportedArea, importedArea } from "./trap-editor-area.mjs";
+import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, setAim, orientShot, exportedArea, importedArea, zonesMissing } from "./trap-editor-area.mjs";
 import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap, newTrap, takeState } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
 import { SCENE_ACTIONS } from "./trap-editor-scene.mjs";
@@ -74,7 +74,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static PARTS = {
     header: { template: `${TEMPLATES}/header.hbs` },
-    simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/simple-trap.hbs`, `${TEMPLATES}/area.hbs`, `${TEMPLATES}/fx.hbs`], scrollable: [""] },
+    simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/simple-trap.hbs`, `${TEMPLATES}/area.hbs`, `${TEMPLATES}/fx.hbs`, `${TEMPLATES}/state.hbs`], scrollable: [""] },
     advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`, `${TEMPLATES}/goes-off.hbs`, `${TEMPLATES}/tools.hbs`], scrollable: [""] },
     footer: { template: `${TEMPLATES}/footer.hbs` }
   };
@@ -201,7 +201,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Does the window hold something « Save » has not written yet (a field, the area, an element edited on the scene)? */
   get unsaved() {
-    return (JSON.stringify(this.draft) !== JSON.stringify(this.initial)) || !!areaChanged(this) || !!areaChanged(this, "trigger") || (this.sceneSnapshots.size > 0) || simpleUnsaved(this)
+    return (JSON.stringify(this.draft) !== JSON.stringify(this.initial)) || !!areaChanged(this) || !!areaChanged(this, "trigger") || (this.sceneSnapshots.size > 0) || (zonesMissing(this).length > 0) || simpleUnsaved(this)
       || !!this.element?.querySelector(".dlo-invalid");
   }
 
@@ -258,6 +258,12 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   static async #onSubmit() {
     if ( this.element.querySelector(".dlo-invalid") ) {
       ui.notifications.warn(loc("TrapEditor.Invalid.Save"));
+      return;
+    }
+    const [missing] = zonesMissing(this);   // TRP-189
+    if ( missing ) {
+      ui.notifications.warn(loc("TrapToken.Zone.Missing", { part: loc((missing === "trigger") ? "TrapToken.When.Legend" : "TrapToken.Hits.Legend") }));
+      this.changeTab("simple", "view");
       return;
     }
     if ( this.saving ) return;   // a second click while a question is open or while the first one writes

@@ -12,6 +12,13 @@
       </button>
     {{/each}}
   </div>
+  {{!-- TRP-189: the drawn zone is the answer: its one gesture on the scene --}}
+  {{#if area.zone}}
+  <div class="dlo-trap-zone-row">
+    <button type="button" data-action="zoneByHand" data-part="{{area.part}}"><i class="fa-solid fa-draw-polygon" inert></i> <span>{{#if area.zone.drawn}}{{localize "DLO.TrapToken.Zone.Edit"}}{{else}}{{localize "DLO.TrapToken.Zone.Draw"}}{{/if}}</span></button>
+    {{#if area.zone.missing}}<span class="hint">{{localize "DLO.TrapToken.Zone.None"}}</span>{{/if}}
+  </div>
+  {{/if}}
   {{#if area.layouts}}<p class="dlo-trap-shapes">{{localize "DLO.TrapToken.Shapes"}}</p>{{/if}}
   {{/if}}
   {{#if area.layouts}}

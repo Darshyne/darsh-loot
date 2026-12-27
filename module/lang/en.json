@@ -1962,7 +1962,7 @@
       "CentreHint": "An area hits a creature whose centre is inside it.",
       "AroundHint": "Worked out when the trap goes off: the opener and every creature on a square next to them.",
       "Blocked": {
-        "trigger": "The trigger is the area itself. Pick a trigger of its own in the advanced view, or draw the area with « Other shape ».",
+        "trigger": "The trigger is the area itself. Pick a trigger of its own in the advanced options, or draw the area with « Other shape ».",
         "scene": "Show the trap's scene to lay out its area.",
         "shared": "Another trap or element also uses this region: it is not reshaped here. Draw the area with « Other shape »."
       },
@@ -2058,8 +2058,8 @@
         "prototype": "Trap actor (prototype token)"
       },
       "View": {
-        "simple": "Simple view",
-        "advanced": "Advanced view"
+        "simple": "Basic settings",
+        "advanced": "Advanced options"
       },
       "Pill": {
         "Armed": "Armed",
@@ -2093,13 +2093,8 @@
         "TokenTip": "Open this trap's dnd5e sheet. A change made there is this trap's only."
       },
       "Strike": {
-        "Actor": "Trap actor",
-        "TokenActor": "This token's actor ({name})",
         "Remove": "Remove",
-        "Legend": "What strikes",
-        "ActorHint": "Drop a trap actor here (sidebar or compendium).",
         "Effect": "Effect used",
-        "EffectHint": "Automatic: the activity that fits today's band.",
         "First": "The first on the sheet",
         "OnSheet": "Roll and damage: set on the trap's sheet.",
         "ChangedHere": "This world's sheet “{name}”, different from the original."
@@ -2113,12 +2108,12 @@
       "Difficulty": {
         "Legend": "Difficulty",
         "Spot": "DC to spot it",
-        "SpotHint": "Skill: {skill} — its passive value in passing, or a search. The advanced view changes the skill.",
-        "SpotBoth": "The trigger and the origin both get this DC; the advanced view gives each its own.",
-        "Differs": "different — see the advanced view",
+        "SpotHint": "Skill: {skill} — its passive value in passing, or a search. The advanced options change the skill.",
+        "SpotBoth": "The trigger and the origin both get this DC; the advanced options give each its own.",
+        "Differs": "different — see the advanced options",
         "Disarm": "DC to disarm it",
         "DisarmHint": "Thieves' tools check.",
-        "DisarmHintArcana": "Arcana check (a magical trap; set in the advanced view).",
+        "DisarmHintArcana": "Arcana check (a magical trap; set in the advanced options).",
         "NoDisarm": "With no DC, disarming always succeeds (a trap's sheet does not always give one)."
       },
       "After": {
@@ -2475,7 +2470,8 @@
         "Legend": "Goes off",
         "cells": "on its squares",
         "cellsHint": "A step on the token's squares.",
-        "zone": "in the drawn zone"
+        "zone": "in the drawn zone",
+        "zoneHint": "A step in the zone drawn on the scene."
       },
       "Hits": {
         "Legend": "Hits",
@@ -2484,12 +2480,17 @@
         "cells": "those on its squares",
         "cellsHint": "Every creature on the token's squares.",
         "zone": "those in the drawn zone",
+        "zoneHint": "Every creature in the zone drawn on the scene.",
         "attack": "those in its attack's own area",
         "attackHint": "The area its sheet gives, laid from the token."
       },
-      "ZoneNone": "A click: drawn by hand on the scene. Or a shape below.",
-      "ZoneThere": "Already on the scene. A click: edited in the advanced view.",
-      "Shapes": "Ready-made zones",
+      "Zone": {
+        "Draw": "Draw on the scene",
+        "Edit": "Edit on the scene",
+        "None": "No zone yet.",
+        "Missing": "“{part}”: the zone is not drawn yet. Draw it, or choose another answer."
+      },
+      "Shapes": "Templates",
       "ConcealedHint": "Ticked: invisible to the players until found. Unticked: spotted, seen by everyone. Written at once.",
       "StateHint": "Written at once. Hidden or out of play, the trap is invisible to the players; out of play, it does not go off."
     },
@@ -2529,9 +2530,6 @@
       "Saved": "Hazard saved.",
       "SaveFailed": "The hazard could not be saved: the window stays open with your changes.",
       "RegionsTip": "The hazard's area on the scene, to move or to redraw.",
-      "StrikeLegend": "Effect of the hazard",
-      "StrikeActor": "Hazard actor",
-      "StrikeActorHint": "Drop the hazard's actor here (sidebar or compendium).",
       "PowerHint": "Automatic: a hazard with one effect per band of levels takes the band of the highest character on the scene (no character: the highest CR among the targets).",
       "Arming": "Disarming",
       "Failure": "The hazard strikes",
@@ -2540,7 +2538,7 @@
       "DisarmableOn": "{name}: the hazard can be disarmed.",
       "DisarmableOff": "{name}: the hazard cannot be disarmed.",
       "DisarmCheckHint": "Thieves' tools (the default), or Arcana for a magical hazard. Same DC, same failure.",
-      "DisarmHintArcana": "Arcana check (a magical hazard; set in the advanced view).",
+      "DisarmHintArcana": "Arcana check (a magical hazard; set in the advanced options).",
       "ResetHint": "The hazard is active again and no longer disarmed. Written at once.",
       "OutOfPlayHint": "The hazard disappears for players and strikes nobody. Written at once. Untick to put it back in play.",
       "SoundHint": "By default, Loot & Trade plays no sound of this hazard's own when it strikes. « Choose a file… »: that sound is played, heard by everyone.",

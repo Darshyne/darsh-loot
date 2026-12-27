@@ -25,14 +25,14 @@ const HEX_LABELS = { single: "TrapArea.Hex.single", area3: "TrapArea.Hex.area3",
   around3: "TrapArea.Hex.around3", around5: "TrapArea.Hex.around5" };
 /**
  * TRP-169: a trap token's two questions, « Goes off » and « Hits », each a sentence to finish. The ready-made shapes come under them:
- * they are ways to draw the zone. In display order: `[layout, icon, label, hint]`; « custom » is the zone, its hint is `zoneHint`'s.
+ * they are ways to draw the zone. In display order: `[layout, icon, label, hint]`; « custom » is the drawn zone.
  */
 const TOKEN_CHOICES = {
   trigger: [["single", "fa-solid fa-square", "TrapToken.When.cells", "TrapToken.When.cellsHint"],
-    ["custom", "fa-solid fa-draw-polygon", "TrapToken.When.zone", null]],
+    ["custom", "fa-solid fa-draw-polygon", "TrapToken.When.zone", "TrapToken.When.zoneHint"]],
   effect: [["opener", "fa-solid fa-person-falling-burst", "TrapToken.Hits.opener", "TrapToken.Hits.openerHint"],
     ["single", "fa-solid fa-square", "TrapToken.Hits.cells", "TrapToken.Hits.cellsHint"],
-    ["custom", "fa-solid fa-draw-polygon", "TrapToken.Hits.zone", null],
+    ["custom", "fa-solid fa-draw-polygon", "TrapToken.Hits.zone", "TrapToken.Hits.zoneHint"],
     [ATTACK_AREA, "fa-solid fa-bolt", "TrapToken.Hits.attack", "TrapToken.Hits.attackHint"]]
 };
 /** What stands for a layout with no squares to draw. */
@@ -43,10 +43,16 @@ const OBJECTS = { container: { front: "TrapArea.Object.container.front", around:
   door: { front: "TrapArea.Object.door.front", around: "TrapArea.Object.door.around" } };
 const BLOCKED = { trigger: "TrapArea.Blocked.trigger", scene: "TrapArea.Blocked.scene", shared: "TrapArea.Blocked.shared" };
 
-/** Where a part's choice lives: `{ areaInfo, area, areaStart }`. */
+/** Where a part's choice lives: `{ areaInfo, area, areaStart, zoneWanted }` (the last: « in the drawn zone » answered, no zone yet, TRP-189). */
 const zoneOf = (app, part) => ((part === "trigger") ? (app.triggerZone ?? {}) : app);
 /** What a layout writes for this carrier (a trap token's « square alone » writes no region). */
 const ruleOf = (info, id) => info.layouts.find(l => l.id === id)?.rule ?? layoutRule(id);
+
+/** Is « in the drawn zone » this part's answer: a region, a template not saved yet, or the answer alone (TRP-189)? */
+const isZone = zone => !!zone.zoneWanted || (zone.area ? (ruleOf(zone.areaInfo, zone.area.id) === "region") : !!zone.areaInfo?.region);
+
+/** TRP-189: the parts answered « in the drawn zone » with neither a region nor a template: « Save » is refused. */
+export const zonesMissing = app => ["trigger", "effect"].filter(part => zoneOf(app, part).zoneWanted);
 
 /** Reads what the block may show; the layout the trap has now is the starting choice. */
 function readZone(app, part) {
@@ -54,6 +60,7 @@ function readZone(app, part) {
   zone.areaInfo = app.actions.areaInfo?.(part) ?? null;
   zone.area = zone.areaInfo?.current ? { ...zone.areaInfo.current } : null;
   zone.areaStart = JSON.stringify(zone.area);
+  zone.zoneWanted = false;
 }
 
 export function initArea(app) {
@@ -83,12 +90,12 @@ function thumbContext(app, layout, zone) {
   return { id: layout.id, chosen, disabled: !!info.blocked && (layout.rule === "region"), label: loc(key, { n: length ?? "", obj }), thumb, size, icon: thumb ? "" : icon };
 }
 
-/** TRP-169: the answers of one part of a trap token; the zone's says how to get one, or that the scene has it. */
+/** TRP-169: the answers of one part of a trap token. */
 function choicesContext(part, zone) {
-  const drawn = (zone.area ? ruleOf(zone.areaInfo, zone.area.id) === "region" : !!zone.areaInfo.region);
+  const drawn = isZone(zone);
   return TOKEN_CHOICES[part].filter(([id]) => zone.areaInfo.layouts.some(l => l.id === id)).map(([id, icon, label, hint]) => ({
-    id, icon, label: loc(label), hint: loc(hint ?? (zone.areaInfo.region ? "TrapToken.ZoneThere" : "TrapToken.ZoneNone")),
-    chosen: (id === "custom") ? drawn : (zone.area?.id === id) }));
+    id, icon, label: loc(label), hint: loc(hint),
+    chosen: (id === "custom") ? drawn : (!drawn && (zone.area?.id === id)) }));
 }
 
 /** TRP-157, TRP-165: what the block says of the attack's own area, when it is chosen: its hint, « Aim » for a line or a cone. */
@@ -130,6 +137,7 @@ export function areaContext(app, part="effect") {
     part, token,
     legend: loc(!token ? "TrapArea.Legend" : (part === "trigger") ? "TrapToken.When.Legend" : "TrapToken.Hits.Legend"),
     choices: token ? choicesContext(part, zone) : null,
+    zone: (token && isZone(zone)) ? { drawn: !!info.region, missing: !!zone.zoneWanted } : null,   // TRP-189
     blocked: info.blocked ? loc(BLOCKED[info.blocked]) : "",
     layouts: info.layouts.filter(l => !token || (l.rule === "region")).map(l => thumbContext(app, l, zone)),
     canRotate: !!chosen?.rotates && (info.rotations.length > 1),
@@ -160,6 +168,7 @@ function showChoice(app) {
 /** Lot 4d, option A: a file's layout (already checked against this window) taken as if its thumbnail was clicked; « Save » draws it. */
 export function importedArea(app, area) {
   app.area = { ...area };
+  app.zoneWanted = false;
   showChoice(app);
 }
 
@@ -204,27 +213,35 @@ export function chooseLayout(app, id, part="effect") {
 
 /**
  * TRP-156, a trap token's two parts: « its squares », « whoever sets it off » and « the attack's own area » (TRP-157) take the part's
- * region off the draft; any other layout is written on « Save », on the region the part has or on a new one. « Draw on the scene » asks for the zone at once; a part that has
- * one already is edited from the advanced view.
+ * region off the draft; any other layout is written on « Save », on the region the part has or on a new one. « In the drawn zone »
+ * (TRP-189) is an answer like the others: it opens nothing, on the scene nor in the window.
  */
 function chooseTokenLayout(app, id, part) {
   const zone = zoneOf(app, part), info = zone.areaInfo, rule = ruleOf(info, id), field = partField(part);
-  if ( rule === "custom" ) {
-    if ( !app.actions.areaInfo?.(part)?.region ) return drawPart(app, part);
-    app.changeTab("advanced", "view");
-    app.element.querySelector(`fieldset[data-card="${(part === "trigger") ? "trigger" : "area"}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
-    return;
-  }
+  if ( rule === "custom" ) return chooseZone(app, part);
   const keep = zone.area?.id === id;
   zone.area = { id, rotation: keep ? zone.area.rotation : info.rotations[0], length: keep ? zone.area.length : (LAYOUT_LENGTHS[id]?.default ?? null) };
+  zone.zoneWanted = false;
   // The region the part has now is the one reshaped: a « no region » clicked before is taken back.
   app.draft = setDraftValue(app.draft, field, (rule === "region") ? (app.actions.areaInfo?.(part)?.region ?? null) : null);
   if ( (part === "effect") && (rule !== "region") ) app.draft = setDraftValue(app.draft, "effectOn", rule);
   refresh(app);
 }
 
+/** TRP-189: « in the drawn zone ». The region the part has is its region again; with none, one is still to be drawn, or a template chosen. */
+function chooseZone(app, part) {
+  const zone = zoneOf(app, part);
+  if ( isZone(zone) ) return;
+  const region = app.actions.areaInfo?.(part)?.region ?? null;
+  if ( region ) readZone(app, part);
+  else Object.assign(zone, { area: null, zoneWanted: true });
+  app.draft = setDraftValue(app.draft, partField(part), region);
+  if ( part === "effect" ) app.draft = setDraftValue(app.draft, "effectOn", app.initial.effectOn);
+  refresh(app);
+}
+
 /** The zone drawn is on the scene at once, like any edit made there; « Cancel » takes it back (`actions.undoDraw`). */
-async function drawPart(app, part) {
+export async function drawPart(app, part) {
   await app.minimize();
   const uuid = await app.actions.drawZone?.(part);
   if ( !app.rendered ) return;

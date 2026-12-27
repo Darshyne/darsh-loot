@@ -176,7 +176,7 @@ Right-click (GM) a trap — its token, its square, its door, its chest — even 
 - **Trap settings**.
 
 A **trap token** has one state at a time, with its icon: hidden, spotted, gone off, disarmed, destroyed or out of play. It is changed in this
-menu, among the states of the token's HUD, or in the advanced view of the settings. On the GM's side, stripes cross a trap out of play, a
+menu, among the states of the token's HUD, or in the basic settings of its window. On the GM's side, stripes cross a trap out of play, a
 closed eye goes with the icon of a trap disarmed before anyone saw it, and a crossed-out picture marks "No image for the players".
 
 ## Good to know

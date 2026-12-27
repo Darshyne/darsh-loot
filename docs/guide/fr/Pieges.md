@@ -181,7 +181,7 @@ Clic droit (MJ) sur un piège — son token, sa case, sa porte, son coffre — m
 - **Réglages du piège**.
 
 Un **token piège** a un seul état à la fois, avec son icône : caché, repéré, déclenché, désamorcé, détruit ou hors jeu. L'état se change
-dans ce menu, dans les états du HUD du token ou dans la vue avancée des réglages. Côté MJ, des bandes barrent un piège hors jeu, un œil
+dans ce menu, dans les états du HUD du token ou dans les réglages de base de sa fenêtre. Côté MJ, des bandes barrent un piège hors jeu, un œil
 fermé accompagne l'icône d'un piège désamorcé sans avoir été vu, et une image barrée signale « Pas d'image pour les joueurs ».
 
 ## Bon à savoir

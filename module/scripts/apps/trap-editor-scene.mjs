@@ -6,7 +6,7 @@
 import { loc } from "../shared.mjs";
 import { sourceTile } from "../adapter/trap-origin.mjs";
 import { word } from "./trap-editor-words.mjs";
-import { resyncArea } from "./trap-editor-area.mjs";
+import { drawPart, resyncArea } from "./trap-editor-area.mjs";
 
 /** The name of each part, as on its card. */
 const PARTS = Object.freeze({ trigger: "TrapEditor.Card.Trigger", origin: "TrapEditor.Card.Origin", area: "TrapEditor.Card.Area" });
@@ -76,5 +76,12 @@ function onEditImage() {
   return image ? edit(this, [{ uuid: image.uuid, role: "origin", label: "" }]) : null;
 }
 
+/** TRP-189: the drawn zone of one part, from its block: its region edited alone, or a first one drawn. */
+function onZoneByHand(event, target) {
+  const { part } = target.dataset, role = (part === "trigger") ? "trigger" : "area";
+  const region = this.actions.areaInfo?.(part)?.region;
+  return region ? edit(this, [{ uuid: region, role, label: loc(PARTS[role]) }]) : drawPart(this, part);
+}
+
 /** The actions of this part, merged into the window's `DEFAULT_OPTIONS.actions` (called with the window as `this`). */
-export const SCENE_ACTIONS = { editRegions: onEditRegions, editImage: onEditImage };
+export const SCENE_ACTIONS = { editRegions: onEditRegions, editImage: onEditImage, zoneByHand: onZoneByHand };

@@ -117,7 +117,7 @@ export function addTrashButton(app, frame) {
   header.insertBefore(button, close ?? null);
 }
 
-/** Redraw what shows the whole-trap state: the banner's pills, the advanced view and its row of buttons. */
+/** Redraw what shows the whole trap: by default the banner's pills and the advanced view's row of buttons. */
 const redraw = (app, parts=["header", "advanced"]) => app.render({ parts });
 
 /** Lock / Unlock (TRP-42). */
@@ -149,7 +149,7 @@ export async function applyNow(app, el) {
     // A creation's window: the GM's choice is kept for « Save » (which would otherwise put the trap in play), nothing written now.
     if ( app.created ) app.createdMasked = value;
     else await app.actions.outOfPlay?.(value);
-    return redraw(app);
+    return redraw(app, ["header", "simple"]);
   }
   if ( el.dataset.apply === "concealed" ) return takeState(app, await app.actions.setSight?.(!value));
   await app.actions.setDisarmable?.(value);

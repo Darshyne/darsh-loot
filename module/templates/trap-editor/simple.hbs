@@ -179,21 +179,6 @@
   {{#if area}}{{> "modules/darsh-loot/templates/trap-editor/area.hbs"}}{{/if}}
   {{> "modules/darsh-loot/templates/trap-editor/fx.hbs"}}
 
-  {{#if has.handout}}
-  <fieldset>
-    <legend><i class="fa-solid fa-image" inert></i> {{localize "DLO.TrapSections.Handout.Legend"}}</legend>
-    <div class="form-group">
-      <label>{{localize "DLO.Handout.Field.Image"}}</label>
-      <div class="form-fields"><file-picker type="imagevideo" data-draft="handout.src" value="{{draft.handout.src}}"></file-picker></div>
-    </div>
-    <div class="form-group">
-      <label>{{localize "DLO.Handout.Field.Caption"}}</label>
-      <div class="form-fields"><input type="text" data-draft="handout.caption" value="{{draft.handout.caption}}"></div>
-      <p class="hint">{{localize "DLO.TrapSections.Handout.Hint"}}</p>
-    </div>
-  </fieldset>
-  {{/if}}
-
   {{!-- TRP-154: a zone trap only --}}
   {{#if group.convertible}}
   <fieldset class="dlo-trap-convert-box">
@@ -202,4 +187,7 @@
     <p class="hint">{{localize "DLO.TrapToToken.BoxHint"}}</p>
   </fieldset>
   {{/if}}
+
+  {{!-- TRP-190: last of the basic settings --}}
+  {{> "modules/darsh-loot/templates/trap-editor/state.hbs"}}
 </section>

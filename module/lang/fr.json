@@ -1962,7 +1962,7 @@
       "CentreHint": "Une zone touche une créature dont le centre est à l'intérieur.",
       "AroundHint": "Calculé quand le piège se déclenche : la créature qui ouvre et toute créature sur une case voisine.",
       "Blocked": {
-        "trigger": "Le déclencheur est la zone elle-même. Choisissez-lui un déclencheur à part dans la vue avancée, ou dessinez la zone avec « Autre forme ».",
+        "trigger": "Le déclencheur est la zone elle-même. Choisissez-lui un déclencheur à part dans les options avancées, ou dessinez la zone avec « Autre forme ».",
         "scene": "Affichez la scène du piège pour disposer sa zone.",
         "shared": "Un autre piège ou élément utilise aussi cette région : elle n'est pas remodelée ici. Dessinez la zone avec « Autre forme »."
       },
@@ -2058,8 +2058,8 @@
         "prototype": "Acteur piège (token prototype)"
       },
       "View": {
-        "simple": "Vue simple",
-        "advanced": "Vue avancée"
+        "simple": "Réglages de base",
+        "advanced": "Options avancées"
       },
       "Pill": {
         "Armed": "Armé",
@@ -2093,13 +2093,8 @@
         "TokenTip": "Ouvrir la fiche dnd5e de ce piège. Un changement fait dans sa fiche ne touche que lui."
       },
       "Strike": {
-        "Actor": "Acteur du piège",
-        "TokenActor": "L'acteur de ce token ({name})",
         "Remove": "Retirer",
-        "Legend": "Effet du piège",
-        "ActorHint": "Glisser ici un acteur piège (barre latérale ou compendium).",
         "Effect": "Effet lancé",
-        "EffectHint": "Automatique : l'activité qui convient à la tranche du moment.",
         "First": "Le premier de la fiche",
         "OnSheet": "Jet et dégâts : réglés sur la fiche du piège.",
         "ChangedHere": "Fiche de ce monde « {name} », différente de l'originale."
@@ -2113,12 +2108,12 @@
       "Difficulty": {
         "Legend": "Difficulté",
         "Spot": "DD pour le repérer",
-        "SpotHint": "Compétence : {skill} — sa valeur passive en passant, ou une fouille. La vue avancée change la compétence.",
-        "SpotBoth": "Le déclencheur et la source reçoivent ce DD ; la vue avancée leur en donne un chacun.",
-        "Differs": "différents — voir la vue avancée",
+        "SpotHint": "Compétence : {skill} — sa valeur passive en passant, ou une fouille. La compétence se change dans les options avancées.",
+        "SpotBoth": "Le déclencheur et la source reçoivent ce DD ; les options avancées leur en donnent un chacun.",
+        "Differs": "différents — voir les options avancées",
         "Disarm": "DD pour le désamorcer",
         "DisarmHint": "Test d'outils de voleur.",
-        "DisarmHintArcana": "Test d'Arcanes (piège magique ; réglé dans la vue avancée).",
+        "DisarmHintArcana": "Test d'Arcanes (piège magique ; réglé dans les options avancées).",
         "NoDisarm": "Sans DD, le désamorçage réussit à coup sûr (la fiche de ce piège n'en donne pas toujours un)."
       },
       "After": {
@@ -2475,7 +2470,8 @@
         "Legend": "Se déclenche",
         "cells": "sur ses cases",
         "cellsHint": "Un pas sur les cases du token.",
-        "zone": "dans la zone dessinée"
+        "zone": "dans la zone dessinée",
+        "zoneHint": "Un pas dans la zone dessinée sur la scène."
       },
       "Hits": {
         "Legend": "Touche",
@@ -2484,12 +2480,17 @@
         "cells": "ceux qui sont sur ses cases",
         "cellsHint": "Toutes les créatures sur les cases du token.",
         "zone": "ceux qui sont dans la zone dessinée",
+        "zoneHint": "Toutes les créatures dans la zone dessinée sur la scène.",
         "attack": "ceux qui sont dans la zone de son attaque",
         "attackHint": "La zone donnée par la fiche du piège, à partir du token."
       },
-      "ZoneNone": "Un clic : dessin à la main sur la scène. Ou une forme ci-dessous.",
-      "ZoneThere": "Déjà sur la scène. Un clic : modification dans la vue avancée.",
-      "Shapes": "Zones toutes faites",
+      "Zone": {
+        "Draw": "Dessiner sur la scène",
+        "Edit": "Modifier sur la scène",
+        "None": "Aucune zone pour l’instant.",
+        "Missing": "« {part} » : la zone n’est pas encore dessinée. Dessinez-la, ou choisissez une autre réponse."
+      },
+      "Shapes": "Templates",
       "ConcealedHint": "Coché : invisible pour les joueurs jusqu'à sa découverte. Décoché : repéré, visible de tous. Appliqué immédiatement.",
       "StateHint": "Appliqué immédiatement. Caché ou hors jeu, le piège est invisible pour les joueurs ; hors jeu, il ne se déclenche pas."
     },
@@ -2529,9 +2530,6 @@
       "Saved": "Danger enregistré.",
       "SaveFailed": "Le danger n'a pas pu être enregistré : la fenêtre reste ouverte avec vos changements.",
       "RegionsTip": "Zone du danger sur la scène, à déplacer ou à redessiner.",
-      "StrikeLegend": "Effet du danger",
-      "StrikeActor": "Acteur du danger",
-      "StrikeActorHint": "Glisser ici l'acteur du danger (barre latérale ou compendium).",
       "PowerHint": "En automatique, un danger qui a un effet par tranche de niveaux prend la tranche du personnage de plus haut niveau de la scène (sans personnage : le FP le plus élevé parmi les cibles).",
       "Arming": "Désamorçage",
       "Failure": "Le danger frappe",
@@ -2540,7 +2538,7 @@
       "DisarmableOn": "{name} : le danger peut être désamorcé.",
       "DisarmableOff": "{name} : le danger ne peut pas être désamorcé.",
       "DisarmCheckHint": "Outils de voleur (par défaut), ou Arcanes pour un danger magique. Même DD, même échec.",
-      "DisarmHintArcana": "Test d'Arcanes (danger magique ; réglé dans la vue avancée).",
+      "DisarmHintArcana": "Test d'Arcanes (danger magique ; réglé dans les options avancées).",
       "ResetHint": "Le danger est de nouveau actif et n'est plus désamorcé. Appliqué immédiatement.",
       "OutOfPlayHint": "Le danger disparaît pour les joueurs et ne touche plus personne. Appliqué immédiatement. Décocher remet le danger en jeu.",
       "SoundHint": "Par défaut, Butin et commerce ne joue aucun son propre à ce danger quand il frappe. « Choisir un fichier… » : ce son est joué, entendu de tous.",

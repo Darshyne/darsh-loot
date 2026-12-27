@@ -9,7 +9,7 @@ import { toDraft, draftChanges, setDraftValue } from "../module/scripts/core/tra
 import { importArea } from "../module/scripts/core/trap-export-area.mjs";
 
 vi.mock("../module/scripts/shared.mjs", () => ({ loc: k => k, MODULE_ID: "darsh-loot" }));
-const { initArea, areaChanged, areaContext, chooseLayout, rotateLayout } = await import("../module/scripts/apps/trap-editor-area.mjs");
+const { initArea, areaChanged, areaContext, chooseLayout, drawPart, rotateLayout, zonesMissing } = await import("../module/scripts/apps/trap-editor-area.mjs");
 
 const FLAG = "flags.darsh-loot.trap.";
 
@@ -43,7 +43,7 @@ describe("the layouts offered for a trap token", () => {
 function windowOn(regions={}) {
   const shown = [], drawn = [];
   const start = toDraft("token", { enabled: true, effectOn: "opener", triggerRegion: regions.trigger ?? null, effectRegion: regions.effect ?? null });
-  const app = { draft: start, render: () => {}, changeTab: tab => shown.push(tab), rendered: true, minimize: async () => {}, maximize: async () => {},
+  const app = { draft: start, initial: start, render: () => {}, changeTab: tab => shown.push(tab), rendered: true, minimize: async () => {}, maximize: async () => {},
     drawnParts: new Set(), element: { querySelector: () => null }, actions: {
       areaInfo: (part="effect") => ({ carrier: "trapToken", layouts: layoutsFor("trapToken", 1, part), rotations: [0, 1, 2, 3], blocked: null,
         current: regions[part] ? null : { id: (part === "effect") ? "opener" : "single", rotation: 0, length: null }, region: regions[part] ?? null }),
@@ -98,15 +98,35 @@ describe("the window's two blocks", () => {
     expect(writes()).toEqual({ [`${FLAG}effectOn`]: "attack" });
     expect(areaContext(app).attack).toBeNull();
   });
-  it("« draw »: with no zone yet, one is drawn, and « Cancel » can take it back; with one, the advanced view", async () => {
+  it("« in the drawn zone », no region yet: only an answer — no tab, no drawing, nothing to save; the button draws (TRP-189)", async () => {
     const { app, shown, drawn, writes } = windowOn();
-    await chooseLayout(app, "custom", "trigger");
-    expect(drawn).toEqual(["trigger"]);
-    expect([...app.drawnParts]).toEqual(["trigger"]);
-    expect(writes()).toEqual({ [`${FLAG}triggerRegion`]: "R.drawn" });
+    app.carrier = {};
     chooseLayout(app, "custom", "trigger");
-    expect(drawn.length).toBe(1);
-    expect(shown).toContain("advanced");
+    expect([drawn, shown.includes("advanced"), writes(), areaChanged(app, "trigger"), zonesMissing(app)]).toEqual([[], false, {}, null, ["trigger"]]);
+    expect(areaContext(app, "trigger").choices.filter(c => c.chosen).map(c => c.id)).toEqual(["custom"]);
+    expect([areaContext(app, "trigger").zone, areaContext(app).zone]).toEqual([{ drawn: false, missing: true }, null]);
+    await drawPart(app, "trigger");
+    expect([drawn, [...app.drawnParts], zonesMissing(app)]).toEqual([["trigger"], ["trigger"], []]);
+    expect(writes()).toEqual({ [`${FLAG}triggerRegion`]: "R.drawn" });
+    expect(areaContext(app, "trigger").zone).toEqual({ drawn: true, missing: false });
+  });
+  it("a template or another answer takes « no zone yet » back; the answer clicked again keeps the template", () => {
+    const { app } = windowOn();
+    chooseLayout(app, "custom");
+    chooseLayout(app, "area3");
+    chooseLayout(app, "custom");
+    expect([zonesMissing(app), areaChanged(app)?.id]).toEqual([[], "area3"]);
+    chooseLayout(app, "opener");
+    chooseLayout(app, "custom");
+    chooseLayout(app, "opener");
+    expect([zonesMissing(app), areaChanged(app)]).toEqual([[], null]);
+  });
+  it("with a region: another answer, then this one again, and it is as before — nothing to save, nothing opened", () => {
+    const { app, shown, drawn, writes } = windowOn({ effect: "R.hall" });
+    chooseLayout(app, "single");
+    expect(writes()).not.toEqual({});
+    chooseLayout(app, "custom");
+    expect([writes(), areaChanged(app), zonesMissing(app), drawn, shown.includes("advanced")]).toEqual([{}, null, [], [], false]);
   });
 });
 

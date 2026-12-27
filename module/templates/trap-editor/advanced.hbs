@@ -48,32 +48,6 @@
     {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.area}}
     {{#if is.opener}}<p class="hint">{{localize "DLO.TrapEditor.Card.AreaOpener"}}</p>{{/if}}
     {{#if is.hazard}}{{> "modules/darsh-loot/templates/trap-editor/goes-off.hbs"}}{{/if}}
-    {{!-- What strikes: a box of the effect area's part (owner, 2026-12-26) --}}
-    <fieldset class="dlo-trap-sub dlo-trap-strike">
-      <legend><i class="fa-solid fa-burst" inert></i> {{words.strikeLegend}}</legend>
-      <div class="form-group">
-        <label>{{words.strikeActor}}</label>
-        {{#if strike.fixed}}
-        <div class="form-fields"><input type="text" value="{{localize "DLO.TrapEditor.Strike.TokenActor" name=strike.actorName}}" readonly></div>
-        {{else}}
-        <div class="form-fields" data-dlo-drop>
-          <input type="text" value="{{strike.actorName}}" placeholder="{{localize "DLO.TrapEditor.Which.Drop"}}" readonly>
-          {{#if draft.actor}}<button type="button" class="icon fa-solid fa-xmark" data-action="removeActor"
-            data-tooltip="DLO.TrapEditor.Strike.Remove" aria-label="{{localize "DLO.TrapEditor.Strike.Remove"}}"></button>{{/if}}
-        </div>
-        <p class="hint">{{words.strikeActorHint}}</p>
-        {{/if}}
-      </div>
-      {{#if strike.choice}}
-      <div class="form-group">
-        <label>{{localize "DLO.TrapEditor.Strike.Effect"}}</label>
-        <div class="form-fields">
-          <select data-draft="activity">{{selectOptions strike.choice.options selected=draft.activity valueAttr="value" labelAttr="label"}}</select>
-        </div>
-        {{#if strike.choice.tiers}}<p class="hint">{{localize "DLO.TrapEditor.Strike.EffectHint"}}</p>{{/if}}
-      </div>
-      {{/if}}
-    </fieldset>
   </fieldset>
 
   {{!-- TRP-148: a trap with nothing to see, a glyph --}}
@@ -150,44 +124,18 @@
     {{/if}}
   </fieldset>
 
-  {{!-- The state at this moment (TRP-67); a prototype is a model and has none --}}
-  {{#if has.armed}}
-  <fieldset class="dlo-trap-part dlo-part-state">
-    <legend><i class="fa-solid fa-circle-half-stroke" inert></i> {{localize "DLO.TrapEditor.State.Legend"}}</legend>
-    {{#if group.states}}
-    <div class="dlo-trap-states">
-      {{#each group.states}}
-      <button type="button" data-action="tokenState" data-state="{{id}}" class="{{#if active}}active{{/if}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">
-        <img class="dlo-state-icon" src="{{icon}}" alt=""> <span>{{label}}</span>
-      </button>
-      {{/each}}
-    </div>
-    <p class="hint">{{localize "DLO.TrapToken.StateHint"}}</p>
-    {{else}}
+  {{!-- TRP-190: the ambience image --}}
+  {{#if has.handout}}
+  <fieldset class="dlo-trap-part">
+    <legend><i class="fa-solid fa-image" inert></i> {{localize "DLO.TrapSections.Handout.Legend"}}</legend>
     <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.State.Armed"}}</label>
-      <div class="form-fields"><input type="checkbox" data-draft="armed" {{checked draft.armed}}></div>
+      <label>{{localize "DLO.Handout.Field.Image"}}</label>
+      <div class="form-fields"><file-picker type="imagevideo" data-draft="handout.src" value="{{draft.handout.src}}"></file-picker></div>
     </div>
     <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.State.Disarmed"}}</label>
-      <div class="form-fields"><input type="checkbox" data-draft="disarmed" {{checked draft.disarmed}}></div>
-    </div>
-    {{/if}}
-    <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.State.Last"}}</label>
-      <div class="form-fields"><input type="text" value="{{cards.state.last}}" readonly></div>
-    </div>
-    {{#unless group.states}}{{#if group.maskable}}
-    <div class="form-group">
-      <label data-tooltip="DLO.TrapEditor.OutOfPlay.Tip">{{localize "DLO.TrapEditor.OutOfPlay.Label"}}</label>
-      <div class="form-fields"><input type="checkbox" data-apply="masked" {{checked group.masked}}
-           data-tooltip="DLO.TrapEditor.OutOfPlay.Tip" aria-label="{{localize "DLO.TrapEditor.OutOfPlay.Tip"}}"></div>
-      <p class="hint">{{#if group.door}}{{localize "DLO.TrapEditor.OutOfPlay.HintDoor"}}{{else if group.container}}{{localize "DLO.TrapEditor.OutOfPlay.HintContainer"}}{{else}}{{words.outOfPlayHint}}{{/if}}</p>
-    </div>
-    {{/if}}{{/unless}}
-    <div class="dlo-trap-state">
-      <button type="button" data-action="reset"><i class="fa-solid fa-rotate" inert></i> {{words.reset}}</button>
-      <span class="hint">{{words.resetHint}}</span>
+      <label>{{localize "DLO.Handout.Field.Caption"}}</label>
+      <div class="form-fields"><input type="text" data-draft="handout.caption" value="{{draft.handout.caption}}"></div>
+      <p class="hint">{{localize "DLO.TrapSections.Handout.Hint"}}</p>
     </div>
   </fieldset>
   {{/if}}
