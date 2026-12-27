@@ -37,8 +37,8 @@ function dropBadge(token) {
 
 /** Out of play: slanted stripes over the whole token, dark under light so that they read on any image. */
 function drawHatch(g, width, height) {
-  const step = Math.min(width, height) / 4, reach = width + height;
-  for ( const [w, color, alpha] of [[step * 0.36, 0x000000, 0.65], [step * 0.14, 0xe8e8e8, 0.9]] ) {
+  const step = Math.min(width, height) / 3, reach = width + height;
+  for ( const [w, color, alpha] of [[step * 0.2, 0x000000, 0.55], [step * 0.08, 0xe8e8e8, 0.8]] ) {
     g.lineStyle({ width: w, color, alpha });
     for ( let c = step; c < reach; c += step ) {
       const x0 = Math.max(0, c - height), x1 = Math.min(width, c);

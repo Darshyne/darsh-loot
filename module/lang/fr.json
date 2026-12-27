@@ -1266,7 +1266,7 @@
       "TurnedOff": "Leur piège est retiré ; le conteneur ou la porte reste, avec son contenu :",
       "Kept": "Gardé :",
       "Warn": "Ces mécanismes ne le déclencheront plus :",
-      "Restore": "Un message privé te permettra de restaurer le piège pendant 10 minutes.",
+      "Restore": "Un message privé vous permettra de restaurer le piège pendant 10 minutes.",
       "Yes": "Supprimer le piège",
       "No": "Annuler",
       "UsedBy": "utilisé par {names}",
