@@ -47,7 +47,7 @@ async function playable(uuid) {
  */
 export async function placeableActor(uuid) {
   if ( !uuid?.startsWith("Compendium.") ) return actorOf(uuid);
-  const copy = worldCopyOf(uuid);
+  const copy = await worldCopyOf(uuid);
   if ( copy ) return copy;
   const made = await askGM(COPY_QUERY, handleCopy, { uuid, toPlace: true });
   return made ? actorOf(made.uuid) : null;

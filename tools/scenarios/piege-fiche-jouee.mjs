@@ -1,6 +1,6 @@
 /**
  * TRP-180: a premium-content trap is played through its copy in this world, even one the GM changed; its window shows that copy's values.
- *  0. another adventure's trap, built from the same premium one and named otherwise, is not that copy;
+ *  0. another adventure's trap, built from the same premium one and named and set otherwise, is not that copy;
  *  1. the first premium trap with a saving throw; its world copy made, as when a trap goes off: nothing said, the DC is the original's;
  *  2. the GM changes the copy's DC: the window shows the changed DC and says whose sheet it is; the trap plays that same DC;
  *  3. put back as it was: nothing said any more.
@@ -19,9 +19,10 @@ export default {
       const { placeableActor } = await import(S + "runtime/trap-ready.mjs");
       for ( const t of await dmgTraps() ) {
         const actor = await fromUuid(t.uuid), save = actor.items.contents.flatMap(i => i.system.activities?.contents ?? []).find(a => a.type === "save");
-        if ( !save || worldCopyOf(t.uuid) ) continue;
+        if ( !save || await worldCopyOf(t.uuid) ) continue;
         const other = await Actor.implementation.create({ ...game.actors.fromCompendium(actor), name: "DAS test other trap" });
-        const taken = worldCopyOf(t.uuid)?.uuid ?? null, copy = await placeableActor(t.uuid), sources = [other._stats.compendiumSource, t.uuid];
+        await other.items.get(save.item.id).system.activities.get(save.id).update({ "save.dc.calculation": "", "save.dc.formula": "25" });
+        const taken = (await worldCopyOf(t.uuid))?.uuid ?? null, copy = await placeableActor(t.uuid), sources = [other._stats.compendiumSource, t.uuid];
         const mistaken = (taken !== null) || (copy.id === other.id); await other.delete();
         const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test trap", levels: args.level ? [args.level] : [], shapes: [{ type: "rectangle", x: 800, y: 800, width: 100, height: 100 }],
           behaviors: [{ name: "t", type: L + ".trap", system: { actor: t.uuid, activity: save.id } }] }]);

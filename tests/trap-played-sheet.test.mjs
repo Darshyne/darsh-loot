@@ -1,27 +1,27 @@
 /** TRP-180: the sheet a trap plays, and when the window says it is no longer the original's. */
 import { describe, expect, it } from "vitest";
-import { playsAlike, sameTrap, sheetPlayed } from "../module/scripts/core/trap-played-sheet.mjs";
+import { playsAlike, sameName, sheetPlayed } from "../module/scripts/core/trap-played-sheet.mjs";
 
 const SOURCE = "Compendium.some-book.traps.Actor.lances";
 const sheet = (dc="15", more={}) => ({ _id: "a", name: "Lances", system: { details: { cr: 2 }, abilities: { dex: { value: 10 } }, attributes: { ac: { override: 15 }, hp: { max: 10, value: 10 } }, traits: { di: { value: [] } } },
   items: [{ _id: "i", name: "Lances", system: { uses: { spent: 0 }, activities: { x: { _id: "x", name: "Levels 1-4", type: "save", save: { ability: ["dex"], dc: { formula: dc } } } } }, effects: [] }], ...more });
 
 describe("the sheet played", () => {
-  it("a compendium trap: its world copy, else its own sheet; a world actor, itself", () => {
+  it("a compendium trap: its world copy, else its own sheet; a world actor, itself", async () => {
     const copy = { uuid: "Actor.copy" };
-    expect(sheetPlayed(SOURCE, uuid => (uuid === SOURCE) ? copy : null)).toEqual({ copy, uuid: null });
-    expect(sheetPlayed(SOURCE, () => null)).toEqual({ copy: null, uuid: SOURCE });
-    expect(sheetPlayed("Actor.mine", () => { throw new Error("never asked"); })).toEqual({ copy: null, uuid: "Actor.mine" });
-    expect(sheetPlayed(null, () => copy)).toEqual({ copy: null, uuid: null });
+    expect(await sheetPlayed(SOURCE, uuid => (uuid === SOURCE) ? copy : null)).toEqual({ copy, uuid: null });
+    expect(await sheetPlayed(SOURCE, () => null)).toEqual({ copy: null, uuid: SOURCE });
+    expect(await sheetPlayed("Actor.mine", () => { throw new Error("never asked"); })).toEqual({ copy: null, uuid: "Actor.mine" });
+    expect(await sheetPlayed(null, () => copy)).toEqual({ copy: null, uuid: null });
   });
 });
 
 describe("an actor imported by hand", () => {
-  it("is the trap of its source under its name, translated or not; under another name it is another trap", () => {
-    expect(sameTrap(["Poisoned Darts"], ["Poisoned Darts"])).toBe(true);
-    expect(sameTrap(["Poisoned Darts"], ["Fléchettes empoisonnées", "Poisoned Darts"])).toBe(true);
-    expect(sameTrap(["Central Spears", undefined], ["Poisoned Darts", null])).toBe(false);
-    expect(sameTrap(["Central Spears"], [undefined])).toBe(true);   // its compendium is gone
+  it("bears the name of its source, translated or not", () => {
+    expect(sameName(["Poisoned Darts"], ["Poisoned Darts"])).toBe(true);
+    expect(sameName(["Poisoned Darts"], ["Fléchettes empoisonnées", "Poisoned Darts"])).toBe(true);
+    expect(sameName(["Central Spears", undefined], ["Poisoned Darts", null])).toBe(false);
+    expect(sameName(["Central Spears"], [undefined])).toBe(true);   // its compendium is gone
   });
 });
 

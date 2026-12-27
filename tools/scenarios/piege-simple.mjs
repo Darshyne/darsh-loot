@@ -125,7 +125,7 @@ export default {
         const button = $('[data-action="editStrike"]');
         out[which] = { disabled: button?.disabled, tip: $(".dlo-trap-edit-strike")?.dataset.tooltip };
       }
-      out.packed.right = out.packed.tip === game.i18n.localize("DLO.TrapEditor.EditStrike.Compendium");
+      out.packed.right = out.packed.tip === game.i18n.localize("DLO.TrapEditor.EditStrike.Copy");   // TRP-180: the window reads the copy, which plays
       out.copy.right = out.copy.tip === game.i18n.localize("DLO.TrapEditor.EditStrike.Copy");
       return out;`);
     ctx.expect(locked?.packed.disabled && locked.packed.right && locked.copy.disabled && locked.copy.right,

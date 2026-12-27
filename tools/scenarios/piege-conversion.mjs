@@ -54,6 +54,8 @@ export default {
     const player = code => ctx.asPlayer(`
       for ( let i = 0; i < 100 && !(canvas.ready && canvas.scene?.id === args.scene); i++ ) await new Promise(r => setTimeout(r, 100));
       await new Promise(r => setTimeout(r, 800)); const scene = canvas.scene; ${code}`, s);
+    // What an earlier scenario of the same pass had the debugger note is not this one's.
+    s.noted = await gm(`return game.modules.get("dnd5e-combat").api.debug.errors().map(e => e.sig);`);
     Object.assign(s, await gm(`
       const user = game.users.find(u => u.active && !u.isGM);
       if ( !user ) return { missing: true };
@@ -166,7 +168,7 @@ export default {
       const text = await answer("yes"); const token = await until(() => scene.tokens.find(t => t.name === "DAS own"), 8000); await wait(1200);
       const now = token.flags["darsh-loot"].trap;
       const errors = game.modules.get("dnd5e-combat").api.debug.errors()
-        .filter(e => /darsh-loot/.test(JSON.stringify(e)) && !/syntax for forced deletion/.test(e.message)).map(e => JSON.stringify(e).slice(0, 700));   // this module's; left out: Foundry's notice of an older way to write, used all over it
+        .filter(e => !args.noted.includes(e.sig) && /darsh-loot/.test(JSON.stringify(e)) && !/syntax for forced deletion/.test(e.message)).map(e => JSON.stringify(e).slice(0, 700));   // this module's; left out: Foundry's notice of an older way to write, used all over it
       const said = [], warn = ui.notifications.warn; ui.notifications.warn = m => ((m === game.i18n.localize("DND5ECOMBAT.Debogueur.Avis")) ? null : said.push(m));   // "errors" says what it noted
       await entry(zoneOf(args.click), "TrapToToken.Menu").run(); ui.notifications.warn = warn;
       return { box, text, closed: !app?.rendered, source: now.source, noImage: now.noImage, end: [now.armed, now.disarmed, now.rearm], at: [token.x, token.y], vase: scene.tiles.has(args.vase), said, errors, click: !!zoneOf(args.click), asked: dialogs().length };`);

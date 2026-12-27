@@ -42,9 +42,9 @@ describe("a duplicate is a kind of its own", () => {
     const { worldCopyOf } = await import("../module/scripts/adapter/trap-actor.mjs");
     const list = [{ ...actor("Actor.copy", { trapCopy: true }), id: "dup", items: [] }];
     game.actors = { filter: f => list.filter(f) };
-    expect(worldCopyOf("Compendium.some-premium.actors.Actor.a")).toBe(null);
+    expect(await worldCopyOf("Compendium.some-premium.actors.Actor.a")).toBe(null);
     list.push({ ...actor(null, { trapCopy: true }), id: "copy", items: [] });
-    expect(worldCopyOf("Compendium.some-premium.actors.Actor.a").id).toBe("copy");
+    expect((await worldCopyOf("Compendium.some-premium.actors.Actor.a")).id).toBe("copy");
   });
   it("the copy every trap shares is locked; the GM's duplicate of it is not", () => {
     expect(lockedTrapActor(actor(null, { trapCopy: true }))).toBe("copy");

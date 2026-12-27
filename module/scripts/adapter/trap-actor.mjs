@@ -8,7 +8,7 @@
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { isDuplicate } from "../core/simple-trap-model.mjs";
-import { playsAlike, sameTrap, sheetPlayed } from "../core/trap-played-sheet.mjs";
+import { playsAlike, sameName, sheetPlayed } from "../core/trap-played-sheet.mjs";
 import { sourcesOf } from "../core/trap-export-link.mjs";
 
 /** Is this item marked « trap » (a world item only)? */
@@ -62,14 +62,18 @@ export const canPlay = actor => !!actor?.items.some(i => i.system.activities?.si
 
 /**
  * The world actor already made from this compendium entry, or null: matched on its source. One able to play first,
- * our own copy, whatever its name, before one imported by hand, which must still bear the trap's name (`sameTrap`); else our own copy even with nothing left to play — a second one is never made. Never a
+ * our own copy before one imported by hand, renamed or changed by the GM, but not both: that one is another trap (`sameName`); else our own copy even with nothing left to play — a second one is never made. Never a
  * duplicate the GM made of it: that one is a trap of its own (TRP-168).
  */
-export function worldCopyOf(uuid) {
-  const names = a => [a?.name, a?.originalName, a?.flags?.babele?.originalName];
-  const entry = globalThis.fromUuidSync?.(uuid, { strict: false });
-  const copies = game.actors.filter(a => (a._stats?.compendiumSource === uuid) && !isDuplicate(a)
-    && (a.getFlag(MODULE_ID, "trapCopy") || sameTrap(names(a), names(entry))));
+export async function worldCopyOf(uuid) {
+  const names = a => [a?.name, a?.flags?.babele?.originalName];
+  const copies = game.actors.filter(a => (a._stats?.compendiumSource === uuid) && !isDuplicate(a));
+  if ( copies.some(a => !a.getFlag(MODULE_ID, "trapCopy")) ) {
+    const original = await fromUuid(uuid).catch(() => null);
+    for ( const a of copies.filter(a => !a.getFlag(MODULE_ID, "trapCopy")) ) {
+      if ( original && !sameName(names(a), names(original)) && await changedHere(a) ) copies.splice(copies.indexOf(a), 1);
+    }
+  }
   const ours = list => list.find(a => a.getFlag(MODULE_ID, "trapCopy"));
   const able = copies.filter(canPlay);
   return ours(able) ?? able[0] ?? ours(copies) ?? null;
@@ -77,7 +81,7 @@ export function worldCopyOf(uuid) {
 
 /** TRP-180: the actor whose sheet this trap plays now — nothing is made here: a compendium trap not copied yet is its compendium's. */
 export async function playedActor(uuid) {
-  const played = sheetPlayed(uuid, worldCopyOf);
+  const played = await sheetPlayed(uuid, worldCopyOf);
   return played.copy ?? (played.uuid ? fromUuid(played.uuid).catch(() => null) : null);
 }
 
@@ -97,7 +101,7 @@ export function makeWorldCopy(actor) {
   const running = copying.get(actor.uuid);
   if ( running ) return running;
   const promise = (async () => {
-    const existing = worldCopyOf(actor.uuid);
+    const existing = await worldCopyOf(actor.uuid);
     if ( existing ) return existing;
     const folder = await trapFolder();
     const data = game.actors.fromCompendium(actor);

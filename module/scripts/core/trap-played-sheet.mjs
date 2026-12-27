@@ -6,22 +6,22 @@ import { tierRange } from "./traps.mjs";
 
 /**
  * @param {string|null} uuid         the actor the trap names
- * @param {(uuid: string) => T|null} copyOf   the world copy of a compendium actor
- * @returns {{ copy: T|null, uuid: string|null }}   `copy`: it plays; else the actor of `uuid`, null for none
+ * @param {(uuid: string) => Promise<T|null>|T|null} copyOf   the world copy of a compendium actor
+ * @returns {Promise<{ copy: T|null, uuid: string|null }>}   `copy`: it plays; else the actor of `uuid`, null for none
  * @template T
  */
-export function sheetPlayed(uuid, copyOf) {
-  const copy = uuid?.startsWith("Compendium.") ? (copyOf(uuid) ?? null) : null;   // first: its compendium may be gone since
+export async function sheetPlayed(uuid, copyOf) {
+  const copy = uuid?.startsWith("Compendium.") ? ((await copyOf(uuid)) ?? null) : null;   // first: its compendium may be gone since
   return { copy, uuid: copy ? null : (uuid || null) };
 }
 
 /**
- * Is an actor imported by hand still the trap of its source? Another adventure builds its own traps from a premium one: the source stays, the
- * trap is another, under another name. Unknown names (its compendium is gone) prove nothing.
+ * Does an actor imported by hand still bear the name of its source? Another adventure builds its own traps from a premium one: the source
+ * stays, the name and the sheet are others. Unknown names (its compendium is gone) prove nothing.
  * @param {(string|null|undefined)[]} mine      the actor's names: as shown, before translation
  * @param {(string|null|undefined)[]} original  the source's
  */
-export function sameTrap(mine, original) {
+export function sameName(mine, original) {
   const known = list => list.filter(Boolean).map(n => n.trim().toLowerCase());
   const names = known(original);
   return !names.length || known(mine).some(n => names.includes(n));

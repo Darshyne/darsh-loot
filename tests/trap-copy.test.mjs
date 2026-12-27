@@ -66,6 +66,17 @@ describe("a trap actor in a compendium", () => {
     expect(actors).toHaveLength(1);
   });
 
+  it("imported by hand and renamed, or changed: reused; both, it is another trap, and a copy is made", async () => {
+    const dart = Object.assign(inPack("dart"), { name: "Darts", toObject: () => ({ items: [], system: { attributes: { hp: { max: 10 } } } }) });
+    game.actors.fromCompendium = a => ({ from: a, ownership: {}, ...a.toObject() });
+    const byHand = (name, max) => Object.assign(actor({ id: name, source: dart.uuid }), { name, toObject: () => ({ items: [], system: { attributes: { hp: { max } } } }) });
+    for ( const [name, max, made] of [["Mine", 10, 0], ["Darts", 30, 0], ["Spears", 30, 1]] ) {
+      actors = [byHand(name, max)]; created = [];
+      await trapActivity(trap(dart.uuid));
+      expect([name, created.length]).toEqual([name, made]);
+    }
+  });
+
   it("two different actors at once: one folder", async () => {
     await Promise.all([inPack("one"), inPack("two")].map(a => trapActivity(trap(a.uuid))));
     expect(actors).toHaveLength(2);
