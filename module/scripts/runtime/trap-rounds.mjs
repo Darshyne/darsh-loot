@@ -24,8 +24,10 @@ const KEY = `${MODULE_ID}.trap:`;
 /** The trap of a line, by uuid; null for any other combatant. */
 const trapOf = combatant => { const key = engineEventKey(combatant); return key?.startsWith(KEY) ? key.slice(KEY.length) : null; };
 
-/** The combats this client has seen started, and those that have just started (their first turn may already be past a trap's). */
-const started = new Set(), fresh = new Set();
+/** The combats this client has seen started. */
+const started = new Set();
+/** Those that have just started, by id, with the scenes whose traps have not had their first turn yet (it may already be past). */
+const fresh = new Map();
 /** The traps whose initiative was changed in their window since the last pass. */
 const retimed = new Set();
 
@@ -56,7 +58,7 @@ async function syncNow(scene) {
     }
   }
   for ( const uuid of late ) if ( uuid.startsWith(`${scene.uuid}.`) ) retimed.delete(uuid);
-  if ( now && fresh.delete(now.id) ) await playPassed(now, scene, first);
+  if ( now && fresh.get(now.id)?.delete(scene.id) ) await playPassed(now, scene, first);
 }
 
 const queued = perScene(async scene => {
@@ -128,8 +130,9 @@ function onUpdateCombat(combat) {
   if ( !combat.started ) { started.delete(combat.id); return; }
   if ( started.has(combat.id) ) return;
   started.add(combat.id);
-  fresh.add(combat.id);
-  for ( const scene of scenesOf(combat) ) syncLines(scene);
+  const scenes = scenesOf(combat);
+  if ( isActiveGM() ) fresh.set(combat.id, new Set(scenes.map(s => s.id)));   // any other GM would play them again on becoming the active one
+  for ( const scene of scenes ) syncLines(scene);
 }
 
 const touchesTrap = changes => foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.trap`);

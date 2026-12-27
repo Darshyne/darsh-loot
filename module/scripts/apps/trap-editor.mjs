@@ -22,7 +22,6 @@ import { importTrapDialog, missingText } from "./trap-import-dialog.mjs";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const TEMPLATES = `modules/${MODULE_ID}/templates/trap-editor`;
 
-
 /** Changing these redraws the banner (its pills). */
 const HEADER_PATHS = new Set(["armed", "disarmed", "hidden.enabled", "hidden.found"]);
 /** Changing these redraws both views (the actor's activities, the band, the one DC). */
@@ -193,10 +192,10 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     followActor(this, null);
     this.actions.stopSceneEdit?.(this);
     this.actions.clearPreview?.();
-    if ( this.drawnParts.size ) this.actions.undoDraw?.([...this.drawnParts], this.initial);
+    const undone = this.drawnParts.size ? this.actions.undoDraw?.([...this.drawnParts], this.initial) : null;
     const reverted = this.sceneSnapshots.size ? this.actions.revert?.(new Map(this.sceneSnapshots)) : null;
-    // Lot 5 (TRP-42): a creation closed without « Save » leaves nothing, once what was edited on the scene is put back.
-    if ( this.created ) Promise.resolve(reverted).then(() => this.actions.undoCreate?.());
+    // Lot 5 (TRP-42): a creation closed without « Save » leaves nothing, once its zones are taken back and what was edited is put back.
+    this.closing = Promise.all([undone, reverted]).then(() => (this.created ? this.actions.undoCreate?.() : null));
   }
 
   /** Does the window hold something « Save » has not written yet (a field, the area, an element edited on the scene)? */
@@ -205,12 +204,10 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       || !!this.element?.querySelector(".dlo-invalid");
   }
 
-  /** Lot 5d: closes as « Cancel » does, and resolves once what was edited on the scene is back in place. */
+  /** Lot 5d: closes as « Cancel » does, and resolves once what was drawn or edited on the scene is back in place. */
   async cancel() {
-    const snapshots = new Map(this.sceneSnapshots);
-    this.sceneSnapshots.clear();
     await this.close();
-    if ( snapshots.size ) await this.actions.revert?.(snapshots);
+    await this.closing;
   }
 
   /** The chain Trigger → Origin → Effect area: each link brings its card into view. */

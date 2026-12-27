@@ -53,6 +53,9 @@ export async function settled(h, triggerer) {
 
 const FLASH_MS = 3000;
 let flashed = null;
+/** The areas still drawn. */
+const flashing = new Set();
+const endFlash = g => { flashing.delete(g); if ( !g.destroyed ) g.destroy({ children: true }); };
 
 /** The last area that flashed on this client: `{ points, at }`, read by the scenarios. */
 export const attackFlashState = () => flashed;
@@ -109,7 +112,8 @@ export function flashAttackArea(region) {
   const g = attackAreaGraphics(region);
   canvas.interface.addChild(g);
   flashed = { points: polygons, at: Date.now() };
-  setTimeout(() => { if ( !g.destroyed ) g.destroy({ children: true }); }, FLASH_MS);
+  flashing.add(g);
+  setTimeout(endFlash, FLASH_MS, g);
 }
 
 /** The speaker of a trap token's messages, without its token: the engine then measures no cover from the trap's place. */
@@ -148,4 +152,5 @@ export function attackAreaInfo(carrier, draft) {
 export function registerTrapAttackArea() {
   route("preCreateToken", "trap token: its attack's own area", onPreCreateToken);
   route("dnd5e.preRollAttackV2", "trap token: not an attacker like another", onPreRollAttack);
+  route("canvasTearDown", "trap token: its attack's own area", () => flashing.forEach(endFlash));   // canvas.interface outlives the scene
 }

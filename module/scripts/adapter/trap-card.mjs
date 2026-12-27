@@ -31,10 +31,13 @@ export function markTrapCard(message, activity, name) {
 /** The mark of a trap's card, or of a roll made from one (its attack, its damage); null for any other message. */
 export const trapCardOf = message => message.getFlag(MODULE_ID, FLAG) ?? message.getOriginatingMessage?.()?.getFlag?.(MODULE_ID, FLAG) ?? null;
 
-/** This text without the trap's own names. One pass, the longest first: the name shown may hold one of them (TRP-177), and stays whole. */
+/** A letter or a digit that makes a word with its neighbour: not in the scripts written without spaces. */
+const IN_WORD = "(?![\\p{Script=Han}\\p{Script=Hiragana}\\p{Script=Katakana}\\p{Script=Thai}])[\\p{L}\\p{N}]";
+
+/** This text without the trap's own names, as whole words: « Pit » is not cut out of « pitch ». One pass, the longest first: the name shown may hold one of them (TRP-177), and stays whole. */
 export function withoutNames(text, own, name) {
   const names = [...new Set([...own, name])].filter(Boolean).sort((a, b) => b.length - a.length).map(n => n.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"));
-  return names.length ? text.replace(new RegExp(names.join("|"), "g"), () => name) : text;
+  return names.length ? text.replace(new RegExp(`(?<!${IN_WORD})(?:${names.join("|")})(?!${IN_WORD})`, "gu"), () => name) : text;
 }
 
 /** Takes out of a rendered message what a player must not read. */

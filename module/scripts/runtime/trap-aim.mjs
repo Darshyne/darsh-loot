@@ -86,6 +86,7 @@ export function registerTrapAim() {
   routeClaim("dnd5e.createMeasuredTemplate", "trap: the place aimed", onPlaced);
   routeClaim("preCreateRegion", "trap: the place aimed", onPreCreateRegion);
   route(TARGETING_HOOK, "trap: aim given up", onTargeting);
+  route("canvasTearDown", "trap: aim given up", () => close(null));
   // The activity used in earnest meanwhile, from its sheet: the aim left open is not that one's.
   route("dnd5e.preUseActivity", "trap: aim given up", activity => { if ( activity?.uuid === open?.activity ) close(null); });
 }

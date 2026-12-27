@@ -63,6 +63,12 @@ function drawHitPoints(box, g, text, { height, room }) {
   box.addChild(label);
 }
 
+/** An icon's texture, or null: then nothing is drawn, and it is tried again at the token's next refresh. */
+async function iconTexture(src) {
+  try { return await foundry.canvas.loadTexture(src); }
+  catch(err) { log.warn(`trap state icon ${src}:`, err.message); return null; }
+}
+
 /** The cracks or the stripes, and the icons (white on a dark disc; the state's top right: the core's own status icons start top left). */
 async function drawBadge(token, state, look, marks, damage) {
   const { width, height } = token.document.getSize();
@@ -78,8 +84,9 @@ async function drawBadge(token, state, look, marks, damage) {
   // The state top right, « hidden » at its left, « no image » bottom right.
   const places = { state: [width - size, 0], hidden: [width - (size * 2.05), 0], noImage: [width - size, height - size] };
   const icons = await Promise.all([["state", stateIcon(state)], ...marks.map(m => [m, MARKS[m]])]
-    .map(async ([id, src]) => ({ at: places[id], texture: await foundry.canvas.loadTexture(src) })));
-  if ( token.destroyed || (badges.get(token) !== mine) || !icons[0].texture ) return;
+    .map(async ([id, src]) => ({ at: places[id], texture: await iconTexture(src) })));
+  if ( token.destroyed || (badges.get(token) !== mine) ) return;
+  if ( !icons[0].texture ) return void badges.delete(token);
   const box = mine.box = new PIXI.Container();
   box.name = `${MODULE_ID}.trap-state`;
   box.eventMode = "none";
@@ -121,16 +128,27 @@ function onRefreshToken(token, flags) {
 const refresh = token => { if ( tokenTrap(token.document) || badges.has(token) ) token.renderFlags.set({ refreshMesh: true, refreshState: true, refreshVisibility: true }); };
 const refreshAll = () => { if ( canvas.ready ) canvas.tokens.placeables.forEach(refresh); };
 
+/** TokenDocument → its state, or null for any other token. The Core asks several times a second, and the state takes a look at every region of the scene. */
+let known = new WeakMap();
+const forget = () => { known = new WeakMap(); };
+function stateNow(token) {
+  if ( !known.has(token) ) {
+    const h = tokenTrap(token);
+    known.set(token, h ? tokenState(h) : null);
+  }
+  return known.get(token);
+}
+
 /** TRP-170: the same state on the token's chip in the Core's unfolded stack; a player is told no state the GM alone knows. */
 export function onStackBadge(badges, { token }={}) {
-  const h = token ? tokenTrap(token) : null;
-  if ( !h ) return;
-  const state = tokenState(h);
+  const state = token ? stateNow(token) : null;
+  if ( !state ) return;
   if ( !game.user.isGM && (state.gm || token.hidden) ) return;
   badges.push({ img: stateIcon(state), label: stateLabel(state) });
 }
 
 export function registerTrapTokenLook() {
+  for ( const hook of ["updateToken", "createRegion", "updateRegion", "deleteRegion", "updateWorldTime", "canvasTearDown"] ) route(hook, "trap token: its state, to read again", forget);
   route(STACK_BADGE_HOOK, "trap token: its state on its chip", onStackBadge);
   route("refreshToken", "trap token: its look", onRefreshToken);
   route("updateToken", "trap token: its look", (token, changes) => {

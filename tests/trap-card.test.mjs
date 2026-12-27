@@ -48,3 +48,9 @@ describe("the name on the players' card (TRP-177)", () => {
 it("its own names give way to the public one, the longest first", () => {
   expect(withoutNames("Pit of Spikes strikes; Pit", ["Pit", "Pit of Spikes"], "Trap")).toBe("Trap strikes; Trap");
 });
+
+it("a short name is not cut out of other words, in a text with spaces or without", () => {
+  expect(withoutNames("Fire damage, a pit in the pitch; épit", ["pit", "a"], "Trap")).toBe("Fire damage, Trap Trap in the pitch; épit");
+  expect(withoutNames("落石陷阱造成伤害", ["陷阱"], "Trap")).toBe("落石Trap造成伤害");
+  expect(withoutNames("落石Pit造成伤害", ["Pit"], "Trap")).toBe("落石Trap造成伤害");
+});
