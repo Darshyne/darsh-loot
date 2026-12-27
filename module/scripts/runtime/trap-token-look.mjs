@@ -1,6 +1,7 @@
 /**
- * What a trap token looks like, on each client (TRP-147, TRP-148, TRP-161): greyed once disarmed or gone off, broken once destroyed, an
- * icon for its state. Display only, nothing is written. The core hides the status icons, the name and the bars of a token of secret
+ * What a trap token looks like, on each client (TRP-147, TRP-148, TRP-161, TRP-170): greyed once disarmed or gone off, broken once
+ * destroyed, hatched out of play, an icon for its state. The GM's client adds up to two marks: « hidden » beside « disarmed » when the
+ * players have not seen it, and « no image for the players ». Display only, nothing is written. The core hides the status icons, the name and the bars of a token of secret
  * disposition from the players; the icon here is therefore the module's own, and for a state only the GM may know a player's client
  * makes none. « No image for the players »: neither token nor icon on their side, the squares to avoid remain (runtime/highlight.mjs).
  *
@@ -10,12 +11,17 @@
 import { MODULE_ID, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { tokenTrap, tokenState, stateIcon } from "./trap-token-state.mjs";
+import { gmMarks } from "../core/trap-token-state.mjs";
 
 const LOOKS = Object.freeze({
   sprung: { tint: 0xb0b0b0, alpha: 0.85 },
   disarmed: { tint: 0x8c8c8c, alpha: 0.7 },
-  destroyed: { tint: 0x5e5e5e, alpha: 0.75, cracks: true }
+  destroyed: { tint: 0x5e5e5e, alpha: 0.75, cracks: true },
+  out: { tint: 0x7f8794, alpha: 0.8, hatch: true }
 });
+/** On a GM's client a token hidden from the players is already faded by the core: the two together left almost nothing of it. */
+const GM_ALPHA = 0.5;
+const MARKS = Object.freeze({ hidden: stateIcon({ icon: "trap-hidden" }), noImage: `modules/${MODULE_ID}/assets/icons/traps/trap-no-image.svg` });
 /** The cracks, in fractions of the token's size: broken lines from the middle to its edges. */
 const CRACKS = [[0.5, 0.48, 0.4, 0.34, 0.45, 0.2, 0.34, 0.06], [0.5, 0.48, 0.66, 0.42, 0.74, 0.28, 0.94, 0.24],
   [0.5, 0.48, 0.58, 0.64, 0.52, 0.78, 0.62, 0.95], [0.5, 0.48, 0.34, 0.56, 0.24, 0.7, 0.06, 0.72]];
@@ -28,18 +34,33 @@ function dropBadge(token) {
   if ( badge.box && !badge.box.destroyed ) badge.box.destroy({ children: true });
 }
 
-/** The cracks and the icon (white on a dark disc, top right: the core's own status icons start top left). */
-async function drawBadge(token, state, look) {
+/** Out of play: slanted stripes over the whole token, dark under light so that they read on any image. */
+function drawHatch(g, width, height) {
+  const step = Math.min(width, height) / 4, reach = width + height;
+  for ( const [w, color, alpha] of [[step * 0.36, 0x000000, 0.65], [step * 0.14, 0xe8e8e8, 0.9]] ) {
+    g.lineStyle({ width: w, color, alpha });
+    for ( let c = step; c < reach; c += step ) {
+      const x0 = Math.max(0, c - height), x1 = Math.min(width, c);
+      g.moveTo(x0, c - x0).lineTo(x1, c - x1);
+    }
+  }
+}
+
+/** The cracks or the stripes, and the icons (white on a dark disc; the state's top right: the core's own status icons start top left). */
+async function drawBadge(token, state, look, marks) {
   const { width, height } = token.document.getSize();
   const size = Math.min(Math.max(24 * canvas.dimensions.uiScale, Math.min(width, height) * 0.3), Math.min(width, height));
-  const key = [state.id, width, height, size].join("|");
+  const key = [state.id, width, height, size, ...marks].join("|");
   const old = badges.get(token);
   if ( (old?.key === key) && (!old.box || !old.box.destroyed) ) return;
   dropBadge(token);
   const mine = { key, box: null };
   badges.set(token, mine);
-  const texture = await foundry.canvas.loadTexture(stateIcon(state));
-  if ( token.destroyed || (badges.get(token) !== mine) || !texture ) return;
+  // The state top right, « hidden » at its left, « no image » bottom right.
+  const places = { state: [width - size, 0], hidden: [width - (size * 2.05), 0], noImage: [width - size, height - size] };
+  const icons = await Promise.all([["state", stateIcon(state)], ...marks.map(m => [m, MARKS[m]])]
+    .map(async ([id, src]) => ({ at: places[id], texture: await foundry.canvas.loadTexture(src) })));
+  if ( token.destroyed || (badges.get(token) !== mine) || !icons[0].texture ) return;
   const box = mine.box = new PIXI.Container();
   box.name = `${MODULE_ID}.trap-state`;
   box.eventMode = "none";
@@ -48,10 +69,13 @@ async function drawBadge(token, state, look) {
     g.lineStyle({ width: Math.min(width, height) * w, color, alpha: 0.85, join: PIXI.LINE_JOIN.ROUND, cap: PIXI.LINE_CAP.ROUND });
     for ( let i = 0; i < line.length; i += 2 ) g[i ? "lineTo" : "moveTo"](line[i] * width, line[i + 1] * height);
   }
-  g.lineStyle(0).beginFill(0x111111, 0.85).drawCircle(width - (size / 2), size / 2, size / 2).endFill();
-  const icon = box.addChild(new PIXI.Sprite(texture));
-  icon.width = icon.height = size * 0.8;
-  icon.position.set(width - (size * 0.9), size * 0.1);
+  if ( look?.hatch ) drawHatch(g, width, height);
+  for ( const { at: [x, y], texture } of icons.filter(i => i.texture) ) {
+    g.lineStyle(0).beginFill(0x111111, 0.85).drawCircle(x + (size / 2), y + (size / 2), size / 2).endFill();
+    const icon = box.addChild(new PIXI.Sprite(texture));
+    icon.width = icon.height = size * 0.8;
+    icon.position.set(x + (size * 0.1), y + (size * 0.1));
+  }
   token.addChild(box);
 }
 
@@ -68,10 +92,10 @@ function onRefreshToken(token, flags) {
   const look = LOOKS[state.id];
   if ( look ) {
     token.mesh.tint = look.tint;
-    token.mesh.alpha = token.alpha * token.document.alpha * look.alpha;
+    token.mesh.alpha = Math.max(token.alpha * token.document.alpha * look.alpha, player ? 0 : Math.min(GM_ALPHA, token.document.alpha));
   }
-  if ( player && state.gm ) return dropBadge(token);
-  drawBadge(token, state, look).catch(err => log.warn("trap state icon:", err.message));
+  if ( player && (state.gm || token.document.hidden) ) return dropBadge(token);   // disarmed before being seen: nothing of it either
+  drawBadge(token, state, look, player ? [] : gmMarks(state.id, h)).catch(err => log.warn("trap state icon:", err.message));
 }
 
 const refresh = token => { if ( tokenTrap(token.document) || badges.has(token) ) token.renderFlags.set({ refreshMesh: true, refreshState: true, refreshVisibility: true }); };
@@ -89,7 +113,8 @@ export function registerTrapTokenLook() {
 /** What this client shows of the state of a trap token, for the scenarios: the icon drawn (null: none), the image, its tint. */
 export function trapLookState(token) {
   const badge = badges.get(token);
-  return { icon: (badge?.box && !badge.box.destroyed && token.visible) ? badge.key.split("|")[0] : null,
+  const parts = (badge?.box && !badge.box.destroyed && token.visible) ? badge.key.split("|") : [null];
+  return { icon: parts[0], marks: parts.slice(4),
     children: token.children.filter(c => c.name === `${MODULE_ID}.trap-state`).length,
     image: !!token.mesh?.visible, tint: Number(token.mesh?.tint ?? 0xffffff), alpha: token.mesh?.alpha ?? null };
 }

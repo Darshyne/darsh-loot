@@ -19,7 +19,7 @@ le piège part, sur qui, et comment les personnages le trouvent et le désamorce
 - Les trois peuvent être au même endroit (une fosse cachée : on marche dessus, on tombe dedans) ou à trois endroits différents.
 - Le déclencheur et la source **se trouvent chacun à part**, avec leur propre DD : trouver les orifices dans le mur ne dit pas sur
   quelle dalle il ne faut pas marcher.
-- Quand la source est repérée, la zone d'effet se montre aussi (en orange) : on sait où il ne faut pas être.
+- Quand la source est repérée, la zone d'effet se montre aussi : on sait où il ne faut pas être.
 
 ## L'acteur piège et son activité
 
@@ -122,8 +122,9 @@ Les distances sont en pieds, converties toutes seules sur une scène en mètres.
   au-dessus du token, vue de tous ; bouger l'interrompt), puis le MJ lance les dés en secret. **Il y a toujours un jet, même s'il n'y a
   rien à trouver** : les joueurs ne peuvent pas deviner. En combat, elle coûte l'action. Un délai d'une minute sépare deux fouilles d'un
   même personnage.
-- **Repéré** : le déclencheur et la source sont dessinés **en rouge**, en permanence (même en combat), et la zone d'effet **en orange**
-  une fois la source trouvée. Le chemin du moteur **évite** un déclencheur repéré. Un piège repéré n'est dessiné que s'il est en vue du
+- **Repéré** : le déclencheur et la source sont dessinés **en rouge**, en permanence (même en combat), et la zone d'effet
+  aussi une fois la source trouvée. Les joueurs voient **un seul contour rouge** autour de toutes les cases à éviter ; le MJ, lui, garde une
+  couleur par partie (déclencheur en rouge, zone d'effet en orange). Le chemin du moteur **évite** un déclencheur repéré. Un piège repéré n'est dessiné que s'il est en vue du
   joueur.
 
 > Le même système trouve les **portes secrètes** : dans la fenêtre d'un mur, section **« DAS · Caché »** (une porte secrète devient une
@@ -145,6 +146,9 @@ Les distances sont en pieds, converties toutes seules sur une scène en mètres.
 Le piège frappe **aussitôt**, en combat comme hors combat, et le moteur résout la sauvegarde ou l'attaque contre chaque créature de la
 zone d'effet. Aucun combat ne commence, le jeu n'est pas mis en pause, l'ordre d'initiative ne change pas.
 
+**La carte du tchat** : le MJ y lit tout le piège. Les joueurs n'y voient que le nom de la porte ou du coffre (sinon « Piège »), le jet
+demandé et les dégâts, jamais la description ni les DD.
+
 **Déclenché à la main** (« Déclencher le piège », dans le menu du MJ ci-dessous), il frappe tout de suite aussi, sans fenêtre :
 
 - une zone : les créatures **dans la zone à ce moment**. Personne ? Le piège se déclenche quand même, et le tchat le dit ;
@@ -164,6 +168,10 @@ Clic droit (MJ) sur un piège — son token, sa case, sa porte, son coffre — m
 - **Mettre hors jeu** / **Remettre en jeu** — tout le piège disparaît pour les joueurs et ne se déclenche plus ;
 - **Montrer le piège aux joueurs** / **Cacher le piège aux joueurs** ;
 - **Réglages du piège**.
+
+Un **token piège** a un seul état à la fois, avec son icône : caché, repéré, déclenché, désamorcé, détruit ou hors jeu. L'état se change
+dans ce menu, dans les états du HUD du token ou dans la vue avancée des réglages. Côté MJ, des bandes barrent un piège hors jeu, un œil
+fermé accompagne l'icône d'un piège désamorcé sans avoir été vu, et une image barrée signale « Pas d'image pour les joueurs ».
 
 ## Bon à savoir
 

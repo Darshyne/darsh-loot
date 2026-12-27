@@ -5,7 +5,8 @@
  *  2. the GM's eye and « spotted » are one, both ways; the eye opened on a trap out of play brings it back;
  *  3. the menu changes the icon; a trap that goes off is « gone off »; « Reset » hides it again;
  *  4. « No image for the players »: the squares to avoid, neither image nor icon;
- *  5. a creature's panel has none of the six, and the trap keeps the immunities of an object.
+ *  5. TRP-170, the GM's own marks: disarmed while hidden told from disarmed in view, « no image for the players »; none for a player;
+ *  6. a creature's panel has none of the six, and the trap keeps the immunities of an object.
  */
 import { trapTokenScene } from "../lib/trap-token-scene.mjs";
 
@@ -104,7 +105,18 @@ export default {
     const quiet = await player(PLAYER_LOOK);
     ctx.expect(quiet && !quiet.image && !quiet.icon && !quiet.lines, "disarmed, nothing of it is left on the player's scene");
 
-    // 5. A creature's panel; the trap's immunities.
+    // 5. The GM's marks.
+    const marks = await gm(`const out = { noImage: seen().marks }; await h().update({ noImage: false });
+      await tick("spotted"); await tick("disarmed"); out.inView = seen().marks;
+      await tick("hidden"); await tick("spotted"); await tick("hidden"); await run("TrapMenu.GmDisarm"); await wait(900); out.unseen = seen(); return out;`);
+    const none = await player(PLAYER_LOOK);
+    ctx.log(`marks: ${JSON.stringify(marks)} — player ${JSON.stringify(none)}`);
+    ctx.expect(marks?.noImage.includes("noImage") && !marks.inView.length, "« no image » marked at the GM; disarmed in view: no mark");
+    ctx.expect(marks?.unseen.icon === "disarmed" && marks.unseen.marks.join() === "hidden", "disarmed while hidden: the « hidden » mark beside it");
+    ctx.expect(none && !none.token && !none.children, "the player has none of it");
+    ctx.expect(glyph.player.marks.length === 0, "nor any mark on the glyph");
+
+    // 6. A creature's panel; the trap's immunities.
     const other = await gm(`const list = await panel(scene.tokens.get(args.walker)); const all = canvas.hud.token.element.querySelectorAll(".status-effects .effect-control").length; canvas.hud.token.close();
       return { mine: list.length, all, config: Object.keys(CONFIG.statusEffects).filter(k => /trap/i.test(k)).length, ci: [...trap().actor.system.traits.ci.value], effects: trap().actor.effects.size };`);
     ctx.expect(other && other.mine === 0 && other.all > 0 && other.config === 0, "a creature's panel has none of them");

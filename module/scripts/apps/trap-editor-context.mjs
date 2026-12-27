@@ -4,7 +4,7 @@
  * small. Visible text from `module/lang/` only.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
-import { fieldsFor, spotDc, ownDetection } from "../core/trap-draft.mjs";
+import { fieldsFor, spotDc, ownDetection, shownDisarmDc } from "../core/trap-draft.mjs";
 import { HIDDEN_SKILLS } from "../core/hidden.mjs";
 import { disarmCheckChoices } from "../core/trap-disarm.mjs";
 import { dmgTraps, isDmgActor, activitiesOf, autoBand } from "../adapter/trap-carrier.mjs";
@@ -150,8 +150,9 @@ export async function editorContext(app) {
     fx: fxContext(app),
     // The hint names the skill the trap is really spotted with (owner, 2026-12-26: it said « Perception » for a trap whose sheet
     // gave Investigation — a search that rolled 18 in Perception found nothing, and nothing told why).
-    spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: ownDetection(app.draft),
+    spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: !trapToken && ownDetection(app.draft),
       hint: loc("TrapEditor.Difficulty.SpotHint", { skill: game.i18n.localize(HIDDEN_SKILLS[app.draft.hidden?.skill] ?? HIDDEN_SKILLS.prc) }) },   // only when the origin's DC is really written
+    disarmDc: shownDisarmDc(app.draft),   // TRP-170
     arcana: app.draft.disarmCheck === "arc",
     moduleId: MODULE_ID
   };

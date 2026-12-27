@@ -26,6 +26,7 @@ import { sceneContainers, CONTAINER_TYPE } from "../adapter/container-behavior.m
 import { sceneZones } from "../adapter/zone-behaviors.mjs";
 import { behaviorConcealed, tilesIn } from "../adapter/hidden.mjs";
 import { tileShape } from "../adapter/tile-outline.mjs";
+import { unitePlaces } from "../adapter/squares.mjs";
 import { searchableCorpse, lootView } from "../adapter/dnd5e.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { sourceTile, regionOwnTiles } from "../adapter/trap-origin.mjs";
@@ -214,24 +215,24 @@ function ensureLayer() {
   return layer;
 }
 
-/** Un liseré lumineux : un trait large et pâle, un trait fin et franc, un voile très léger. */
-function drawOutline(g, points, color) {
+/** Un liseré lumineux : un trait large et pâle, un trait fin et franc, un voile très léger. `holes`: left out of the veil, outlined too. */
+function drawOutline(g, points, color, holes=[]) {
   if ( !points || (points.length < 6) ) return;
   g.lineStyle({ width: 10, color, alpha: 0.18, join: PIXI.LINE_JOIN.ROUND });
   g.drawPolygon(points);
   g.lineStyle({ width: 3, color, alpha: 0.95, join: PIXI.LINE_JOIN.ROUND });
   g.beginFill(color, 0.1);
   g.drawPolygon(points);
+  for ( const hole of holes ) { g.beginHole(); g.drawPolygon(hole); g.endHole(); }
   g.endFill();
+  for ( const hole of holes ) g.drawPolygon(hole);
 }
 
-/** Lot 3c: a trap's effect area — a thinner line without a veil, so that its trigger inside stays readable. */
-function drawEffect(g, points, color) {
-  if ( !points || (points.length < 6) ) return;
-  g.lineStyle({ width: 6, color, alpha: 0.18, join: PIXI.LINE_JOIN.ROUND });
-  g.drawPolygon(points);
-  g.lineStyle({ width: 2, color, alpha: 0.9, join: PIXI.LINE_JOIN.ROUND });
-  g.drawPolygon(points);
+/** TRP-170: what is drawn in red (or mauve) of the traps: one look, one outline around all the squares of a colour. */
+function avoidShapes(concealedToo=false) {
+  const list = trapsToDraw(concealedToo);
+  return [...new Set(list.map(t => t.color))].flatMap(color => unitePlaces(list.filter(t => t.color === color).map(t => placePolygons(t.place, t.shape)))
+    .map(shape => ({ ...shape, color })));
 }
 
 /** Le survol : un trait fin et pâle, un voile à peine visible. */
@@ -285,10 +286,7 @@ export function redraw() {
   const pieces = byPiece() ? piecesToDraw() : null;
   // Toujours : les pièges repérés, en rouge (le MJ voit aussi, en mauve avec la touche, ceux qui sont encore cachés).
   if ( !pieces ) {
-    for ( const { place, color, style, shape } of trapsToDraw(keyHeld()) ) {
-      const draw = (style === "effect") ? drawEffect : drawOutline;
-      for ( const points of placePolygons(place, shape) ) draw(g, points, color);
-    }
+    for ( const { outer, holes, color } of avoidShapes(keyHeld()) ) drawOutline(g, outer, color, holes);
     for ( const h of doorsToDraw() ) drawDoor(g, h.wall, COLORS.trap);
   }
   if ( active && !inCombat() ) {
@@ -323,7 +321,7 @@ function sizeOf(polygons) {
 
 /**
  * Ce qui est dessiné, pour les tests : nombre de zones et de cadavres. `traps`, `effects` and `doors` count the players' outline (what
- * this client would draw without the GM's colours), `outline` what each of them is drawn along and its size; `pieces` (TRP-121) lists what a GM's client draws by piece, null otherwise.
+ * this client would draw without the GM's colours), `outline` what each of them is drawn along and its size, `avoid` the outlines really drawn, one around squares that touch (TRP-170); `pieces` (TRP-121) lists what a GM's client draws by piece, null otherwise.
  */
 export function highlightState() {
   const traps = trapsToDraw();
@@ -334,6 +332,7 @@ export function highlightState() {
   return { active, combat: inCombat(), traps: traps.filter(t => (t.style === "solid") && (t.color === COLORS.trap)).length,
     effects: traps.filter(t => t.style === "effect").length, doors: doorsToDraw().length, zones: active ? zonesToDraw(canvas.scene).length : 0,
     corpses: active ? corpsesToDraw().length : 0, pieces, areaPreview: areaPreviewState(),
+    avoid: avoidShapes().map(s => ({ size: sizeOf([s.outer]), holes: s.holes.length })),
     outline: traps.map(t => ({ uuid: t.place.uuid, style: t.style, shape: t.shape, size: sizeOf(placePolygons(t.place, t.shape)) })),
     drawn: (layer?.children ?? []).reduce((n, child) => n + (child.geometry?.graphicsData?.length ?? 0), 0) };
 }

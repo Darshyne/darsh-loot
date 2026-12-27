@@ -106,6 +106,12 @@ export default {
     const seen = await player(`return { token: !!trap()?.object?.visible, lines: highlight.highlightState().traps, regions: canvas.regions.placeables.filter(r => r.visible).length };`);
     ctx.expect(seen && !seen.token && !seen.lines && !seen.regions, `the player sees none of it (${JSON.stringify(seen)})`);
 
+    // TRP-170: found, with its two zones over one another: outlines of one look for the player.
+    await gm(`await h().update({ "hidden.found": true, "source.hidden.found": true }); await wait(800); return true;`);
+    const outline = await player(`await wait(500); const s = highlight.highlightState(); return { avoid: s.avoid, pieces: s.outline.length };`);
+    ctx.log(`avoid: ${JSON.stringify(outline)}`);
+    ctx.expect(outline?.avoid.length >= 1 && outline.avoid.length <= outline.pieces, "the player: outlines of one look around the squares to avoid");
+
     // 4. Back to no region.
     const back = await gm(`
       await zones.setTrapPart(h(), "trigger", "cells"); await wait(500); const one = state();

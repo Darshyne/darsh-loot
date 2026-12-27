@@ -62,7 +62,7 @@ export async function maskTrapGroup(h, masked) {
 async function hideKept(doc, masked, extra={}) {
   const was = doc.getFlag(MODULE_ID, WAS);
   if ( masked && (was === undefined) ) await doc.update({ ...extra, hidden: true, [`flags.${MODULE_ID}.${WAS}`]: doc.hidden }, OPTIONS());
-  else if ( !masked && (was !== undefined) ) await doc.update({ ...extra, hidden: was, [`flags.${MODULE_ID}.-=${WAS}`]: null }, OPTIONS());
+  else if ( !masked && (was !== undefined) ) await doc.update({ ...extra, hidden: was, [`flags.${MODULE_ID}.${WAS}`]: new foundry.data.operators.ForcedDeletion() }, OPTIONS());
   else if ( Object.keys(extra).length ) await doc.update(extra, OPTIONS());
 }
 

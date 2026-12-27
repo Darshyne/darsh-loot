@@ -93,8 +93,8 @@
     {{/if}}
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Difficulty.Disarm"}}</label>
-      <div class="form-fields"><input type="number" min="1" max="40" step="1" data-draft="disarmDc" value="{{draft.disarmDc}}"></div>
-      <p class="hint">{{#if arcana}}{{words.disarmHintArcana}}{{else}}{{localize "DLO.TrapEditor.Difficulty.DisarmHint"}}{{/if}}</p>
+      <div class="form-fields"><input type="number" min="1" max="40" step="1" data-draft="disarmDc" value="{{disarmDc}}" placeholder="—"></div>
+      <p class="hint">{{#unless disarmDc}}{{localize "DLO.TrapEditor.Difficulty.NoDisarm"}} {{/unless}}{{#if arcana}}{{words.disarmHintArcana}}{{else}}{{localize "DLO.TrapEditor.Difficulty.DisarmHint"}}{{/if}}</p>
     </div>
   </fieldset>
 

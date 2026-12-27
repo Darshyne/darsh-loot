@@ -5,7 +5,7 @@
  * - a spotted trigger or origin: red, solid (outline and light veil); with `concealedToo` (the GM holding the highlight key), what is
  *   still hidden, in mauve;
  * - the **effect area**: red as soon as the trigger **or** the origin is spotted, while the trap is armed (today it waited for the
- *   origin, and was orange). Drawn as a thinner line without a veil, so that the trigger inside it stays readable;
+ *   origin, and was orange). For whoever draws in red, it looks like the trigger: squares to avoid, one outline around them all (TRP-170);
  * - nothing for a disarmed trap; nothing for a trap out of play, except for the GM with the key;
  * - one place is drawn once: a solid outline wins over an effect line (a one-square trap, a trigger inside its area);
  * - `shape` says along what a region is drawn: `"own"`, its own polygons — the effect area, the origin, and a trigger creatures walk on, so that
@@ -99,6 +99,25 @@ export function insetOrigins(pieces, px=ORIGIN_INSET) {
   const triggers = pieces.filter(p => p.role === "trigger").map(p => p.polygons);
   return pieces.map(p => (((p.role === "origin") && (p.place?.documentName === "Region") && triggers.some(t => sameSquares(p.polygons, t)))
     ? { ...p, polygons: insetPolygons(p.polygons, px) } : p));
+}
+
+/**
+ * TRP-170: names written on the scene never cover one another. Each box keeps its place unless it covers one placed before it: it then
+ * goes past that one, up (or down, a name under its piece).
+ * @param {{ x: number, y: number, width: number, height: number, down?: boolean }[]} boxes
+ * @returns {{ x: number, y: number }[]}
+ */
+export function spreadLabels(boxes, gap=2) {
+  const placed = [];
+  for ( const box of boxes ) {
+    const { x, width, height } = box;
+    let y = box.y, hit;
+    while ( (hit = placed.find(p => (x < p.x + p.width) && (p.x < x + width) && (y < p.y + p.height) && (p.y < y + height))) ) {
+      y = box.down ? (hit.y + hit.height + gap) : (hit.y - height - gap);
+    }
+    placed.push({ x, y, width, height });
+  }
+  return placed.map(({ x, y }) => ({ x, y }));
 }
 
 /**

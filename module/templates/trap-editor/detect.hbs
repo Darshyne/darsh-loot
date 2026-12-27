@@ -11,12 +11,21 @@
   </div>
   {{/if}}
   <div class="dlo-trap-fold" {{#if same}}data-unfold="{{same}}"{{/if}}>
+  {{#if group.states}}
+  {{!-- TRP-170: on a trap token, hidden or spotted is one switch, written at once --}}
+  <div class="form-group">
+    <label>{{localize "DLO.TrapEditor.Detect.Enabled"}}</label>
+    <div class="form-fields"><input type="checkbox" data-apply="concealed" {{checked group.concealed}}></div>
+    <p class="hint">{{localize "DLO.TrapToken.ConcealedHint"}}</p>
+  </div>
+  {{else}}
   <div class="form-group">
     <label>{{localize "DLO.TrapEditor.Detect.Enabled"}}</label>
     <div class="form-fields"><input type="checkbox" data-draft="{{prefix}}.enabled" {{checked block.enabled}}></div>
     <p class="hint">{{localize hint}}</p>
   </div>
-  <div class="dlo-trap-fold" data-fold="{{prefix}}.enabled">
+  {{/if}}
+  <div class="dlo-trap-fold" {{#unless group.states}}data-fold="{{prefix}}.enabled"{{/unless}}>
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Detect.Skill"}}</label>
       <div class="form-fields"><select data-draft="{{prefix}}.skill">{{selectOptions skills selected=block.skill}}</select></div>
@@ -35,11 +44,13 @@
       <div class="form-fields"><input type="number" min="0" step="5" class="dlo-trap-short" data-draft="{{prefix}}.radius" value="{{block.radius}}">
         <span>{{localize "DLO.TrapEditor.Detect.Feet"}}</span></div>
     </div>
+    {{#unless group.states}}
     <div class="form-group">
       <label>{{localize found}}</label>
       <div class="form-fields"><input type="checkbox" data-draft="{{prefix}}.found" {{checked block.found}}></div>
       <p class="hint">{{localize "DLO.TrapEditor.Detect.FoundHint"}}</p>
     </div>
+    {{/unless}}
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Detect.Text"}}</label>
       <div class="form-fields"><input type="text" data-draft="{{prefix}}.text" value="{{block.text}}" placeholder="{{localize textHint}}"></div>

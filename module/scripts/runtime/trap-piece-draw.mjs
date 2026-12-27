@@ -1,3 +1,5 @@
+import { spreadLabels } from "../core/trap-draw.mjs";
+
 /**
  * TRP-121, TRP-122 (owner's requests, 2026-12-26): the GM's own drawing of the traps — every piece, always, each in the colour the
  * trap window gives it (core/trap-draw.mjs `TRAP_PIECE_COLORS`), the state told by the line:
@@ -58,7 +60,8 @@ function drawDoor(g, [a, b], { color, state }) {
 
 /**
  * TRP-123: the piece's name on the scene, in its colour. Each role has its own place, so that pieces on the same squares keep their
- * names apart: the trigger above its top edge, the origin under its bottom edge, the effect area above its top edge, at the right.
+ * names apart: the trigger above its top edge, the origin under its bottom edge, the effect area above its top edge, at the right. Two
+ * that would still meet are written one above the other (TRP-170).
  */
 function nameOf(piece) {
   const xs = [], ys = [];
@@ -87,10 +90,9 @@ export function trapPieceGraphics(pieces, doors) {
   for ( const piece of pieces ) {
     for ( const points of piece.polygons ) drawPiece(g, points, piece);
   }
-  for ( const piece of pieces ) {
-    const name = piece.label ? nameOf(piece) : null;
-    if ( name ) g.addChild(name);
-  }
+  const names = pieces.filter(p => p.label).map(p => ({ text: nameOf(p), down: p.role === "origin" })).filter(n => n.text);
+  const places = spreadLabels(names.map(({ text, down }) => ({ x: text.x, y: text.y, width: text.width, height: text.height, down })));
+  names.forEach(({ text }, i) => { text.position.set(places[i].x, places[i].y); g.addChild(text); });
   for ( const door of doors ) drawDoor(g, door.ends, door);
   return g;
 }

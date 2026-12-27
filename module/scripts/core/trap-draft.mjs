@@ -227,7 +227,8 @@ const UUIDS = new Set(["actor", "triggerRegion", "source.uuid", "effectRegion"])
 export function setDraftValue(draft, path, value) {
   if ( (path === "kind") || (path === "variant") || (getPath(draft, path) === undefined && !UUIDS.has(path)) ) return draft;
   let v = value;
-  if ( NUMBERS.has(path) ) {
+  if ( (path === "disarmDc") && (value === "") ) v = NO_DISARM_DC;
+  else if ( NUMBERS.has(path) ) {
     const keep = (value === "") || (value === null) || !Number.isFinite(Number(value)) || numberProblem(path, value);
     v = keep ? getPath(draft, path) : Number(value);
   } else if ( BOOLEANS.has(path) ) v = (value === true) || (value === "true") || (value === "on");
@@ -244,6 +245,13 @@ export function setDraftValue(draft, path, value) {
   keys.reduce((o, k) => o[k], next)[last] = v;
   return next;
 }
+
+/**
+ * TRP-170: a trap whose sheet gives no check to disarm it is stored with a DC of 1 (core/traps.mjs `trapChecks`; the schema takes no empty
+ * one): disarmed whatever the roll. The window shows no DC then, and an emptied field means the same.
+ */
+export const NO_DISARM_DC = 1;
+export const shownDisarmDc = draft => ((draft.disarmDc > NO_DISARM_DC) ? draft.disarmDc : null);
 
 /**
  * The simple view's single DC to spot (TRP-64): the trigger's. It « differs » when an origin of its own exists (an origin chosen, or a

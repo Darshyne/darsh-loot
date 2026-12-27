@@ -1,7 +1,7 @@
 /**
  * Lot 4c (TRP-42, TRP-68, TRP-69, TRP-72): the single trap window's whole-trap part — the Lock / Unlock button, the
  * trash of the title bar, « Disabled (out of play) » and a hazard's « Can be disarmed » box. All of them are written
- * at once by `actions` (runtime/trap-editor-group.mjs), like « Reset »: they are not in the draft, « Cancel » does not undo them.
+ * at once by `actions` (runtime/trap-editor-group.mjs), like « Rearm the trap »: they are not in the draft, « Cancel » does not undo them.
  * Kept apart so that apps/trap-editor.mjs stays small: its actions here are called with the window as `this`.
  */
 import { loc } from "../shared.mjs";
@@ -9,11 +9,31 @@ import { trapLinked } from "../core/traps.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { describeTrap } from "../adapter/trap-group.mjs";
 import { sourceTile } from "../adapter/trap-origin.mjs";
+import { knownOf } from "../core/trap-token-state.mjs";
 import { makingSimple } from "./trap-editor-simple.mjs";
 import { word } from "./trap-editor-words.mjs";
 
 /** The key under which the window keeps the banner tile's former image, beside the snapshots of the edits on the scene. */
 export const BANNER_KEY = "banner:";
+
+/** What a change of state writes at once: « Rearm the trap », and a trap token's six states and « Hidden from the players » (TRP-170). */
+const STATE_PATHS = ["armed", "disarmed", "triggeredAt", "hidden.enabled", "hidden.found", "source.hidden.found"];
+
+/**
+ * The state fields of the draft follow what was just written, so that « Save » does not write the old state back; the rest of the draft is
+ * kept.
+ * @param {object|null} fresh   the draft of what the trap is now
+ */
+export function takeState(app, fresh) {
+  if ( !fresh ) return;
+  for ( const path of STATE_PATHS ) {
+    const value = foundry.utils.getProperty(fresh, path);
+    if ( value === undefined ) continue;
+    foundry.utils.setProperty(app.initial, path, value);
+    foundry.utils.setProperty(app.draft, path, value);
+  }
+  app.render();
+}
 
 /** TRP-138: a hazard is one area, with nothing to group — unless it was converted from a trap and still has other elements. */
 const alone = h => (h.trap?.variant === "hazard") && (describeTrap(h).elements.filter(e => e.documentName !== "RegionBehavior").length < 2);
@@ -35,6 +55,8 @@ export function groupContext(app) {
   return {
     lockable: !!h && (kind !== "door") && !alone(h) && !unzoned(h),   // TRP-69: a door does not move like a tile
     linked,
+    states: app.actions?.tokenStates?.() ?? null,   // TRP-170: a trap token has one state, of six
+    concealed: !!h && !knownOf(h.hidden),
     lockLabel: loc(linked ? "TrapEditor.Lock.Unlock" : "TrapEditor.Lock.Lock"),
     lockTip: loc(linked ? "TrapEditor.Lock.TipLinked" : "TrapEditor.Lock.TipFree"),
     // A container goes out of play whole, from its own window and menu; its trap alone is out of play only when a creation left it so
@@ -129,6 +151,7 @@ export async function applyNow(app, el) {
     else await app.actions.outOfPlay?.(value);
     return redraw(app);
   }
+  if ( el.dataset.apply === "concealed" ) return takeState(app, await app.actions.setSight?.(!value));
   await app.actions.setDisarmable?.(value);
   redraw(app, ["advanced"]);
 }
@@ -161,5 +184,10 @@ async function onConvertToken(event, target) {
   finally { target.disabled = false; }
 }
 
+/** TRP-170: one of the six states of a trap token, as on its status panel. */
+async function onTokenState(event, target) {
+  takeState(this, await this.actions.setState?.(target.dataset.state));
+}
+
 /** The actions of this part, merged into the window's `DEFAULT_OPTIONS.actions`. */
-export const GROUP_ACTIONS = { lock: onLock, deleteTrap: onDeleteTrap, changeImage: onChangeImage, convertToken: onConvertToken };
+export const GROUP_ACTIONS = { lock: onLock, deleteTrap: onDeleteTrap, changeImage: onChangeImage, convertToken: onConvertToken, tokenState: onTokenState };

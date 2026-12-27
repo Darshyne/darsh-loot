@@ -35,6 +35,15 @@ export function trapStateOf({ masked=false, known=false, armed=true, trap={} }) 
 /** What « seen by the players » is, in the trap's settings: found, or never hidden. */
 export const knownOf = hidden => (hidden?.enabled === false) || (hidden?.found === true);
 
+/**
+ * TRP-170: the marks a GM's token carries beside its state's icon — disarmed while the players never saw it (nothing else tells it from a
+ * trap disarmed before their eyes), and « no image for the players ».
+ * @param {string} id   its state
+ * @param {{ hidden: object, trap: { noImage?: boolean } }} h
+ * @returns {("hidden"|"noImage")[]}
+ */
+export const gmMarks = (id, h) => [...(((id === "disarmed") && !knownOf(h.hidden)) ? ["hidden"] : []), ...(h.trap.noImage ? ["noImage"] : [])];
+
 /** The writes that show the trap to the players or hide it, whatever else its state. */
 export const sightChanges = known => ({ "hidden.found": known, "source.hidden.found": known, ...(known ? {} : { "hidden.enabled": true }) });
 

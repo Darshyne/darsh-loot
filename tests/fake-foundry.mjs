@@ -20,6 +20,9 @@ const anything = () => new Proxy(function() {}, {
   construct: () => ({})
 });
 
+/** The core's deletion operator (V14). */
+class ForcedDeletion {}
+
 let lastId = 0;
 const randomID = () => `id${++lastId}`;
 const getProperty = (object, path) => path.split(".").reduce((o, k) => o?.[k], object);
@@ -238,6 +241,7 @@ export function installFakeFoundry() {
       user: { id: "gm", isGM: true, name: "MJ" }
     }
   });
+  foundry.data.operators.ForcedDeletion = ForcedDeletion;
   Object.assign(foundry.utils, { getProperty, setProperty, hasProperty, randomID, escapeHTML: text => text,
     deepClone: value => (value === undefined ? value : structuredClone(value)) });
 }

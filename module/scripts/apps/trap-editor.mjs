@@ -10,7 +10,7 @@ import { setDraftValue, setSpotDc, setSourceLike, numberProblem } from "../core/
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
 import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, setAim, orientShot, exportedArea, importedArea } from "./trap-editor-area.mjs";
-import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap, newTrap } from "./trap-editor-group.mjs";
+import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap, newTrap, takeState } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
 import { SCENE_ACTIONS } from "./trap-editor-scene.mjs";
 import { word } from "./trap-editor-words.mjs";
@@ -21,13 +21,11 @@ import { importTrapDialog, missingText } from "./trap-import-dialog.mjs";
 const { ApplicationV2, HandlebarsApplicationMixin } = foundry.applications.api;
 const TEMPLATES = `modules/${MODULE_ID}/templates/trap-editor`;
 
-/** What « Reset » writes at once (runtime/traps.mjs `resetTrap`). */
-const STATE_PATHS = ["armed", "disarmed", "triggeredAt", "hidden.found", "source.hidden.found"];
 
 /** Changing these redraws the banner (its pills). */
 const HEADER_PATHS = new Set(["armed", "disarmed", "hidden.enabled", "hidden.found"]);
 /** Changing these redraws both views (the actor's activities, the band, the one DC). */
-const BOTH_PATHS = new Set(["actor", "dmgActor", "spotDc", "hidden.dc", "source.hidden.dc", "source.likeTrigger"]);
+const BOTH_PATHS = new Set(["actor", "dmgActor", "spotDc", "hidden.dc", "source.hidden.dc", "source.likeTrigger", "disarmDc"]);
 
 export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
@@ -220,19 +218,10 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /**
-   * « Reset » (TRP-67): written at once, like the menu's « Reset the trap ». The state fields of the draft follow what was written,
-   * so « Save » does not write the old state back; the rest of the draft is kept.
+   * « Rearm the trap » (TRP-67, TRP-169): written at once, like the menu's.
    */
   static async #onReset() {
-    const fresh = await this.actions.reset();
-    if ( !fresh ) return;
-    for ( const path of STATE_PATHS ) {
-      const value = foundry.utils.getProperty(fresh, path);
-      if ( value === undefined ) continue;
-      foundry.utils.setProperty(this.initial, path, value);
-      foundry.utils.setProperty(this.draft, path, value);
-    }
-    this.render();
+    takeState(this, await this.actions.reset());
   }
 
   /** Lot 4b: a layout of the « Area hit » block, « Rotate » (apps/trap-editor-area.mjs). */

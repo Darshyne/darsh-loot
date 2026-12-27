@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { toDraft, fromDraft, fieldsFor, draftChanges, setDraftValue, spotDc, setSpotDc, setSourceLike, numberProblem, hasOwnOrigin, PREFIX, CARRIERS, prototypeSystem }
+import { toDraft, fromDraft, fieldsFor, draftChanges, setDraftValue, spotDc, setSpotDc, setSourceLike, numberProblem, hasOwnOrigin, PREFIX, CARRIERS, prototypeSystem, shownDisarmDc }
   from "../module/scripts/core/trap-draft.mjs";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 import { normalizeHidden } from "../module/scripts/core/hidden.mjs";
@@ -119,7 +119,10 @@ describe("trap draft: editing", () => {
   const base = toDraft("zone", ZONE);
   it("coerces form values", () => {
     expect(setDraftValue(base, "disarmDc", "17").disarmDc).toBe(17);
-    expect(setDraftValue(base, "disarmDc", "").disarmDc).toBe(13);   // emptied: kept
+    expect(setDraftValue(base, "initiative", "").initiative).toBe(18);   // emptied: kept
+    // TRP-170: no DC to disarm is stored as 1 and shown as nothing, never as « 1 ».
+    expect(setDraftValue(base, "disarmDc", "").disarmDc).toBe(1);
+    expect([shownDisarmDc({ disarmDc: 1 }), shownDisarmDc({ disarmDc: 13 })]).toEqual([null, 13]);
     expect(setDraftValue(base, "hidden.found", false).hidden.found).toBe(false);
     expect(setDraftValue(base, "source.uuid", "  ").source.uuid).toBeNull();
     expect(setDraftValue(base, "label", "New").label).toBe("New");

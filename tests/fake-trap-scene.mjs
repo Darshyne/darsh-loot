@@ -17,6 +17,7 @@ const { running } = await import("../module/scripts/runtime/trap-convert-writes.
 export const DAS = "darsh-loot";
 foundry.utils.equals = (a, b) => isDeepStrictEqual(a, b);
 
+
 /**
  * The n-th write breaks: « fail » (an error, nothing written), « cut » (no answer, nothing written), « lost » (written, no answer),
  * « veto » (nothing written, no error: a hook said no), « ghost » (written, answered with an error). `again`: the write that many places
@@ -77,6 +78,7 @@ async function write(what, apply, hook=null) {
 function merge(into, key, value) {
   if ( key.includes(".") ) { const [k, ...rest] = key.split("."); merge(into[k] ??= {}, rest.join("."), value); }
   else if ( key.startsWith("-=") ) delete into[key.slice(2)];
+  else if ( value instanceof foundry.data.operators.ForcedDeletion ) delete into[key];
   else if ( value && (typeof value === "object") && !Array.isArray(value) ) { into[key] ??= {}; for ( const [k, v] of Object.entries(value) ) merge(into[key], k, v); }
   else into[key] = structuredClone(value);
 }

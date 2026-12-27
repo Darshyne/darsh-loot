@@ -306,7 +306,7 @@ describe("masking a trap = its whole group (lot 3a-4)", () => {
     async update(data) {
       if ( "hidden" in data ) this.hidden = data.hidden;
       const was = data["flags.darsh-loot.trapMaskWas"];
-      this.flags["darsh-loot"] = (was === undefined) ? {} : { trapMaskWas: was };
+      this.flags["darsh-loot"] = ((was === undefined) || (was instanceof foundry.data.operators.ForcedDeletion)) ? {} : { trapMaskWas: was };
     } });
   const withTiles = s => Object.assign(s.tiles, { filter(fn) { return [...this.values()].filter(fn); } });
   it("masking writes every region of the group and shows them back; the origin tile is not written here (lot 3c review)", async () => {

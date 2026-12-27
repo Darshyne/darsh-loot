@@ -19,7 +19,7 @@ on whom, and how the characters find and disarm it.
 - All three can be in the same place (a hidden pit: you step on it, you fall in) or in three different places.
 - The trigger and the source **are found separately**, each with its own DC: finding the holes in the wall doesn't tell you which
   flagstone not to step on.
-- Once the source is spotted, the area shows too (in orange): you know where not to stand.
+- Once the source is spotted, the area shows too: you know where not to stand.
 
 ## The trap actor and its activity
 
@@ -117,8 +117,9 @@ Distances are in feet, converted automatically on a metric scene.
 - **By searching**: right-click your own token → **"Search the surroundings"**. Out of combat, the search takes **10 s** (a gauge over the
   token, seen by all; moving interrupts it), then the GM rolls the dice in secret. **There is always a roll, even with nothing to find**:
   players can't tell. In combat, it costs the action. One minute separates two searches by the same character.
-- **Spotted**: the trigger and the source are drawn **in red**, at all times (in combat too), and the area **in orange** once the source is
-  found. The engine's path **avoids** a spotted trigger. A spotted trap is only drawn when it is in the player's view.
+- **Spotted**: the trigger and the source are drawn **in red**, at all times (in combat too), and so is the area once the source is
+  found. The players see **one single red outline** around all the squares to avoid; the GM keeps one colour per part (trigger in red, area in
+  orange). The engine's path **avoids** a spotted trigger. A spotted trap is only drawn when it is in the player's view.
 
 > The same system finds **secret doors** — in a wall's window, **"DAS · Hidden"** section (a secret door becomes an ordinary door once
 > found; a hidden wall stops blocking sight) — and containers' **hiding places**.
@@ -139,6 +140,9 @@ Distances are in feet, converted automatically on a metric scene.
 The trap strikes **at once**, in a combat as out of one, and the engine resolves the save or the attack against each creature in the
 area. No combat starts, the game is not paused, the turn order is not touched.
 
+**The chat card**: the GM reads the whole trap in it. The players only see the door's or the chest's name (else "Trap"), the roll asked of
+them and the damage, never the description nor the DCs.
+
 **Set off by hand** ("Set off the trap", in the GM menu below), it strikes at once too, with no window:
 
 - a zone: the creatures **in the area at that moment**. Nobody? The trap goes off all the same, and the chat says so;
@@ -158,6 +162,10 @@ Right-click (GM) a trap — its token, its square, its door, its chest — even 
 - **Put out of play** / **Put back in play** — the whole trap is gone for the players and never goes off;
 - **Show the trap to players** / **Hide the trap from players**;
 - **Trap settings**.
+
+A **trap token** has one state at a time, with its icon: hidden, spotted, gone off, disarmed, destroyed or out of play. It is changed in this
+menu, among the states of the token's HUD, or in the advanced view of the settings. On the GM's side, stripes cross a trap out of play, a
+closed eye goes with the icon of a trap disarmed before anyone saw it, and a crossed-out picture marks "No image for the players".
 
 ## Good to know
 

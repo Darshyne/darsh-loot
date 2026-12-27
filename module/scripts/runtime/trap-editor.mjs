@@ -14,6 +14,8 @@ import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea, repaintFormerAr
 import { drawTrapZone, setTrapPart } from "./trap-zones.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { groupActions } from "./trap-editor-group.mjs";
+import { tokenTrap, tokenState, setTrapState, stateIcon, stateLabel } from "./trap-token-state.mjs";
+import { TRAP_STATES, sightChanges } from "../core/trap-token-state.mjs";
 import { attackAreaInfo } from "./trap-attack-area.mjs";
 import { aimDirection } from "./trap-aim.mjs";
 import { redraw as redrawHighlight } from "./highlight.mjs";
@@ -70,6 +72,7 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
   const born = [];   // TRP-117: the actors made by this window
   const actions = {
     ...groupActions(carrier),   // lot 4c: lock, out of play, trash, trap / hazard
+    ...stateActions(carrier),
     saveDraft: (initial, draft, options) => saveSimple(options.simple, draft,
       final => saveDraft(carrier, initial, final, options, (changes, extra) => saveTrap(carrier, changes, extra)), born),
     areaInfo: part => areaInfo(carrier, part),
@@ -93,6 +96,27 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
   const app = TrapEditor.show(carrier, actions, { enabled, created: !!undo });
   redrawHighlight();   // TRP-123: the trap being edited shows its pieces filled
   return app;
+}
+
+/** TRP-170: the one state of a trap token, read and written at once as its status panel does; nothing for any other carrier. */
+function stateActions(carrier) {
+  if ( (carrier.kind !== "token") || !tokenTrap(carrier.doc) ) return {};
+  const written = async change => {
+    try { await change(tokenTrap(carrier.doc)); }
+    catch(err) {
+      log.warn("trap editor: the state was not written:", err.message);
+      ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
+    }
+    return carrierOf(carrier.doc)?.draft ?? null;
+  };
+  return {
+    tokenStates: () => {
+      const h = tokenTrap(carrier.doc), now = h ? tokenState(h).id : null;
+      return TRAP_STATES.map(s => ({ id: s.id, label: stateLabel(s), icon: stateIcon(s), active: s.id === now }));
+    },
+    setState: id => written(h => setTrapState(h, id)),
+    setSight: known => written(h => h.update(sightChanges(known)))
+  };
 }
 
 /** The zones drawn from a window closed without « Save »: the parts go back to their choice with no region. */

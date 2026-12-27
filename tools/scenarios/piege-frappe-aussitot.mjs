@@ -15,7 +15,10 @@ const TOOLS = `
   const hero = () => scene.tokens.get(args.token);
   const hp = () => game.actors.get(args.hero).system.attributes.hp.value;
   const here = () => game.combats.filter(c => c.scene?.id === args.scene);
-  const windowed = () => [...foundry.applications.instances.values()].find(a => a.rendered && (a instanceof foundry.applications.api.DialogV2));
+  // A dialog another module left open before the test is not the trap's.
+  const dialogs = () => [...foundry.applications.instances.values()].filter(a => a.rendered && (a instanceof foundry.applications.api.DialogV2));
+  globalThis.dasStanding ??= dialogs().map(a => a.id);
+  const windowed = () => dialogs().find(a => !globalThis.dasStanding.includes(a.id));
   const world = () => ({ hp: hp(), combats: here().length, paused: game.paused, window: !!windowed(), surprised: hero().actor.statuses.has("surprised"),
     order: here()[0]?.turns.map(t => t.name) ?? null, round: here()[0]?.round ?? null, turn: here()[0]?.turn ?? null });`;
 
@@ -56,6 +59,7 @@ export default {
       if ( !user ) return { missing: true };
       const TEST = { "darsh-loot": { test: true } }, previous = canvas.scene?.id ?? null, paused = game.paused;
       if ( paused ) await game.togglePause(false, { broadcast: true });
+      globalThis.dasStanding = [...foundry.applications.instances.values()].filter(a => a.rendered && (a instanceof foundry.applications.api.DialogV2)).map(a => a.id);
       const scene = await Scene.create({ name: "DAS Loot — strikes at once (test)", width: 1500, height: 1000, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
         tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
       await scene.view();

@@ -2098,7 +2098,8 @@
         "Differs": "different — see the advanced view",
         "Disarm": "DC to disarm it",
         "DisarmHint": "Thieves' tools check.",
-        "DisarmHintArcana": "Arcana check (a magical trap; set in the advanced view)."
+        "DisarmHintArcana": "Arcana check (a magical trap; set in the advanced view).",
+        "NoDisarm": "With no DC, disarming always succeeds (a trap's sheet does not always give one)."
       },
       "After": {
         "Legend": "After it goes off"
@@ -2413,7 +2414,7 @@
       "Destroy": "Destroy the trap",
       "Players": "What the players see",
       "NoImage": "No image for the players",
-      "NoImageHint": "For a trap with no visible object (a glyph, a poisoned lock): once spotted, the players only see the squares to avoid. The GM still sees the token.",
+      "NoImageHint": "For a trap with no visible object (a glyph, a poisoned lock): once spotted, the players only see the squares to avoid. The GM still sees the token, with a crossed-out picture in a corner.",
       "State": {
         "hidden": "Hidden",
         "spotted": "Spotted",
@@ -2440,7 +2441,9 @@
       },
       "ZoneNone": "A click: drawn by hand on the scene. Or a shape below.",
       "ZoneThere": "Already on the scene. A click: edited in the advanced view.",
-      "Shapes": "Ready-made zones"
+      "Shapes": "Ready-made zones",
+      "ConcealedHint": "Ticked: invisible to the players until found. Unticked: spotted, seen by everyone. Written at once.",
+      "StateHint": "Written at once. Hidden or out of play, the trap is invisible to the players; out of play, it does not go off."
     },
     "TrapActor": {
       "Folder": "DAS · Traps",

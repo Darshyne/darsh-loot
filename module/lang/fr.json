@@ -2098,7 +2098,8 @@
         "Differs": "différents — voir la vue avancée",
         "Disarm": "DD pour le désamorcer",
         "DisarmHint": "Test d'outils de voleur.",
-        "DisarmHintArcana": "Test d'Arcanes (piège magique ; réglé dans la vue avancée)."
+        "DisarmHintArcana": "Test d'Arcanes (piège magique ; réglé dans la vue avancée).",
+        "NoDisarm": "Sans DD, le désamorçage réussit à coup sûr (la fiche de ce piège n'en donne pas toujours un)."
       },
       "After": {
         "Legend": "Après le déclenchement"
@@ -2413,7 +2414,7 @@
       "Destroy": "Détruire le piège",
       "Players": "Vue des joueurs",
       "NoImage": "Aucune image pour les joueurs",
-      "NoImageHint": "Pour un piège sans objet visible (un glyphe, une serrure empoisonnée) : une fois repéré, les joueurs ne voient que les cases à éviter. Le token reste visible pour le MJ.",
+      "NoImageHint": "Pour un piège sans objet visible (un glyphe, une serrure empoisonnée) : une fois repéré, les joueurs ne voient que les cases à éviter. Le token reste visible pour le MJ, avec une image barrée dans un coin.",
       "State": {
         "hidden": "Caché",
         "spotted": "Repéré",
@@ -2440,7 +2441,9 @@
       },
       "ZoneNone": "Un clic : dessin à la main sur la scène. Ou une forme ci-dessous.",
       "ZoneThere": "Déjà sur la scène. Un clic : modification dans la vue avancée.",
-      "Shapes": "Zones toutes faites"
+      "Shapes": "Zones toutes faites",
+      "ConcealedHint": "Coché : invisible pour les joueurs jusqu'à sa découverte. Décoché : repéré, visible de tous. Appliqué immédiatement.",
+      "StateHint": "Appliqué immédiatement. Caché ou hors jeu, le piège est invisible pour les joueurs ; hors jeu, il ne se déclenche pas."
     },
     "TrapActor": {
       "Folder": "DAS · Pièges",

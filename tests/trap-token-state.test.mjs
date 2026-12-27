@@ -1,7 +1,7 @@
 /** TRP-147, TRP-161: the one state of a trap token — read, written, and kept in step with the token's « hidden ». */
 import { describe, expect, it } from "vitest";
 import { existsSync } from "node:fs";
-import { TRAP_STATES, trapStateOf, stateChanges, stateConsequences, afterUntick, knownOf } from "../module/scripts/core/trap-token-state.mjs";
+import { TRAP_STATES, trapStateOf, stateChanges, stateConsequences, afterUntick, knownOf, gmMarks } from "../module/scripts/core/trap-token-state.mjs";
 import { normalizeTrap, armedAt, firedUpdate } from "../module/scripts/core/traps.mjs";
 
 /** The settings once these paths are written. */
@@ -70,5 +70,20 @@ describe("hidden and spotted are one", () => {
   });
   it("armed again in the window, it is no longer destroyed", () => {
     expect(stateConsequences({ destroyed: true, disarmed: true }, { armed: true }).trap).toEqual({ destroyed: false, disarmed: false });
+  });
+});
+
+describe("what the GM's token tells besides its state (TRP-170)", () => {
+  const h = (hidden, trap={}) => ({ hidden, trap });
+  const found = { enabled: true, found: true }, unseen = { enabled: true, found: false };
+  it("disarmed before the players saw it, not one disarmed in view, nor a hidden trap still armed", () => {
+    expect(gmMarks("disarmed", h(unseen))).toEqual(["hidden"]);
+    expect(gmMarks("disarmed", h(found))).toEqual([]);
+    expect(gmMarks("hidden", h(unseen))).toEqual([]);
+    expect(gmMarks("out", h(unseen))).toEqual([]);
+  });
+  it("« no image for the players », whatever its state", () => {
+    expect(gmMarks("spotted", h(found, { noImage: true }))).toEqual(["noImage"]);
+    expect(gmMarks("disarmed", h(unseen, { noImage: true }))).toEqual(["hidden", "noImage"]);
   });
 });
