@@ -105,7 +105,14 @@ export default {
       if ( !ctx.expect(zone?.id, `chest ${name} made from its tile`) ) return;
       behaviors[name] = zone.id;
     }
-    const trapZone = await api("zoneFromTile", { tileId: setup.tileIds.G, kind: "trap", name: "Trap G (test)" });
+    // The tile tool makes no trap any more (TRP-167): a zone trap as those already placed are, on the tile's outline.
+    const trapZone = await api("zoneFromTile", { tileId: setup.tileIds.G, kind: "macro", name: "Trap G (test)" });
+    await gm(`
+      const region = game.scenes.get(args.scene).regions.get(args.region);
+      const former = region.behaviors.map(b => b.id);
+      await region.createEmbeddedDocuments("RegionBehavior", [{ name: "Trap G", type: "${MODULE}.trap", system: { label: "Trap G (test)" } }]);
+      await region.deleteEmbeddedDocuments("RegionBehavior", former);
+      return true;`, { scene: setup.scene, region: trapZone?.id });
     if ( !ctx.expect(trapZone?.id, "trap zone made from tile G") ) return;
     const drop = await api("groundDrop", { itemUuid: setup.item, x: 160, y: 760 });
     if ( !ctx.expect(drop?.region, `GM drop (${JSON.stringify(drop)})`) ) return;

@@ -629,10 +629,7 @@
       "Rectangle": "Zona \"{name}\" ({type}) criada no retângulo do tile: não foi possível ler a imagem.",
       "Hidden": "Oculta",
       "Skill": "Perícia",
-      "Dc": "CD de detecção",
-      "Actor": "Ator da armadilha",
-      "Activity": "Atividade",
-      "FirstActivity": "Conforme o nível dos alvos"
+      "Dc": "CD de detecção"
     },
     "Hidden": {
       "FIELDS": {

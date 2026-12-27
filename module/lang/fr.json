@@ -700,10 +700,7 @@
       "Rectangle": "Zone « {name} » ({type}) créée sur le rectangle de la tuile : l'image ne se lit pas.",
       "Hidden": "À découvrir",
       "Skill": "Compétence",
-      "Dc": "DD de détection",
-      "Actor": "Acteur piège",
-      "Activity": "Activité",
-      "FirstActivity": "Selon le niveau des cibles"
+      "Dc": "DD de détection"
     },
     "Hidden": {
       "FIELDS": {

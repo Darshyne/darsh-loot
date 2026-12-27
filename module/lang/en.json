@@ -700,10 +700,7 @@
       "Rectangle": "Zone \"{name}\" ({type}) created on the tile rectangle: the image cannot be read.",
       "Hidden": "To discover",
       "Skill": "Skill",
-      "Dc": "Detection DC",
-      "Actor": "Trap actor",
-      "Activity": "Activity",
-      "FirstActivity": "By the targets' level"
+      "Dc": "Detection DC"
     },
     "Hidden": {
       "FIELDS": {

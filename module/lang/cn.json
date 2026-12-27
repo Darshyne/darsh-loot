@@ -659,10 +659,7 @@
       "Rectangle": "无法读取图像，已按图块矩形创建区域「{name}」（{type}）。",
       "Hidden": "隐藏",
       "Skill": "技能",
-      "Dc": "发现 DC",
-      "Actor": "陷阱角色",
-      "Activity": "活动",
-      "FirstActivity": "按目标等级"
+      "Dc": "发现 DC"
     },
     "Hidden": {
       "FIELDS": {
