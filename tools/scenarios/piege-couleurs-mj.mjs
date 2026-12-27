@@ -11,11 +11,11 @@
  *  - E: a one-square trap (trigger = area), spotted;
  *  - two trapped doors (one spotted, one disarmed) and a trapped chest, disarmed.
  * Read on the GM's client and on the real player's client, highlight key released then held:
- *  1. the player's drawing is, line for line, the one recorded on the code before this change (`PLAYER`);
+ *  1. the player's drawing is, line for line, the one recorded (`PLAYER`);
  *  2. the GM, per-client setting on (default), the same with the key released or held: A in red / purple / orange with full lines,
  *     E red with a orange halo, B dashed and C dashed and pale (trigger, origin and area), D's trigger alone as a thin pale red
  *     line (nor its origin nor its area), the disarmed door and chest alike, the spotted door red;
- *  3. the GM, setting off: line for line the drawing recorded before this change (`GM_BEFORE`), nothing for D.
+ *  3. the GM, setting off: line for line the recorded drawing (`GM_BEFORE`), nothing for D.
  * Each region keeps its own shape for the GM (a created trap's origin region sits on its trigger's square: its line is set in, TRP-128).
  *  4. the regions a created trap gets wear those colours (trigger red, area orange); at « Save », an effect area still wearing a
  *     former module colour is repainted orange, one the GM coloured himself is left alone.
@@ -29,13 +29,16 @@ import { join } from "node:path";
 
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-/** The drawing of the code before this change, read on the bench (2026-12-26, origin/main 3c5bdc0): lines as colour/width/alpha/kind × count. */
+/**
+ * The player's drawing: lines as colour/width/alpha/kind × count. Recorded on 2026-12-26 (origin/main 3c5bdc0), and again on 2026-12-27
+ * for TRP-170: one red outline around all the squares to avoid, so one for A (trigger, origin and area) and one for E, no thin line.
+ */
 const PLAYER = {
-  plain: "#e0312b/10/18/line×4 #e0312b/14/25/line×1 #e0312b/2/90/line×1 #e0312b/3/95/fill×4 #e0312b/6/18/line×1",
-  key: "#e0312b/10/18/line×4 #e0312b/14/25/line×1 #e0312b/2/90/line×1 #e0312b/3/95/fill×4 #e0312b/5/95/line×1 #e0312b/6/18/line×1 #f2e3b3/10/18/line×1 #f2e3b3/3/95/fill×1"
+  plain: "#e0312b/10/18/line×2 #e0312b/14/25/line×1 #e0312b/3/95/fill×2",
+  key: "#e0312b/10/18/line×2 #e0312b/14/25/line×1 #e0312b/3/95/fill×2 #e0312b/5/95/line×1 #f2e3b3/10/18/line×1 #f2e3b3/3/95/fill×1"
 };
-/** The GM saw the players' red outline, plus in mauve, key held, the trigger and origin of B and of C. */
-const GM_BEFORE = { plain: PLAYER.plain, key: `#9d8cd6/10/18/line×4 #9d8cd6/3/95/fill×4 ${PLAYER.key}` };
+/** The GM, colours off: the players' red outline, plus in mauve, key held, one outline for B and one for C (trigger and origin on one square). */
+const GM_BEFORE = { plain: PLAYER.plain, key: `#9d8cd6/10/18/line×2 #9d8cd6/3/95/fill×2 ${PLAYER.key}` };
 
 /** The close view of the captures: traps A, B and C. */
 const ZOOM = { x: 100, y: 100, width: 1500, height: 500 };
@@ -173,8 +176,8 @@ export default {
     const player = { plain: await read("player", false), key: await read("player", true) };
     ctx.log(`player, key released: ${player.plain?.lines}`);
     ctx.log(`player, key held: ${player.key?.lines}`);
-    ctx.expect(player.plain?.lines === PLAYER.plain, `player, key released: the drawing recorded before the change (${player.plain?.lines})`);
-    ctx.expect(player.key?.lines === PLAYER.key, `player, key held: the drawing recorded before the change (${player.key?.lines})`);
+    ctx.expect(player.plain?.lines === PLAYER.plain, `player, key released: the recorded drawing (${player.plain?.lines})`);
+    ctx.expect(player.key?.lines === PLAYER.key, `player, key held: the recorded drawing (${player.key?.lines})`);
     ctx.expect(player.plain?.pieces == null && !/#8e6fc8|#ff9f1c/.test(`${player.plain?.lines} ${player.key?.lines}`),
       `player: no piece colour, no piece list (${JSON.stringify(player.plain?.pieces)})`);
     ctx.expect(player.plain?.traps === 4 && player.plain.effects === 1 && player.plain.doors === 1,
@@ -313,13 +316,13 @@ export default {
     ctx.log(`GM, colours off, key released: ${off.plain?.lines}`);
     ctx.log(`GM, colours off, key held: ${off.key?.lines}`);
     ctx.expect(off.plain?.lines === GM_BEFORE.plain && off.key?.lines === GM_BEFORE.key && off.plain?.pieces == null,
-      `GM, colours off: the drawing recorded before the change, key released and held (${off.plain?.lines} | ${off.key?.lines})`);
+      `GM, colours off: the recorded drawing, key released and held (${off.plain?.lines} | ${off.key?.lines})`);
     if ( captures ) save(captures, `gm-${tag}-classic-key-released.jpg`, await gm(`const highlight = await import("/modules/darsh-loot/scripts/runtime/highlight.mjs"); highlight.redraw(); ${SHOT}`), ctx);
     if ( setup.known ) await gm(`await game.settings.set("darsh-loot", "trapPieceColors", true); return true;`);
 
     // The player again, after the GM's readings: still the same drawing.
     const again = await read("player", false);
-    ctx.expect(again?.lines === PLAYER.plain, `player, at the end: still the drawing recorded before the change (${again?.lines})`);
+    ctx.expect(again?.lines === PLAYER.plain, `player, at the end: still the recorded drawing (${again?.lines})`);
     if ( captures ) save(captures, `player-${tag}.jpg`, await ctx.asPlayer(`const highlight = await import("/modules/darsh-loot/scripts/runtime/highlight.mjs"); highlight.redraw(); ${SHOT}`), ctx);
     if ( captures ) save(captures, `player-${tag}-zoom.jpg`, await ctx.asPlayer(SHOT, { zoom: ZOOM }), ctx);
     await pause(200);

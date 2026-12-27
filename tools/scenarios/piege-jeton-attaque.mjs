@@ -6,7 +6,7 @@
  *  2. the player's character steps on the token's squares: everyone in the line is hit, them included, nobody beside it;
  *  3. « Orient the shot… » from the token's menu: given up, nothing changes; a point clicked, the direction is stored; the GM sees the
  *     arrow, the player does not, the trap spotted and hovered; set off again, the line goes that way;
- *  4. another effect chosen in the menu: no arrow and no « Orient the shot… » any more; the attack's area again, a zone drawn for it and
+ *  4. another effect chosen in the settings: no arrow and no « Orient the shot… » any more; the attack's area again, a zone drawn for it and
  *     then deleted from the scene does not take its place.
  * The hero's hit points are put back.
  *
@@ -18,6 +18,14 @@ const HERE = POINT + `
   const shot = await import(S + "runtime/trap-shot.mjs");
   const entry = key => entries().find(e => e.label.startsWith(text(key).split("{")[0]));
   const labels = () => entries().filter(e => e.group === "trap").map(e => e.label);
+  /** Another answer under « Hits » in the settings, then « Save ». */
+  const effect = async layout => {
+    const app = (await import(S + "runtime/trap-editor.mjs")).openTrapEditor(trap());
+    const button = await until(() => app.rendered && app.element.querySelector('.dlo-trap-answers button[data-part="effect"][data-layout="' + layout + '"]'));
+    button.click(); await wait(500);
+    app.element.querySelector('button[type="submit"]').click();
+    await until(() => !app.rendered, 5000); await wait(500);
+  };
 `;
 
 export default {

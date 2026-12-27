@@ -172,11 +172,15 @@ export default {
     await gm(`for ( const c of game.combats.filter(c => c.scene?.id === scene.id) ) await c.delete();
       if ( game.paused ) await game.togglePause(false, { broadcast: true }); await wait(500); return true;`);
     await reset();
+    const dialogs = known => gm(`return [...foundry.applications.instances.values()].filter(a => a.rendered && (a instanceof foundry.applications.api.DialogV2))
+      .map(a => a.id + " " + a.title).filter(d => !args.known.includes(d));`, { known });
+    const before = await dialogs([]);   // another module's window can stand open on the bench since the world was loaded
+    ctx.log(`dialogs already open: ${tell(before)}`);
     a = await open();
-    const calm = await gm(`return { combats: game.combats.filter(c => c.scene?.id === scene.id).length, paused: game.paused,
-      window: [...foundry.applications.instances.values()].some(a => a.rendered && (a instanceof foundry.applications.api.DialogV2)) };`);
+    const calm = await gm(`return { combats: game.combats.filter(c => c.scene?.id === scene.id).length, paused: game.paused };`);
+    calm.windows = await dialogs(before);
     b = await open();
-    ctx.expect(shut(a) && a.fired && a.lost > 0 && calm?.combats === 0 && !calm.paused && !calm.window, `out of combat: struck at once, no combat, no pause, no window (${tell([a, calm])})`);
+    ctx.expect(shut(a) && a.fired && a.lost > 0 && calm?.combats === 0 && !calm.paused && !calm.windows.length, `out of combat: struck at once, no combat, no pause, no window (${tell([a, calm])})`);
     ctx.expect(b?.shown && !b.lost, `out of combat: the next try opens it (${tell(b)})`);
 
     // 8. The GM, no token in hand.

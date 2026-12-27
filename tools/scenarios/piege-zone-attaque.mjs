@@ -192,9 +192,9 @@ export default {
       const drawn = async () => ${drawn};
       const app = openTrapEditor(scene.tokens.get(args.traps.line));
       await until(() => app.element?.querySelector('[data-layout="attack"]')); await wait(500);
-      const layout = id => app.element.querySelector(\`[data-part="effect"][data-layout\${id ? \`="\${id}"\` : ""}]\`), button = layout(), aim = () => app.element.querySelector('select[data-area="aim"]');
+      const layout = id => app.element.querySelector(\`[data-part="effect"][data-layout="\${id}"]\`), button = layout("attack"), aim = () => app.element.querySelector('select[data-area="aim"]');
       const choose = v => { aim().value = v; aim().dispatchEvent(new Event("change", { bubbles: true })); };
-      const out = { first: button.dataset.layout, pressed: button.getAttribute("aria-pressed"), aim: aim()?.value ?? null, before: await drawn() };
+      const out = { answers: [...app.element.querySelectorAll('.dlo-trap-answers [data-part="effect"]')].map(b => b.dataset.layout).join(), pressed: button.getAttribute("aria-pressed"), aim: aim()?.value ?? null, before: await drawn() };
       choose("fixed"); out.opened = await point(1150, 750, false);
       out.givenUp = [aim()?.value, app.draft.direction, (await drawn()).arrows];
       choose("fixed"); await point(1150, 550, true);
@@ -206,7 +206,7 @@ export default {
       const trap = scene.tokens.get(args.traps.line).getFlag(L, "trap");
       return { ...out, saved: [trap.effectOn, trap.direction, trap.effectRegion ?? null], closed: await drawn(), regions: scene.regions.size };`);
     ctx.log(`window: ${show(window_)}`);
-    ctx.expect((window_.first === "attack") && (window_.pressed === "true") && (window_.aim === "triggerer") && !window_.before.arrows, "the window: the attack's area is offered first and chosen, aimed at who sets it off, no arrow");
+    ctx.expect((window_.answers === "opener,single,custom,attack") && (window_.pressed === "true") && (window_.aim === "triggerer") && !window_.before.arrows, `the window: the attack's area is offered under « Hits » and chosen, aimed at who sets it off, no arrow (${window_.answers})`);
     ctx.expect(window_.opened && show(window_.givenUp) === show(["triggerer", null, false]), `« In a fixed direction » opens the aim at once; given up, nothing changes (${show(window_.givenUp)})`);
     ctx.expect(show(window_.chosen) === show(["fixed", 0, true, false]) && (window_.stored === null), `a point clicked: the direction and its arrow, not stored before « Save » (${show(window_.chosen)})`);
     ctx.expect(same(window_.preset, ["line", false, false]), `a preset chosen instead: no « Aim », no arrow (${show(window_.preset)})`);

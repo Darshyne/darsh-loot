@@ -465,7 +465,8 @@ export default {
       if ( args.force ) highlight.redraw();
       const s = highlight.highlightState();
       const tile = scene.tiles.get(args.image);
-      return { gm: game.user.isGM, traps: s.traps, effects: s.effects, drawn: s.drawn, tileHidden: tile?.hidden ?? null, tileVisible: !!tile?.object?.visible };`,
+      const bounds = canvas.interface.children.find(c => c.name === "darsh-loot.highlight")?.getLocalBounds();
+      return { gm: game.user.isGM, traps: s.traps, effects: s.effects, drawn: s.drawn, wide: Math.round(bounds?.width ?? 0), tileHidden: tile?.hidden ?? null, tileVisible: !!tile?.object?.visible };`,
     { scene: setup.scene, level: setup.ground, token: setup.token, image: trap?.image, force });
     const write = changes => gm(`await fromUuidSync(args.behavior).update(args.changes); await new Promise(r => setTimeout(r, 1500)); return true;`,
       { ...setup, behavior: trap?.behavior, changes });
@@ -498,7 +499,8 @@ export default {
       `the origin spotted: the tile shows (${JSON.stringify(states.origin)})`);
     ctx.expect(states.fired.effects === 0 && states.fired.traps >= 1, `gone off, not rearmed: the area goes, the trigger stays (${JSON.stringify(states.fired)})`);
     ctx.expect(states.armed.effects === 1, `armed again: the area is back (${JSON.stringify(states.armed)})`);
-    ctx.expect(states.waiting.effects === 0 && states.rearmed.effects === 1 && states.rearmed.drawn > states.waiting.drawn,
+    // One outline for all the squares (TRP-170): what is really drawn grows, the number of lines does not.
+    ctx.expect(states.waiting.effects === 0 && states.rearmed.effects === 1 && states.waiting.wide > 0 && states.rearmed.wide > states.waiting.wide,
       `re-armed by delay: the area is drawn again when the clock moves, with no forced redraw (${JSON.stringify([states.waiting, states.rearmed])})`);
     ctx.expect(states.disarmed.traps === 0 && states.disarmed.effects === 0, `disarmed: nothing drawn (${JSON.stringify(states.disarmed)})`);
     await secrecy(ctx, gm, setup);

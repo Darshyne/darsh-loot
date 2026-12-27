@@ -286,12 +286,13 @@ export default {
       const combat = await Combat.implementation.create({ scene: scene.id });
       await combat.createEmbeddedDocuments("Combatant", [{ tokenId: args.token, sceneId: scene.id, initiative: 10 }]);
       await combat.activate(); await combat.startCombat(); await wait(500);
+      const dialogs = () => [...foundry.applications.instances.values()].filter(a => a.rendered && (a instanceof foundry.applications.api.DialogV2));
+      const before = dialogs();   // another module's window can stand open on the bench since the world was loaded
       await gmFire(zone());
       await wait(1500);
-      const d = [...foundry.applications.instances.values()].find(a => a.rendered && (a instanceof foundry.applications.api.DialogV2));
-      const r = { paused: game.paused, window: !!d, armed: zone().system.armed, combatants: combat.combatants.size, turn: combat.turn };
+      const r = { paused: game.paused, windows: dialogs().filter(a => !before.includes(a)).map(a => a.title), armed: zone().system.armed, combatants: combat.combatants.size, turn: combat.turn };
       await combat.delete(); return r;`);
-    ctx.expect(narrated && !narrated.window && !narrated.paused && narrated.combatants === 1 && narrated.turn === 0 && !narrated.armed, `set off by hand, nothing to launch: spent, no window, no pause, no line in the tracker (${JSON.stringify(narrated)})`);
+    ctx.expect(narrated && !narrated.windows.length && !narrated.paused && narrated.combatants === 1 && narrated.turn === 0 && !narrated.armed, `set off by hand, nothing to launch: spent, no window, no pause, no line in the tracker (${JSON.stringify(narrated)})`);
 
   }
 };
