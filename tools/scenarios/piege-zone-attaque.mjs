@@ -120,6 +120,7 @@ export default {
     Object.assign(s, await gm(SETUP, { ITEMS }));
     if ( s.missing ) { ctx.log("no user « claude player »: not applicable"); return; }
     ctx.restore(() => gm(CLEAN));
+    ctx.log(`tokens: ${show({ hero: s.hero, ...s.traps })}`);
     ctx.expect(show(s.effects) === show({ line: "attack", sphere: "attack", facing: "attack", dart: null }), `at the drop: the attack's own area when it has one (${show(s.effects)})`);
     const there = await ctx.asPlayer(`
       for ( const end = Date.now() + 10000; !game.scenes.has(args.scene) && (Date.now() < end); ) await new Promise(r => setTimeout(r, 100));
