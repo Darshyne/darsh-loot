@@ -56,6 +56,7 @@ import { registerTrapZones } from "./runtime/trap-zones.mjs";
 import { registerTrapTokenMenu } from "./runtime/trap-token-menu.mjs";
 import { registerTrapTokenState } from "./runtime/trap-token-state.mjs";
 import { registerDestructibleTraps } from "./runtime/trap-destructible.mjs";
+import { registerTrapPaste } from "./runtime/trap-paste.mjs";
 import { registerTrapTokenLook } from "./runtime/trap-token-look.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
 import { registerHandoutInit, registerHandout, showHandout } from "./runtime/handout.mjs";
@@ -159,6 +160,7 @@ Hooks.once("ready", () => {
   registerTrapTokenMenu();
   registerTrapTokenState();
   registerDestructibleTraps();
+  registerTrapPaste();   // TRP-195
   registerTrapTokenLook();
   registerTraps();
   registerTrapRounds();   // TRP-159

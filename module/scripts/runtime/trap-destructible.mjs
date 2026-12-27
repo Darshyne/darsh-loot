@@ -8,7 +8,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route, routeClaim } from "./router.mjs";
 import { attackableIn, brokenBy } from "../core/trap-body.mjs";
 import { engineAttackable, engineAttackableFlags } from "../adapter/engine.mjs";
-import { isTrapToken } from "../adapter/trapped.mjs";
+import { isTrapToken, trapMasked } from "../adapter/trapped.mjs";
 import { tokenTrap, tokenState, setTrapState } from "./trap-token-state.mjs";
 
 const TRAP = `flags.${MODULE_ID}.trap`;
@@ -30,13 +30,17 @@ async function syncAttackable(token) {
   const on = attackableIn(h.trap, tokenState(h).id);
   const { HOSTILE, SECRET } = CONST.TOKEN_DISPOSITIONS;
   if ( (on === engineAttackable(token)) && (!on || (token.disposition === HOSTILE)) ) return;   // a pasted token keeps the mark, not the disposition
-  await token.update({ ...engineAttackableFlags(on), disposition: on ? HOSTILE : SECRET });
+  // Out of the Ctrl+Z history: undoing right after a paste would undo this write, and leave the trap there.
+  await token.update({ ...engineAttackableFlags(on), disposition: on ? HOSTILE : SECRET }, { isUndo: true });
   log.info(`trap ${h.name}: ${on ? "can be attacked" : "is no longer a target"}`);
 }
 
 async function onHitPoints(token, value) {
   const h = token ? tokenTrap(token) : null;
-  if ( h && brokenBy(h.trap, value) ) await setTrapState(h, "destroyed");
+  if ( !h || !brokenBy(h.trap, value) ) return;
+  // TRP-196: out of play it stays there, unseen; it will be destroyed when it comes back.
+  if ( trapMasked(h) ) await h.update({ armed: false, disarmed: true, destroyed: true, triggeredAt: null });
+  else await setTrapState(h, "destroyed");
 }
 
 /**
@@ -50,8 +54,9 @@ function letGo(token) {
 
 const failed = err => log.warn("destructible trap:", err.message);
 
-function onUpdateToken(token, changes) {
+function onUpdateToken(token, changes, options, userId) {
   const trap = foundry.utils.getProperty(changes, TRAP);
+  if ( (trap?.destructible === true) && token.actorLink && (userId === game.user.id) ) ui.notifications.warn(loc("TrapToken.Destructible.Linked", { name: foundry.utils.escapeHTML(token.name) }));
   if ( isTrapToken(token) && ("disposition" in changes) && !engineAttackable(token) ) letGo(token.object);
   if ( !isActiveGM() ) return;
   // HP written in the token itself: Foundry announces no `updateActor` then (client/documents/actor-delta.mjs).

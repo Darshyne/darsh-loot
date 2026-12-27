@@ -81,3 +81,26 @@ describe("a trap token gets no status of a creature (TRP-153, TRP-181)", () => {
     expect(refuse("bloodied", { enabled: false })).toBe(false);
   });
 });
+
+describe("its Hit Points gone (TRP-153, TRP-196)", () => {
+  const broken = async masked => {
+    game.users.activeGM = { isSelf: true };
+    const written = [], trap = { enabled: true, destructible: true, effectOn: "cells", masked, hidden: { enabled: true, found: false } };
+    const token = { documentName: "Token", id: "x", name: "x", uuid: "Scene.s.Token.x", hidden: true, disposition: 0, _source: {}, flags: {}, parent: { uuid: "Scene.s", regions: [], tokens: [], tiles: [] },
+      getFlag: (scope, key) => ((key === "trap") ? trap : undefined), update: async changes => { written.push(changes); } };
+    token.actor = { isToken: true, token };
+    routes["updateActor destructible trap: its Hit Points"](token.actor, { system: { attributes: { hp: { value: 0 } } } });
+    await new Promise(resolve => setTimeout(resolve, 5));
+    return Object.assign({}, ...written);
+  };
+  const at = path => `flags.darsh-loot.trap.${path}`;
+  it("in play: destroyed, and shown", async () => {
+    expect(await broken(false)).toMatchObject({ [at("destroyed")]: true, [at("hidden.found")]: true });
+  });
+  it("out of play: destroyed, still out of play and unseen", async () => {
+    const written = await broken(true);
+    expect(written).toMatchObject({ [at("destroyed")]: true, [at("armed")]: false });
+    for ( const path of ["masked", "hidden.found", "source.hidden.found"] ) expect(written, path).not.toHaveProperty([at(path)]);
+    expect(written).not.toHaveProperty("hidden");
+  });
+});

@@ -82,7 +82,6 @@ export function armedNow(h) {
 /** Le piège (poignée ou document) est-il armé maintenant ? Pour les mécanismes (runtime/mechanisms.mjs). */
 export const trapArmed = target => armedNow(asHandle(target));
 
-
 /**
  * La zone d'effet (adapter/trapped.mjs) : une zone « DAS · Piège », sa région ; un coffre ou une porte, la région désignée ou aucune
  * (le piège ne touche que celui qui ouvre).
@@ -491,7 +490,8 @@ export async function applyTrapChecks(target) {
     log.info(`trap ${h.name || h.kind}: DCs read from ${actor.name} — detection ${found.hidden.skill} ${found.hidden.dc}, `
       + `disarm ${found.disarmDc} (${found.failure})`);
   }
-  await h.doc.setFlag(MODULE_ID, flag, uuid);
+  // A token's own actor changes id with each paste: its kind is noted, or the DCs would be read again over the GM's own.
+  await h.doc.setFlag(MODULE_ID, flag, h.token?.baseActor?.uuid ?? uuid);
 }
 
 /**

@@ -32,6 +32,20 @@ export function bornTrap(prototype) {
   };
 }
 
+/**
+ * TRP-195: is this token being made from the data of a trap already placed (a paste, a duplicate)? Its data carry the mark every placed
+ * trap wears. The same trap put back (a deletion undone, a cut pasted elsewhere: `keepId`; a restore, a conversion) is no copy.
+ * @param {object} [own]      the module's flags in the data it is made from
+ * @param {object} [options]  of the creation
+ */
+export const isTrapCopy = (own, options) => (own?.trapObject === true) && !options?.keepId && !options?.isUndo && !options?.dloTrapDelete;
+
+/**
+ * TRP-195: the settings of a pasted trap: a fresh trap with those of the original, its direction and its grouping included, and none of
+ * its zones. A trap token of 0.17 stays one.
+ */
+export const copiedTrap = raw => ({ ...bornTrap(raw), effectOn: effectOnOf(raw), direction: raw?.direction ?? null, linked: raw?.linked !== false });
+
 /** The setting that names the region of a part (« trigger » or « effect »). */
 export const partField = part => ((part === "trigger") ? "triggerRegion" : "effectRegion");
 
