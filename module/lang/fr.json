@@ -2416,11 +2416,8 @@
       "Trap": "Piège"
     },
     "PlaceMenu": {
-      "CreateChest": "Créer un coffre ici",
       "TrapChest": "Piéger ce coffre",
-      "TrapDoor": "Piéger cette porte",
-      "ChestName": "Coffre",
-      "ChestCreated": "Coffre créé : sa fenêtre est ouverte."
+      "TrapDoor": "Piéger cette porte"
     },
     "HazardEditor": {
       "Title": "Danger — {name}",

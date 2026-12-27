@@ -9,8 +9,7 @@
  *  3. (5a-3, TRP-45, TRP-101) the drop of a DMG trap item from the compendium: a trap on its DMG actor, nothing on the ground; a DMG
  *     hazard actor still gives a token; an item of the GM's own marked « trap »: an actor « Trap — <name> » made once, reused.
  *  4. (5b-1, TRP-46) the regions tools hold no « Create a trap » (TRP-164).
- *  5. (5b-2, TRP-47, TRP-48) the GM's cell menu with no token in hand (Core #470): « Create a chest here » on an empty square only,
- *     no entry that creates a trap or a hazard (TRP-164); on a trap's element, its « Settings »; « Trap this chest » on a chest that carries no trap.
+ *  5. (5b-2, TRP-47, TRP-48) the GM's cell menu with no token in hand (Core #470): an empty square offers nothing that creates (TRP-164); on a trap's element, its « Settings »; « Trap this chest » on a chest that carries no trap.
  *  6. (review of 5a/5b) a window already open on the chest: a creation on it makes nothing and brings that window forward; « Save »
  *     with a change keeps the trap and the change; a player: a dropped trap actor is not vetoed, the square menu holds nothing new, no regions tool.
  *  7. (TRP-42, owner's choice A) a creation is out of play until « Save »: its regions hidden, its door or chest trap `masked`; a token
@@ -313,7 +312,7 @@ async function playerSide(ctx) {
     const trap = game.actors.find(a => a.getFlag("darsh-loot", "test") && a.name === "DAS test own trap") ?? null;
     const vetoed = trap ? (Hooks.call("dropCanvasData", canvas, { type: "Actor", uuid: trap.uuid, x: 150, y: 150 }) === false) : null;
     const entries = canvas.ready ? game.modules.get("dnd5e-combat").api.ui.groundMenu({ x: 150, y: 150 }) : [];
-    const mine = [L("PlaceMenu.CreateChest"), L("PlaceMenu.TrapChest"), L("PlaceMenu.TrapDoor")];
+    const mine = [L("PlaceMenu.TrapChest"), L("PlaceMenu.TrapDoor")];
     return { gm: game.user.isGM, trap: !!trap, vetoed, lot5: entries.map(e => e.label).filter(l => mine.includes(l)),
       tool: !!ui.controls.controls?.regions?.tools?.["das-create-trap"] || !!ui.controls.controls?.regions?.tools?.["das-create-hazard"] };`);
   ctx.log(`player: ${JSON.stringify(p)}`);
@@ -499,24 +498,9 @@ async function placeMenu(ctx, gm, setup) {
     const run = async (entries, key) => { const e = entries.find(x => x.label === L(key)); if ( e ) await e.run(new Event("click")); return !!e; };
     canvas.tokens.releaseAll();
     const out = {};
-    // The Core's « Create on canvas » button (TRP-115): off, nothing to create on an empty square; on for the rest, given back at the end.
-    const button = game.modules.get("dnd5e-combat").api.createOnCanvas;
-    const wasOn = button?.active() ?? null;
-    await button?.set(false);
-    out.off = button ? labels(ui5.groundMenu({ x: 250, y: 250 })) : [];
-    await button?.set(true);
-    // An empty square, no token in hand.
+    // An empty square, no token in hand: nothing of the module's (TRP-164).
     let entries = ui5.groundMenu({ x: 250, y: 250 });
     out.empty = labels(entries);
-    out.creations = labels(entries.filter(e => e.group === "create"));
-    let start = count();
-    start = count();
-    await run(entries, "PlaceMenu.CreateChest");
-    await new Promise(r => setTimeout(r, 1000));
-    const chestRegion = scene.regions.contents.find(r => r.behaviors.contents.some(b => b.type === "darsh-loot.container") && r.id !== args.chest);
-    out.chest = { regions: count().regions - start.regions, tiles: count().tiles - start.tiles, levels: [...(chestRegion?.levels ?? [])] };
-    for ( const app of foundry.applications.instances.values() ) if ( app.document?.parent === chestRegion ) await app.close();
-    if ( chestRegion ) await scene.deleteEmbeddedDocuments("Region", [chestRegion.id], { dloTrapDelete: true });
     // A trap's element (the trap kept in step 1): its entries, « Settings » reopens it; nothing to create.
     entries = ui5.groundMenu({ x: 850, y: 450 });
     out.onTrap = labels(entries);
@@ -536,7 +520,7 @@ async function placeMenu(ctx, gm, setup) {
     out.chestBack = chest.system.trap.enabled;
     // The door (its trap live since step 1): its own entries, no « Trap this door ».
     out.door = labels(ui5.doorMenu(args.door));
-    // With a token in hand: the same creation entries on an empty square.
+    // With a token in hand: an empty square offers nothing of the module's either.
     // An ordinary creature, by its name: the first test NPC found may be the trap actor, whose token's deletion opens the « Delete the
     // whole trap? » window, left open for the next scenarios.
     const actor = game.actors.find(a => a.getFlag("darsh-loot", "test") && a.name === "DAS test plain NPC");
@@ -545,21 +529,19 @@ async function placeMenu(ctx, gm, setup) {
     out.withToken = tok ? labels(ui5.groundMenu({ x: 250, y: 650 })) : null;
     canvas.tokens.releaseAll();
     if ( tok ) await tok.delete();
-    if ( wasOn !== null ) await button.set(wasOn);
-    out.L = { chest: L("PlaceMenu.CreateChest"), trapChest: L("PlaceMenu.TrapChest"),
+    out.L = { trapChest: L("PlaceMenu.TrapChest"),
       trapDoor: L("PlaceMenu.TrapDoor"), configure: L("TrapMenu.Configure") };
     return out;`, setup);
   ctx.log(`place menu: ${JSON.stringify(r)}`);
   const L = r?.L ?? {};
-  ctx.expect(r?.off && !r.off.includes(L.chest), `« Create on canvas » off: an empty square offers nothing to create (${r?.off})`);
-  ctx.expect(r?.empty?.includes(L.chest) && r.creations?.join() === L.chest, `an empty square, no token in hand: create a chest, no trap nor hazard (${r?.creations})`);
-  ctx.expect(r?.chest?.regions === 1 && r.chest.tiles === 1 && r.chest.levels[0] === setup.upper, `« Create a chest here »: a chest on the viewed level (${JSON.stringify(r?.chest)})`);
-  ctx.expect(r?.onTrap?.includes(L.configure) && !r.onTrap.includes(L.chest), `on a trap element: its entries, nothing to create (${r?.onTrap})`);
+  const mine = [L.trapChest, L.trapDoor, L.configure];
+  ctx.expect(r?.empty && !r.empty.some(l => mine.includes(l)), `an empty square, no token in hand: nothing to create nor to set (${r?.empty})`);
+  ctx.expect(r?.onTrap?.includes(L.configure) && !r.onTrap.includes(L.trapChest), `on a trap element: its entries, nothing to create (${r?.onTrap})`);
   ctx.expect(r?.reopened, `« Settings » reopens the trap's window (not as a creation)`);
-  ctx.expect(r?.onChest?.includes(L.trapChest) && !r.onChest.includes(L.chest), `a chest with no trap: « Trap this chest » (${r?.onChest})`);
+  ctx.expect(r?.onChest?.includes(L.trapChest), `a chest with no trap: « Trap this chest » (${r?.onChest})`);
   ctx.expect(r?.chestTrapped && r.chestBack === false, `trapped (its trap out of play, the chest itself shown), then its window closed without « Save »: the chest is as it was`);
   ctx.expect(r?.door?.includes(L.configure) && !r.door.includes(L.trapDoor), `a door with a live trap: its entries, no « Trap this door » (${r?.door})`);
-  ctx.expect(r?.withToken?.includes(L.chest), `with a token in hand: the same creation entry (${r?.withToken})`);
+  ctx.expect(r?.withToken && !r.withToken.some(l => mine.includes(l)), `with a token in hand: nothing to create either (${r?.withToken})`);
 }
 
 export default {

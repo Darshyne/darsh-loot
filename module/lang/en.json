@@ -2416,11 +2416,8 @@
       "Trap": "Trap"
     },
     "PlaceMenu": {
-      "CreateChest": "Create a chest here",
       "TrapChest": "Trap this chest",
-      "TrapDoor": "Trap this door",
-      "ChestName": "Chest",
-      "ChestCreated": "Chest created: its window is open."
+      "TrapDoor": "Trap this door"
     },
     "HazardEditor": {
       "Title": "Hazard — {name}",

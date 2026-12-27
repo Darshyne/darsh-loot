@@ -215,6 +215,6 @@ export async function buildEssai({ playerId=null }={}) {
 /** The settings the protocol starts from and this world has otherwise: told, never changed. */
 export function settingsToTell() {
   const expected = [[CORE, "doorReach", true, "Portes : seulement de près"], [CORE, "sharedSpaceProne", true, "À terre dans l'espace d'une autre créature"], [CORE, "menuPortraits", true, "Portraits des éléments superposés"],
-    [CORE, "actorMenuGesture", "right", "Ouverture du menu DAS (attendu : « Clic droit »)"], [CORE, "createOnCanvasButton", true, "Bouton « Créer sur la scène » dans la barre du MJ"], [LOOT, "searchMerge", true, "Une seule fouille"]];
+    [CORE, "actorMenuGesture", "right", "Ouverture du menu DAS (attendu : « Clic droit »)"], [LOOT, "searchMerge", true, "Une seule fouille"]];
   return expected.filter(([module, key, value]) => game.settings.settings.has(`${module}.${key}`) && (game.settings.get(module, key) !== value)).map(e => e[3]);
 }

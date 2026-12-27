@@ -54,9 +54,9 @@ async function menus({ gm, player, set, say, id, put, fr, shoot }) {
   r = await at(9, 6, id("token", "small")); const gmSide = await gm("return right(cell(9, 6));"); say(8, !r.portraits.length && !/coffre|chest/i.test(r.text) && gmSide.portraits.length === 2, { player: r, gm: gmSide.portraits });
   r = await at(12, 6, hero); say(9, !r.portraits.length && !/coffre|chest/i.test(r.text), r.labels);
   r = await at(6, 6, hero); await shoot("etape-10", "player"); say(10, !r.text.includes("Espionne") && (!fr || r.portraits.includes(word("core:Menu.Creature"))), r);
-  const empty = await gm("return right(cell(14, 5));"), on = await gm(`closeMenu(); return told(async () => { const b = document.querySelector('[data-tool="das-create"]'); b?.click(); return !!b; }, 1500);`);
-  say(11, !empty.labels.some(l => /^Créer|^Create/.test(l)) && on.result && (!fr || heard(on, word("core:CreerScene.Actif"))), { empty: empty.labels, on });
-  r = await gm("const r = await right(cell(14, 5)); closeMenu(); await game.settings.set('dnd5e-combat', 'createOnCanvas', false); return r.labels;"); say(12, !fr || r.some(x => x.startsWith(word("PlaceMenu.CreateChest"))), r);
+  const empty = await gm("const r = await right(cell(14, 5)); closeMenu(); return r;");
+  say(11, !empty.labels.some(l => /^Créer|^Create/.test(l)), empty.labels);
+  r = await gm("return !!document.querySelector('[data-tool=\"das-create\"]');"); say(12, r === false, r);
   await gm("return right(cell(2, 2));"); r = await gm("return pickRight('Garde');"); await shoot("etape-13");
   say(13, (r.held.join() === id("token", "guard")) && (r.portraits[0] === "Garde") && (!fr || (r.tip ?? "").includes(word("core:Menu.PortraitSelectionner"))), r);
   await at(6, 6, hero); const unnamed = fr ? word("core:Menu.Creature") : "Creature", other2 = await player("return pickRight(args.name);", { name: unnamed }), own = await player("return pickRight('Familier');"); await shoot("etape-14", "player");
