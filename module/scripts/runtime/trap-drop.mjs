@@ -1,7 +1,7 @@
 /**
  * TRP-142, TRP-143 (they replace TRP-13 and the lot 5 part of TRP-44 / TRP-45): the GM drops a trap on the canvas — a trap actor (world,
  * DMG, a world compendium), a DMG trap item from the sidebar or a compendium, an item of the GM's own marked « trap »
- * (runtime/trap-item-mark.mjs) — and one hidden trap token is placed where it lands, on the viewed level, and nothing else
+ * (runtime/trap-mark.mjs) — and one hidden trap token is placed where it lands, on the viewed level, and nothing else
  * (runtime/trap-token-create.mjs). On a chest or a door, the GM is first asked whether the object is to carry the trap itself (TRP-150).
  *
  * Foundry's `dropCanvasData` (client/canvas/board.mjs) is called with `Hooks.call` and is synchronous: the decision is taken from
@@ -18,6 +18,7 @@ import { isMarkedTrapItem, trapActorForItem } from "../adapter/trap-actor.mjs";
 import { placeTrapToken } from "./trap-token-create.mjs";
 import { createAndOpen } from "./trap-gesture.mjs";
 import { askTrapPlace } from "./trap-onto.mjs";
+import { modelDropped, dropSimpleTrap } from "./simple-trap-drop.mjs";
 
 /**
  * An item's drop facts: on a sheet (an embedded item: loot, decision 3), a DMG trap item (its actor), marked « trap » (a world item).
@@ -54,6 +55,8 @@ function onDropCanvasData(board, data, event) {
 async function placeTrap(drop, uuid, point, options) {
   const place = await askTrapPlace(point);
   if ( !place ) return null;
+  const model = (drop.kind === "actor") ? modelDropped(uuid) : null;   // « Simple trap »: a new trap of the GM's own (TRP-168)
+  if ( model ) return dropSimpleTrap(model, { point, force: place.answered, carrier: place.carrier, ...options });
   let actor = drop.actor;
   if ( drop.kind === "markedItem" ) actor = (await trapActorForItem(fromUuidSync(uuid))).uuid;
   if ( place.carrier ) return createAndOpen({ carrier: place.carrier, actor });

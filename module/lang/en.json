@@ -2340,6 +2340,7 @@
       }
     },
     "SimpleTrap": {
+      "Model": "Simple trap",
       "Create": "Create a simple trap",
       "CreateHazard": "Create a simple hazard",
       "Head": "Simple trap",
@@ -2445,7 +2446,8 @@
       "Mark": "Mark as trap (DAS)",
       "Unmark": "Remove the trap mark (DAS)",
       "Marked": "« {name} » is marked as a trap: dropped on the scene by the GM, it places a trap.",
-      "Unmarked": "« {name} » is no longer marked as a trap: dropped on the scene, it falls on the ground as loot."
+      "Unmarked": "« {name} » is no longer marked as a trap: dropped on the scene, it falls on the ground as loot.",
+      "UnmarkedActor": "« {name} » is no longer marked as a trap: dropped on the scene, it places a creature's token."
     },
     "TrapTool": {
       "TitleHazard": "Create a hazard (DAS)",

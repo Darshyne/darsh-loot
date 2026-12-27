@@ -64,7 +64,8 @@ import { registerStolenMark } from "./runtime/stolen-mark.mjs";
 import { registerNecromancyInit, registerNecromancy, requestAnimate, raisable } from "./runtime/necromancy.mjs";
 import { registerDropInit, registerDrop, requestDrop, requestDropCoins, dropEnabled } from "./runtime/drop.mjs";
 import { registerTrapDrop } from "./runtime/trap-drop.mjs";
-import { registerTrapItemMark } from "./runtime/trap-item-mark.mjs";
+import { registerTrapMark } from "./runtime/trap-mark.mjs";
+import { registerSimpleModelInit, ensureSimpleModel } from "./runtime/simple-trap-drop.mjs";
 import { registerTrapToolInit } from "./runtime/trap-tool.mjs";
 import { registerDropFx } from "./runtime/drop-fx.mjs";
 import { registerThrow } from "./runtime/throw.mjs";
@@ -116,7 +117,8 @@ Hooks.once("init", () => {
   registerTheft();
   registerNecromancyInit();
   registerDropInit();
-  registerTrapItemMark();   // lot 5a: « Mark as trap (DAS) » in the items sidebar (its hook runs before ready)
+  registerTrapMark();   // lot 5a, TRP-168: « Mark as trap (DAS) » in the items and actors sidebars (their hooks run before ready)
+  registerSimpleModelInit();   // TRP-168: the « Simple trap » actor, made once per world
   registerTrapToolInit();   // TRP-137: « Create a hazard » among the regions tools
   registerTradeInit();
   registerShopInit((source, looter) => openSource(source, looter));
@@ -168,6 +170,7 @@ Hooks.once("ready", () => {
   registerNecromancy();
   registerDrop();
   registerTrapDrop();   // lot 5a: a trap actor or item dropped places a trap token
+  ensureSimpleModel().catch(err => log.warn("simple trap: its model was not made:", err.message));
   registerDropFx();
   registerThrow();
   registerTrade();

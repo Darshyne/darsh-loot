@@ -2340,6 +2340,7 @@
       }
     },
     "SimpleTrap": {
+      "Model": "Piège simple",
       "Create": "Créer un piège simple",
       "CreateHazard": "Créer un danger simple",
       "Head": "Piège simple",
@@ -2444,8 +2445,9 @@
       "Name": "Piège — {name}",
       "Mark": "Marquer comme piège (DAS)",
       "Unmark": "Retirer la marque de piège (DAS)",
-      "Marked": "L'acteur « {name} » est marqué comme piège : glissé sur la scène par le MJ, il pose un piège.",
-      "Unmarked": "L'acteur « {name} » n’est plus marqué comme piège : glissé sur la scène, il tombe au sol comme butin."
+      "Marked": "« {name} » porte la marque de piège : un glisser du MJ sur la scène pose un piège.",
+      "Unmarked": "« {name} » ne porte plus la marque de piège : un glisser sur la scène pose du butin au sol.",
+      "UnmarkedActor": "« {name} » ne porte plus la marque de piège : un glisser sur la scène pose un token de créature."
     },
     "TrapTool": {
       "TitleHazard": "Créer un danger (DAS)",
