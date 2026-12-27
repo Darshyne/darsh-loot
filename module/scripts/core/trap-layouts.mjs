@@ -51,10 +51,10 @@ export function gridKind(gridType) {
 
 /**
  * What a layout does when the trap goes off.
- * @returns {"region"|"opener"|"openerAround"|"custom"}
+ * @returns {"region"|"opener"|"openerAround"|"custom"|"attack"}
  */
 export function layoutRule(id) {
-  if ( (id === "opener") || (id === "openerAround") || (id === "custom") ) return id;
+  if ( ["opener", "openerAround", "custom", "attack"].includes(id) ) return id;   // « attack »: core/trap-attack-area.mjs (TRP-157)
   return "region";
 }
 

@@ -1241,6 +1241,18 @@
     "TrapMask": {
       "AlsoOut": "Aussi désactivé (hors jeu), par un élément partagé : {names}."
     },
+    "TrapAttack": {
+      "Layout": "La zone de l'attaque",
+      "Card": "La zone de l'attaque",
+      "Hint": "Posée à partir du token quand le piège se déclenche, telle que l'attaque la définit et jusqu'aux murs : toute créature à l'intérieur est touchée, quelle que soit celle qui déclenche le piège. Avant cela, les joueurs ne voient que le déclencheur.",
+      "NoArea": "L'attaque de ce piège n'a pas de zone : seule la créature qui le déclenche est touchée.",
+      "Aim": {
+        "Label": "Visée",
+        "triggerer": "Vers la créature qui déclenche le piège",
+        "facing": "Dans la direction du token",
+        "Mark": "La flèche sur le token montre la direction ; elle tourne avec lui."
+      }
+    },
     "TrapReady": {
       "Title": "{name} : le piège s'est déclenché, mais il n'a rien à lancer. Aucun jet n'a été fait.",
       "none": "Aucun piège n'est choisi. Si vous racontez vous-même son effet, il n'y a rien à faire. Sinon, ouvrez ses réglages et répondez à « Quel piège ? ».",

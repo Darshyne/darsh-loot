@@ -30,6 +30,9 @@ describe("every setting of a trap token", () => {
     triggerRegion: out => expect(out.behavior.system.triggerRegion).toBe(TRIGGER),
     effectRegion: out => { expect(out.behavior.system.effectRegion).toBeNull(); expect(out.links.area).toBe("named"); },
     "source.uuid": out => expect(out.behavior.system.source.uuid).toBe(ORIGIN),
+    // TRP-157: a zone trap has no attack area of its own (this conversion is to be retired, TRP-154).
+    effectOn: out => expect(out.behavior.system).not.toHaveProperty("effectOn"),
+    aim: out => expect(out.behavior.system).not.toHaveProperty("aim"),
     handout: out => expect(out.behavior.flags["darsh-loot"].handout).toEqual(HANDOUT)
   };
   const out = convert(RAW, { flags: { handout: HANDOUT }, links: { trigger: TRIGGER, area: AREA, origin: ORIGIN } });

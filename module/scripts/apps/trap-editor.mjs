@@ -9,7 +9,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { setDraftValue, setSpotDc, setSourceLike, numberProblem } from "../core/trap-draft.mjs";
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
 import { editorContext, defaultName } from "./trap-editor-context.mjs";
-import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, exportedArea, importedArea } from "./trap-editor-area.mjs";
+import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, setAim, exportedArea, importedArea } from "./trap-editor-area.mjs";
 import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap, newTrap } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
 import { SCENE_ACTIONS } from "./trap-editor-scene.mjs";
@@ -124,6 +124,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     const now = event.target.closest?.("[data-apply]");
     if ( now ) return applyNow(this, now);   // lot 4c: written at once, not in the draft
     if ( event.target.dataset?.area === "length" ) return setLayoutLength(this, event.target.value);
+    if ( event.target.dataset?.area === "aim" ) return setAim(this, event.target.value);   // TRP-158
     const el = event.target.closest?.("[data-draft]");
     if ( !el ) return;
     const path = el.dataset.draft;

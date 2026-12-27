@@ -22,6 +22,8 @@ import { layoutsFor, layoutShapes, layoutCells, layoutRule, doorRotations, doorA
 import { autoRegionOf, trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { trapsOfElement, outsideUsers } from "../adapter/trap-group.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
+import { ATTACK_AREA, ATTACK_LAYOUT, strikesWithArea } from "../core/trap-attack-area.mjs";
+import { attackAreaInfo, refreshAimMark } from "./trap-attack-area.mjs";
 import { pieceCss, FORMER_AREA_COLORS, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 
 /** The colour of an effect area made here: the effect area's, orange (TRP-122). */
@@ -152,7 +154,10 @@ export function areaInfo(carrier) {
   const rotations = (carrier.kind === "door") ? doorRotations(carrier.doc.c) : [0, 1, 2, 3];
   const layouts = layoutsFor(lc, carrier.scene.grid.type);
   const place = placeOf(carrier, carrier.draft, rotations[0]);
-  let current = null;
+  // TRP-157: a token whose attack has an area of its own may strike with it, first of the choices.
+  const attacks = (carrier.kind === "token") && strikesWithArea(carrier.draft);
+  if ( attacks || attackAreaInfo(carrier, carrier.draft)?.found ) layouts.unshift(ATTACK_LAYOUT);
+  let current = attacks ? { id: ATTACK_AREA, rotation: 0, length: null } : null;
   const flag = place.target?.getFlag(MODULE_ID, "layout");
   if ( flag?.id ) {
     const at = placeOf(carrier, carrier.draft, flag.rotation);
@@ -205,6 +210,7 @@ export const areaPreviewState = () => (drawn ? { ...drawn } : null);
  */
 export function refreshAreaPreview() {
   erase();
+  refreshAimMark();   // TRP-158
   if ( !shown || !canvas.ready ) return;
   const { carrier, draft, area } = shown;
   if ( canvas.scene !== carrier.scene ) return;

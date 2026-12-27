@@ -6,8 +6,8 @@
     {{#each area.layouts}}
       <button type="button" data-action="areaLayout" data-layout="{{id}}" aria-pressed="{{#if chosen}}true{{else}}false{{/if}}"
               class="{{#if chosen}}active{{/if}}" {{#if disabled}}disabled{{/if}}>
-        {{#if custom}}
-          <i class="fa-solid fa-pen-ruler dlo-trap-area-custom" inert></i>
+        {{#if icon}}
+          <i class="{{icon}} dlo-trap-area-custom" inert></i>
         {{else}}
           <span class="dlo-grid" style="grid-template-columns:repeat({{thumb.cols}},{{size}}px)" inert>
             {{#each thumb.cells}}<i class="{{this}}" style="width:{{../size}}px;height:{{../size}}px"></i>{{/each}}
@@ -34,5 +34,16 @@
       <i class="fa-solid fa-rotate-right" inert></i> {{localize "DLO.TrapArea.Rotate"}}
     </button>
   </div>
+  {{#if area.attack}}
+    {{#if area.attack.directional}}
+      <div class="form-group">
+        <label>{{localize "DLO.TrapAttack.Aim.Label"}}</label>
+        <div class="form-fields"><select data-area="aim">{{selectOptions area.attack.aims selected=area.attack.aim}}</select></div>
+        {{#if area.attack.facing}}<p class="hint">{{localize "DLO.TrapAttack.Aim.Mark"}}</p>{{/if}}
+      </div>
+    {{/if}}
+    <p class="hint">{{area.attack.hint}}</p>
+  {{else}}
   <p class="hint">{{#if area.aroundHint}}{{localize "DLO.TrapArea.AroundHint"}}{{else}}{{words.areaHint}}{{/if}}{{#if area.centreHint}} {{localize "DLO.TrapArea.CentreHint"}}{{/if}}</p>
+  {{/if}}
 </fieldset>

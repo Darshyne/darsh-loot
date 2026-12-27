@@ -7,6 +7,7 @@ import { loc } from "../shared.mjs";
 import { sourceTile } from "../adapter/trap-origin.mjs";
 import { docName } from "../adapter/trap-group.mjs";
 import { describeElement } from "../core/trap-elements.mjs";
+import { strikesWithArea } from "../core/trap-attack-area.mjs";
 
 const ICONS = { Region: "fa-solid fa-draw-polygon", Tile: "fa-solid fa-image", Token: "fa-solid fa-user", Wall: "fa-solid fa-door-closed" };
 const KIND_LABEL = { Region: "TrapEditor.Element.Region", Tile: "TrapEditor.Element.Tile", Token: "TrapEditor.Element.Token" };
@@ -61,6 +62,7 @@ export function cardsContext(app) {
 
   let area;
   if ( kind === "zone" ) area = card(null, ownRegion());
+  else if ( strikesWithArea(d) ) area = card(null, itself("fa-solid fa-bolt", "TrapAttack.Card"));   // TRP-157
   else area = card(d.effectRegion, itself("fa-solid fa-user", ["container", "door"].includes(kind) ? "TrapEditor.Element.Opener" : "TrapEditor.Element.TokenCells"));
 
   return { trigger, origin, area, state: stateContext(d) };

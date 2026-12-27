@@ -13,6 +13,7 @@
 import { MODULE_ID, loc } from "../shared.mjs";
 import { normalizeTrap, isTrapCreatureType } from "../core/traps.mjs";
 import { isHazard } from "../core/hazards.mjs";
+import { strikesWithArea } from "../core/trap-attack-area.mjs";
 import { activatesOn } from "../core/mechanisms.mjs";
 import { normalizeHidden, concealed, pointSegmentDistance, closestOnSegment, stepToward } from "../core/hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, sceneTraps } from "./trap-behavior.mjs";
@@ -160,7 +161,7 @@ function tokenHandle(token, prefix, trap, hidden) {
     wall: null,
     token,
     triggerRegion: trigger ?? auto,
-    effectRegion: placed(trap.effectRegion, scene, ["Region"]) ?? auto,
+    effectRegion: placed(trap.effectRegion, scene, ["Region"]) ?? (strikesWithArea(trap) ? null : auto),   // TRP-157: no region then
     source: sourceOf(sourceDoc, trap, hidden),
     trap: { ...trap, activity: trap.activity ?? "", minSize: trap.minSize ?? "sm", initiative: trap.initiative ?? 20 },
     hidden: normalizeHidden(hidden),

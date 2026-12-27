@@ -45,6 +45,7 @@ import { registerTrapDoors } from "./runtime/trap-door.mjs";
 import { registerTrapLid } from "./runtime/trap-lid.mjs";
 import { registerTrapRelease } from "./runtime/trap-release.mjs";
 import { registerTrapReady } from "./runtime/trap-ready.mjs";
+import { registerTrapAttackArea } from "./runtime/trap-attack-area.mjs";
 import { registerTrapSound } from "./runtime/trap-sound.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
@@ -134,6 +135,7 @@ Hooks.once("ready", () => {
   registerTrapDelete();
   registerTrapCopies();   // lot 5d: the message naming the copy kept of a converted trap token
   registerTrapReady();
+  registerTrapAttackArea();   // TRP-157: a trap token whose attack has an area of its own
   registerTrapRelease();
   registerTrapLid();
   registerTrapDoors();

@@ -7,6 +7,7 @@
 import { loc } from "../shared.mjs";
 import { layoutThumb, layoutRule, clampLength, LAYOUT_LENGTHS, gridKind } from "../core/trap-layouts.mjs";
 import { setDraftValue } from "../core/trap-draft.mjs";
+import { ATTACK_AREA } from "../core/trap-attack-area.mjs";
 
 /** Label key of each layout (written out, for the translation tests); a hex grid has its own words for the sizes. */
 const LABELS = {
@@ -14,7 +15,7 @@ const LABELS = {
   ring: "TrapArea.Layout.ring", pit: "TrapArea.Layout.pit", line: "TrapArea.Layout.line", corridor: "TrapArea.Layout.corridor",
   cone: "TrapArea.Layout.cone", custom: "TrapArea.Layout.custom", opener: "TrapArea.Layout.opener",
   openerAround: "TrapArea.Layout.openerAround", front: "TrapArea.Layout.front", frontCone: "TrapArea.Layout.frontCone",
-  sides: "TrapArea.Layout.sides", around3: "TrapArea.Layout.around3", around5: "TrapArea.Layout.around5"
+  attack: "TrapAttack.Layout", sides: "TrapArea.Layout.sides", around3: "TrapArea.Layout.around3", around5: "TrapArea.Layout.around5"
 };
 const HEX_LABELS = { single: "TrapArea.Hex.single", area3: "TrapArea.Hex.area3", area5: "TrapArea.Hex.area5",
   around3: "TrapArea.Hex.around3", around5: "TrapArea.Hex.around5" };
@@ -47,7 +48,22 @@ function thumbContext(app, layout) {
   const key = ((gridKind(app.carrier.scene?.grid.type) === "hex") && HEX_LABELS[layout.id]) || LABELS[layout.id];
   const thumb = layoutThumb(layout.id, { carrier: info.carrier, rotation, length });
   const size = thumb ? Math.max(5, Math.min(11, Math.floor(70 / Math.max(thumb.cols, thumb.cells.length / thumb.cols)))) : 0;
-  return { id: layout.id, chosen, disabled: !!info.blocked && (layout.rule === "region"), label: loc(key, { n: length ?? "", obj }), thumb, size, custom: layout.id === "custom" };
+  return { id: layout.id, chosen, disabled: !!info.blocked && (layout.rule === "region"), label: loc(key, { n: length ?? "", obj }), thumb, size,
+    icon: { custom: "fa-solid fa-pen-ruler", [ATTACK_AREA]: "fa-solid fa-bolt" }[layout.id] ?? "" };
+}
+
+/** TRP-157, TRP-158: what the block says of the attack's own area, when it is chosen: its hint, « Aim » for a line or a cone. */
+function attackContext(app) {
+  if ( app.area?.id !== ATTACK_AREA ) return null;
+  const { found, directional } = app.actions.attackArea?.(app.draft) ?? {};
+  return { hint: loc(found ? "TrapAttack.Hint" : "TrapAttack.NoArea"), directional: !!directional, aim: app.draft.aim, facing: app.draft.aim === "facing",
+    aims: { triggerer: loc("TrapAttack.Aim.triggerer"), facing: loc("TrapAttack.Aim.facing") } };
+}
+
+/** « Aim » chosen: kept in the draft, its arrow shown or taken off the scene (runtime/trap-attack-area.mjs). */
+export function setAim(app, value) {
+  app.draft = setDraftValue(app.draft, "aim", value);
+  refresh(app);
 }
 
 /** The block's context, or null when the carrier has none (a prototype token: no scene). */
@@ -64,14 +80,15 @@ export function areaContext(app) {
     aroundHint: id === "openerAround",
     // A region counts a creature by its centre; « the opener and their neighbours » counts the squares stood on (its own hint).
     centreHint: chosen?.rule === "region",
-    opener: ["container", "door"].includes(info.carrier)
+    opener: ["container", "door"].includes(info.carrier),
+    attack: attackContext(app)
   };
 }
 
 /** Lot 4d: the area as « Export » carries it — the layout shown, « custom » for an area not made by a layout, null without the block. */
 export function exportedArea(app) {
   if ( !app.areaInfo ) return null;
-  return app.area ? { ...app.area } : "custom";
+  return (app.area && (app.area.id !== ATTACK_AREA)) ? { ...app.area } : "custom";   // the attack's own area is not carried (TRP-157)
 }
 
 /**
@@ -121,7 +138,10 @@ export function chooseLayout(app, id) {
   }
   const keep = app.area?.id === id;
   app.area = { id, rotation: keep ? app.area.rotation : info.rotations[0], length: keep ? app.area.length : (LAYOUT_LENGTHS[id]?.default ?? null) };
-  if ( layoutRule(id) !== "region" ) app.draft = setDraftValue(setDraftValue(app.draft, "effectMode", id), "effectRegion", null);
+  // TRP-157: the token's own choice; leaving it for a preset finds the effect area the trap had.
+  if ( id === ATTACK_AREA ) app.draft = setDraftValue(setDraftValue(app.draft, "effectOn", ATTACK_AREA), "effectRegion", null);
+  else if ( info.carrier === "token" ) app.draft = setDraftValue(setDraftValue(app.draft, "effectOn", app.initial.effectOn), "effectRegion", app.initial.effectRegion);
+  else if ( layoutRule(id) !== "region" ) app.draft = setDraftValue(setDraftValue(app.draft, "effectMode", id), "effectRegion", null);
   else if ( info.carrier === "container" || info.carrier === "door" ) app.draft = setDraftValue(app.draft, "effectMode", "opener");
   refresh(app);
 }

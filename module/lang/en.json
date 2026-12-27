@@ -1241,6 +1241,18 @@
     "TrapMask": {
       "AlsoOut": "Also disabled (out of play), through an element they share with it: {names}."
     },
+    "TrapAttack": {
+      "Layout": "The attack's own area",
+      "Card": "The attack's own area",
+      "Hint": "Laid from the token when the trap goes off, as the attack defines it and as far as the walls: every creature inside is hit, whoever set the trap off. Before that, players see only the trigger.",
+      "NoArea": "This trap's attack has no area: only the creature that sets it off is hit.",
+      "Aim": {
+        "Label": "Aim",
+        "triggerer": "At whoever sets it off",
+        "facing": "Where the token faces",
+        "Mark": "The arrow on the token shows the direction; it turns with the token."
+      }
+    },
     "TrapReady": {
       "Title": "{name}: the trap went off, but it has nothing to launch. Nothing was rolled.",
       "none": "No trap is chosen. If you describe its effect yourself, there is nothing to do. Otherwise, open its settings and answer “Which trap?”.",

@@ -152,6 +152,35 @@ export const engineGivenTargetsMessage = (targetModes=null) => ({ data: { flags:
 } } } });
 
 /**
+ * TRP-157: an attack rolled by a trap token is judged as a trap's without a token: what the engine added for the place, the sight and
+ * the condition of its « attacker » is taken off (Advantage of an attacker nobody sees, a creature next to it…), at the end of
+ * `dnd5e.preRollAttackV2`. Kept: a reaction played against the roll, and the Advantage or Disadvantage the GM gave per target.
+ * @param {object} config         the roll configuration (its first roll)
+ * @param {object} messageConfig
+ */
+export function engineForgetAttacker(config, messageConfig) {
+  const flags = messageConfig?.data?.flags?.[ENGINE_ID];
+  const roll = config.rolls?.[0];
+  if ( !flags || !roll ) return;
+  const usage = game.messages.get(messageConfig.data?.system?.origin);
+  const modes = new Set((usage?.flags?.[ENGINE_ID]?.targetModes ?? []).filter(m => [...game.user.targets].some(t => t.document.uuid === m.token)).map(m => m.mode));
+  const mods = flags.modifiers;
+  if ( mods?.agreed ) {
+    for ( const side of ["advantage", "disadvantage"] ) {
+      const kept = (mods[side] ?? []).filter(r => r.who === "reaction");
+      if ( mods[side]?.length && !kept.length && !modes.has(side) ) roll.options[side] = false;
+      mods[side] = kept;
+    }
+  }
+  if ( mods && !mods.advantage?.length && !mods.disadvantage?.length ) delete flags.modifiers;
+  for ( const b of flags.bonuses ?? [] ) {
+    const at = roll.parts?.lastIndexOf(b.formula) ?? -1;
+    if ( at >= 0 ) roll.parts.splice(at, 1);
+  }
+  delete flags.bonuses;
+}
+
+/**
  * Évènements dans l'initiative (son §250, 0.265.0) : un combattant temporaire sans token ni acteur, à l'initiative fixe ; le moteur émet
  * `dnd5e-combat.eventTurn` (`{ combat, combatant, key, data }`) chez le MJ actif quand vient son tour, et le retire après son dernier
  * round. null sans cette API (moteur plus ancien).
