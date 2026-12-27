@@ -8,7 +8,7 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { HIDDEN_SKILLS, discoveryKey } from "../core/hidden.mjs";
-import { engineHiddenRoll } from "../adapter/engine.mjs";
+import { engineHiddenRoll, engineSearchDie } from "../adapter/engine.mjs";
 import { docName } from "../adapter/trap-group.mjs";
 import { showDiceLocally } from "../adapter/dice.mjs";
 import { aimName } from "./search-aim.mjs";
@@ -29,14 +29,17 @@ const hiddenRollCard = token => ChatMessage.implementation.create({
  * and the total to the player. `perception`: the engine's total when it rolled Perception itself. Otherwise the « ??? » card is
  * posted here, and the 3D dice of Perception roll on this GM's screen alone. The other skills show no dice and make nothing wait: the
  * players would see that this search takes longer.
- * @returns {Promise<Record<string, number|null>>}   skill → total
+ * `die` (OBJ-60): what the player chose to add; it counts for every roll, and is already in `perception`.
+ * @returns {Promise<{ totals: Record<string, number|null>, before: Record<string, number|null> }>}   by skill, with and without the die
  */
-export async function rollSearch(token, skills, perception=null) {
-  const merged = Number.isFinite(perception), totals = {};
+export async function rollSearch(token, skills, perception=null, die=null) {
+  const merged = Number.isFinite(perception), totals = {}, before = {};
   let shown = null;
   for ( const skill of skills ) {
-    if ( merged && (skill === "prc") ) { totals.prc = perception; continue; }
-    const roll = (await token.actor.rollSkill({ skill, rolls: [{ options: engineHiddenRoll() }] }, { configure: false }, { create: false }))?.[0];
+    if ( merged && (skill === "prc") ) { totals.prc = perception; before.prc = die?.before ?? null; continue; }
+    const helped = die ? await engineSearchDie.roll(token.actor, skill, die) : null;
+    const roll = helped?.roll ?? (await token.actor.rollSkill({ skill, rolls: [{ options: engineHiddenRoll() }] }, { configure: false }, { create: false }))?.[0];
+    before[skill] = helped?.before ?? null;
     totals[skill] = roll?.total ?? null;
     if ( skill === "prc" ) shown = roll;
   }
@@ -44,7 +47,7 @@ export async function rollSearch(token, skills, perception=null) {
     await hiddenRollCard(token);
     await showDiceLocally(shown);
   }
-  return totals;
+  return { totals, before };
 }
 
 /** A hidden thing in the GM's words: what it is, and its name when it has one. */
@@ -58,14 +61,18 @@ function thingLabel(thing) {
 /**
  * The message a search leaves the GMs (OBJ-57).
  * @param {TokenDocument} token
- * @param {Record<string, number|null>} totals
+ * @param {{ totals: Record<string, number|null>, before: Record<string, number|null> }} rolled   what `rollSearch` gave
  * @param {object[]} verdicts    core/search-report.mjs `judgeSearch`
  * @param {object|null} aim      the container or door of « Search for traps »
+ * @param {object|null} die      what was added to every roll (OBJ-61)
  */
-export async function reportSearch(token, totals, verdicts, aim=null) {
+export async function reportSearch(token, { totals, before }, verdicts, aim=null, die=null) {
   const skillName = skill => game.i18n.localize(HIDDEN_SKILLS[skill]);
   const title = aim ? loc("Hidden.Report.TitleAimed", { name: token.name, object: aimName(aim) }) : loc("Hidden.Report.Title", { name: token.name });
-  const rolls = Object.entries(totals).map(([skill, total]) => loc("Hidden.Report.Roll", { skill: skillName(skill), total: total ?? "—" }));
+  const rolls = Object.entries(totals).map(([skill, total]) => (die && Number.isFinite(before[skill]))
+    ? loc("Hidden.Report.RollAdded", { skill: skillName(skill), total: total ?? "—", before: before[skill] })
+    : loc("Hidden.Report.Roll", { skill: skillName(skill), total: total ?? "—" }));
+  if ( die ) rolls.unshift(loc(`Hidden.Report.Added.${die.kind}`, { die: die.label, formula: die.formula, total: die.total }));
   const lines = verdicts.map(({ thing, skill, dc, outcome }) => loc("Hidden.Report.Thing",
     { thing: thingLabel(thing), skill: skillName(skill), dc, outcome: loc(`Hidden.Report.Outcome.${outcome}`) }));
   const list = lines.length ? `<ul>${lines.map(line => `<li>${esc(line)}</li>`).join("")}</ul>`

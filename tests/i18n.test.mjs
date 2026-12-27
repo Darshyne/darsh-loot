@@ -11,7 +11,7 @@ import { join, relative, sep } from "node:path";
 import { ATTITUDES, STOLEN_POLICIES, RESTOCK_MODES } from "../module/scripts/core/shop.mjs";
 import { GENERIC_TABLES } from "../module/scripts/core/tables.mjs";
 import { discoveryKey } from "../module/scripts/core/hidden.mjs";
-import { judgeSearch } from "../module/scripts/core/search-report.mjs";
+import { judgeSearch, ADDED_KINDS } from "../module/scripts/core/search-report.mjs";
 import { difficultyOf } from "../module/scripts/core/theft.mjs";
 import { TABS } from "../module/scripts/core/settings-tabs.mjs";
 import { ACTIVATIONS, MECHANISM_MODES, ACTION_TYPES, ACTION_MODES } from "../module/scripts/core/mechanisms.mjs";
@@ -71,6 +71,7 @@ const DYNAMIC = {
   // OBJ-57: the message a search leaves the GMs (runtime/search-rolls.mjs), one line per hidden thing.
   "DLO.Hidden.Report.Outcome": [...new Set(judgeSearch([["prc", []], ["inv", []], ["prc", ["a"]]].map(([skill, tried]) => ({ hidden: { skill, dc: 10 }, tried })), "a", { prc: 10, inv: 9 })
     .map(v => v.outcome))],
+  "DLO.Hidden.Report.Added": ADDED_KINDS,
   "DLO.Hidden.Report.Kind": ["TrapDoor", ...new Set(["container", "macro", "mechanism", "scene", "document", "secret", "ethereal", "trap", "trapSource", "?"].map(discoveryKey))],
   "DLO.Hidden.Found": [...new Set(["container", "macro", "mechanism", "scene", "document", "secret", "ethereal", "trap", "?"].map(discoveryKey))],
   // Step 13: a « DAS · Mechanism »'s choices (adapter/zone-behaviors.mjs) and its action rows (apps/mechanism-config.mjs).

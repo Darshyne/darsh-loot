@@ -746,6 +746,12 @@
         "Title": "{name} fouille les environs (jets cachés aux joueurs)",
         "TitleAimed": "{name} cherche des pièges : {object} (jets cachés aux joueurs)",
         "Roll": "{skill} : {total}",
+        "RollAdded": "{skill} : {total} (sans l'ajout : {before})",
+        "Added": {
+          "die": "Dé ajouté à chaque jet : {die} ({formula}), +{total}",
+          "reroll": "Ajout à chaque jet : {die}, d20 relancé, meilleur résultat gardé",
+          "set": "Ajout à chaque jet : {die}, d20 remplacé par {total}"
+        },
         "Thing": "{thing}, {skill} DD {dc} : {outcome}",
         "Named": "{kind} « {name} »",
         "None": "Rien de caché à portée.",

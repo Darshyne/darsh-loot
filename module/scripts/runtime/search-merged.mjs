@@ -45,9 +45,9 @@ async function runBar(actor, token) {
 
 /**
  * The engine's Search was rolled on this client: judge the surroundings with its total. `alsoFound` (engines before it have none): whether
- * something was found, nothing more: something missed and nothing there are the same answer.
+ * something was found, nothing more (`die`, OBJ-60: what the player added to the search, for the other rolls): something missed and nothing there are the same answer.
  */
-function onSearched({ actor, token, total, alsoFound }={}) {
+function onSearched({ actor, token, total, alsoFound, die=null }={}) {
   const barDone = waited.has(actor?.uuid);
   const aimed = barDone ? waited.get(actor.uuid) : actor ? takeAim(actor) : null;
   waited.delete(actor?.uuid);
@@ -55,7 +55,7 @@ function onSearched({ actor, token, total, alsoFound }={}) {
   log.info(`one search: ${token.name} judges the surroundings with the engine's roll`);
   const aim = aimed ? fromUuidSync(aimed, { strict: false }) : null;
   if ( aimed && !aim ) { ui.notifications.warn(loc("Refus.Introuvable")); return; }   // gone meanwhile: not a search of everything around
-  const search = requestSearch(token, { perception: total, aim, waited: barDone });
+  const search = requestSearch(token, { perception: total, aim, waited: barDone, die });
   if ( Array.isArray(alsoFound) ) alsoFound.push(search.then(result => result?.found > 0));
   return search;
 }

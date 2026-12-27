@@ -1,7 +1,7 @@
 /**
  * OBJ-55 to OBJ-59: the rolls of a search are hidden from the player and given to the GMs, « One Search » off then on. A real PLAYER
  * client searches; it records its notices, its floating texts, every chat message drawn on its screen, its 3D dice and its windows. The
- * character has Heroic Inspiration, and totals nobody can mistake: about -5000 in Perception, -7000 in Investigation.
+ * character has nothing to spend (with something: fouille-ajouter-un-de.mjs), and totals nobody can mistake: about -5000 in Perception, -7000 in Investigation.
  *  1. nothing hidden within reach: a card with question marks, no total anywhere; the GMs' message says nothing is hidden, with Perception;
  *  2. a cache found with Investigation, missed: word for word the same screen as 1.; the GMs' message gives both totals, its DC, « missed »;
  *  3. the same cache searched again: the same screen; the GMs read « already tried », and Investigation is not rolled;
@@ -68,7 +68,7 @@ export default {
       await scene.view();
       for ( let i = 0; i < 60 && ((canvas.scene?.id !== scene.id) || !canvas.ready); i++ ) await new Promise(r => setTimeout(r, 250));
       const actor = await Actor.implementation.create({ name: "DAS hidden searcher", type: "character", flags: TEST, ownership: { default: 0, [user.id]: 3 },
-        system: { attributes: { inspiration: true }, skills: { prc: { bonuses: { check: "-5000" } }, inv: { bonuses: { check: "-7000" } } } } });
+        system: { attributes: { inspiration: false }, skills: { prc: { bonuses: { check: "-5000" } }, inv: { bonuses: { check: "-7000" } } } } });
       if ( !actor.items.some(i => i.flags?.["${CORE}"]?.basicAction === "search") ) await actor.createEmbeddedDocuments("Item", [game.modules.get("${CORE}").api.basics.data("search")]);
       const [token] = await scene.createEmbeddedDocuments("Token", [{ ...(await actor.getTokenDocument({ x: 500, y: 500 })).toObject(), actorLink: true, disposition: 1 }]);
       const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "Hidden rolls cache", flags: TEST, shapes: [{ type: "rectangle", x: 600, y: 500, width: 100, height: 100 }],
@@ -101,7 +101,7 @@ export default {
         const b = fromUuidSync(args.cache);
         if ( args.forget && b.getFlag("${LOOT}", "tried") ) await b.unsetFlag("${LOOT}", "tried");
         await b.update({ "system.hidden.found": !args.hidden });
-        await game.actors.get(args.actor).update({ "system.skills.inv.bonuses.check": args.bonus, "system.attributes.inspiration": true });
+        await game.actors.get(args.actor).update({ "system.skills.inv.bonuses.check": args.bonus, "system.attributes.inspiration": false });
         await new Promise(r => setTimeout(r, 500)); return true;`, { merge, hidden, forget, bonus });
       const since = await gm("return Date.now();");
       const screen = await ctx.asPlayer(PLAY, s);

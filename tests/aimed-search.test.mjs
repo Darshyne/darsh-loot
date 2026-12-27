@@ -239,3 +239,71 @@ describe("« One Search »: the aim travels with the use", () => {
     expect(tried(b)).toEqual([]);
   });
 });
+
+describe("OBJ-60, OBJ-61: a die added to the search", () => {
+  const die = { kind: "die", label: "Bardic Inspiration", formula: "1d8", total: 6 };
+  let asked, helped, onAsk;
+  const withEngine = given => {
+    asked = 0; helped = []; onAsk = null;
+    const plain = game.modules.get;
+    game.modules.get = id => ((id === "dnd5e-combat") ? { active: true, api: { budget: { issues: () => [], spend: async () => true }, searchDie: { available: () => !!given,
+      ask: async () => { asked++; expect(rolls).toEqual([]); onAsk?.(); return given; },
+      roll: async (actor, skill, d) => { helped.push([skill, d]); return { roll: { total: total + d.total }, total: total + d.total, before: total }; } } } } : plain.call(game.modules, id));
+    return () => { game.modules.get = plain; };
+  };
+  const reports = () => chat.filter(m => m.flags?.["darsh-loot"]?.searchReport), others = () => chat.filter(m => !m.flags?.["darsh-loot"]?.searchReport);
+
+  it("« One Search » off: asked once before any roll, counted on every one; only the GMs read it", async () => {
+    const restore = withEngine(die), a = door("a", 100, trapped("inv"));
+    try {
+      total = 10; chat.length = 0;
+      expect(await search(null)).toEqual({ found: 1 });   // 16 against DC 15
+      expect([asked, helped]).toEqual([1, [["prc", die], ["inv", die]]]);
+      expect(found(a)).toBe(true);
+      expect(reports()[0].content).toContain("Report.Added.die");
+      expect(reports()[0].content.match(/Report\.RollAdded/g)).toHaveLength(2);
+      expect(JSON.stringify(others())).not.toMatch(/Report|Bardic|16/);
+    } finally { restore(); }
+  });
+
+  it("nothing chosen: the rolls and the report of always", async () => {
+    const restore = withEngine(null);
+    try {
+      chat.length = 0;
+      await search(null);
+      expect([asked, helped, rolls]).toEqual([1, [], ["prc silent"]]);
+      expect(reports()[0].content).not.toMatch(/Added/);
+    } finally { restore(); }
+  });
+
+  it("moving while the window is open does not change what is searched", async () => {
+    const restore = withEngine(die), a = door("a", 100, trapped()), far = door("far", 3000, trapped());
+    try {
+      total = 30;
+      onAsk = () => { token._source.x = 3000; };
+      expect(await search(null)).toEqual({ found: 1 });
+      expect([found(a), found(far)]).toEqual([true, false]);
+    } finally { restore(); }
+  });
+
+  it("« One Search » on: not asked again; the Core's choice counts for the other rolls", async () => {
+    const restore = withEngine(die), a = door("a", 100, trapped("arc"));
+    try {
+      settings.searchMerge = true; total = 10; chat.length = 0;
+      await CONFIG.queries["darsh-loot.search"]({ token: token.uuid, delayMs: 0, perception: 14, die: { ...die, before: 8 } }, { user: GM });
+      expect([asked, helped.map(([skill]) => skill)]).toEqual([0, ["arc"]]);
+      expect(found(a)).toBe(true);
+      expect(reports()[0].content.match(/Report\.RollAdded/g)).toHaveLength(2);
+    } finally { restore(); }
+  });
+
+  it("what a client sends back must be one of the three kinds: anything else counts for nothing", async () => {
+    const restore = withEngine(null);
+    try {
+      settings.searchMerge = true; chat.length = 0;
+      await CONFIG.queries["darsh-loot.search"]({ token: token.uuid, delayMs: 0, perception: 14, die: { kind: "found", total: 99 } }, { user: GM });
+      expect(helped).toEqual([]);
+      expect(reports()[0].content).not.toMatch(/Added/);
+    } finally { restore(); }
+  });
+});
