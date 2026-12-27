@@ -130,7 +130,7 @@ export function normalizeTrap(raw={}) {
     rearm: REARMS.includes(raw.rearm) ? raw.rearm : d.rearm,
     delay: num(raw.delay, d.delay, 0),
     triggeredAt: (Number.isFinite(Number(raw.triggeredAt)) && (raw.triggeredAt !== null) && (raw.triggeredAt !== "")) ? Number(raw.triggeredAt) : null,
-    disarmDc: Math.min(40, Math.round(num(raw.disarmDc, d.disarmDc, 1))),
+    disarmDc: (raw.disarmDc === null) ? null : Math.min(40, Math.round(num(raw.disarmDc, d.disarmDc, 1))),   // TRP-176: null, emptied by the GM
     failure: (raw.failure === "nothing") ? "nothing" : "trigger",
     disarmed: (raw.disarmed === true) || (raw.destroyed === true),   // TRP-147: a destroyed trap neither goes off nor is disarmed
     destroyed: raw.destroyed === true,

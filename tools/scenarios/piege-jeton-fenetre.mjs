@@ -66,7 +66,7 @@ export default {
       await open(); await type('[data-draft="disarmDc"]', ""); await save(); await close(); out.emptied = settings().disarmDc; return out;`);
     ctx.log(`saved: ${show(saved)}`);
     ctx.expect(saved?.dc === 14 && saved.state === "disarmed", "a DC typed is saved; the state set before is kept");
-    ctx.expect(saved?.emptied === 1, "emptied: no DC again");
+    ctx.expect(saved?.emptied === null, "emptied: no DC stored (TRP-176)");
 
     const chest = await gm(`
       const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "Test chest", shapes: [{ type: "rectangle", x: 900, y: 400, width: 100, height: 100 }],

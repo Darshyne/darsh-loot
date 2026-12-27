@@ -39,6 +39,7 @@ import { trapReplacing } from "../adapter/trap-backup.mjs";
 import { trapChecks, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
 import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
+import { disarmSucceeds } from "../core/trap-disarm.mjs";
 import { trapGroupEntries } from "./trap-mask.mjs";
 import { trapTokenEntries } from "./trap-token-menu.mjs";
 import { isHazard, disarmRefused, hazardStrike, refuseHazardDisarm, disarmableHandle } from "./hazards.mjs";
@@ -484,7 +485,7 @@ async function handleDisarm({ behavior: uuid, looter: looterUuid, total }, { use
   if ( h.trap.disarmed ) return { ok: true };
   // 0.17.1 : l'issue se voit et s'entend chez tous — carte publique, texte flottant au-dessus du token, son (runtime/feedback.mjs).
   const names = { name: looter.name ?? "", trap: publicTrapName(h) };
-  if ( Number(total) >= h.trap.disarmDc ) {
+  if ( disarmSucceeds(h.trap, total) ) {
     await h.update({ disarmed: true, armed: false });
     log.info(`trap ${h.name || h.kind}: disarmed by ${looter.name} (${total})`);
     await feedbackCard(looter, loc("TrapZone.DisarmCard", names), { kind: "gain", sound: SOUNDS.success, float: loc("TrapZone.FloatDisarmed") });

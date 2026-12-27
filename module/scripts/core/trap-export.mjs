@@ -190,6 +190,7 @@ const IMPORT_MAX = { height: 1000, delay: 525600 };   // 1,000 units; one year
 
 /** Does this value from a file fit the window's field exactly (type, bounds, choices)? A value that does not is refused, not coerced. */
 export function valueFits(path, value) {
+  if ( (path === "disarmDc") && (value === null) ) return true;   // TRP-176: no DC
   if ( NUMBERS.has(path) ) return (typeof value === "number") && Number.isFinite(value) && !numberProblem(path, value)
     && !(value > (IMPORT_MAX[path] ?? Infinity));
   if ( BOOLEANS.has(path) ) return typeof value === "boolean";

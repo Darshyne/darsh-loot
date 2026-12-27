@@ -3,7 +3,7 @@
  * (core/trap-disarm.mjs). Rolled by the disarmer's client, dice shown, no dialog; the GM compares the total to the DC
  * (runtime/traps.mjs `handleDisarm`).
  */
-import { disarmCheckOf } from "../core/trap-disarm.mjs";
+import { disarmCheckOf, hasDisarmDc } from "../core/trap-disarm.mjs";
 
 /**
  * @param {Actor} actor       the disarmer
@@ -11,7 +11,7 @@ import { disarmCheckOf } from "../core/trap-disarm.mjs";
  * @returns {Promise<D20Roll[]|null>}
  */
 export function rollDisarm(actor, trap) {
-  const target = trap.disarmDc;
+  const target = hasDisarmDc(trap) ? trap.disarmDc : undefined;   // TRP-176: rolled all the same, the card then judges nothing
   if ( disarmCheckOf(trap) === "arc" ) return actor.rollSkill({ skill: "arc", target }, { configure: false });
   return actor.rollToolCheck({ tool: "thief", target }, { configure: false });
 }

@@ -35,10 +35,11 @@ Le piège a besoin d'un **acteur** qui porte l'activité à lancer :
 
 Dupliqué dans la barre latérale (**« Dupliquer »** de Foundry), un acteur piège devient un piège à part entière, libre à modifier.
 
-> **DD de désamorçage 1 ?** C'est voulu. Un piège du Guide du maître dont le texte prévoit un test d'Escamotage (l'aiguille
+> **Pas de DD de désamorçage ?** C'est voulu. Un piège du Guide du maître dont le texte prévoit un test d'Escamotage (l'aiguille
 > empoisonnée, DD 15) reçoit ce DD, et un échec le déclenche. Ceux qu'on neutralise sans jet une fois repérés (un pointon coincé
-> sous le couvercle d'une fosse, un fil à couper, des trous à boucher) reçoivent un DD de 1, et un échec ne fait rien. Changez
-> ces valeurs dans les réglages du piège si votre table en décide autrement.
+> sous le couvercle d'une fosse, un fil à couper, des trous à boucher) n'ont pas de DD : le champ est vide, le jet est lancé mais
+> le désamorçage réussit à coup sûr. Changez ces valeurs dans les réglages du piège si votre table en décide autrement ; un DD
+> effacé à la main fait de même.
 
 Le champ **Activité** est une liste : choisissez l'activité de l'acteur à lancer, ou **« Selon le niveau des cibles »** — le module
 prend alors la tranche du Guide du maître qui contient le niveau des cibles (le plus haut personnage, sinon le plus haut FP).
@@ -112,7 +113,7 @@ La fenêtre de réglages est rangée en sections : **Piège**, **Zone d'effet**,
 | **Hauteur** | Au-dessus du sol, un token ne déclenche pas : une créature qui vole plus haut passe. 0 : seulement ce qui touche le sol. |
 | **Armé** | Décoché : le piège ne part pas. Recochez pour le réarmer à la main. |
 | **Réarmement** | **Jamais**, **À la main (MJ)** ou **Après un délai** (en minutes de temps du monde). **Jamais** : une fois parti, le piège est coché « Désamorcé » — plus de surbrillance, plus rien à désamorcer. |
-| **DD de désamorçage** | Le test d'outils de voleur pour le désamorcer (15 par défaut). |
+| **DD de désamorçage** | Le test d'outils de voleur pour le désamorcer (15 par défaut). Vide : réussite assurée. |
 | **Échec du désamorçage** | **Rien**, ou **Le piège se déclenche** (par défaut). |
 | **Désamorcé** | Coché après un désamorçage réussi, ou quand un piège qui ne se réarme jamais est parti. Décochez (et cochez « Armé ») pour le remettre en état. |
 | **Déclencheur caché** / **Source cachée** | Comment se trouve chaque partie : compétence (Perception ou Investigation), DD, distance passive, rayon de fouille, « Trouvé », texte de découverte. |

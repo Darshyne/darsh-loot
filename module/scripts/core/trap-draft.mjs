@@ -18,7 +18,7 @@
  */
 import { normalizeTrap } from "./traps.mjs";
 import { normalizeHidden } from "./hidden.mjs";
-import { disarmCheckOf } from "./trap-disarm.mjs";
+import { disarmCheckOf, hasDisarmDc } from "./trap-disarm.mjs";
 import { effectOnOf } from "./trap-token.mjs";
 import { normalizeFx, FX_MODES } from "./trap-fx.mjs";
 import { shotDirection } from "./trap-attack-area.mjs";
@@ -222,12 +222,12 @@ const UUIDS = new Set(["actor", "triggerRegion", "source.uuid", "effectRegion"])
 
 /**
  * A copy of the draft with one field set from a form value, coerced to the field's type (a number left empty or out of its schema's
- * bounds keeps the old value; an emptied id becomes null). An unknown path or the carrier itself is refused (the draft is returned as is).
+ * bounds keeps the old value, but an emptied disarm DC is « no DC »; an emptied id becomes null). An unknown path or the carrier itself is refused (the draft is returned as is).
  */
 export function setDraftValue(draft, path, value) {
   if ( (path === "kind") || (path === "variant") || (getPath(draft, path) === undefined && !UUIDS.has(path)) ) return draft;
   let v = value;
-  if ( (path === "disarmDc") && (value === "") ) v = NO_DISARM_DC;
+  if ( (path === "disarmDc") && ((value === "") || (value === null)) ) v = null;   // TRP-176
   else if ( NUMBERS.has(path) ) {
     const keep = (value === "") || (value === null) || !Number.isFinite(Number(value)) || numberProblem(path, value);
     v = keep ? getPath(draft, path) : Number(value);
@@ -246,12 +246,8 @@ export function setDraftValue(draft, path, value) {
   return next;
 }
 
-/**
- * TRP-170: a trap whose sheet gives no check to disarm it is stored with a DC of 1 (core/traps.mjs `trapChecks`; the schema takes no empty
- * one): disarmed whatever the roll. The window shows no DC then, and an emptied field means the same.
- */
-export const NO_DISARM_DC = 1;
-export const shownDisarmDc = draft => ((draft.disarmDc > NO_DISARM_DC) ? draft.disarmDc : null);
+/** TRP-170, TRP-176: the disarm DC the window shows; none when the trap has none, or the 1 of a sheet that gives no check. */
+export const shownDisarmDc = draft => (hasDisarmDc(draft) ? draft.disarmDc : null);
 
 /**
  * The simple view's single DC to spot (TRP-64): the trigger's. It « differs » when an origin of its own exists (an origin chosen, or a

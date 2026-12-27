@@ -35,10 +35,10 @@ A trap needs an **actor** carrying the activity to cast:
 
 Duplicated in the sidebar (Foundry's **"Duplicate"**), a trap actor becomes a trap of its own, free to edit.
 
-> **Disarm DC 1?** That is on purpose. A Dungeon Master's Guide trap whose text calls for a Sleight of Hand check (the poisoned
+> **No disarm DC?** That is on purpose. A Dungeon Master's Guide trap whose text calls for a Sleight of Hand check (the poisoned
 > needle, DC 15) gets that DC, and a failure sets it off. The ones you neutralize without a roll once spotted (an iron spike wedged
-> under a pit's lid, a trip wire to cut, holes to plug) get a DC of 1, and a failure does nothing. Change these values in the trap's
-> settings if your table rules otherwise.
+> under a pit's lid, a trip wire to cut, holes to plug) have no DC: the field is empty, the check is rolled but disarming always
+> succeeds. Change these values in the trap's settings if your table rules otherwise; a DC you clear does the same.
 
 The **Activity** field is a list: pick the actor's activity to cast, or **"By the targets' level"** — the module then takes the Dungeon
 Master's Guide tier that contains the targets' level (the highest character, otherwise the highest CR).
@@ -110,7 +110,7 @@ The settings window is split into sections: **Trap**, **Area**, **Source**, **Tr
 | **Height** | Above the floor, a token doesn't trigger it: a creature flying higher passes. 0: only what touches the floor. |
 | **Armed** | Unticked: the trap doesn't go off. Tick it again to re-arm it by hand. |
 | **Re-arming** | **Never**, **By hand (GM)** or **After a delay** (in minutes of world time). **Never**: once it has gone off, the trap is ticked "Disarmed" — no highlight left, nothing to disarm. |
-| **Disarm DC** | The thieves' tools check to disarm it (15 by default). |
+| **Disarm DC** | The thieves' tools check to disarm it (15 by default). Empty: always a success. |
 | **Failed disarm** | **Nothing**, or **The trap goes off** (default). |
 | **Disarmed** | Ticked after a successful disarm, or once a trap that never re-arms has gone off. Untick it (and tick "Armed") to set it again. |
 | **Hidden trigger** / **Hidden source** | How each part is found: skill (Perception or Investigation), DC, passive distance, search radius, "Found", discovery text. |

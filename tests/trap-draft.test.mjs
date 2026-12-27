@@ -120,13 +120,23 @@ describe("trap draft: editing", () => {
   it("coerces form values", () => {
     expect(setDraftValue(base, "disarmDc", "17").disarmDc).toBe(17);
     expect(setDraftValue(base, "initiative", "").initiative).toBe(18);   // emptied: kept
-    // TRP-170: no DC to disarm is stored as 1 and shown as nothing, never as « 1 ».
-    expect(setDraftValue(base, "disarmDc", "").disarmDc).toBe(1);
-    expect([shownDisarmDc({ disarmDc: 1 }), shownDisarmDc({ disarmDc: 13 })]).toEqual([null, 13]);
+    // TRP-170, TRP-176: emptied, no DC is stored; the 1 of a sheet without a check is shown as nothing too, never as « 1 ».
+    expect(setDraftValue(base, "disarmDc", "").disarmDc).toBeNull();
+    expect([null, 1, 13].map(disarmDc => shownDisarmDc({ disarmDc }))).toEqual([null, null, 13]);
     expect(setDraftValue(base, "hidden.found", false).hidden.found).toBe(false);
     expect(setDraftValue(base, "source.uuid", "  ").source.uuid).toBeNull();
     expect(setDraftValue(base, "label", "New").label).toBe("New");
     expect(base.label).toBe("Darts");   // a copy
+  });
+  it("TRP-176: an emptied disarm DC is written empty on every carrier and read back empty; a stored 1 stays a 1", () => {
+    for ( const kind of CARRIERS ) {
+      const before = toDraft(kind, { disarmDc: 14 });
+      expect(Object.values(draftChanges(kind, before, setDraftValue(before, "disarmDc", "")))).toEqual([null]);
+      expect([null, 1, undefined].map(disarmDc => toDraft(kind, { disarmDc }).disarmDc)).toEqual([null, 1, 15]);
+      const one = toDraft(kind, { disarmDc: 1 });
+      expect(draftChanges(kind, one, one)).toEqual({});
+    }
+    expect(prototypeSystem({ disarmDc: null }).disarmDc).toBeNull();
   });
   it("a number out of the schema's bounds is refused, the old value kept (lot 4a review)", () => {
     for ( const [path, value] of [["disarmDc", "41"], ["disarmDc", "12.5"], ["disarmDc", "0"], ["delay", "-5"], ["initiative", "41"],
