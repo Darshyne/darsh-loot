@@ -1,9 +1,8 @@
 /**
- * The two ways a GM gives a trap token its zones (TRP-146, TRP-156): the menu's choices, and the window's layouts for the trigger and
- * for the effect area.
+ * The window gives a trap token its zones (TRP-156, TRP-169): « Goes off » and « Hits », then the layouts of each.
  */
 import { describe, it, expect, vi } from "vitest";
-import { partChoice, partChoices } from "../module/scripts/core/trap-token.mjs";
+import { partChoice } from "../module/scripts/core/trap-token.mjs";
 import { layoutsFor } from "../module/scripts/core/trap-layouts.mjs";
 import { ATTACK_LAYOUT } from "../module/scripts/core/trap-attack-area.mjs";
 import { toDraft, draftChanges, setDraftValue } from "../module/scripts/core/trap-draft.mjs";
@@ -14,12 +13,12 @@ const { initArea, areaChanged, areaContext, chooseLayout, rotateLayout } = await
 
 const FLAG = "flags.darsh-loot.trap.";
 
-describe("the menu's choices", () => {
+describe("what each part is", () => {
   it("say what each part is now", () => {
     expect([partChoice("trigger", "opener", false), partChoice("trigger", "cells", true)]).toEqual(["cells", "zone"]);
     expect([partChoice("effect", "opener", false), partChoice("effect", "cells", false), partChoice("effect", "opener", true)])
       .toEqual(["opener", "cells", "zone"]);
-    expect([partChoices("trigger"), partChoices("effect")]).toEqual([["cells", "draw"], ["opener", "cells", "draw"]]);
+
   });
 });
 
@@ -67,6 +66,17 @@ describe("the window's two blocks", () => {
     chooseLayout(app, "single", "trigger");
     expect(areaChanged(app, "trigger")).toBeNull();
     expect(writes()).toEqual({});
+  });
+  it("« Goes off » and « Hits »: their answers in order, the one it has marked; only drawn shapes under them (TRP-169)", () => {
+    const { app } = windowOn({ effect: "R.hall" });
+    app.carrier = {};
+    const read = part => areaContext(app, part).choices.map(c => (c.chosen ? `[${c.id}]` : c.id)).join(" ");
+    expect([read("trigger"), read("effect")]).toEqual(["[single] custom", "opener single [custom]"]);
+    expect(areaContext(app).layouts.some(l => ["opener", "single", "custom", "attack"].includes(l.id))).toBe(false);
+    app.areaInfo.layouts.unshift(ATTACK_LAYOUT);
+    chooseLayout(app, "opener");
+    chooseLayout(app, "area3", "trigger");
+    expect([read("trigger"), read("effect")]).toEqual(["single [custom]", "[opener] single custom attack"]);
   });
   it("« its squares »: the effect is written, its region unlinked; another layout takes that back", () => {
     const { app, writes } = windowOn({ effect: "R.hall" });

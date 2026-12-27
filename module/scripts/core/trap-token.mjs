@@ -52,10 +52,3 @@ export function partChoice(part, effectOn, zone) {
   if ( zone ) return "zone";
   return ((part === "effect") && effectOnOf({ effectOn })) || "cells";
 }
-
-/**
- * The choices the token's menu offers for a part, in order.
- * @param {"trigger"|"effect"} part
- * @param {boolean} [attack]  has the trap's attack an area of its own (TRP-157)? Offered first then, as in the window
- */
-export const partChoices = (part, attack=false) => ((part === "trigger") ? ["cells", "draw"] : [...(attack ? ["attack"] : []), "opener", "cells", "draw"]);

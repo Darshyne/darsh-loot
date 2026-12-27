@@ -23,10 +23,20 @@ const LABELS = {
 };
 const HEX_LABELS = { single: "TrapArea.Hex.single", area3: "TrapArea.Hex.area3", area5: "TrapArea.Hex.area5",
   around3: "TrapArea.Hex.around3", around5: "TrapArea.Hex.around5" };
-/** TRP-156: a trap token's own words: its squares, whoever sets it off, a zone drawn. */
-const TOKEN_LABELS = { single: "TrapToken.Choice.cells", opener: "TrapToken.Choice.opener", custom: "TrapToken.Choice.draw" };
+/**
+ * TRP-169: a trap token's two questions, « Goes off » and « Hits », each a sentence to finish. The ready-made shapes come under them:
+ * they are ways to draw the zone. In display order: `[layout, icon, label, hint]`; « custom » is the zone, its hint is `zoneHint`'s.
+ */
+const TOKEN_CHOICES = {
+  trigger: [["single", "fa-solid fa-square", "TrapToken.When.cells", "TrapToken.When.cellsHint"],
+    ["custom", "fa-solid fa-draw-polygon", "TrapToken.When.zone", null]],
+  effect: [["opener", "fa-solid fa-person-falling-burst", "TrapToken.Hits.opener", "TrapToken.Hits.openerHint"],
+    ["single", "fa-solid fa-square", "TrapToken.Hits.cells", "TrapToken.Hits.cellsHint"],
+    ["custom", "fa-solid fa-draw-polygon", "TrapToken.Hits.zone", null],
+    [ATTACK_AREA, "fa-solid fa-bolt", "TrapToken.Hits.attack", "TrapToken.Hits.attackHint"]]
+};
 /** What stands for a layout with no squares to draw. */
-const TOKEN_ICONS = { opener: "fa-solid fa-person-falling-burst", custom: "fa-solid fa-pen-ruler", [ATTACK_AREA]: "fa-solid fa-bolt" };
+const ICONS = { custom: "fa-solid fa-pen-ruler" };
 const UNITS = { line: "TrapArea.Length.line", corridor: "TrapArea.Length.corridor", cone: "TrapArea.Length.cone",
   front: "TrapArea.Length.front", frontCone: "TrapArea.Length.frontCone" };
 const OBJECTS = { container: { front: "TrapArea.Object.container.front", around: "TrapArea.Object.container.around" },
@@ -66,12 +76,19 @@ function thumbContext(app, layout, zone) {
   const rotation = chosen ? zone.area.rotation : info.rotations[0];
   const objects = OBJECTS[info.carrier];
   const obj = objects ? loc(layout.id.startsWith("around") ? objects.around : objects.front) : "";
-  const token = (info.carrier === "trapToken") ? TOKEN_LABELS[layout.id] : null;
-  const key = token || ((gridKind(app.carrier.scene?.grid.type) === "hex") && HEX_LABELS[layout.id]) || LABELS[layout.id];
-  const icon = TOKEN_ICONS[layout.id];
+  const key = ((gridKind(app.carrier.scene?.grid.type) === "hex") && HEX_LABELS[layout.id]) || LABELS[layout.id];
+  const icon = ICONS[layout.id];
   const thumb = layoutThumb(layout.id, { carrier: info.carrier, rotation, length });
   const size = thumb ? Math.max(5, Math.min(11, Math.floor(70 / Math.max(thumb.cols, thumb.cells.length / thumb.cols)))) : 0;
   return { id: layout.id, chosen, disabled: !!info.blocked && (layout.rule === "region"), label: loc(key, { n: length ?? "", obj }), thumb, size, icon: thumb ? "" : icon };
+}
+
+/** TRP-169: the answers of one part of a trap token; the zone's says how to get one, or that the scene has it. */
+function choicesContext(part, zone) {
+  const drawn = (zone.area ? ruleOf(zone.areaInfo, zone.area.id) === "region" : !!zone.areaInfo.region);
+  return TOKEN_CHOICES[part].filter(([id]) => zone.areaInfo.layouts.some(l => l.id === id)).map(([id, icon, label, hint]) => ({
+    id, icon, label: loc(label), hint: loc(hint ?? (zone.areaInfo.region ? "TrapToken.ZoneThere" : "TrapToken.ZoneNone")),
+    chosen: (id === "custom") ? drawn : (zone.area?.id === id) }));
 }
 
 /** TRP-157, TRP-165: what the block says of the attack's own area, when it is chosen: its hint, « Aim » for a line or a cone. */
@@ -111,10 +128,10 @@ export function areaContext(app, part="effect") {
   const chosen = info.layouts.find(l => l.id === id);
   return {
     part, token,
-    legend: loc((part === "trigger") ? "TrapToken.Part.trigger" : "TrapArea.Legend"),
-    hint: token ? loc((part === "trigger") ? "TrapToken.TriggerHint" : "TrapToken.EffectHint") : "",
+    legend: loc(!token ? "TrapArea.Legend" : (part === "trigger") ? "TrapToken.When.Legend" : "TrapToken.Hits.Legend"),
+    choices: token ? choicesContext(part, zone) : null,
     blocked: info.blocked ? loc(BLOCKED[info.blocked]) : "",
-    layouts: info.layouts.map(l => thumbContext(app, l, zone)),
+    layouts: info.layouts.filter(l => !token || (l.rule === "region")).map(l => thumbContext(app, l, zone)),
     canRotate: !!chosen?.rotates && (info.rotations.length > 1),
     length: chosen?.length ? { value: zone.area.length, min: chosen.length.min, max: chosen.length.max, unit: loc(UNITS[id]) } : null,
     aroundHint: id === "openerAround",

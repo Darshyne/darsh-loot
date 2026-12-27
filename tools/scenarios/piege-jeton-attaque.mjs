@@ -18,16 +18,6 @@ const HERE = POINT + `
   const shot = await import(S + "runtime/trap-shot.mjs");
   const entry = key => entries().find(e => e.label.startsWith(text(key).split("{")[0]));
   const labels = () => entries().filter(e => e.group === "trap").map(e => e.label);
-  const dialog = () => [...foundry.applications.instances.values()].find(a => a.options.classes?.includes("dlo-trap-choice"));
-  /** The menu's « Effect area », answered: the buttons it offers. */
-  const effect = async action => {
-    const done = entry("TrapToken.MenuEffect").run();
-    const app = await until(() => dialog()?.rendered && dialog());
-    const buttons = [...app.element.querySelectorAll("button[data-action]")].map(b => b.dataset.action).filter(a => !["toggleControls", "close"].includes(a));
-    app.element.querySelector(\`button[data-action="\${action}"]\`).click();
-    await done; await wait(500);
-    return buttons;
-  };
 `;
 
 export default {
@@ -61,11 +51,15 @@ export default {
     ctx.expect(show(made.box) === show([300, 400, 3, 1]), `on three squares (${show(made.box)})`);
     ctx.expect(made.trapNow.effectOn === "attack" && made.regions === 0 && made.effect === null && made.windows === 0, "its effect is the attack's own area: no region, no window");
     const menu = await gm(`
-      const out = { labels: labels(), want: [text("TrapToken.Choice.attack"), text("TrapAttack.Aim.Orient"), text("TrapAttack.Aim.Release")], drawn: shot.shotDrawn() };
-      return { ...out, buttons: await effect("attack"), on: settings().effectOn };`);
+      const out = { labels: labels(), want: [text("TrapAttack.Aim.Orient"), text("TrapAttack.Aim.Release")], drawn: shot.shotDrawn() };
+      const { openTrapEditor } = await import(S + "runtime/trap-editor.mjs");
+      const app = openTrapEditor(trap());
+      const answers = await until(() => { const b = app.rendered && app.element.querySelectorAll('.dlo-trap-answers button[data-part="effect"]'); return b?.length && [...b]; });
+      out.answers = answers?.map(b => b.dataset.layout + (b.classList.contains("active") ? "*" : "")).join(); await app.close(); await wait(400);
+      return { ...out, on: settings().effectOn };`);
     ctx.log(`menu: ${show(menu)}`);
-    ctx.expect(menu.labels.some(l => l.includes(menu.want[0])) && menu.labels.includes(menu.want[1]) && !menu.labels.includes(menu.want[2]), "the menu says the attack's own area and offers « Orient the shot… », nothing to release");
-    ctx.expect(menu.buttons.join() === "attack,opener,cells,draw" && menu.on === "attack" && !menu.drawn.arrows, `the small choice offers it first; no arrow yet (${menu.buttons})`);
+    ctx.expect(menu.labels.includes(menu.want[0]) && !menu.labels.includes(menu.want[1]), "the menu offers « Orient the shot… », nothing to release");
+    ctx.expect(menu.answers === "opener,single,custom,attack*" && menu.on === "attack" && !menu.drawn.arrows, `the window's « Hits » says the attack's own area; no arrow yet (${menu.answers})`);
 
     /** The player walks their character onto the statue's east square; who was hit. */
     const step = async () => {

@@ -1193,7 +1193,7 @@
     "ContainerMenu": {
       "Reveal": "To discover: mark as found",
       "Conceal": "Set back to « To discover »",
-      "Hide": "Disable (out of play)",
+      "Hide": "Put out of play",
       "Show": "Put back in play",
       "Lock": "Lock the container",
       "Unlock": "Unlock the container (GM)",
@@ -1243,9 +1243,9 @@
     },
     "TrapMenu": {
       "Fire": "Set off the trap",
-      "Reset": "Reset the trap",
-      "ResetDone": "{name}: reset (armed, hidden again).",
-      "GmDisarm": "Disarm (GM, no roll)",
+      "Reset": "Rearm the trap",
+      "ResetDone": "{name}: rearmed, hidden again.",
+      "GmDisarm": "Disarm without a roll",
       "Reveal": "Mark the trap as found",
       "Conceal": "Hide the trap (stays active)",
       "Configure": "Trap settings",
@@ -1254,7 +1254,7 @@
       "ReleaseDoor": "Its trap is over: let the door open",
       "Lock": "Group the trap's elements",
       "Unlock": "Ungroup the trap's elements",
-      "LockDone": "{name}: grouped — its elements (trigger, effect area, origin) move together.",
+      "LockDone": "{name}: grouped — its elements move together.",
       "UnlockDone": "{name}: ungrouped — each element moves alone.",
       "FireTip": "Alt + click: Advantage on the trap's attack roll. Ctrl + click: Disadvantage."
     },
@@ -2106,7 +2106,7 @@
       "Rearm": {
         "Label": "Rearms",
         "never": "Never",
-        "gm": "When the GM resets it",
+        "gm": "When the GM rearms it",
         "time": "By itself, after a delay",
         "Delay": "Delay",
         "Minutes": "min of world time",
@@ -2212,7 +2212,7 @@
         "Last": "Last went off",
         "Never": "Never",
         "Ago": "{minutes} min ago (world time)",
-        "Reset": "Reset",
+        "Reset": "Rearm the trap",
         "ResetHint": "Armed again, not disarmed, hidden again: written at once."
       },
       "Note": {
@@ -2394,22 +2394,6 @@
       }
     },
     "TrapToken": {
-      "Choice": {
-        "cells": "its own squares",
-        "opener": "whoever sets it off",
-        "attack": "its attack's own area",
-        "zone": "a zone on the scene",
-        "draw": "draw a zone on the scene"
-      },
-      "Part": {
-        "trigger": "Trigger",
-        "effect": "Effect area"
-      },
-      "MenuTrigger": "Trigger: {choice}…",
-      "MenuEffect": "Effect area: {choice}…",
-      "Now": "Now: {choice}.",
-      "TriggerHint": "Where a step sets the trap off: its token's squares, or a zone on the scene.",
-      "EffectHint": "Who is hit: whoever sets the trap off, the creatures on its token's squares, those in a zone on the scene, or those in its attack's own area (when it has one).",
       "KeyToken": "the trap's token",
       "RegionsTip": "The trigger and the effect area on the scene, to move or reshape.",
       "Show": "Show to the players",
@@ -2437,7 +2421,26 @@
         "disarmed": "Disarmed",
         "destroyed": "Destroyed",
         "out": "Out of play"
-      }
+      },
+      "When": {
+        "Legend": "Goes off",
+        "cells": "on its squares",
+        "cellsHint": "A step on the token's squares.",
+        "zone": "in the drawn zone"
+      },
+      "Hits": {
+        "Legend": "Hits",
+        "opener": "whoever sets it off",
+        "openerHint": "One creature, wherever the trap stands.",
+        "cells": "those on its squares",
+        "cellsHint": "Every creature on the token's squares.",
+        "zone": "those in the drawn zone",
+        "attack": "those in its attack's own area",
+        "attackHint": "The area its sheet gives, laid from the token."
+      },
+      "ZoneNone": "A click: drawn by hand on the scene. Or a shape below.",
+      "ZoneThere": "Already on the scene. A click: edited in the advanced view.",
+      "Shapes": "Ready-made zones"
     },
     "TrapActor": {
       "Folder": "DAS · Traps",

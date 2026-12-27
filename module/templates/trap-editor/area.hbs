@@ -1,7 +1,20 @@
 {{!-- Lot 4b (TRP-76 to TRP-82): the « Effect area » block of the simple view, one-click layouts drawn as small grids. --}}
-<fieldset class="dlo-trap-area dlo-trap-part dlo-part-{{#if (eq area.part "trigger")}}trigger{{else}}area{{/if}}">
+<fieldset class="dlo-trap-area dlo-trap-part dlo-part-{{#if (eq area.part "trigger")}}trigger{{else}}area{{/if}}{{#if area.token}} dlo-token-part{{/if}}">
   <legend>{{area.legend}}</legend>
   {{#if area.blocked}}<p class="hint dlo-trap-area-blocked"><i class="fa-solid fa-circle-info" inert></i> {{area.blocked}}</p>{{/if}}
+  {{#if area.choices}}
+  {{!-- TRP-169: « Goes off » / « Hits », then the ready-made shapes of the zone --}}
+  <div class="dlo-trap-answers">
+    {{#each area.choices}}
+      <button type="button" data-action="areaLayout" data-layout="{{id}}" data-part="{{../area.part}}" aria-pressed="{{#if chosen}}true{{else}}false{{/if}}"
+              class="{{#if chosen}}active{{/if}}">
+        <i class="{{icon}}" inert></i> <span><strong>{{label}}</strong><small>{{hint}}</small></span>
+      </button>
+    {{/each}}
+  </div>
+  {{#if area.layouts}}<p class="dlo-trap-shapes">{{localize "DLO.TrapToken.Shapes"}}</p>{{/if}}
+  {{/if}}
+  {{#if area.layouts}}
   <div class="dlo-trap-sizes">
     {{#each area.layouts}}
       <button type="button" data-action="areaLayout" data-layout="{{id}}" data-part="{{../area.part}}" aria-pressed="{{#if chosen}}true{{else}}false{{/if}}"
@@ -36,6 +49,7 @@
       <i class="fa-solid fa-rotate-right" inert></i> {{localize "DLO.TrapArea.Rotate"}}
     </button>
   </div>
+  {{/if}}
   {{#if area.attack}}
     {{#if area.attack.directional}}
       <div class="form-group">
@@ -48,7 +62,9 @@
       </div>
     {{/if}}
     <p class="hint">{{area.attack.hint}}</p>
+  {{else if area.token}}
+    {{#if area.centreHint}}<p class="hint">{{localize "DLO.TrapArea.CentreHint"}}</p>{{/if}}
   {{else}}
-    <p class="hint">{{#if area.aroundHint}}{{localize "DLO.TrapArea.AroundHint"}}{{else if area.hint}}{{area.hint}}{{else}}{{words.areaHint}}{{/if}}{{#if area.centreHint}} {{localize "DLO.TrapArea.CentreHint"}}{{/if}}</p>
+    <p class="hint">{{#if area.aroundHint}}{{localize "DLO.TrapArea.AroundHint"}}{{else}}{{words.areaHint}}{{/if}}{{#if area.centreHint}} {{localize "DLO.TrapArea.CentreHint"}}{{/if}}</p>
   {{/if}}
 </fieldset>

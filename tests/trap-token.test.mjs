@@ -2,7 +2,7 @@
  * The trap token (spec section 12, core/trap-token.mjs): what a dropped trap is born with (TRP-142, TRP-143).
  */
 import { describe, it, expect } from "vitest";
-import { bornTrap, effectOnOf, partField, partChoice, partChoices, turnBy } from "../module/scripts/core/trap-token.mjs";
+import { bornTrap, effectOnOf, partField, partChoice, turnBy } from "../module/scripts/core/trap-token.mjs";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 import { trapEdges } from "../module/scripts/core/trap-group.mjs";
 
@@ -29,11 +29,9 @@ describe("a trap dropped on the scene (TRP-143)", () => {
     expect(effectOnOf({ effectOn: "somewhere" })).toBeNull();
     expect(effectOnOf(null)).toBeNull();
   });
-  it("the attack's own area is one of the choices, offered first when the attack has one (TRP-157)", () => {
+  it("the attack's own area is one of the choices (TRP-157)", () => {
     expect(effectOnOf({ effectOn: "attack" })).toBe("attack");
     expect([partChoice("effect", "attack", false), partChoice("effect", "attack", true), partChoice("trigger", "attack", false)]).toEqual(["attack", "zone", "cells"]);
-    expect([partChoices("effect", true), partChoices("effect"), partChoices("trigger", true)])
-      .toEqual([["attack", "opener", "cells", "draw"], ["opener", "cells", "draw"], ["cells", "draw"]]);
   });
   it("a model's direction is not carried to a new scene (TRP-165)", () => {
     expect(normalizeTrap(bornTrap({ effectOn: "attack", direction: 90 }))).toMatchObject({ effectOn: "attack", direction: null });

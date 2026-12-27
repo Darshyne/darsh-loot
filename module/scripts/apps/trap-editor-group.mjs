@@ -18,6 +18,9 @@ export const BANNER_KEY = "banner:";
 /** TRP-138: a hazard is one area, with nothing to group — unless it was converted from a trap and still has other elements. */
 const alone = h => (h.trap?.variant === "hazard") && (describeTrap(h).elements.filter(e => e.documentName !== "RegionBehavior").length < 2);
 
+/** TRP-170: a trap token with no zone of its own has nothing to group. */
+const unzoned = h => !!h.trap?.effectOn && !h.trap.triggerRegion && !h.trap.effectRegion;
+
 const handleOf = app => (app.carrier.kind === "prototype") ? null : trapHandle(app.carrier.doc);
 
 /**
@@ -30,7 +33,7 @@ export function groupContext(app) {
   const linked = !!h && trapLinked(h.trap);
   const hazard = app.draft.variant === "hazard";
   return {
-    lockable: !!h && (kind !== "door") && !alone(h),   // TRP-69: a door does not move like a tile
+    lockable: !!h && (kind !== "door") && !alone(h) && !unzoned(h),   // TRP-69: a door does not move like a tile
     linked,
     lockLabel: loc(linked ? "TrapEditor.Lock.Unlock" : "TrapEditor.Lock.Lock"),
     lockTip: loc(linked ? "TrapEditor.Lock.TipLinked" : "TrapEditor.Lock.TipFree"),

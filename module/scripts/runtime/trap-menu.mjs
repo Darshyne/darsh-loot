@@ -11,7 +11,7 @@
 import { loc, log, sentence } from "../shared.mjs";
 import { trapLinked } from "../core/traps.mjs";
 
-/** The lock entry of a trap handle (adapter/trapped.mjs). */
+/** The grouping entry of a trap handle (adapter/trapped.mjs); a trap token's is in its window (TRP-169). */
 export function lockTrapEntry(h) {
   const linked = trapLinked(h.trap);
   return {

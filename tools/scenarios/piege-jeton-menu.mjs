@@ -1,9 +1,9 @@
 /**
  * TRP-146, TRP-156, TRP-160: the GM's menu of a trap token and its window, at the GM and on the real client of « claude player »:
- *  1. the menu: its entries, no region → nothing to group; « Trigger » opens a small choice, « Effect » too, and writes it;
+ *  1. the menu (TRP-169): the gestures of play alone, in order, whatever its zones; out of play and back;
  *  2. locked once dropped: neither dragged nor taken by the selection rectangle (a creature in it is); « Unlock », then it is dragged;
  *     locked or not, the module writes on it, and its zones follow it;
- *  3. the window: no source card, no image button; layouts for the trigger and for the effect area, a preview only once chosen,
+ *  3. the window: no source card, no image button; « Goes off » and « Hits », then their layouts, a preview only once chosen,
  *     « Save » makes the regions, « its squares » / « whoever sets it off » remove them, a cancelled choice leaves nothing;
  *  4. the player: no entry of the GM's, nothing drawn.
  */
@@ -17,17 +17,6 @@ const MENU = `
   const mine = () => scene.regions.filter(r => !r.getFlag(L, "trapToken"));
   const labels = () => entries().filter(e => e.group === "trap").map(e => e.label);
   const run = async key => { const e = entries().find(e => e.label.startsWith(text(key).split("{")[0])); if ( !e ) return false; await e.run(); return true; };
-  const choice = () => [...foundry.applications.instances.values()].find(a => a.options.classes?.includes("dlo-trap-choice"));
-  /** Opens a part's choice from the menu, reads it, answers it. */
-  const choose = async (key, action) => {
-    const e = entries().find(e => e.label.startsWith(text(key).split("{")[0]));
-    const done = e?.run();
-    const app = await until(() => choice()?.rendered && choice());
-    const seen = { text: app?.element.querySelector("h3")?.textContent ?? "", buttons: [...(app?.element.querySelectorAll("button[data-action]") ?? [])].map(b => b.dataset.action).filter(a => !["toggleControls", "close"].includes(a)) };
-    app?.element.querySelector(\`button[data-action="\${action}"]\`)?.click();
-    await done; await wait(500);
-    return seen;
-  };
   const at = (x, y) => canvas.clientCoordinatesFromCanvas({ x, y });
   const drag = async (a, b) => {
     const view = canvas.app.view, from = at(a.x, a.y), to = at(b.x, b.y);
@@ -54,16 +43,15 @@ export default {
 
     // 1. The menu.
     const menu = await gm(`
-      const first = labels();
-      const effect = await choose("TrapToken.MenuEffect", "cells");
-      const after = { on: settings().effectOn, labels: labels(), regions: mine().length };
-      const trigger = await choose("TrapToken.MenuTrigger", "cells");
-      return { first, effect, after, trigger, want: { group: text("TrapMenu.Unlock"), own: text("TrapToken.Choice.cells"), opener: text("TrapToken.Choice.opener") } };`);
+      const first = labels(), KEYS = ["TrapMenu.Fire", "TrapMenu.Reset", "TrapMenu.GmDisarm", "TrapToken.Destroy", "TrapToken.Show", "ContainerMenu.Hide", "TrapToken.Unlock", "TrapMenu.Configure"];
+      const ran = await run("ContainerMenu.Hide"); await wait(600);
+      const out = { masked: settings().masked === true, labels: labels() };
+      const back = await run("ContainerMenu.Show"); await wait(600);
+      return { first, want: KEYS.map(text), ran, out, back, now: settings().masked === true, hidden: trap().hidden, show: text("TrapToken.Show"), play: text("ContainerMenu.Show") };`);
     ctx.log(`menu: ${JSON.stringify(menu)}`);
-    ctx.expect(menu?.first.length === 10 && !menu.first.includes(menu.want.group), `ten entries, nothing to group (${menu?.first?.join(" | ")})`);
-    ctx.expect(menu?.first.some(l => l.includes(menu.want.opener)) && menu.first.some(l => l.includes(menu.want.own)), "« Trigger » and « Effect » say what is chosen now");
-    ctx.expect(menu?.effect.buttons.join() === "opener,cells,draw" && menu.trigger.buttons.join() === "cells,draw" && menu.effect.text, "each opens its small choice");
-    ctx.expect(menu?.after.on === "cells" && menu.after.regions === 0 && !menu.after.labels.some(l => l.includes(menu.want.opener)), "« its own squares »: written, said by the menu, no region");
+    ctx.expect(menu?.first.length === 9 && menu.want.every((l, i) => menu.first[i] === l), `nine entries, gestures of play alone (${menu?.first?.join(" | ")})`);
+    ctx.expect(menu?.ran && menu.out.masked && menu.out.labels.includes(menu.play) && !menu.out.labels.includes(menu.show), "out of play: the way back, nothing to show");
+    ctx.expect(menu?.back && !menu.now && menu.hidden, "back in play, still hidden");
 
     // 2. The lock.
     const lock = await gm(`
@@ -102,12 +90,16 @@ export default {
       const out = {};
       const open = async () => { openTrapEditor(trap()); return until(() => { const a = [...TrapEditor.open.values()][0]; return a?.rendered && a.element.querySelector(".dlo-trap-area") && a; }); };
       const pick = async (app, part, id) => { app.element.querySelector(\`[data-action="areaLayout"][data-part="\${part}"][data-layout="\${id}"]\`)?.click(); await wait(400); };
-      const active = app => ["trigger", "effect"].map(p => app.element.querySelector(\`[data-part="\${p}"].active\`)?.dataset.layout ?? null).join();
+      const active = app => ["trigger", "effect"].map(p => (app.element.querySelector(\`.dlo-trap-sizes [data-part="\${p}"].active\`) ?? app.element.querySelector(\`[data-part="\${p}"].active\`))?.dataset.layout ?? null).join();
       const save = async app => { app.element.querySelector('footer button[type="submit"], button[type="submit"]')?.click(); await until(() => !app.rendered, 6000); await wait(800); };
       let app = await open();
       out.source = !!app.element.querySelector('[data-card="origin"]');
       out.image = !!app.element.querySelector('[data-action="editImage"]');
       out.convert = !!app.element.querySelector('[data-action="convertToken"]');
+      out.legends = [...app.element.querySelectorAll(".dlo-token-part > legend")].map(l => l.textContent.trim());
+      out.titles = [text("TrapToken.When.Legend"), text("TrapToken.Hits.Legend")];
+      out.answers = [...app.element.querySelectorAll(".dlo-trap-answers button")].map(b => b.dataset.part[0] + ":" + b.dataset.layout).join(" ");
+      out.group0 = !!app.element.querySelector('[data-action="lock"]');
       out.now = active(app); out.preview0 = area.areaPreviewState();
       await pick(app, "trigger", "area3"); await pick(app, "effect", "line");
       out.preview = area.areaPreviewState(); out.none = mine().length;
@@ -115,20 +107,21 @@ export default {
       app = await open();
       await pick(app, "trigger", "area3"); await pick(app, "effect", "line"); await save(app);
       const box = p => { const b = zones.partRegion(h(), p)?.object?.bounds; return b ? [b.x, b.y, b.width, b.height].join() : null; };
-      out.saved = { trigger: box("trigger"), effect: box("effect"), regions: mine().length, groups: labels().includes(text("TrapMenu.Unlock")), preview: area.areaPreviewState() };
+      out.saved = { trigger: box("trigger"), effect: box("effect"), regions: mine().length, menu: labels().length, preview: area.areaPreviewState() };
       await trap().update({ x: 500, y: 500 }); await wait(1200); out.followed = [box("trigger"), box("effect")];
-      app = await open(); out.reopened = active(app);
+      app = await open(); out.reopened = active(app); out.group = !!app.element.querySelector('[data-action="lock"]');
       await pick(app, "trigger", "area5"); await save(app); out.reshaped = { trigger: box("trigger"), regions: mine().length };
       app = await open(); await pick(app, "trigger", "single"); await pick(app, "effect", "opener"); await save(app);
       out.back = { regions: mine().length, raw: [settings().triggerRegion, settings().effectRegion, settings().effectOn] };
       return out;`);
     ctx.log(`window: ${JSON.stringify(win)}`);
     ctx.expect(win && !win.source && !win.image && !win.convert, "no source card, no image button, no conversion");
-    ctx.expect(win?.now === "single,single" && win.preview0 === null, `what the trap has now is marked, nothing drawn (${win?.now})`);
+    ctx.expect(win?.legends.join() === win?.titles.join() && win.answers === "t:single t:custom e:opener e:single e:custom", `« Goes off » and « Hits », their answers (${win?.answers})`);
+    ctx.expect(win?.now === "single,opener" && win.preview0 === null, `what the trap has now is marked, nothing drawn (${win?.now})`);
     ctx.expect(win?.preview?.cells === 5 && win.preview.trigger === 9 && win.none === 0, `layouts chosen for both parts: previewed, nothing written (${JSON.stringify(win?.preview)})`);
     ctx.expect(win?.cancelled.regions === 0 && !win.cancelled.preview, "closed without « Save »: nothing left");
     ctx.expect(win?.saved.trigger === "300,300,300,300" && win.saved.effect === "400,400,500,100" && win.saved.regions === 2 && !win.saved.preview, `« Save »: two regions (${JSON.stringify(win?.saved)})`);
-    ctx.expect(win?.saved.groups, "the menu now offers to ungroup");
+    ctx.expect(win?.saved.menu === 9 && !win.group0 && win.group, "with zones the window alone offers to ungroup, the menu stays the same");
     ctx.expect(win?.followed.join(" ") === "400,400,300,300 500,500,500,100", "grouped: they follow the token");
     ctx.expect(win?.reopened === "area3,line", `reopened: the layouts are read back (${win?.reopened})`);
     ctx.expect(win?.reshaped.trigger === "300,300,500,500" && win.reshaped.regions === 2, "another layout reshapes the same region");

@@ -1193,7 +1193,7 @@
     "ContainerMenu": {
       "Reveal": "À découvrir : marquer comme trouvé",
       "Conceal": "Remettre « À découvrir »",
-      "Hide": "Désactiver (hors jeu)",
+      "Hide": "Mettre hors jeu",
       "Show": "Remettre en jeu",
       "Lock": "Verrouiller le conteneur",
       "Unlock": "Déverrouiller le conteneur (MJ)",
@@ -1243,9 +1243,9 @@
     },
     "TrapMenu": {
       "Fire": "Déclencher le piège",
-      "Reset": "Réinitialiser le piège",
-      "ResetDone": "{name} : piège réinitialisé (armé, de nouveau caché).",
-      "GmDisarm": "Désamorcer (MJ, sans jet)",
+      "Reset": "Réarmer le piège",
+      "ResetDone": "{name} : piège réarmé, de nouveau caché.",
+      "GmDisarm": "Désamorcer sans jet",
       "Reveal": "Marquer le piège comme trouvé",
       "Conceal": "Cacher le piège (il reste actif)",
       "Configure": "Réglages du piège",
@@ -1254,7 +1254,7 @@
       "ReleaseDoor": "Son piège a fini : laisser ouvrir la porte",
       "Lock": "Grouper les éléments du piège",
       "Unlock": "Dégrouper les éléments du piège",
-      "LockDone": "{name} : piège groupé — ses éléments (déclencheur, zone d’effet, source) se déplacent ensemble.",
+      "LockDone": "{name} : piège groupé — ses éléments se déplacent ensemble.",
       "UnlockDone": "{name} : piège dégroupé — chaque élément se déplace seul.",
       "FireTip": "Alt + clic : Avantage au jet d'attaque du piège. Ctrl + clic : Désavantage."
     },
@@ -2106,7 +2106,7 @@
       "Rearm": {
         "Label": "Se réarme",
         "never": "Jamais",
-        "gm": "Quand le MJ le remet en état",
+        "gm": "Quand le MJ le réarme",
         "time": "Tout seul, après un délai",
         "Delay": "Délai",
         "Minutes": "min de temps du monde",
@@ -2212,8 +2212,8 @@
         "Last": "Dernier déclenchement",
         "Never": "Jamais",
         "Ago": "Il y a {minutes} min (temps du monde)",
-        "Reset": "Remettre en état",
-        "ResetHint": "Le piège est réarmé, n'est plus désamorcé et redevient caché. Appliqué immédiatement."
+        "Reset": "Réarmer le piège",
+        "ResetHint": "Armé, plus désamorcé, de nouveau caché. Appliqué immédiatement."
       },
       "Note": {
         "container": "Les réglages propres du contenant (contenu, serrure, image) restent dans sa fenêtre.",
@@ -2394,22 +2394,6 @@
       }
     },
     "TrapToken": {
-      "Choice": {
-        "cells": "ses propres cases",
-        "opener": "celui qui déclenche",
-        "attack": "la zone de son attaque",
-        "zone": "zone sur la scène",
-        "draw": "tracer une zone sur la scène"
-      },
-      "Part": {
-        "trigger": "Déclencheur",
-        "effect": "Zone d’effet"
-      },
-      "MenuTrigger": "Déclencheur : {choice}…",
-      "MenuEffect": "Zone d’effet : {choice}…",
-      "Now": "Actuellement : {choice}.",
-      "TriggerHint": "L’endroit où marcher fait partir le piège : les cases de son token, ou une zone de la scène.",
-      "EffectHint": "Les créatures touchées : celle qui déclenche le piège, celles qui sont sur les cases de son token, celles d’une zone de la scène, ou celles de la zone de son attaque (si elle en a une).",
       "KeyToken": "token du piège",
       "RegionsTip": "Déclencheur et zone d’effet sur la scène, à déplacer ou à redessiner.",
       "Show": "Montrer aux joueurs",
@@ -2437,7 +2421,26 @@
         "disarmed": "Désamorcé",
         "destroyed": "Détruit",
         "out": "Hors jeu"
-      }
+      },
+      "When": {
+        "Legend": "Se déclenche",
+        "cells": "sur ses cases",
+        "cellsHint": "Un pas sur les cases du token.",
+        "zone": "dans la zone dessinée"
+      },
+      "Hits": {
+        "Legend": "Touche",
+        "opener": "celui qui le déclenche",
+        "openerHint": "Une seule créature, où que soit le piège.",
+        "cells": "ceux qui sont sur ses cases",
+        "cellsHint": "Toutes les créatures sur les cases du token.",
+        "zone": "ceux qui sont dans la zone dessinée",
+        "attack": "ceux qui sont dans la zone de son attaque",
+        "attackHint": "La zone donnée par la fiche du piège, à partir du token."
+      },
+      "ZoneNone": "Un clic : dessin à la main sur la scène. Ou une forme ci-dessous.",
+      "ZoneThere": "Déjà sur la scène. Un clic : modification dans la vue avancée.",
+      "Shapes": "Zones toutes faites"
     },
     "TrapActor": {
       "Folder": "DAS · Pièges",

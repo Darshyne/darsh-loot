@@ -153,8 +153,9 @@ area. No combat starts, the game is not paused, the turn order is not touched.
 Right-click (GM) a trap — its token, its square, its door, its chest — even hidden:
 
 - **Set off the trap** — fire it by hand;
-- **Reset the trap** — armed, not disarmed, trigger and source hidden again;
-- **Disarm (GM, no roll)**;
+- **Rearm the trap** — armed, not disarmed, hidden again;
+- **Disarm without a roll**;
+- **Put out of play** / **Put back in play** — the whole trap is gone for the players and never goes off;
 - **Show the trap to players** / **Hide the trap from players**;
 - **Trap settings**.
 

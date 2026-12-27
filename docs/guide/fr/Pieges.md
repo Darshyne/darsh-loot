@@ -159,8 +159,9 @@ zone d'effet. Aucun combat ne commence, le jeu n'est pas mis en pause, l'ordre d
 Clic droit (MJ) sur un piège — son token, sa case, sa porte, son coffre — même caché :
 
 - **Déclencher le piège** — le faire partir à la main ;
-- **Réinitialiser le piège** — armé, pas désamorcé, déclencheur et source de nouveau cachés ;
-- **Désamorcer (MJ, sans jet)** ;
+- **Réarmer le piège** — armé, pas désamorcé, de nouveau caché ;
+- **Désamorcer sans jet** ;
+- **Mettre hors jeu** / **Remettre en jeu** — tout le piège disparaît pour les joueurs et ne se déclenche plus ;
 - **Montrer le piège aux joueurs** / **Cacher le piège aux joueurs** ;
 - **Réglages du piège**.
 
