@@ -2,7 +2,7 @@
  * TRP-153: a destructible trap (« Destructible » ticked in its window) in play. While it can be attacked (core/trap-body.mjs `attackableIn`) its
  * token carries the Core's mark and is hostile, so that a player aims at it like any enemy; otherwise it is an object of secret disposition, as
  * every trap: Foundry then gives a player neither its hover nor its target ring. Its HP gone, it is « destroyed », its one state
- * (runtime/trap-token-state.mjs), and gets no status of a dead creature: no corpse, no loot, no XP follow from it.
+ * (runtime/trap-token-state.mjs), and gets no status of a dead creature: no corpse, no loot, no XP follow from it. Nor « Bloodied »: its look says it is damaged (TRP-181).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route, routeClaim } from "./router.mjs";
@@ -13,8 +13,8 @@ import { tokenTrap, tokenState, setTrapState } from "./trap-token-state.mjs";
 
 const TRAP = `flags.${MODULE_ID}.trap`;
 const HP = "system.attributes.hp.value";
-/** What a trap at 0 HP is not. */
-const DOWNED = ["dead", "unconscious"];
+/** What a creature gets from its Hit Points, and a trap never does. */
+const CREATURE_STATUSES = ["dead", "unconscious", "bloodied"];
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
 /** Its Hit Points back to their maximum: rearmed, or no longer destroyed. Nothing on a trap that is not destructible. */
@@ -63,10 +63,10 @@ function onUpdateToken(token, changes) {
   if ( h && ((trap.destroyed === false) || ((trap.destructible === true) && !(token.actor?.system.attributes?.hp?.value > 0))) ) mendTrap(h).catch(failed);
 }
 
-/** Neither dead nor unconscious: a trap at 0 HP is destroyed. Whoever writes the status, dnd5e or the Core, on whatever client. */
+/** Neither dead, unconscious nor bloodied: a trap is damaged, then destroyed. Whoever writes the status, dnd5e or the Core, on whatever client. */
 function onPreCreateEffect(effect) {
   const token = effect.parent?.isToken ? effect.parent.token : null;
-  if ( token && tokenTrap(token) && DOWNED.some(id => effect.statuses?.has(id)) ) return false;
+  if ( token && tokenTrap(token) && CREATURE_STATUSES.some(id => effect.statuses?.has(id)) ) return false;
 }
 
 /** A trap is not healed: « Rearm » repairs it. */
@@ -87,6 +87,6 @@ export function registerDestructibleTraps() {
   route("updateRegion", "destructible trap", (region, changes) => {
     if ( ("hidden" in changes) && isActiveGM() ) for ( const token of region.parent?.tokens ?? [] ) syncAttackable(token).catch(failed);
   });
-  routeClaim("preCreateActiveEffect", "destructible trap: neither dead nor unconscious", onPreCreateEffect);
+  routeClaim("preCreateActiveEffect", "destructible trap: no status of a creature", onPreCreateEffect);
   routeClaim("dnd5e.preApplyDamage", "destructible trap: not healed", onPreApplyDamage);
 }

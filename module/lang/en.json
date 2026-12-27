@@ -2460,6 +2460,7 @@
         "DefensesOnSheet": "Immunities and resistances: set on the trap's sheet.",
         "NoImage": "No image for the players: this trap cannot be aimed at."
       },
+      "HpLeft": "{value}/{max} HP",
       "NoHealing": "A trap is not healed: “Rearm the trap” gives its Hit Points back.",
       "State": {
         "hidden": "Hidden",

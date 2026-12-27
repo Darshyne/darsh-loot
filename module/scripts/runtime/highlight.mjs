@@ -21,6 +21,7 @@
  *   de `coc7-dialogues` 0.13.1, où des dessins interactifs empêchaient le MJ d'attraper ce qui était dessous.
  */
 import { MODULE_ID, setting, loc } from "../shared.mjs";
+import { engineAttackable } from "../adapter/engine.mjs";
 import { route } from "./router.mjs";
 import { sceneContainers, CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { sceneZones } from "../adapter/zone-behaviors.mjs";
@@ -30,7 +31,7 @@ import { unitePlaces } from "../adapter/squares.mjs";
 import { searchableCorpse, lootView } from "../adapter/dnd5e.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { sourceTile, regionOwnTiles } from "../adapter/trap-origin.mjs";
-import { trappedThings, handleKnown, sourceKnown, allTraps, wallEnds, clickTrapsOn, trapMasked, enterActivated, isTokenTrap } from "../adapter/trapped.mjs";
+import { trappedThings, handleKnown, sourceKnown, allTraps, wallEnds, clickTrapsOn, trapMasked, enterActivated, isTokenTrap, autoRegionOf } from "../adapter/trapped.mjs";
 import { trapsToDraw as trapDrawPlan, TRAP_DRAW_COLORS, trapPiecesToDraw, insetOrigins, pieceState, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 import { isHazard } from "../core/hazards.mjs";
 import { trapPieceGraphics } from "./trap-piece-draw.mjs";
@@ -228,9 +229,23 @@ function drawOutline(g, points, color, holes=[]) {
   for ( const hole of holes ) g.drawPolygon(hole);
 }
 
+/** Is what the mouse hovers drawn now? Not while the key already makes everything glow. */
+const hovering = () => !(active && !inCombat()) && !!hovered && !hovered.destroyed;
+
+/**
+ * TRP-182: the squares of the hovered trap token when nothing can attack it; null otherwise. The red outline is the squares to avoid, and also
+ * reads as an enemy's frame under the mouse: while it is pointed at, such a trap takes the outline of an object one can act on instead.
+ */
+function harmlessHover() {
+  if ( !hovering() ) return null;
+  const token = (hovered.documentName === "Token") ? hovered : canvas.scene.tokens.get(hovered.getFlag?.(MODULE_ID, "trapToken"));
+  return (token && !engineAttackable(token)) ? autoRegionOf(token) : null;
+}
+
 /** TRP-170: what is drawn in red (or mauve) of the traps: one look, one outline around all the squares of a colour. */
 function avoidShapes(concealedToo=false) {
-  const list = trapsToDraw(concealedToo);
+  const neutral = harmlessHover();
+  const list = trapsToDraw(concealedToo).filter(t => t.place !== neutral);
   return [...new Set(list.map(t => t.color))].flatMap(color => unitePlaces(list.filter(t => t.color === color).map(t => placePolygons(t.place, t.shape)))
     .map(shape => ({ ...shape, color })));
 }
@@ -283,7 +298,7 @@ export function redraw() {
   for ( const child of container.removeChildren() ) child.destroy({ children: true });
   const g = new PIXI.Graphics();
   g.eventMode = "none";
-  const pieces = byPiece() ? piecesToDraw() : null;
+  const pieces = byPiece() ? piecesToDraw() : null, neutral = pieces ? null : harmlessHover();
   // Toujours : les pièges repérés, en rouge (le MJ voit aussi, en mauve avec la touche, ceux qui sont encore cachés).
   if ( !pieces ) {
     for ( const { outer, holes, color } of avoidShapes(keyHeld()) ) drawOutline(g, outer, color, holes);
@@ -297,7 +312,9 @@ export function redraw() {
       for ( const h of doorsToDraw(true) ) if ( !handleKnown(h) ) drawDoor(g, h.wall, COLORS.concealed);
     }
     for ( const token of corpsesToDraw() ) drawCorpse(g, token);
-  } else if ( hovered && !hovered.destroyed ) {
+  } else if ( neutral ) {
+    for ( const points of placePolygons(neutral, "own") ) drawOutline(g, points, COLORS.zone);
+  } else if ( hovering() ) {
     try { drawHover(g, hovered); } catch(err) { hovered = null; }
   }
   container.addChild(g);
@@ -321,7 +338,7 @@ function sizeOf(polygons) {
 
 /**
  * Ce qui est dessiné, pour les tests : nombre de zones et de cadavres. `traps`, `effects` and `doors` count the players' outline (what
- * this client would draw without the GM's colours), `outline` what each of them is drawn along and its size, `avoid` the outlines really drawn, one around squares that touch (TRP-170); `pieces` (TRP-121) lists what a GM's client draws by piece, null otherwise.
+ * this client would draw without the GM's colours), `outline` what each of them is drawn along and its size, `avoid` the outlines really drawn, one around squares that touch (TRP-170); `harmless`, the hovered trap's squares not drawn in red (TRP-182); `pieces` (TRP-121) lists what a GM's client draws by piece, null otherwise.
  */
 export function highlightState() {
   const traps = trapsToDraw();
@@ -331,7 +348,7 @@ export function highlightState() {
     .map(p => ({ uuid: p.place.uuid, role: p.role, state: p.state, halo: (p.halo === null) ? null : roleOf(p.halo), size: sizeOf(p.polygons) })) : null;
   return { active, combat: inCombat(), traps: traps.filter(t => (t.style === "solid") && (t.color === COLORS.trap)).length,
     effects: traps.filter(t => t.style === "effect").length, doors: doorsToDraw().length, zones: active ? zonesToDraw(canvas.scene).length : 0,
-    corpses: active ? corpsesToDraw().length : 0, pieces, areaPreview: areaPreviewState(),
+    corpses: active ? corpsesToDraw().length : 0, pieces, areaPreview: areaPreviewState(), harmless: harmlessHover()?.uuid ?? null,
     avoid: avoidShapes().map(s => ({ size: sizeOf([s.outer]), holes: s.holes.length })),
     outline: traps.map(t => ({ uuid: t.place.uuid, style: t.style, shape: t.shape, size: sizeOf(placePolygons(t.place, t.shape)) })),
     drawn: (layer?.children ?? []).reduce((n, child) => n + (child.geometry?.graphicsData?.length ?? 0), 0) };

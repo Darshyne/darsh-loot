@@ -66,5 +66,13 @@ export function bodyWrites(was, now, hpValue) {
  */
 export const attackableIn = (trap, state) => (trap?.destructible === true) && !trap.noImage && ["spotted", "sprung"].includes(state);
 
+/**
+ * TRP-181: the Hit Points a damaged trap has left; null for one that is whole, already destroyed, or that nothing can damage.
+ * @param {{ destructible?: boolean, destroyed?: boolean }} trap
+ * @param {{ value?: number, max?: number }} [hp]
+ */
+export const damageOf = (trap, hp) => ((trap?.destructible === true) && !trap.destroyed && Number.isFinite(hp?.value) && (hp.value < hp.max))
+  ? { value: hp.value, max: hp.max } : null;
+
 /** Has this trap just lost its last Hit Points, and must it be written destroyed? */
 export const brokenBy = (trap, hp) => (trap?.destructible === true) && !trap.destroyed && Number.isFinite(hp) && (hp <= 0);

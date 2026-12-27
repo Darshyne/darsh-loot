@@ -1,6 +1,6 @@
 /** TRP-153: the body of a destructible trap — values, writes, when it is a target, when it breaks. */
 import { describe, expect, it } from "vitest";
-import { attackableIn, bodyProblems, bodySystem, bodyWrites, brokenBy, readBody } from "../module/scripts/core/trap-body.mjs";
+import { attackableIn, bodyProblems, bodySystem, bodyWrites, brokenBy, damageOf, readBody } from "../module/scripts/core/trap-body.mjs";
 import { TRAP_STATES } from "../module/scripts/core/trap-token-state.mjs";
 import { emptySimple, mergeSimple, readSimple, setSimpleValue, simpleItem } from "../module/scripts/core/simple-trap.mjs";
 import { fieldsFor, fromDraft, setDraftValue, toDraft } from "../module/scripts/core/trap-draft.mjs";
@@ -69,5 +69,12 @@ describe("in play", () => {
     expect(brokenBy({ destructible: true }, 1)).toBe(false);
     expect(brokenBy({ destructible: true, destroyed: true }, 0)).toBe(false);
     expect(brokenBy({ destructible: false }, 0)).toBe(false);
+  });
+  it("damaged: what it has left, from the first Hit Point lost until it is destroyed (TRP-181)", () => {
+    const hp = value => ({ value, max: 10 }), marked = { destructible: true };
+    expect([10, 9, 1].map(v => damageOf(marked, hp(v)))).toEqual([null, hp(9), hp(1)]);
+    expect(damageOf({ ...marked, destroyed: true }, hp(0))).toBe(null);
+    expect(damageOf({ destructible: false }, hp(4))).toBe(null);
+    expect(damageOf(marked, undefined)).toBe(null);
   });
 });

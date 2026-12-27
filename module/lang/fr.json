@@ -2460,6 +2460,7 @@
         "DefensesOnSheet": "Immunités et résistances : réglées sur la fiche du piège.",
         "NoImage": "Aucune image pour les joueurs : ce piège ne peut pas être visé."
       },
+      "HpLeft": "{value}/{max} PV",
       "NoHealing": "Un piège ne se soigne pas : « Réarmer le piège » lui rend ses points de vie.",
       "State": {
         "hidden": "Caché",
