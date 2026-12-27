@@ -68,7 +68,9 @@ const SETUP = `
   const people = await made.createEmbeddedDocuments("Token", [{ name: hero.name, actorId: hero.id, actorLink: true, x: 800, y: 700, ...lv },
     ...Object.entries(at).map(([name, [x, y]]) => ({ name, actorId: extra.id, actorLink: false, x, y, ...lv }))]);
   const square = (name, x, y) => ({ name, shapes: [{ type: "rectangle", x, y, width: 100, height: 100 }], ...lvs });
-  const slabs = await made.createEmbeddedDocuments("Region", [square("slab line", 800, 500), square("slab sphere", 2000, 800), square("slab facing", 800, 1200), square("slab dart", 500, 200)]);
+  // By name, never by place: created together, documents may come back in another order (seen on the bench, 2026-12-27).
+  const madeSlabs = await made.createEmbeddedDocuments("Region", [square("slab line", 800, 500), square("slab sphere", 2000, 800), square("slab facing", 800, 1200), square("slab dart", 500, 200)]);
+  const slabs = ["line", "sphere", "facing", "dart"].map(k => madeSlabs.find(r => r.name === "slab " + k));
   const place = async (actor, x, y, slab, more={}, look={}) => {
     const doc = await actor.getTokenDocument({ x, y, actorLink: false, ...lv, ...look }, { parent: made });
     const data = doc.toObject();
@@ -81,7 +83,7 @@ const SETUP = `
   globalThis.dasTrapFired = [];
   globalThis.dasTrapHook = Hooks.on("darsh-loot.trapFired", d => globalThis.dasTrapFired.push({ trap: d.token?.id ?? null, hit: d.targets.map(t => t.name).sort() }));
   await wait(1500);
-  return { previous, advanced, scene: made.id, hero: people[0].id, level, traps, slabs: slabs.map(r => r.uuid), regions: made.regions.size, actors: [hero, extra, ...Object.values(actors)].map(a => a.id),
+  return { previous, advanced, scene: made.id, hero: people.find(t => t.name === hero.name).id, level, traps, slabs: slabs.map(r => r.uuid), regions: made.regions.size, actors: [hero, extra, ...Object.values(actors)].map(a => a.id),
     effects: Object.fromEntries(Object.entries(traps).map(([k, id]) => [k, made.tokens.get(id).getFlag(L, "trap").effectOn ?? null])) };`;
 
 const CLEAN = `

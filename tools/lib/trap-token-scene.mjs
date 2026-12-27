@@ -83,9 +83,10 @@ export async function trapTokenScene(ctx, label) {
         damage: { parts: [{ number: 1, denomination: 4, types: ["piercing"] }] } } } } }] });
     const plain = await Actor.implementation.create({ name: "DAS test walker", type: "npc", flags, system: { attributes: { hp: { value: 50, max: 50 } } } });
     const level = made.levels.contents[0]?.id ?? null, at = level ? { level } : {};
-    const [hero, walker] = await made.createEmbeddedDocuments("Token", [
+    const placed = await made.createEmbeddedDocuments("Token", [
       { name: actor.name, actorId: actor.id, actorLink: true, x: 1200, y: 900, elevation: 0, ...at, sight: { enabled: true, range: 120 } },
       { name: plain.name, actorId: plain.id, actorLink: false, x: 100, y: 1300, elevation: 0, ...at }]);
+    const hero = placed.find(t => t.actorId === actor.id), walker = placed.find(t => t.actorId === plain.id);   // never by place: the order may change
     return { previous, scene: made.id, hero: hero.id, walker: walker.id, level, darts: darts.uuid, plain: plain.uuid };`, { label }));
   if ( s.scene ) ctx.restore(() => gm(`
     for ( const app of [...TrapEditor.open.values()] ) { app.created = false; await app.close(); }
