@@ -106,8 +106,8 @@ async function snapToCell(token) {
 /**
  * Chez le MJ actif : le piège part (zone, coffre ou porte). Il est repéré, désarmé (heure notée pour un réarmement) — et désamorcé
  * s'il ne se réarme jamais (core/traps.mjs `firedUpdate`) —, tout s'arrête.
- * Out of combat it strikes at once (TRP-151): the trap actor uses its activity on the targets, no combat started, no pause, nobody
- * Surprised. While a combat runs on its scene, the GM's window opens at once (`judgeTrap`). True once it has gone off.
+ * Then it is played (`playTrap`), the same in a combat and out of one: no combat started, no pause, nobody Surprised (TRP-151, TRP-166).
+ * True once it has gone off. `gm`: set off by hand by a GM, not by a creature.
  * `onFired` (TRP-113): called as soon as it is certain the trap goes off, before it is played.
  */
 export async function fireTrap(target, triggerer=null, { gm=false, onFired=null }={}) {
@@ -124,8 +124,7 @@ export async function fireTrap(target, triggerer=null, { gm=false, onFired=null 
     if ( h.kind === "container" ) closeLid(h.uuid);   // TRP-113
     givePass(h, triggerer);
     onFired?.();
-    if ( combatOf(h.scene) ) { judgeTrap(h, triggerer); return true; }   // not awaited: the opener does not wait for the GM's answer
-    return await resolveTrap(h, triggerer);
+    return await playTrap(h, triggerer, { gm });
   } catch(err) {
     log.warn("trap:", err.message);
     return false;
@@ -135,8 +134,22 @@ export async function fireTrap(target, triggerer=null, { gm=false, onFired=null 
 }
 
 /**
- * Le piège frappe : l'acteur piège utilise son activité sur les cibles. Sans choix du MJ (mode simple) : les cibles de la zone d'effet
- * et la tranche selon leur niveau. `choice` (mode avancé) : `{ targets, modes, activity }` de la fenêtre du MJ.
+ * TRP-166, the one place where the two ways of going off part. Set off by a creature (its trigger, a door, a chest, a lever): it strikes
+ * at once. By hand by a GM: `fireByHand`, who chooses first.
+ */
+function playTrap(h, triggerer, { gm=false }={}) {
+  return gm ? fireByHand(h, triggerer) : resolveTrap(h, triggerer);
+}
+
+/** A GM's own « Set off »: the window. Not awaited: whoever asked does not wait for the GM's answer. True: it went off. */
+function fireByHand(h, triggerer) {
+  judgeTrap(h, triggerer);
+  return true;
+}
+
+/**
+ * The trap strikes: the trap actor uses its activity on the targets. Without `choice`: the creatures in its effect area, and the tier for
+ * their level. `choice`: `{ targets, modes, activity }`, the answer of the GM's window (`judgeTrap`).
  */
 export async function resolveTrap(h, triggerer, choice=null) {
   const scene = h.scene;
@@ -181,11 +194,8 @@ async function useOnTargets(activity, scene, targets, modes={}) {
 }
 
 /* -------------------------------------------- */
-/*  In a running combat                         */
+/*  A trap's turn in the initiative             */
 /* -------------------------------------------- */
-
-/** Le combat commencé de cette scène, s'il y en a un. */
-const combatOf = scene => game.combats.find(c => c.started && (c.scene?.id === scene.id)) ?? null;
 
 /** The key of a trap's initiative event. */
 const eventKey = h => `${MODULE_ID}.trap:${h.uuid}`;
@@ -201,20 +211,22 @@ export async function addTrapEvent(h, combat, { triggerer=null, rounds=1 }={}) {
     initiative: h.trap.initiative, rounds, key: eventKey(h), data: { trap: h.uuid, triggerer: triggerer?.uuid ?? null } }) ?? null;
 }
 
-/** An initiative event's turn (Core §250), at the active GM: a trap's opens the GM's window. Also a line left by a combat started before TRP-151. */
-function onEventTurn({ combat, combatant, data }={}) {
+/** An initiative event's turn (Core §250), at the active GM: a trap strikes at once (TRP-166), then the turn passes. Also a line left by a combat started before TRP-151. */
+async function onEventTurn({ combat, combatant, data }={}) {
   if ( !isActiveGM() || !data?.trap ) return;
   // Lot 5d: a trap token replaced by a zone trap since keeps its turn, under the zone trap.
   const h = trapHandle(fromUuidSync(data.trap, { strict: false }) ?? trapReplacing(data.trap));
   if ( !h ) { log.warn(`trap ${data.trap}: gone, its turn is skipped`); passTurn(combat, combatant); return; }
   const triggerer = data.triggerer ? fromUuidSync(data.triggerer, { strict: false }) : null;
-  judgeTrap(h, triggerer, { combat, combatant });
+  try { await resolveTrap(h, triggerer); }
+  catch(err) { log.warn("trap:", err.message); }
+  finally { await passTurn(combat, combatant); }
 }
 
 /**
  * The trap's turn is over: the next one — if the combat is still there and it is still the trap's turn. A GM who ends the combat
- * while the trap's window is open, then closes the window, used to make the turn pass on a combat that no longer exists (a
- * console error; seen on the bench, 2026-11-26). Never throws.
+ * while the trap is being played used to make the turn pass on a combat that no longer exists (a console error; seen on the bench,
+ * 2026-11-26). Never throws.
  */
 async function passTurn(combat, combatant) {
   if ( !combat || !game.combats.get(combat.id) || (combat.combatant?.id !== combatant?.id) ) return;
@@ -223,10 +235,10 @@ async function passTurn(combat, combatant) {
 }
 
 /**
- * The GM's window (apps/trap-window.mjs) on the creatures in the effect area now; then the trap strikes, or not. `turn`: the initiative
- * event whose turn it is, passed afterwards; without it (a trap that has just gone off) the turn order is not touched.
+ * The GM's window (apps/trap-window.mjs) on the creatures in the effect area now; then the trap strikes, or not. Only for a trap a GM sets
+ * off by hand (`fireByHand`).
  */
-async function judgeTrap(h, triggerer, turn=null) {
+async function judgeTrap(h, triggerer) {
   const done = startRun("judge", h.uuid);
   if ( !done ) return;
   try {
@@ -249,7 +261,6 @@ async function judgeTrap(h, triggerer, turn=null) {
     log.warn("trap:", err.message);
   } finally {
     done();
-    if ( turn ) await passTurn(turn.combat, turn.combatant);
   }
 }
 

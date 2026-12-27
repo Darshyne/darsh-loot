@@ -1,6 +1,6 @@
 /**
- * TRP-151: a trap that goes off out of combat strikes at once — no combat created, no pause, nobody Surprised, whatever the two retired
- * settings hold in the world. In a running combat (TRP-32): the GM's window at once, the turn order untouched. Before 2026-12-27 this file
+ * TRP-151, TRP-166: a trap set off by a creature strikes at once, out of combat and in one — no combat created, no pause, nobody Surprised, whatever the two retired
+ * settings hold in the world; the turn order is untouched. Set off by hand by a GM (TRP-32): the GM's window. Before 2026-12-27 this file
  * held TRP-59 (the end of the combat a trap had started): a trap starts none any more.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
@@ -10,7 +10,7 @@ import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 const ask = vi.fn();
 vi.mock("../module/scripts/apps/trap-window.mjs", () => ({ askTrapResolution: ask }));
 installFakeFoundry();
-const { fireTrap } = await import("../module/scripts/runtime/traps.mjs");
+const { fireTrap, gmFire } = await import("../module/scripts/runtime/traps.mjs");
 
 const used = vi.fn(async () => null), create = vi.fn(), pause = vi.fn(), surprised = vi.fn();
 const activity = { id: "a", name: "Dart", type: "damage", use: used };
@@ -55,13 +55,32 @@ describe("TRP-151 — out of combat, a trap strikes at once", () => {
   });
 });
 
-describe("TRP-32 — in a running combat, the GM's window at once", () => {
-  it("the trap strikes when the GM launches it; the combat gets no line and keeps its turn", async () => {
+describe("TRP-166 — in a running combat too", () => {
+  for ( const kind of ["zone", "container", "door", "token"] ) it(`${kind}: struck at once, no window; the combat gets no line and keeps its turn`, async () => {
     const combat = running();
     game.combats = [combat];
+    expect(await fireTrap(handle(kind), hero)).toBe(true);
+    expect(used).toHaveBeenCalledTimes(1);
+    for ( const fn of [ask, create, pause, surprised, combat.nextTurn, combat.createEmbeddedDocuments] ) expect(fn).not.toHaveBeenCalled();
+  });
+
+  it("set off by nobody in particular (a lever pulled with no token): not by hand, struck at once", async () => {
+    game.combats = [running()];
+    expect(await fireTrap(handle("zone"), null)).toBe(true);
+    expect(used).toHaveBeenCalledTimes(1);
+    expect(ask).not.toHaveBeenCalled();
+  });
+});
+
+describe("TRP-32 — set off by hand by a GM: the GM's window, in a combat or not", () => {
+  const byHand = h => { game.user.isGM = true; game.users.activeGM = game.user; return gmFire(h); };
+
+  for ( const fighting of [false, true] ) it(`${fighting ? "in a combat" : "out of combat"}: strikes when the GM launches it, on the creatures picked`, async () => {
+    const combat = running();
+    game.combats = fighting ? [combat] : [];
     let launch;
     ask.mockImplementationOnce(() => new Promise(resolve => { launch = () => resolve({ fire: true, activity: "a", targets: [], modes: {} }); }));
-    expect(await fireTrap(handle("zone"), hero)).toBe(true);
+    expect(await byHand(handle("zone"))).toBe(true);
     await tick(10);
     expect(ask).toHaveBeenCalledTimes(1);
     expect(used).not.toHaveBeenCalled();
@@ -72,10 +91,9 @@ describe("TRP-32 — in a running combat, the GM's window at once", () => {
   });
 
   it("cancelled by the GM: it went off, nothing strikes", async () => {
-    game.combats = [running()];
     ask.mockResolvedValueOnce({ fire: false });
     const h = handle("zone");
-    expect(await fireTrap(h, hero)).toBe(true);
+    expect(await byHand(h)).toBe(true);
     await tick(10);
     expect(h.updates[0]).toMatchObject({ armed: false });
     expect(used).not.toHaveBeenCalled();

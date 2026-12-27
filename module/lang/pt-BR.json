@@ -799,7 +799,7 @@
         },
         "initiative": {
           "label": "Iniciativa",
-          "hint": "Sua posição na Iniciativa no modo avançado de armadilhas: 20 por padrão; menor para uma armadilha lenta (um teto que desce)."
+          "hint": "A posição da armadilha na Iniciativa. Guardada com a armadilha, sem efeito por enquanto."
         },
         "hidden": {
           "label": "Gatilho oculto",
@@ -963,7 +963,7 @@
           },
           "initiative": {
             "label": "Iniciativa",
-            "hint": "Sua posição na Iniciativa no modo avançado de armadilhas (20 por padrão)."
+            "hint": "A posição da armadilha na Iniciativa. Guardada com a armadilha, sem efeito por enquanto."
           },
           "source": {
             "label": "Origem",

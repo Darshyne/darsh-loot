@@ -142,14 +142,14 @@ Les distances sont en pieds, converties toutes seules sur une scène en mètres.
 
 ## Quand il part
 
-**Hors combat**, le piège frappe **aussitôt**, et le moteur résout la sauvegarde ou l'attaque contre chaque créature de la zone
-d'effet. Aucun combat ne commence, le jeu n'est pas mis en pause.
+Le piège frappe **aussitôt**, en combat comme hors combat, et le moteur résout la sauvegarde ou l'attaque contre chaque créature de la
+zone d'effet. Aucun combat ne commence, le jeu n'est pas mis en pause, l'ordre d'initiative ne change pas.
 
-**Pendant un combat**, le MJ reçoit tout de suite une fenêtre : pour chaque créature **dans la zone à ce moment**, **Avantage**,
-**Normal** ou **Désavantage** selon ce que les joueurs ont fait, ou la retirer ; il choisit la tranche de niveaux, puis **« Lancer le
-piège »**. L'ordre d'initiative ne change pas.
+**Déclenché à la main** (« Déclencher le piège », dans le menu du MJ ci-dessous), il ouvre d'abord une fenêtre : pour chaque créature
+**dans la zone à ce moment**, **Avantage**, **Normal** ou **Désavantage** selon ce que les joueurs ont fait, ou la retirer ; choisissez
+la tranche de niveaux, puis **« Lancer le piège »**.
 
-![La fenêtre du MJ quand un piège part en combat](images/fr/piege-fenetre-mj.webp)
+![La fenêtre du MJ quand il déclenche un piège à la main](images/fr/piege-fenetre-mj.webp)
 
 ## Le menu du MJ
 

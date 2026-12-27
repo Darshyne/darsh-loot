@@ -9,7 +9,7 @@ import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
 import { trapHandle, isTrapToken, autoRegionOf, anyKnown, regionHiddenByTraps } from "../adapter/trapped.mjs";
 import { engineAvoids, engineTestApi, TOKEN_MENU_HOOK, RESOLUTION_HOOK } from "../adapter/engine.mjs";
 import { livingNPC, victimView } from "../adapter/theft.mjs";
-import { requestDisarm, springTrap, knownTrapPlaces, gmTrapEntries, resetTrap } from "./traps.mjs";
+import { requestDisarm, springTrap, gmFire, knownTrapPlaces, gmTrapEntries, resetTrap } from "./traps.mjs";
 import { requestSearch } from "./hidden.mjs";
 import { ensureRolled } from "./treasure.mjs";
 import { requestTake } from "./take.mjs";
@@ -276,7 +276,7 @@ async function zoneTrap(b) {
   b.expect(took >= (setting("disarmDuration") * 1000) - 500, `le désamorçage prend ses ${setting("disarmDuration")} s (${Math.round(took / 100) / 10} s)`);
 }
 
-/** TRP-151: out of combat a trap strikes at once (no combat, no pause, nobody Surprised); in a running combat, the GM's window, no line in the tracker. */
+/** TRP-151, TRP-166: a trap strikes at once, out of combat and in one (no combat created, no pause, nobody Surprised, no line in the tracker); set off by hand, the GM's window. */
 async function strikesAtOnce(b) {
   const actor = await trapActor(b);
   if ( !actor ) { b.note("compendium du DMG 2024 absent : partie sautée"); return; }
@@ -288,7 +288,7 @@ async function strikesAtOnce(b) {
   try {
     for ( const [fighting, y] of [[false, 0], [true, 4]] ) {
       const walker = await b.token(await testCreature(b, "Essai déclencheur"), 0, y);
-      await b.region({ name: "Essai piège qui frappe", shapes: [b.rect(3, y, 2, 2)],
+      const zone = await b.region({ name: "Essai piège qui frappe", shapes: [b.rect(3, y, 2, 2)],
         behaviors: [{ type: TRAP_ZONE, name: "Essai piège qui frappe", system: { actor: actor.uuid, hidden: { enabled: true, dc: 30, passive: 0 } } }] });
       let combat = null;
       if ( fighting ) {
@@ -297,17 +297,19 @@ async function strikesAtOnce(b) {
         await combat.createEmbeddedDocuments("Combatant", [{ tokenId: walker.id, sceneId: b.scene.id, initiative: 10 }]);
         await combat.startCombat();
       }
-      const since = Date.now(), used = () => messagesAfter(since, m => m.speaker?.actor === actor.id).length;
+      let since = Date.now();
+      const used = () => messagesAfter(since, m => m.speaker?.actor === actor.id).length, when = fighting ? "en combat" : "hors combat";
       await b.moveTo(walker, 3, y);
-      if ( !fighting ) {
-        b.expect(await until(used, 15000), "hors combat : l'activité du piège est lancée aussitôt");
-        await sleep(1500);
-        b.expect(!judge(), "hors combat : pas de fenêtre du MJ");
-        b.expect(here().length === combats, `hors combat : aucun combat créé (${here().length - combats})`);
-      } else {
-        const app = await until(judge, 10000);
-        b.expect(app && !used(), "en combat : la fenêtre du MJ s'ouvre aussitôt, rien n'est lancé avant sa réponse");
+      b.expect(await until(used, 15000), `${when} : l'activité du piège est lancée aussitôt`);
+      await sleep(1500);
+      b.expect(!judge(), `${when} : pas de fenêtre du MJ`);
+      if ( !fighting ) b.expect(here().length === combats, `hors combat : aucun combat créé (${here().length - combats})`);
+      else {
         b.expect((combat.combatants.size === 1) && (combat.round === 1) && (combat.turn === 0), "en combat : ni ligne ajoutée au suivi, ni tour passé");
+        since = Date.now() + 1;
+        await gmFire(zone.behaviors.find(x => x.type === TRAP_ZONE));
+        const app = await until(judge, 10000);
+        b.expect(app && !used(), "déclenché à la main : la fenêtre du MJ s'ouvre, rien n'est lancé avant sa réponse");
         await app?.close();
         await sleep(500);
         await combat.delete();

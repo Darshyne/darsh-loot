@@ -136,14 +136,14 @@ Distances are in feet, converted automatically on a metric scene.
 
 ## When it goes off
 
-**Out of combat**, the trap strikes **at once**, and the engine resolves the save or the attack against each creature in the area. No
-combat starts, the game is not paused.
+The trap strikes **at once**, in a combat as out of one, and the engine resolves the save or the attack against each creature in the
+area. No combat starts, the game is not paused, the turn order is not touched.
 
-**In a running combat**, the GM gets a window at once: for each creature **in the area at that moment**, **Advantage**, **Normal** or
-**Disadvantage** depending on what the players did, or remove it; choose the level tier, then **"Launch the trap"**. The turn order is
-not touched.
+**Set off by hand** ("Set off the trap", in the GM menu below), it first opens a window: for each creature **in the area at that
+moment**, **Advantage**, **Normal** or **Disadvantage** depending on what the players did, or remove it; choose the level tier, then
+**"Launch the trap"**.
 
-![The GM window when a trap goes off in a combat](images/en/piege-fenetre-mj.webp)
+![The GM window when the GM sets a trap off by hand](images/en/piege-fenetre-mj.webp)
 
 ## The GM menu
 

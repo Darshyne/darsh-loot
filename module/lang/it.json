@@ -799,7 +799,7 @@
         },
         "initiative": {
           "label": "Iniziativa",
-          "hint": "Il suo posto nell'ordine di Iniziativa in modalità trappole avanzata: 20 per impostazione predefinita, meno per una trappola lenta (un soffitto che scende)."
+          "hint": "Il posto della trappola nell'ordine di Iniziativa. Conservato con la trappola, per ora senza effetto."
         },
         "armed": {
           "label": "Armata",
@@ -1005,7 +1005,7 @@
           },
           "initiative": {
             "label": "Iniziativa",
-            "hint": "Il suo posto nell'ordine di Iniziativa in modalità trappole avanzata (20 per impostazione predefinita)."
+            "hint": "Il posto della trappola nell'ordine di Iniziativa. Conservato con la trappola, per ora senza effetto."
           },
           "source": {
             "label": "Origine",

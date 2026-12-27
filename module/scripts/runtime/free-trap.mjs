@@ -97,7 +97,8 @@ function decideQueued(h, actor, moment) {
 }
 
 /**
- * The GM's window: set the trap off (as the GM's own « Fire », with no opener: the character has no token) or leave it armed. With no
+ * The GM's window: set the trap off (with no opener: the character has no token) or leave it armed. Set off, it strikes at once: a creature
+ * opened, and the GM has just answered (no second window, TRP-166). With no
  * opener, lot 4b's targets apply (adapter/trap-targets.mjs `trapTargets`): the creatures in its effect area, or, set to « the opener
  * and their neighbours », the creatures around the container; set to « the opener alone », nobody.
  */
@@ -116,7 +117,7 @@ async function askGMToDecide(h, actor, moment) {
     rejectClose: false
   });
   log.info(`trap ${h.name || h.kind}: opened in free mode by ${actor.name} with no token — the GM chose « ${choice ?? "hold"} »`);
-  return (choice === "fire") ? fireNow(h, null, { gm: true }) : false;
+  return (choice === "fire") ? fireNow(h, null) : false;
 }
 
 /** At the GM: a player opens this trapped container in free mode. The GM checks free mode, the container and the opener itself. */

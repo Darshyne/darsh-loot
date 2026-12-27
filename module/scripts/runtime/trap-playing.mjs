@@ -8,7 +8,7 @@ import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 /** Traps whose chest a GM let open while they were still playing: they hold nothing closed until they go off again. */
 const released = new Set();
 
-/** What is being done with a trap now: `fire` (it goes off, its activity is being used), `judge` (the GM's window). */
+/** What is being done with a trap now: `fire` (it goes off, its activity is being used), `judge` (the GM's window, set off by hand). */
 const runs = new Map();
 
 /**
