@@ -28,8 +28,8 @@ async function syncAttackable(token) {
   const h = tokenTrap(token);
   if ( !h ) return;
   const on = attackableIn(h.trap, tokenState(h).id);
-  if ( on === engineAttackable(token) ) return;
   const { HOSTILE, SECRET } = CONST.TOKEN_DISPOSITIONS;
+  if ( (on === engineAttackable(token)) && (!on || (token.disposition === HOSTILE)) ) return;   // a pasted token keeps the mark, not the disposition
   await token.update({ ...engineAttackableFlags(on), disposition: on ? HOSTILE : SECRET });
   log.info(`trap ${h.name}: ${on ? "can be attacked" : "is no longer a target"}`);
 }
@@ -39,12 +39,20 @@ async function onHitPoints(token, value) {
   if ( h && brokenBy(h.trap, value) ) await setTrapState(h, "destroyed");
 }
 
+/**
+ * On every client, a trap that has just stopped being a target: the target set on it and the hover are let go. Foundry sends no « pointer
+ * out » to a token that takes the mouse no more, and either would still tell a player where a trap hidden again is.
+ */
+function letGo(token) {
+  if ( token?.isTargeted ) token.setTarget(false, { releaseOthers: false });
+  if ( token?.hover && token.document.isSecret ) token._onHoverOut(new Event("pointerout"));
+}
+
 const failed = err => log.warn("destructible trap:", err.message);
 
 function onUpdateToken(token, changes) {
   const trap = foundry.utils.getProperty(changes, TRAP);
-  // On every client: a target set before the trap was hidden or disarmed is let go, or it would still tell where the trap is.
-  if ( isTrapToken(token) && ("disposition" in changes) && !engineAttackable(token) && token.object?.isTargeted ) token.object.setTarget(false, { releaseOthers: false });
+  if ( isTrapToken(token) && ("disposition" in changes) && !engineAttackable(token) ) letGo(token.object);
   if ( !isActiveGM() ) return;
   // HP written in the token itself: Foundry announces no `updateActor` then (client/documents/actor-delta.mjs).
   const hp = foundry.utils.getProperty(changes, `delta.${HP}`);
@@ -74,6 +82,10 @@ export function registerDestructibleTraps() {
   route("updateActor", "destructible trap: its Hit Points", (actor, changes) => {
     const hp = foundry.utils.getProperty(changes, HP);
     if ( isActiveGM() && actor.isToken && (hp !== undefined) ) onHitPoints(actor.token, hp).catch(failed);
+  });
+  // Out of play by its region, back in play.
+  route("updateRegion", "destructible trap", (region, changes) => {
+    if ( ("hidden" in changes) && isActiveGM() ) for ( const token of region.parent?.tokens ?? [] ) syncAttackable(token).catch(failed);
   });
   routeClaim("preCreateActiveEffect", "destructible trap: neither dead nor unconscious", onPreCreateEffect);
   routeClaim("dnd5e.preApplyDamage", "destructible trap: not healed", onPreApplyDamage);
