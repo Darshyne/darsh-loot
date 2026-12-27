@@ -10,7 +10,7 @@ import { objectImmunities } from "../core/traps.mjs";
 import { concealed } from "../core/hidden.mjs";
 import { pieceCss } from "../core/trap-draw.mjs";
 import { effectOnOf } from "../core/trap-token.mjs";
-import { engineObjectToken, engineObjectFlags } from "../adapter/engine.mjs";
+import { engineObjectToken, engineObjectFlags, engineAttackable, engineAttackableFlags } from "../adapter/engine.mjs";
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
@@ -38,7 +38,7 @@ async function syncTrapObject(token) {
   }
   if ( isTrapToken(token) ) await addObjectImmunities(token);
   else if ( !isTrapToken(token) && ours ) {
-    await token.update({ ...engineObjectFlags(false), disposition: token.actor?.prototypeToken?.disposition ?? CONST.TOKEN_DISPOSITIONS.HOSTILE,
+    await token.update({ ...engineObjectFlags(false), ...(engineAttackable(token) ? engineAttackableFlags(false) : {}), disposition: token.actor?.prototypeToken?.disposition ?? CONST.TOKEN_DISPOSITIONS.HOSTILE,
       [`flags.${MODULE_ID}.-=trapObject`]: null });
   }
 }

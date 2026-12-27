@@ -249,7 +249,7 @@ export const engineObjectFlags = (on=true) => (on ? { [`flags.${ENGINE_ID}.objec
  * (`flags.dnd5e-combat.attackable`). An older Core does not read it: the trap stays impossible to aim at.
  */
 export const engineAttackable = token => token?.flags?.[ENGINE_ID]?.attackable === true;
-export const engineAttackableFlags = on => (on ? { [`flags.${ENGINE_ID}.attackable`]: true } : { [`flags.${ENGINE_ID}.-=attackable`]: null });
+export const engineAttackableFlags = on => ({ [`flags.${ENGINE_ID}.attackable`]: on ? true : new foundry.data.operators.ForcedDeletion() });
 
 /** L'API publique du moteur, s'il est actif. */
 function engineApi() {
