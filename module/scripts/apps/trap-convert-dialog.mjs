@@ -1,6 +1,7 @@
 /**
- * Lot 5d (TRP-102, TRP-106, TRP-107): the GM's three questions about a trap token and the zone trap that replaces it — replace it, go
- * back to it, forget it. Decides nothing: each returns yes or no, « no » by default.
+ * The GM's questions about a trap that changes form — a zone trap converted into a token, back, its copy forgotten (TRP-154); and, for the
+ * tokens replaced by a zone trap in 0.28.0, back to the token and its copy forgotten (lot 5d, TRP-103, TRP-107). Decides nothing: each
+ * returns yes or no, « no » by default.
  */
 import { loc } from "../shared.mjs";
 
@@ -21,13 +22,21 @@ async function ask({ title, icon, paragraphs, list=[], listTitle="", yes }) {
 }
 
 /**
- * @param {{ name: string, notCarried: string[], unsaved: boolean }} o  `notCarried`: core/trap-convert.mjs `convertTrapToken`;
+ * TRP-154: a zone trap converted into a trap token.
+ * @param {{ name: string, fate: "token"|"stays"|"none", unsaved: boolean }} o   `fate`: what becomes of its picture (core/trap-to-token.mjs);
  *   `unsaved`: its settings window is open with changes not saved, lost on a yes
  */
-export const confirmConvert = ({ name, notCarried, unsaved }) => ask({
-  title: loc("TrapConvert.Title"), icon: "fa-solid fa-right-left", yes: loc("TrapConvert.Yes"),
-  paragraphs: [loc("TrapConvert.Text", { name }), ...(unsaved ? [loc("TrapConvert.Unsaved")] : [])],
-  list: notCarried.map(key => loc(`TrapConvert.NotCarried.${key}`)), listTitle: loc("TrapConvert.NotCarriedTitle")
+export const confirmToToken = ({ name, fate, unsaved }) => ask({
+  title: loc("TrapToToken.Title"), icon: "fa-solid fa-circle-user", yes: loc("TrapToToken.Yes"),
+  paragraphs: [loc("TrapToToken.Text", { name }), loc(`TrapToToken.Picture.${fate}`), loc("TrapToToken.Copy"), ...(unsaved ? [loc("TrapConvert.Unsaved")] : [])]
+});
+
+export const confirmToZone = ({ name }) => ask({
+  title: loc("TrapToToken.BackTitle"), icon: "fa-solid fa-rotate-left", yes: loc("TrapToToken.BackYes"), paragraphs: [loc("TrapToToken.BackText", { name })]
+});
+
+export const confirmForgetZone = ({ name }) => ask({
+  title: loc("TrapToToken.ForgetTitle"), icon: "fa-solid fa-eraser", yes: loc("TrapToToken.ForgetYes"), paragraphs: [loc("TrapToToken.ForgetText", { name })]
 });
 
 /**

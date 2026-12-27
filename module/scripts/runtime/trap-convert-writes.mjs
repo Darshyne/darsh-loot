@@ -1,5 +1,6 @@
 /**
- * Lot 5d: the writes shared by the replacement of a trap token (runtime/trap-convert.mjs) and its way back (trap-convert-back.mjs).
+ * The writes shared by the traps that change form: a zone trap converted into a token and back (runtime/trap-to-token.mjs), and the way
+ * back from a token replaced by a zone trap in 0.28.0 (runtime/trap-convert-back.mjs, lot 5d).
  *
  * Another module may veto a write (a `pre…` hook answering false): Foundry then does nothing and says nothing. The server may also
  * apply one and answer with an error. Two traps, or none, would follow: so every write here goes through `sure`, which looks at the

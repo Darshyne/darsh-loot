@@ -40,7 +40,7 @@ import { registerTrapGroups } from "./runtime/trap-groups.mjs";
 import { registerTrapDeleteInit, registerTrapDelete } from "./runtime/trap-delete.mjs";
 import { registerTrapCopiesInit, registerTrapCopies } from "./runtime/trap-copies.mjs";
 import { repairConversions } from "./runtime/trap-convert-back.mjs";
-import { registerTrapNoticeInit, tellTrapTokens } from "./runtime/trap-notice.mjs";
+import { repairZoneConversions } from "./runtime/trap-to-token-back.mjs";
 import { registerAimedSearch } from "./runtime/aimed-search.mjs";
 import { registerTrapDoors } from "./runtime/trap-door.mjs";
 import { registerTrapLid } from "./runtime/trap-lid.mjs";
@@ -110,7 +110,6 @@ Hooks.once("init", () => {
   registerTrapDeleteInit();   // their private messages: the chat is drawn before "ready"
   registerTrapCardInit();   // TRP-171: the players' chat card, for the same reason
   registerTrapCopiesInit();
-  registerTrapNoticeInit();   // lot 5d: the one message about trap tokens, once per world
   registerHazards(resolveTrap);   // lot 3d
   registerTrapEntryInit();   // lot 4: the single trap window, from the behavior sheet and the container window
   registerHandoutInit();
@@ -181,7 +180,7 @@ Hooks.once("ready", () => {
   registerRewards();
   // Lot 5d, once every hook listens: a trap token half replaced when the page was reloaded is put back.
   repairConversions().catch(err => log.warn("trap token conversions:", err.message))
-    .then(() => tellTrapTokens()).catch(err => log.warn("trap tokens message:", err.message));   // counted once each is back in place
+    .then(() => repairZoneConversions()).catch(err => log.warn("zone trap conversions:", err.message));
   game.modules.get(MODULE_ID).api = {
     /* ---- marchands (SPEC §3.7) ---- */
     /**

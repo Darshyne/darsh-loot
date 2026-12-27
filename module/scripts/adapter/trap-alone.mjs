@@ -46,7 +46,7 @@ export function otherUser(doc, own, elements=[]) {
  * Why the trap `own` is not alone on `elements`, or null. `token`: its trap token, when it is on the scene — the core deletes the regions
  * attached to a token with it, whether they are the trap's or not. `shared`: the lang key that says an element has another user.
  */
-export function notAlone(elements, own, { token=null, shared="TrapConvert.Shared" }={}) {
+export function notAlone(elements, own, { token=null, shared="TrapConvert.BackShared" }={}) {
   const follower = (token?.parent.regions ?? []).find(r => attachedTo(r) === token.id) ?? elements.find(attachedTo);
   if ( follower ) return loc("TrapConvert.Attached", { region: docName(follower) });
   for ( const doc of elements ) {

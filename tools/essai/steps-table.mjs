@@ -1,6 +1,6 @@
 /** Test scenes 4 to 7: the steps, in French. Same shape as steps-doors.mjs. */
 const TRAP_WINDOW = {
-  key: "fenetre", title: "Fenêtre du piège", checks: "Créer, modifier, exporter, remplacer, supprimer et restaurer un piège.",
+  key: "fenetre", title: "Fenêtre du piège", checks: "Créer, modifier, exporter, convertir, supprimer et restaurer un piège.",
   need: "Le MJ seul. Pas de second navigateur.",
   steps: [
     { who: "MJ", do: "Clic droit sur le coffre « 1–5 », puis « {{PlaceMenu.TrapChest}} ».", see: "La fenêtre du piège s'ouvre. Elle demande « {{TrapEditor.Which.Legend}} »." },
@@ -10,8 +10,8 @@ const TRAP_WINDOW = {
     { who: "MJ", do: "Dans la même fenêtre, cliquez « {{TrapExport.Export}} ». Puis « {{TrapExport.Import}} » et choisissez le fichier obtenu.", see: "Un message commence par « {{TrapExport.Done|name=…}} » Puis la fenêtre « {{TrapExport.ImportTitle}} » liste les réglages repris. Elle demande de choisir le piège vous-même : le fichier n'en garde que le nom. Fermez tout avec « {{TrapEditor.Cancel}} »." },
     { who: "MJ", do: "Clic droit sur l'icône de la porte « 6 », puis « {{PlaceMenu.TrapDoor}} ». Fermez avec « {{TrapEditor.Cancel}} ».", see: "La même fenêtre s'ouvre. Après « {{TrapEditor.Cancel}} », la porte n'est pas piégée." },
     { who: "MJ", do: "Clic droit sur le tas « 7 ».", see: "Aucune entrée ne propose de le piéger : un tas ne porte pas de piège." },
-    { who: "MJ", do: "Clic droit sur le token piège « 8–9 », puis « {{TrapConvert.Menu}} », puis « {{TrapConvert.Yes}} ».", see: "Le token disparaît, une zone prend sa place. {{TrapConvert.Done|name=Piège à fléchettes}}" },
-    { who: "MJ", do: "Clic droit sur cette zone, puis « {{TrapConvert.BackMenu}} », puis « {{TrapConvert.BackYes}} ».", see: "« {{TrapConvert.BackDone|name=Piège à fléchettes}} »" },
+    { who: "MJ", do: "Clic droit sur la zone « 8–9 », puis « {{TrapToToken.Menu}} », puis « {{TrapToToken.Yes}} ».", see: "Un jeton de piège prend sa place. {{TrapToToken.Done|name=Piège à fléchettes}}" },
+    { who: "MJ", do: "Clic droit sur ce jeton, puis « {{TrapToToken.BackMenu}} », puis « {{TrapToToken.BackYes}} ».", see: "« {{TrapToToken.BackDone|name=Piège à fléchettes}} »" },
     { who: "MJ", do: "Clic droit sur la zone « 10–12 », puis « {{TrapDelete.Menu}} ». Confirmez.", see: "« {{TrapDelete.Done|count=1}} »" },
     { who: "MJ", do: "Dans le tchat, cliquez « {{TrapDelete.RestoreButton}} ».", see: "« {{TrapDelete.Restored}} » La zone est de retour." },
     { who: "MJ", do: "Supprimez-le encore, puis appuyez sur F5. Regardez le même message du tchat.", see: "Le bouton a disparu. « {{TrapDelete.Expired}} »" },

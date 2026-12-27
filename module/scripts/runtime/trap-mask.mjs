@@ -21,7 +21,7 @@ import { objectTiles, carriesObject } from "./masked.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
 import { lockTrapEntries } from "./trap-menu.mjs";
 import { syncTrapParts } from "./concealed-regions.mjs";
-import { convertEntries } from "./trap-convert.mjs";
+import { toTokenEntries } from "./trap-to-token.mjs";
 import { copyEntries } from "./trap-copies.mjs";
 import { trapSourceTiles, objectImages } from "../adapter/trap-origin.mjs";
 
@@ -118,10 +118,10 @@ export function maskTrapEntries(h) {
 }
 
 /**
- * The whole-group entries of the GM's trap menu: mask / show (lot 3a-4), lock / unlock (lot 3b), replace a trap token or go back to it
- * (lot 5d), delete the whole trap (lot 3a-3).
+ * The whole-group entries of the GM's trap menu: mask / show (lot 3a-4), lock / unlock (lot 3b), convert a zone trap into a token
+ * (TRP-154), go back to a token replaced in 0.28.0 (lot 5d), delete the whole trap (lot 3a-3).
  */
-export const trapGroupEntries = h => [...maskTrapEntries(h), ...lockTrapEntries(h), ...convertEntries(h), ...copyEntries(h), deleteTrapEntry(h)];
+export const trapGroupEntries = h => [...maskTrapEntries(h), ...lockTrapEntries(h), ...toTokenEntries(h), ...copyEntries(h), deleteTrapEntry(h)];
 
 export function registerTrapMask() {
   route("updateRegion", "trap: mask the whole group", onUpdateRegion);

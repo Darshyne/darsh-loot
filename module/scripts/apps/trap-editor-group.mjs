@@ -67,8 +67,8 @@ export function groupContext(app) {
     // Lot 5 (TRP-42): a creation's trap is out of play only until « Save », not by the GM's choice: shown as he set it in this window.
     masked: app.created ? (app.createdMasked === true) : (!!h && trapMasked(h)),
     noTrap: noTrapChosen(app),   // TRP-111: the window says so, and why the trap is out of play
-    // Lot 5d (TRP-109): a trap token can be replaced with a zone trap; not one just created, whose « Cancel » removes it.
-    convertible: !!h && (kind === "token") && !app.created && !app.draft.effectOn,   // TRP-154: a token of 0.17 only
+    // TRP-154: a zone trap can be converted into a token; not a hazard, nor one just created, whose « Cancel » removes it.
+    convertible: !!h && (kind === "zone") && !hazard && !app.created,
     disarmable: hazard && (doc.system?.disarmable === true)
   };
 }
@@ -177,7 +177,7 @@ function onChangeImage() {
   picker.render({ force: true });
 }
 
-/** « Replace this token with a zone trap… » (TRP-109): asked, and this window closed on a yes, by runtime/trap-convert.mjs. */
+/** « Convert into a trap token… » (TRP-154): asked, and this window closed on a yes, by runtime/trap-to-token.mjs. */
 async function onConvertToken(event, target) {
   target.disabled = true;
   try { await this.actions.convert?.(); }

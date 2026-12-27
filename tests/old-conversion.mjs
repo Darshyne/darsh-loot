@@ -1,4 +1,7 @@
 /**
+ * A test fixture since 2026-12-27 (TRP-154): the token → zone conversion shipped in 0.28.0 and retired from the module, kept to make the
+ * converted traps its way back (runtime/trap-convert-back.mjs) is tested on.
+ *
  * Lot 5d (TRP-52, TRP-57, TRP-102, TRP-106): the GM replaces one trap token with a zone trap. What it becomes: core/trap-convert.mjs;
  * the copy kept: adapter/trap-backup.mjs; the way back: runtime/trap-convert-back.mjs.
  *
@@ -13,19 +16,17 @@
  * Nothing goes in the layers' Ctrl+Z history (`isUndo`): an undo would bring the token back beside its zone trap.
  * A GM's gesture the players do not see: a notification to the GM, no sound.
  */
-import { MODULE_ID, loc, log } from "../shared.mjs";
-import { operation } from "../adapter/ledger.mjs";
-import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
-import { trapHandle, trapMasked, autoRegionOf } from "../adapter/trapped.mjs";
-import { notAlone } from "../adapter/trap-alone.mjs";
-import { describeTrap } from "../adapter/trap-group.mjs";
-import { writeTrapBackup, readTrapBackup } from "../adapter/trap-backup.mjs";
-import { convertTrapToken } from "../core/trap-convert.mjs";
-import { confirmConvert } from "../apps/trap-convert-dialog.mjs";
-import { syncTrapParts } from "./concealed-regions.mjs";
-import { tellForced } from "./force.mjs";
-import { combatGate, settingsWindow, putTokenBack } from "./trap-convert-back.mjs";
-import { WRITE, sure, make, dropCopy, finishZone, running, retargetLevers, rivalCopy } from "./trap-convert-writes.mjs";
+import { MODULE_ID, loc, log } from "../module/scripts/shared.mjs";
+import { operation } from "../module/scripts/adapter/ledger.mjs";
+import { TRAP_ZONE } from "../module/scripts/adapter/trap-behavior.mjs";
+import { trapHandle, trapMasked, autoRegionOf } from "../module/scripts/adapter/trapped.mjs";
+import { notAlone } from "../module/scripts/adapter/trap-alone.mjs";
+import { describeTrap } from "../module/scripts/adapter/trap-group.mjs";
+import { writeTrapBackup, readTrapBackup } from "../module/scripts/adapter/trap-backup.mjs";
+import { convertTrapToken } from "./old-conversion-map.mjs";
+import { syncTrapParts } from "../module/scripts/runtime/concealed-regions.mjs";
+import { putTokenBack } from "../module/scripts/runtime/trap-convert-back.mjs";
+import { WRITE, sure, make, dropCopy, finishZone, running, retargetLevers, rivalCopy } from "../module/scripts/runtime/trap-convert-writes.mjs";
 
 /** The chosen activity is not on the world actor (it was added to the token's own copy only). */
 const lacksActivity = (actor, id) => !!id && !actor.items.some(i => i.system.activities?.get?.(id));
@@ -129,33 +130,3 @@ export async function convertToken(token) {
   if ( game.users.activeGM?.isSelf ) await syncTrapParts(scene);
   return behavior;
 }
-
-/** The GM's gesture: checks, combat (refused, forceable), window, conversion. Resolves to the zone trap, or null. */
-export async function askConvert(token) {
-  if ( !game.user.isGM ) return null;
-  try {
-    const unsaved = () => settingsWindow(token)?.unsaved === true;
-    const told = unsaved();
-    const { plan } = readTrapToken(token);
-    const gate = await combatGate(token.parent, combat => (combat.combatants?.some(c => c.tokenId === token.id) ? loc("TrapConvert.LeavesInitiative") : ""));
-    const ask = said => confirmConvert({ name: token.name, notCarried: plan.notCarried, unsaved: said });
-    if ( !gate.go || !(await ask(told)) ) return null;
-    // The window can still be filled in while the question is open: what was typed meanwhile is lost only once it was said.
-    if ( unsaved() && !told && !(await ask(true)) ) return null;
-    await settingsWindow(token)?.cancel();   // its draft would be about a token that is gone; what it moved on the scene is back first
-    const { name } = token;
-    const behavior = await convertToken(token);
-    tellForced(game.user, loc("TrapConvert.Label", { name }), gate.reason, { gm: true });
-    log.info(`trap token ${name}: replaced by the zone trap ${behavior.uuid}`);
-    ui.notifications.info(loc("TrapConvert.Done", { name: foundry.utils.escapeHTML(name) }));
-    return behavior;
-  } catch(err) {
-    log.warn("trap token conversion:", err.message);
-    ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
-    return null;
-  }
-}
-
-/** The GM's right-click entry on a trap token (runtime/trap-mask.mjs `trapGroupEntries`). */
-export const convertEntries = h => ((h.kind === "token")
-  ? [{ icon: "fa-solid fa-right-left", label: loc("TrapConvert.Menu"), run: () => askConvert(h.token) }] : []);

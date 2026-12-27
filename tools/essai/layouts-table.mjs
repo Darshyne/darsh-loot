@@ -4,10 +4,10 @@ import { CORE, LOOT, chest, door, hidden, lever, spot, token, wall, wallUuid, wa
 const TRAP_WINDOW_PLAN = {
   key: "fenetre", cols: 16, rows: 9,
   walls: [...wallsAround("a", 7, 1, 9, [2]), door("door", 7, 2)],
-  regions: [chest("chest", "Coffre à piéger", 2, 2), zone("zone", "Fosse d'essai", 10, 6, { found: true }), zone("empty", "Piège sans effet", 13, 6, { found: true, actor: null })],
-  tokens: [token("dart", 2, 6, { key: "trapToken", name: "Piège à fléchettes", flags: { [LOOT]: { trap: { enabled: true, disarmDc: 5, rearm: "never" } } } }), token("guard", 5, 6)],
+  regions: [chest("chest", "Coffre à piéger", 2, 2), zone("dart", "Piège à fléchettes", 2, 6, { found: true, rearm: "never" }), zone("zone", "Fosse d'essai", 10, 6, { found: true }), zone("empty", "Piège sans effet", 13, 6, { found: true, actor: null })],
+  tokens: [token("guard", 5, 6)],
   piles: [[10, 2]],
-  spots: [spot("1–5", "Coffre", 1, 1), spot("6", "Porte", 5, 1), spot("7", "Tas", 9, 1), spot("8–9", "Token piège", 1, 5), spot("10–12", "Zone piégée", 9, 5), spot("13", "Rien à lancer", 12, 5)]
+  spots: [spot("1–5", "Coffre", 1, 1), spot("6", "Porte", 5, 1), spot("7", "Tas", 9, 1), spot("8–9", "Zone à convertir", 1, 5), spot("10–12", "Zone piégée", 9, 5), spot("13", "Rien à lancer", 12, 5)]
 };
 
 /** Foundry's icons are all white: stacked, a tint tells one from the other. */

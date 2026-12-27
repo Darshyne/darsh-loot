@@ -16,6 +16,7 @@ import { shotEntries } from "./trap-shot.mjs";
 
 import { maskTrapEntries } from "./trap-mask.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
+import { zoneCopyEntries } from "./trap-to-token-back.mjs";
 import { setTrapState } from "./trap-token-state.mjs";
 
 import { knownOf, sightChanges } from "../core/trap-token-state.mjs";
@@ -56,7 +57,8 @@ export function trapTokenEntries(h, { fire, reset, settings }) {
     ...(h.trap.destroyed ? [] : [{ icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), title: loc("TrapMenu.FireTip"), run: event => fire(h, event) }]),
     { icon: "fa-solid fa-rotate-left", label: loc("TrapMenu.Reset"), run: () => reset(h) }
   ];
-  entries.push(...endEntries(h), ...sightEntries(h), ...shotEntries(h), lockEntry(h), { icon: "fa-solid fa-gear", label: loc("TrapMenu.Configure"), run: () => settings(h) }, deleteTrapEntry(h));
+  entries.push(...endEntries(h), ...sightEntries(h), ...shotEntries(h), lockEntry(h), { icon: "fa-solid fa-gear", label: loc("TrapMenu.Configure"), run: () => settings(h) },
+    ...zoneCopyEntries(h), deleteTrapEntry(h));
   return entries;
 }
 
