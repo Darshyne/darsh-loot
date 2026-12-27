@@ -60,7 +60,7 @@ export default {
       const trigger = await choose("TrapToken.MenuTrigger", "cells");
       return { first, effect, after, trigger, want: { group: text("TrapMenu.Unlock"), own: text("TrapToken.Choice.cells"), opener: text("TrapToken.Choice.opener") } };`);
     ctx.log(`menu: ${JSON.stringify(menu)}`);
-    ctx.expect(menu?.first.length === 9 && !menu.first.includes(menu.want.group), `nine entries, nothing to group (${menu?.first?.join(" | ")})`);
+    ctx.expect(menu?.first.length === 10 && !menu.first.includes(menu.want.group), `ten entries, nothing to group (${menu?.first?.join(" | ")})`);
     ctx.expect(menu?.first.some(l => l.includes(menu.want.opener)) && menu.first.some(l => l.includes(menu.want.own)), "« Trigger » and « Effect » say what is chosen now");
     ctx.expect(menu?.effect.buttons.join() === "opener,cells,draw" && menu.trigger.buttons.join() === "cells,draw" && menu.effect.text, "each opens its small choice");
     ctx.expect(menu?.after.on === "cells" && menu.after.regions === 0 && !menu.after.labels.some(l => l.includes(menu.want.opener)), "« its own squares »: written, said by the menu, no region");

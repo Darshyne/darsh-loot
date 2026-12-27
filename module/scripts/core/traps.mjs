@@ -100,7 +100,7 @@ export function targetsLevel(targets) {
 export const TRAP_DEFAULTS = Object.freeze({
   enabled: false, actor: null, activity: "", effectRegion: null, effectMode: "opener", triggerRegion: null, trigger: "open", armed: true, rearm: "never", delay: 60,
   triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {}, likeTrigger: false }),
-  linked: true, disarmCheck: "thief", masked: false, effectOn: null
+  linked: true, disarmCheck: "thief", masked: false, effectOn: null, destroyed: false, noImage: false
 });
 
 /**
@@ -125,13 +125,14 @@ export function normalizeTrap(raw={}) {
     effectMode: (raw.effectMode === "openerAround") ? "openerAround" : d.effectMode,   // lot 4b (TRP-82): without an effect area
     triggerRegion: uuid(raw.triggerRegion),
     trigger: TRIGGERS.includes(raw.trigger) ? raw.trigger : d.trigger,
-    armed: raw.armed !== false,
+    armed: (raw.armed !== false) && (raw.destroyed !== true),
     rearm: REARMS.includes(raw.rearm) ? raw.rearm : d.rearm,
     delay: num(raw.delay, d.delay, 0),
     triggeredAt: (Number.isFinite(Number(raw.triggeredAt)) && (raw.triggeredAt !== null) && (raw.triggeredAt !== "")) ? Number(raw.triggeredAt) : null,
     disarmDc: Math.min(40, Math.round(num(raw.disarmDc, d.disarmDc, 1))),
     failure: (raw.failure === "nothing") ? "nothing" : "trigger",
-    disarmed: raw.disarmed === true,
+    disarmed: (raw.disarmed === true) || (raw.destroyed === true),   // TRP-147: a destroyed trap neither goes off nor is disarmed
+    destroyed: raw.destroyed === true,
     minSize: SIZES.includes(raw.minSize) ? raw.minSize : d.minSize,
     initiative: normalizeInitiative(raw.initiative),
     // TRP-136: ticked, the origin has no detection of its own (adapter/trapped.mjs); absent, it has, as before.
@@ -140,6 +141,7 @@ export function normalizeTrap(raw={}) {
     // Lot 3a-4: a door or a token trap out of play (adapter/trapped.mjs `trapMasked`); dropped here, it was never read as such.
     masked: raw.masked === true,
     disarmCheck: disarmCheckOf(raw),   // lot 3e (TRP-89)
+    noImage: raw.noImage === true,   // TRP-148: a trap token the players never see, only its squares
     effectOn: effectOnOf(raw)   // TRP-143: a trap token's effect without a region (null: any other trap)
   };
 }

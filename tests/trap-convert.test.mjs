@@ -32,6 +32,7 @@ describe("every setting of a trap token", () => {
     "source.uuid": out => expect(out.behavior.system.source.uuid).toBe(ORIGIN),
     // Not a setting: what marks a trap token of section 12, which is never converted to a zone (TRP-154).
     effectOn: out => expect(out.behavior.system).not.toHaveProperty("effectOn"),
+    noImage: out => expect(out.behavior.system).not.toHaveProperty("noImage"),   // a zone has no token to hide (TRP-148)
     handout: out => expect(out.behavior.flags["darsh-loot"].handout).toEqual(HANDOUT)
   };
   const out = convert(RAW, { flags: { handout: HANDOUT }, links: { trigger: TRIGGER, area: AREA, origin: ORIGIN } });

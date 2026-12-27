@@ -168,7 +168,7 @@ export function parseTrapFile(text) {
 
 const ACTIVATIONS = ["enter", "click", "both"];
 const STRINGS = { label: 120, activity: 64, "hidden.text": 2000, "source.hidden.text": 2000 };
-const BOOLEANS = new Set(["hidden.enabled", "source.likeTrigger", "source.hidden.enabled"]);
+const BOOLEANS = new Set(["hidden.enabled", "source.likeTrigger", "source.hidden.enabled", "noImage"]);
 const ENUMS = {
   activation: v => ACTIVATIONS.includes(v),
   trigger: v => normalizeTrap({ trigger: v }).trigger === v,

@@ -2013,6 +2013,7 @@
         "height": "Height",
         "handout": "Ambience image",
         "effectMode": "Who is hit",
+        "noImage": "No image for the players",
         "animation": "Animation when it goes off",
         "sound": "Sound when it goes off",
         "enabled": "Trapped",
@@ -2431,7 +2432,19 @@
       "TriggerName": "Trigger — {name}",
       "EffectName": "Effect area — {name}",
       "TriggerDrawn": "{name}: the trap now goes off in the drawn zone.",
-      "EffectDrawn": "{name}: the trap now hits the drawn zone."
+      "EffectDrawn": "{name}: the trap now hits the drawn zone.",
+      "Destroy": "Destroy the trap",
+      "Players": "What the players see",
+      "NoImage": "No image for the players",
+      "NoImageHint": "For a trap with no visible object (a glyph, a poisoned lock): once spotted, the players only see the squares to avoid. The GM still sees the token.",
+      "State": {
+        "hidden": "Hidden",
+        "spotted": "Spotted",
+        "sprung": "Gone off",
+        "disarmed": "Disarmed",
+        "destroyed": "Destroyed",
+        "out": "Out of play"
+      }
     },
     "TrapActor": {
       "Folder": "DAS · Traps",

@@ -137,6 +137,7 @@ export async function editorContext(app) {
     // TRP-138: a hazard is one area — no trigger part, and an origin only when it was converted from a trap that had one.
     is: { [kind]: true, opener: ["container", "door"].includes(kind), hazard, origin: trapToken ? !!app.draft.source.uuid : (!hazard || !!app.draft.source.uuid), trapToken },
     has,
+    show: { noImage: has.noImage && (trapToken || (kind === "prototype")) },   // TRP-148: a trap token of 0.17 has not that box
     header: headerContext(app, actor),
     strike: await strikeContext(app, actor),
     lists: listsContext(app.draft),

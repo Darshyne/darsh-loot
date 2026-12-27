@@ -85,12 +85,17 @@ function zonesToDraw(scene) {
 /** Une région ou une tuile est-elle sur le niveau affiché, visible pour ce client ? */
 const placeViewed = doc => (["Tile", "Token"].includes(doc.documentName) ? !!doc.object?.visible : !!doc.viewed);
 
+/** A trap token of section 12 (TRP-142): the token is the trap. */
+const isTokenTrap = h => (h.kind === "token") && !!h.trap.effectOn;
+
 /** The traps of the viewed scene, read into the plain records `trapsToDraw` (core/trap-draw.mjs) decides on. */
 function trapStates() {
   const now = game.time.worldTime;
   return allTraps(canvas.scene).map(h => ({
-    trigger: h.wall ? null : h.triggerRegion, source: h.source.doc, effect: h.effectRegion,
-    walkedOn: (h.kind === "zone") && enterActivated(h),
+    trigger: h.wall ? null : h.triggerRegion, effect: h.effectRegion,
+    // TRP-147: a trap token shows itself; what is drawn is the squares not to step on. `own`: those of the token, no region of the GM's.
+    source: isTokenTrap(h) && (h.source.doc === h.token) ? null : h.source.doc, own: isTokenTrap(h) ? h.region : null,
+    walkedOn: ((h.kind === "zone") || isTokenTrap(h)) && enterActivated(h),
     triggerKnown: handleKnown(h), sourceKnown: !!h.source.doc && sourceKnown(h),
     triggerConcealed: concealed(h.hidden), sourceConcealed: !!h.source.doc && concealed(h.source.hidden),
     armed: armedAt(h.trap, now), disarmed: !!h.trap.disarmed, masked: trapMasked(h), hazard: isHazard(h.trap),
@@ -114,11 +119,15 @@ const keyHeld = () => active && !inCombat() && game.user.isGM;
  */
 const PIECE_NAMES = Object.freeze({ trigger: "TrapEditor.Card.Trigger", origin: "TrapEditor.Card.Origin", area: "TrapEditor.Card.Area" });
 
+/** The GM never asked for the region under a trap token: no line for it, the token is there (TRP-144) — but for the trap whose window is open. */
+const gmStates = () => trapStates().map(t => ((t.own && !t.edited)
+  ? { ...t, trigger: (t.trigger === t.own) ? null : t.trigger, effect: (t.effect === t.own) ? null : t.effect } : t));
+
 function piecesToDraw() {
   // TRP-123: each piece of the trap whose window is open is named on the scene; with the highlight key, every trap's.
   const named = p => (((p.state === "edit") || keyHeld()) ? loc(PIECE_NAMES[p.role]) : null);
   const own = place => ((place.documentName === "Region") ? (place.polygons ?? []).map(p => p.points) : placePolygons(place));
-  const pieces = insetOrigins(trapPiecesToDraw(trapStates(), { visible: place => placeViewed(place) && placeSeen(place) })
+  const pieces = insetOrigins(trapPiecesToDraw(gmStates(), { visible: place => placeViewed(place) && placeSeen(place) })
     .map(p => ({ ...p, polygons: own(p.place), label: named(p) })));
   const doors = [];
   for ( const h of trappedThings(canvas.scene) ) {

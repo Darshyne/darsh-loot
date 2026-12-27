@@ -12,12 +12,14 @@
  */
 import { loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { anyKnown, trapHandle, trapMasked } from "../adapter/trapped.mjs";
+import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { partRegion, setTrapPart, drawTrapZone } from "./trap-zones.mjs";
 import { lockTrapEntry } from "./trap-menu.mjs";
 import { maskTrapEntries } from "./trap-mask.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
+import { setTrapState } from "./trap-token-state.mjs";
 import { partChoice, partChoices } from "../core/trap-token.mjs";
+import { knownOf, sightChanges } from "../core/trap-token-state.mjs";
 
 const CHOICES = {
   cells: { icon: "fa-solid fa-square", label: "TrapToken.Choice.cells" },
@@ -66,9 +68,20 @@ const partEntry = (h, part) => ({ icon: PARTS[part].icon, label: loc(PARTS[part]
 /** Shown to the players, or hidden from them; out of play, the way back into play instead. */
 function sightEntries(h) {
   if ( trapMasked(h) ) return maskTrapEntries(h);
-  const known = anyKnown(h);
+  const known = knownOf(h.hidden);
   return [{ icon: known ? "fa-solid fa-eye-slash" : "fa-solid fa-eye", label: loc(known ? "TrapToken.Hide" : "TrapToken.Show"),
-    run: () => h.update({ "hidden.found": !known, "source.hidden.found": !known }) }];
+    run: () => h.update(sightChanges(!known)) }];
+}
+
+/** TRP-147: disarmed without a roll, or destroyed; « Reset » undoes both. */
+function endEntries(h) {
+  const out = [];
+  if ( !h.trap.disarmed ) out.push({ icon: "fa-solid fa-screwdriver-wrench", label: loc("TrapMenu.GmDisarm"), run: async () => {
+    await setTrapState(h, "disarmed");
+    ui.notifications.info(loc("TrapZone.Disarmed"));
+  } });
+  if ( !h.trap.destroyed ) out.push({ icon: "fa-solid fa-hammer", label: loc("TrapToken.Destroy"), run: () => setTrapState(h, "destroyed") });
+  return out;
 }
 
 /** TRP-160: the token's own lock, to move the trap. */
@@ -81,15 +94,14 @@ function lockEntry(h) {
 /**
  * The entries of a trap token (never a player's: `gmTrapEntries` answers for it).
  * @param {object} h  adapter/trapped.mjs handle, of a token with an `effectOn`
- * @param {{ fire: Function, reset: Function, disarm: Function, settings: Function }} gestures  each given the handle
+ * @param {{ fire: Function, reset: Function, settings: Function }} gestures  each given the handle
  */
-export function trapTokenEntries(h, { fire, reset, disarm, settings }) {
+export function trapTokenEntries(h, { fire, reset, settings }) {
   const entries = [
-    { icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), run: () => fire(h) },
+    ...(h.trap.destroyed ? [] : [{ icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), run: () => fire(h) }]),
     { icon: "fa-solid fa-rotate-left", label: loc("TrapMenu.Reset"), run: () => reset(h) }
   ];
-  if ( !h.trap.disarmed ) entries.push({ icon: "fa-solid fa-screwdriver-wrench", label: loc("TrapMenu.GmDisarm"), run: () => disarm(h) });
-  entries.push(...sightEntries(h), partEntry(h, "trigger"), partEntry(h, "effect"));
+  entries.push(...endEntries(h), ...sightEntries(h), partEntry(h, "trigger"), partEntry(h, "effect"));
   if ( partRegion(h, "trigger") || partRegion(h, "effect") ) entries.push(lockTrapEntry(h));   // nothing to group without a zone
   entries.push(lockEntry(h), { icon: "fa-solid fa-gear", label: loc("TrapMenu.Configure"), run: () => settings(h) }, deleteTrapEntry(h));
   return entries;

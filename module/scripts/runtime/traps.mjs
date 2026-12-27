@@ -626,7 +626,7 @@ export function gmTrapEntries(target) {
   if ( !h || !game.user.isGM ) return [];
   const inMenu = list => list.map(entry => ({ ...entry, group: "trap" }));   // TRP-115: the menu's categories
   if ( (h.kind === "token") && h.trap.effectOn ) {   // TRP-146
-    return inMenu(trapTokenEntries(h, { fire: gmFire, reset: resetTrap, disarm: gmDisarm, settings: t => openTrapEditor(t.doc) }));
+    return inMenu(trapTokenEntries(h, { fire: gmFire, reset: resetTrap, settings: t => openTrapEditor(t.doc) }));
   }
   const entries = [
     ...releaseEntries(h),   // TRP-113: its chest is held closed
@@ -674,7 +674,7 @@ async function handleFire({ target }, { user }) {
 export async function resetTrap(target) {
   const h = asHandle(target);
   if ( !h ) return;
-  await h.update({ armed: true, disarmed: false, triggeredAt: null, "hidden.found": false, "source.hidden.found": false });
+  await h.update({ armed: true, disarmed: false, ...(h.trap.destroyed ? { destroyed: false } : {}), triggeredAt: null, "hidden.found": false, "source.hidden.found": false });
   if ( holdsClosed(h) ) await requestRelease(h.uuid, { reset: true });   // TRP-113: nothing holds it closed any more
   log.info(`trap ${h.name || h.kind}: reset by the GM`);
   ui.notifications.info(sentence(loc("TrapMenu.ResetDone", { name: h.name || loc("TrapZone.ThisTrap") })));

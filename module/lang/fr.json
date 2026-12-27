@@ -2013,6 +2013,7 @@
         "height": "Hauteur",
         "handout": "Image d'ambiance",
         "effectMode": "Qui est touché",
+        "noImage": "Aucune image pour les joueurs",
         "animation": "Animation au déclenchement",
         "sound": "Son au déclenchement",
         "enabled": "Piégé",
@@ -2431,7 +2432,19 @@
       "TriggerName": "Déclencheur — {name}",
       "EffectName": "Zone d’effet — {name}",
       "TriggerDrawn": "{name} : le piège part désormais dans la zone tracée.",
-      "EffectDrawn": "{name} : le piège touche désormais la zone tracée."
+      "EffectDrawn": "{name} : le piège touche désormais la zone tracée.",
+      "Destroy": "Détruire le piège",
+      "Players": "Vue des joueurs",
+      "NoImage": "Aucune image pour les joueurs",
+      "NoImageHint": "Pour un piège sans objet visible (un glyphe, une serrure empoisonnée) : une fois repéré, les joueurs ne voient que les cases à éviter. Le token reste visible pour le MJ.",
+      "State": {
+        "hidden": "Caché",
+        "spotted": "Repéré",
+        "sprung": "Déclenché",
+        "disarmed": "Désamorcé",
+        "destroyed": "Détruit",
+        "out": "Hors jeu"
+      }
     },
     "TrapActor": {
       "Folder": "DAS · Pièges",

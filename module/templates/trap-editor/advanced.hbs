@@ -81,6 +81,18 @@
     </fieldset>
   </fieldset>
 
+  {{!-- TRP-148: a trap with nothing to see, a glyph --}}
+  {{#if show.noImage}}
+  <fieldset class="dlo-trap-part">
+    <legend><i class="fa-solid fa-users" inert></i> {{localize "DLO.TrapToken.Players"}}</legend>
+    <div class="form-group">
+      <label>{{localize "DLO.TrapToken.NoImage"}}</label>
+      <div class="form-fields"><input type="checkbox" data-draft="noImage" {{checked draft.noImage}}></div>
+      <p class="hint">{{localize "DLO.TrapToken.NoImageHint"}}</p>
+    </div>
+  </fieldset>
+  {{/if}}
+
   {{!-- Disarm and rearm --}}
   <fieldset class="dlo-trap-part dlo-part-arming">
     <legend><i class="fa-solid fa-screwdriver-wrench" inert></i> {{words.arming}}</legend>
