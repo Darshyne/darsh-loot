@@ -42,6 +42,8 @@
   font-size: var(--font-size-14, 14px); box-shadow: 0 0 10px rgb(0 0 0 / 60%); }
 .dlo-scene-edit-bar button { color: var(--dlo-bar-ink); border: 1px solid var(--dlo-edge); background: rgb(255 255 255 / 12%); }
 .dlo-scene-edit-bar button:hover, .dlo-scene-edit-bar button:focus-visible { background: rgb(255 255 255 / 24%); }
+/* TRP-184: what the click does while the shot is oriented; at the height of the Core's own banner, which is not shown then. */
+.dlo-orient-bar { top: 72px; max-width: min(720px, 80vw); pointer-events: none; }
 /* TRP-134: one button per region, with the colour of its part. */
 .dlo-scene-edit-bar button[data-role="trigger"] { border: 2px solid var(--dlo-section-trigger); }
 .dlo-scene-edit-bar button[data-role="origin"] { border: 2px solid var(--dlo-section-source); }

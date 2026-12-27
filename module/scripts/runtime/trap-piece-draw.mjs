@@ -58,6 +58,14 @@ function drawDoor(g, [a, b], { color, state }) {
   g.moveTo(a.x, a.y).lineTo(b.x, b.y);
 }
 
+/** A name written on the scene, in the colour of its piece. */
+export function pieceName(label, color) {
+  const text = new PIXI.Text(label, { fontFamily: CONFIG.defaultFontFamily, fontSize: Math.max(16, Math.round(canvas.grid.size * 0.24)),
+    fontWeight: "bold", fill: color, stroke: 0x000000, strokeThickness: 4, lineJoin: "round" });
+  text.resolution = 2;
+  return text;
+}
+
 /**
  * TRP-123: the piece's name on the scene, in its colour. Each role has its own place, so that pieces on the same squares keep their
  * names apart: the trigger above its top edge, the origin under its bottom edge, the effect area above its top edge, at the right. Two
@@ -69,9 +77,7 @@ function nameOf(piece) {
     for ( let k = 0; k < points.length; k += 2 ) { xs.push(points[k]); ys.push(points[k + 1]); }
   }
   if ( !xs.length ) return null;
-  const text = new PIXI.Text(piece.label, { fontFamily: CONFIG.defaultFontFamily, fontSize: Math.max(16, Math.round(canvas.grid.size * 0.24)),
-    fontWeight: "bold", fill: piece.color, stroke: 0x000000, strokeThickness: 4, lineJoin: "round" });
-  text.resolution = 2;
+  const text = pieceName(piece.label, piece.color);
   const left = Math.min(...xs), right = Math.max(...xs), top = Math.min(...ys), bottom = Math.max(...ys);
   if ( piece.role === "origin" ) text.position.set(left, bottom + 2);
   else if ( piece.role === "area" ) text.position.set(right - text.width, top - text.height - 2);

@@ -1234,6 +1234,7 @@
         "triggerer": "At whoever sets it off",
         "fixed": "In a fixed direction",
         "Orient": "Orient the shot…",
+        "Banner": "{name}: the attack's area follows the mouse — left click to fix the direction of the shot (right click or Escape to give up).",
         "Release": "Aim at whoever sets it off",
         "Mark": "The arrow at the edge of the token shows the direction, to the GM only. The area shows while the mouse is over the token."
       }

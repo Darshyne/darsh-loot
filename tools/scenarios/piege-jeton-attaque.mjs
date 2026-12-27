@@ -5,7 +5,9 @@
  *     its small choice offers that area first;
  *  2. the player's character steps on the token's squares: everyone in the line is hit, them included, nobody beside it;
  *  3. « Orient the shot… » from the token's menu: given up, nothing changes; a point clicked, the direction is stored; the GM sees the
- *     arrow, the player does not, the trap spotted and hovered; set off again, the line goes that way;
+ *     arrow, the player does not, the trap spotted and hovered; set off again, the line goes that way (TRP-183 to TRP-187: the gesture's
+ *     own banner, no « left click to launch » nor height aimed at; the arrow turns with the mouse; the area's name in the area, clear of the
+ *     trap; the trap's icon at the arrow's tail while the hero stands on it);
  *  4. another effect chosen in the settings: no arrow and no « Orient the shot… » any more; the attack's area again, a zone drawn for it and
  *     then deleted from the scene does not take its place.
  * The hero's hit points are put back.
@@ -97,13 +99,28 @@ export default {
       for ( const t of scene.tokens ) if ( t.actor?.system.attributes?.hp?.max === 50 ) await t.actor.update({ "system.attributes.hp.value": 50 });
       let run = entry("TrapAttack.Aim.Orient").run(); out.opened = await point(450, 1000, false); await run;
       out.givenUp = [settings().direction ?? null, shot.shotDrawn().arrows];
-      run = entry("TrapAttack.Aim.Orient").run(); await point(450, 1000, true); await run; await wait(500);
+      run = entry("TrapAttack.Aim.Orient").run();
+      await until(() => canvas.regions._placementContext); await wait(300);
+      const hint = document.querySelector(".dlo-orient-bar")?.textContent ?? "", core = document.querySelector(".dnd5e-combat-banner");
+      out.hint = hint === game.i18n.format("DLO.TrapAttack.Aim.Banner", { name: trap().name });
+      out.core = { aim: game.modules.get("dnd5e-combat").api.ui.targeting() ?? null, banner: !!core && !core.hidden };
+      out.labels = canvas.interface.children.filter(c => c.visible && (typeof c.text === "string")).map(c => c.text);
+      await point(450, 1000, true, () => { out.live = shot.shotMarks().arrows[0]?.direction === 90; }); await run; await wait(500);
+      out.over = !!document.querySelector(".dlo-orient-bar");
+      await canvas.animatePan({ x: 450, y: 700, scale: 0.6, duration: 0 }); await wait(300);
+      Hooks.callAll("hoverToken", trap().object, true); await wait(200);
+      out.area = { drawn: shot.shotDrawn().area, name: shot.shotMarks().name }; Hooks.callAll("hoverToken", trap().object, false);
       out.stored = settings().direction; out.arrow = shot.shotDrawn().arrows; out.release = labels().includes(text("TrapAttack.Aim.Release"));
       out.hidden = trap().hidden; out.armed = settings().armed;
       await entry("TrapToken.Show").run(); await wait(1500); out.spotted = !trap().hidden; out.still = shot.shotDrawn().arrows;
       return out;`);
     ctx.log(`orient: ${show(orient)}`);
     ctx.expect(orient.opened && show(orient.givenUp) === show([null, false]), "« Orient the shot… » opens the aim; given up, nothing changes");
+    ctx.expect(orient.hint && !orient.core.aim && !orient.core.banner && !orient.labels.length && !orient.over,
+      `its own banner says what the click does, the Core's aim is not open, no height written; gone afterwards (${show([orient.hint, orient.core, orient.labels, orient.over])})`);
+    ctx.expect(orient.live, "the arrow turns with the mouse");
+    const at = orient.area.name;
+    ctx.expect(orient.area.drawn && at && (at.y >= 500) && (at.x >= 400) && (at.x + at.width <= 500), `hovered, the area's name is written in the line, under the statue's squares (${show(at)})`);
     ctx.expect(orient.stored === 90 && orient.release && orient.armed, `a point clicked: the direction is stored, « Aim at whoever sets it off » offered (${orient.stored})`);
     ctx.expect(orient.arrow && orient.hidden && orient.spotted && orient.still, "the GM sees the arrow, the trap hidden then spotted");
     const theirs = await player(`
@@ -116,6 +133,12 @@ export default {
       `the player sees the spotted statue, neither arrow nor area, no entry (${show(theirs)})`);
     const second = await step();
     ctx.expect(show(second.hit) === show([["hero", "south"]]) && show(second.hurt) === show(["south"]), `set off again: the line goes the stored way (${show(second)})`);
+
+    const covered = await gm(`
+      const chip = () => !!shot.shotMarks().arrows[0]?.chip, hero = scene.tokens.get(args.hero), out = { on: [hero.x, hero.y], with: chip() };
+      await hero.move({ x: 500, y: 700, action: "displace" }); await wait(1000); out.without = chip();
+      return out;`);
+    ctx.expect(covered.with && !covered.without, `the hero on the statue: the trap's icon at the arrow's tail; gone with them (${show(covered)})`);
 
     // 4. Another effect, and back.
     const others = await gm(`

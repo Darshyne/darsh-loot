@@ -26,9 +26,10 @@ export const TOOLS = `
   const entries = () => { canvas.tokens.releaseAll(); return game.modules.get("dnd5e-combat").api.ui.tokenMenu(trap().object ?? trap()) ?? []; };
 `;
 
-/** In a GM's code: `point(x, y, click)` answers the aim that opens (a click, else a right click); was it open? Needs `wait` and `until`. */
+/** In a GM's code: `point(x, y, click)` answers the aim that opens (a click, else a right click); was it open? `moved` runs
+ * between the move and the click. Needs `wait` and `until`. */
 export const POINT = `
-  const point = async (x, y, click) => {
+  const point = async (x, y, click, moved) => {
     await until(() => canvas.regions._placementContext, 4000); await wait(300);
     const opened = !!canvas.regions._placementContext;
     const send = type => {
@@ -37,6 +38,7 @@ export const POINT = `
       ev.nativeEvent = new PointerEvent(type); ev.type = type; canvas.stage.emit(type, ev);
     };
     canvas.mousePosition.set(x, y); send("pointermove");   // the click in the same breath: the core replays the real mouse in between
+    moved?.();
     if ( click ) send("pointerdown"); else canvas.regions._cancelPlacement();
     await until(() => !canvas.regions._placementContext); await wait(1200);
     return opened;

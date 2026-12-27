@@ -6,12 +6,12 @@
  * and checks (range, clear path) for an area placed at a distance. It shows who the area would take. The place chosen is **taken before
  * the region is made** (`dnd5e.createMeasuredTemplate`, else `preCreateRegion` when the Core creates it itself after a question): no
  * region, no card yet, and the trap has not gone off. Only then does it go off, on what was aimed. No place chosen: nothing happened.
- * « Orient the shot… » (TRP-165) is the same aim, of which the direction alone is kept.
+ * « Orient the shot… » (TRP-165) launches nothing: it has a gesture of its own, runtime/trap-orient.mjs.
  */
 import { log } from "../shared.mjs";
 import { route, routeClaim } from "./router.mjs";
-import { asksAim, shotDirection } from "../core/trap-attack-area.mjs";
-import { activityNow, areaOf, firedBy, tokenAims } from "../adapter/trap-attack-area.mjs";
+import { asksAim } from "../core/trap-attack-area.mjs";
+import { activityNow, areaOf, firedBy } from "../adapter/trap-attack-area.mjs";
 import { TARGETING_HOOK, engineTargeting } from "../adapter/engine.mjs";
 
 /** The aim open on this client: `{ activity: uuid, engine: boolean, done(data|null) }`. */
@@ -77,17 +77,6 @@ async function aim(activity, token) {
 export async function aimTrap(h) {
   const activity = h?.token ? activityNow(h.token.actor, h.trap.activity) : null;
   return asksAim(h?.trap, activity ? areaOf(activity, h.scene) : null) ? aim(activity, h.token) : undefined;
-}
-
-/**
- * « Orient the shot… » (TRP-165): the same aim, of which only the direction is kept.
- * @param {TokenDocument} token
- * @param {string} [id]   the trap's activity
- * @returns {Promise<number|null>}  degrees; null: given up
- */
-export async function aimDirection(token, id="") {
-  const data = tokenAims(token, id) ? await aim(activityNow(token.actor, id), token) : null;
-  return shotDirection(data?.shapes[0].rotation);
 }
 
 /** Is an aim waiting on this client (read by the scenarios)? */

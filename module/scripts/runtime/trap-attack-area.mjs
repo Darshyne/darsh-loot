@@ -11,10 +11,11 @@ import { MODULE_ID, loc } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { strikesWithArea, effectAtDrop, isDirectional } from "../core/trap-attack-area.mjs";
 import { TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
-import { tokenArea } from "../adapter/trap-attack-area.mjs";
+import { tokenArea, tokenBox } from "../adapter/trap-attack-area.mjs";
 import { isTrapToken } from "../adapter/trapped.mjs";
 import { engineForgetAttacker } from "../adapter/engine.mjs";
-import { trapPieceGraphics } from "./trap-piece-draw.mjs";
+import { nameSpot } from "../core/trap-shot-mark.mjs";
+import { trapPieceGraphics, pieceName } from "./trap-piece-draw.mjs";
 
 /* ---- at the drop ---- */
 
@@ -67,12 +68,37 @@ function squaresIn(region) {
   return squares;
 }
 
-/** The area of a trap's attack for the GM: drawn as the effect area of a trap being edited, with the squares it takes. */
+let otherMarks = () => [];
+/** Rectangles the name of an area stays clear of besides the tokens, as they are now (runtime/trap-shot.mjs: the arrows, the names shown). */
+export const keepNamesClearOf = read => { otherMarks = read; };
+
+/** What the screen shows of the scene, without the edges the interface covers. */
+function shownView() {
+  const { width, height } = canvas.app.screen, margin = 0.08;
+  const a = canvas.stage.worldTransform.applyInverse(new PIXI.Point(width * margin, height * margin));
+  const b = canvas.stage.worldTransform.applyInverse(new PIXI.Point(width * (1 - margin), height * (1 - margin)));
+  return { x: a.x, y: a.y, width: b.x - a.x, height: b.y - a.y };
+}
+
+/**
+ * The area of a trap's attack for the GM: drawn as the effect area of a trap being edited, with the squares it takes. Its name is written
+ * in it (TRP-186), clear of the tokens and of the arrows: `placeName` finds its place again when the view has moved.
+ */
 export function attackAreaGraphics(region) {
-  const g = trapPieceGraphics([{ polygons: region.polygons.map(p => [...p.points]), role: "area", color: TRAP_PIECE_COLORS.area, state: "edit",
-    style: "solid", halo: null, label: loc("TrapEditor.Card.Area") }], []);
+  const polygons = region.polygons.map(p => [...p.points]);
+  const g = trapPieceGraphics([{ polygons, role: "area", color: TRAP_PIECE_COLORS.area, state: "edit", style: "solid", halo: null }], []);
   g.lineStyle({ width: 1, color: TRAP_PIECE_COLORS.area, alpha: 0.6 });
   for ( const points of squaresIn(region) ) g.beginFill(TRAP_PIECE_COLORS.area, 0.15).drawPolygon(points).endFill();
+  const name = g.addChild(pieceName(loc("TrapEditor.Card.Area"), TRAP_PIECE_COLORS.area));
+  const size = { width: name.width, height: name.height };
+  g.placeName = () => {
+    const tokens = canvas.tokens.placeables.filter(t => t.visible).map(t => tokenBox(t.document));
+    const spot = polygons.length ? nameSpot(polygons, shownView(), [...tokens, ...otherMarks()], size) : null;
+    name.visible = !!spot;
+    if ( spot ) { name.scale.set(spot.scale); name.position.set(spot.x, spot.y); }
+    return spot && { x: spot.x, y: spot.y, width: size.width * spot.scale, height: size.height * spot.scale };
+  };
+  g.placeName();
   return g;
 }
 

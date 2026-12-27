@@ -1,6 +1,6 @@
 /** TRP-157, TRP-165: the attack's own area of a trap token (core/trap-attack-area.mjs) and the engine's « attacker » left out. */
 import { describe, it, expect, afterEach } from "vitest";
-import { attackShape, directionOf, muzzleOf, strikesWithArea, shotDirection, effectAtDrop, atTheMouth, shotArrow, shapeOfTemplate,
+import { attackShape, directionOf, muzzleOf, strikesWithArea, shotDirection, effectAtDrop, atTheMouth, shapeOfTemplate,
   isDirectional, asksAim } from "../module/scripts/core/trap-attack-area.mjs";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 import { toDraft, fromDraft, setDraftValue } from "../module/scripts/core/trap-draft.mjs";
@@ -74,12 +74,6 @@ describe("where the area goes", () => {
     expect(atTheMouth(LINE, box(2, 5), cell(2, 5))).toBe(true);
     expect(atTheMouth(LINE, box(2, 5), cell(3, 5))).toBe(false);
     expect(atTheMouth({ shape: "circle" }, box(2, 5), cell(2, 5))).toBe(false);
-  });
-  it("the arrow leaves the token's edge towards the direction", () => {
-    const points = shotArrow(box(2, 5), 0);
-    expect(points).toHaveLength(6);
-    expect(points[2]).toBeCloseTo(337);   // its tip, a third of a square out
-    expect(points[3]).toBeCloseTo(550);
   });
 });
 

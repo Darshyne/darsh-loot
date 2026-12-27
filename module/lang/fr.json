@@ -1234,6 +1234,7 @@
         "triggerer": "Vers la créature qui déclenche le piège",
         "fixed": "Dans une direction fixe",
         "Orient": "Orienter le tir…",
+        "Banner": "{name} : la zone de l'attaque suit la souris — clic gauche pour fixer la direction du tir (clic droit ou Échap pour renoncer).",
         "Release": "Viser la créature qui déclenche le piège",
         "Mark": "La flèche au bord du token montre la direction, au MJ seulement. La zone apparaît au survol du token."
       }

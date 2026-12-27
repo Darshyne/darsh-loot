@@ -111,11 +111,3 @@ export function effectAtDrop(raw, model, { known, hasArea }) {
   if ( known || !hasArea || raw?.effectRegion ) return null;
   return (model?.effectOn || (raw?.effectOn === ATTACK_AREA)) ? null : ATTACK_AREA;
 }
-
-/** The arrow telling the GM where the shot of a trap leaves: a flat list of points, from the token's edge outwards. */
-export function shotArrow(box, direction) {
-  const a = direction * Math.PI / 180;
-  const at = muzzleOf(box, direction), unit = Math.min(box.width, box.height);
-  const point = (along, across) => [at.x + (Math.cos(a) * along) - (Math.sin(a) * across), at.y + (Math.sin(a) * along) + (Math.cos(a) * across)];
-  return [...point(0, -unit * 0.18), ...point(unit * 0.35, 0), ...point(0, unit * 0.18)];
-}

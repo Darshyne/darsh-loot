@@ -6,7 +6,7 @@
  *     the two others in the corridor — not the creature beside it, nor the one behind the wall that closes it; no region is made;
  *  2. a sphere with a range is centred on who set it off, far from the trap;
  *  3. a stored direction: the line keeps it, who set it off aside is not hit; the token is turned another way, which changes nothing;
- *  4. « Orient the shot… » (TRP-165) in the trap window: choosing « In a fixed direction » opens the Core's aim at once; given up, nothing
+ *  4. « Orient the shot… » (TRP-165) in the trap window: choosing « In a fixed direction » opens its gesture at once; given up, nothing
  *     changes; a point clicked, the direction is in the window, its arrow on the scene, written on « Save »; the same from the function
  *     the token's menu calls; « At whoever sets it off » removes it. The GM sees the arrow of a hidden trap with every window closed, and
  *     the whole area while the mouse is over the token; the player's canvas never holds either, the trap spotted and hovered;
