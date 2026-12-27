@@ -135,7 +135,7 @@ export default {
     // 7. More than the form.
     const sheet = await gm(`
       const { token: t } = await drop("Actor", args.darts, 850, 450), app = await open(t);
-      const out = { form: !!app.element.querySelector("[data-simple]"), lines: [...app.element.querySelectorAll(".dlo-strike-summary li")].map(l => l.innerText), text: app.element.innerText.includes(text("TrapEditor.Strike.OnSheet")),
+      const out = { form: !!app.element.querySelector("[data-simple]"), lines: [...app.element.querySelectorAll(".dlo-strike-summary li")].filter(l => !l.closest('[data-fold="destructible"]')).map(l => l.innerText), text: app.element.innerText.includes(text("TrapEditor.Strike.OnSheet")),
         power: !!app.element.querySelector('[data-draft="activity"]') };
       app.element.querySelector('[data-action="editStrike"]').click(); await until(() => t.actor.sheet.rendered); out.own = t.actor.sheet.rendered && t.actor.isToken; await t.actor.sheet.close();
       await app.close(); return out;`);
