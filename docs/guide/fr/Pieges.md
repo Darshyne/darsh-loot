@@ -33,6 +33,10 @@ Le piège a besoin d'un **acteur** qui porte l'activité à lancer :
   scène en fait un nouveau piège à vous (« Piège simple 2 », « 3 »…) et ouvre ses réglages. Au départ : sauvegarde de Dextérité DD 12,
   1d10 dégâts perforants, moitié en cas de réussite, DD 12 pour le repérer et le désamorcer.
 
+La fenêtre de réglages d'un piège simple règle aussi ce qu'il fait : jet d'attaque ou de sauvegarde, dégâts, état. Pour tout autre piège, jet et
+dégâts se règlent sur sa fiche (**« Ouvrir la fiche »**). Si d'autres pièges sont du même type, l'enregistrement demande **« Ce piège
+seulement »** ou **« Tous les pièges de ce type »** ; ce qui tient à l'endroit (état, zones, direction) reste toujours propre à chacun.
+
 Dupliqué dans la barre latérale (**« Dupliquer »** de Foundry), un acteur piège devient un piège à part entière, libre à modifier.
 
 > **Pas de DD de désamorçage ?** C'est voulu. Un piège du Guide du maître dont le texte prévoit un test d'Escamotage (l'aiguille
@@ -153,8 +157,8 @@ Les distances sont en pieds, converties toutes seules sur une scène en mètres.
 Le piège frappe **aussitôt**, en combat comme hors combat, et le moteur résout la sauvegarde ou l'attaque contre chaque créature de la
 zone d'effet. Aucun combat ne commence, le jeu n'est pas mis en pause, l'ordre d'initiative ne change pas.
 
-**La carte du tchat** : le MJ y lit tout le piège. Les joueurs n'y voient que le nom de la porte ou du coffre (sinon « Piège »), le jet
-demandé et les dégâts, jamais la description ni les DD.
+**La carte du tchat** : le MJ y lit tout le piège. Les joueurs n'y voient que le nom de la porte ou du coffre (sinon « Piège »), ou le
+vrai nom du piège s'ils l'avaient déjà repéré, le jet demandé et les dégâts, jamais la description ni les DD.
 
 **Déclenché à la main** (« Déclencher le piège », dans le menu du MJ ci-dessous), il frappe tout de suite aussi, sans fenêtre :
 

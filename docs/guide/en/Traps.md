@@ -33,6 +33,10 @@ A trap needs an **actor** carrying the activity to cast:
   a new trap of your own ("Simple trap 2", "3"…) and opens its settings. To start with: a DC 12 Dexterity save, 1d10 piercing damage, half
   on a success, DC 12 to spot it and to disarm it.
 
+A simple trap's settings window also sets what it does: attack roll or saving throw, damage, condition. For any other trap, the roll and the
+damage are set on its sheet (**"Open the sheet"**). When other traps are of the same kind, saving asks **"This trap only"** or **"Every trap of
+this kind"**; what belongs to the place (state, zones, direction) always stays each trap's own.
+
 Duplicated in the sidebar (Foundry's **"Duplicate"**), a trap actor becomes a trap of its own, free to edit.
 
 > **No disarm DC?** That is on purpose. A Dungeon Master's Guide trap whose text calls for a Sleight of Hand check (the poisoned
@@ -148,8 +152,8 @@ Distances are in feet, converted automatically on a metric scene.
 The trap strikes **at once**, in a combat as out of one, and the engine resolves the save or the attack against each creature in the
 area. No combat starts, the game is not paused, the turn order is not touched.
 
-**The chat card**: the GM reads the whole trap in it. The players only see the door's or the chest's name (else "Trap"), the roll asked of
-them and the damage, never the description nor the DCs.
+**The chat card**: the GM reads the whole trap in it. The players only see the door's or the chest's name (else "Trap"), or the trap's
+real name if they had already spotted it, the roll asked of them and the damage, never the description nor the DCs.
 
 **Set off by hand** ("Set off the trap", in the GM menu below), it strikes at once too, with no window:
 

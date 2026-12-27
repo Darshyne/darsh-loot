@@ -3,7 +3,9 @@
  *  1. a trap token with a save: one message; the GM reads the whole card; nowhere in the player's page is there its description, its
  *     flavour, its activity's name or its own name, and the header does not open; the title is « Trap », the save's button is there;
  *  2. a trapped chest with an attack: the same, under the chest's name; the attack and the damage folded into the card keep their result and lose the name;
- *  3. the log drawn again (a reload's drawing) stays reduced; an ordinary card of the same actor, not a trap going off, is left alone.
+ *  3. spotted before it goes off: the player's card has the token's real name, a chest's trap its label; still nothing of the actor's or the
+ *     item's; the card made before keeps « Trap » (TRP-177);
+ *  4. the log drawn again (a reload's drawing) stays reduced; an ordinary card of the same actor, not a trap going off, is left alone.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
  */
@@ -90,7 +92,27 @@ export default {
     ctx.log(`player, chest: ${show(chest)}`);
     ctx.expect(!chest.leaks.length && !chest.description && !chest.opens && chest.title === "Test chest", `the chest's name, nothing of its trap's (${show([chest.title, chest.leaks])})`);
 
-    // 3. Drawn again; an ordinary card.
+    // 3. Spotted before.
+    const reset = known => gm(`
+      await trap().update({ name: "Pit of the old mill" });
+      const c = fromUuidSync(args.chest); await c.update({ "system.trap.label": "Poisoned needle" });
+      for ( const doc of [trap(), c] ) await trapHandle(doc).update({ armed: true, disarmed: false, triggeredAt: null, "hidden.found": args.known, "source.hidden.found": args.known });
+      await wait(900); return true;`, { known });
+    await reset(false);
+    const unknown = await fire("token");
+    await reset(true);
+    const spotted = [await fire("token"), await fire("chest")];
+    const names = [];
+    for ( const f of [unknown, ...spotted] ) names.push(f?.usage[0] ? (await both(f.usage[0]))[1] : null);
+    ctx.log(`spotted: ${show(names)}`);
+    ctx.expect(names[0]?.title === words.trap && !names[0].text.includes("old mill"), `never revealed, though named: « ${words.trap} » (${names[0]?.title})`);
+    ctx.expect(names[1]?.title === "Pit of the old mill" && names[1].sender?.includes("Pit of the old mill"), `spotted before: its real name (${names[1]?.title}, ${names[1]?.sender})`);
+    ctx.expect(names[2]?.title === "Poisoned needle", `a chest's trap spotted before: the trap's name (${names[2]?.title})`);
+    ctx.expect(names.every(n => n && !n.leaks.length && !n.description && !n.opens), `still nothing else of the trap (${show(names.map(n => n?.leaks))})`);
+    const first = await player(`return page(args.id, args.secrets);`, { id: save.usage[0], secrets: SECRETS });
+    ctx.expect(first?.title === words.trap, "the card made before it was spotted keeps « Trap »");
+
+    // 4. Drawn again; an ordinary card.
     const again = await player(`
       const html = await game.messages.get(args.id).renderHTML(); const out = { leaks: args.secrets.filter(x => html.outerHTML.includes(x)) };
       return out;`, { id: save.usage[0], secrets: SECRETS });
