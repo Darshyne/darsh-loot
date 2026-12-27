@@ -102,6 +102,7 @@
     <div class="form-group">
       <label>{{localize "DLO.TrapToken.Destructible.Di"}}</label>
       <div class="form-fields"><multi-select name="dlo-simple-di" data-simple="di">{{selectOptions strike.simple.lists.types selected=strike.simple.values.di}}</multi-select></div>
+      {{#if objectImmunities}}<p class="hint">{{localize "DLO.TrapToken.Destructible.ObjectHint"}}</p>{{/if}}
     </div>
     <div class="form-group">
       <label>{{localize "DLO.TrapToken.Destructible.Dr"}}</label>

@@ -3,7 +3,7 @@
  * the trap actor's activities and today's band (TRP-62), the one DC to spot (TRP-64). Kept apart so that apps/trap-editor.mjs stays
  * small. Visible text from `module/lang/` only.
  */
-import { MODULE_ID, loc } from "../shared.mjs";
+import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { fieldsFor, spotDc, ownDetection, shownDisarmDc } from "../core/trap-draft.mjs";
 import { HIDDEN_SKILLS } from "../core/hidden.mjs";
 import { disarmCheckChoices } from "../core/trap-disarm.mjs";
@@ -108,7 +108,7 @@ async function strikeContext(app, actor) {
     edit: editStrikeContext(app, actor),   // TRP-116
     simple,
     summary: simple ? [] : strikeSummary(actor),
-    changedHere: !simple && await changedHere(actor),   // TRP-180
+    changedHere: (!simple && await changedHere(actor)) ? loc("TrapEditor.Strike.ChangedHere", { name: actor.name }) : "",   // TRP-180
     bandHint: band ? loc("TrapEditor.Power.Band", band) : ""
   };
 }
@@ -152,6 +152,7 @@ export async function editorContext(app) {
     has,
     // TRP-148, TRP-153, TRP-159: a trap token of 0.17 has none of these boxes.
     show: { noImage: has.noImage && ownToken, eachRound: has.eachRound && ownToken, destructible: has.destructible && ownToken },
+    objectImmunities: setting("trapImmunities"),   // runtime/trap-tokens.mjs gives them back at each change
     body: (has.destructible && ownToken) ? sheetBody(actor, strike.simple) : null,
     header: headerContext(app, actor),
     strike,

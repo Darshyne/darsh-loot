@@ -2095,7 +2095,7 @@
         "EffectHint": "Automatic: the activity that fits today's band.",
         "First": "The first on the sheet",
         "OnSheet": "Roll and damage: set on the trap's sheet.",
-        "ChangedHere": "This world's sheet, different from the original."
+        "ChangedHere": "This world's sheet “{name}”, different from the original."
       },
       "Power": {
         "Label": "Power",
@@ -2447,6 +2447,7 @@
         "Dr": "Damage resistances",
         "DiLine": "Damage immunities: {list}",
         "DrLine": "Damage resistances: {list}",
+        "ObjectHint": "Poison and psychic: always there, from the setting “Traps: object immunities”.",
         "None": "none",
         "Sheet": "AC {ac} · {hp} HP",
         "OnSheet": "Armor Class and Hit Points: set on the trap's sheet.",

@@ -2095,7 +2095,7 @@
         "EffectHint": "Automatique : l'activité qui convient à la tranche du moment.",
         "First": "Le premier de la fiche",
         "OnSheet": "Jet et dégâts : réglés sur la fiche du piège.",
-        "ChangedHere": "Fiche de ce monde, différente de l'originale."
+        "ChangedHere": "Fiche de ce monde « {name} », différente de l'originale."
       },
       "Power": {
         "Label": "Puissance",
@@ -2447,6 +2447,7 @@
         "Dr": "Résistances aux dégâts",
         "DiLine": "Immunités aux dégâts : {list}",
         "DrLine": "Résistances aux dégâts : {list}",
+        "ObjectHint": "Poison et psychiques : toujours présentes, par le réglage « Pièges : immunités d’objet ».",
         "None": "aucune",
         "Sheet": "CA {ac} · {hp} PV",
         "OnSheet": "Classe d'armure et points de vie : réglés sur la fiche du piège.",

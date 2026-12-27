@@ -27,6 +27,9 @@ export default {
   async run(ctx) {
     const set = await trapTokenScene(ctx, "destructible trap");
     if ( !set ) return;
+    if ( !(await set.gm("return !!(await import('/modules/dnd5e-combat/scripts/adapter/movement/bodies.mjs')).isAttackableObject;")) ) {
+      return ctx.log("⚠ this Core does not read « flags.dnd5e-combat.attackable »: no trap can be attacked, nothing is verified here");
+    }
     const { s, gm } = set, player = (code, extra) => set.player(HAND + code, extra);
     Object.assign(s, await gm(`if ( game.paused ) await game.togglePause(false, { broadcast: true });
       await fromUuidSync(args.darts).update({ "system.attributes.ac.override": 12, "system.attributes.hp.max": 20, "system.attributes.hp.value": 20 });
