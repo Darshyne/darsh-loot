@@ -2071,7 +2071,8 @@
         "Tip": "Ouvrir la fiche dnd5e de l'effet choisi. Sans choix : la fiche de l'acteur, avec tous ses effets.",
         "Compendium": "Un piège de compendium ne se modifie pas d'ici.",
         "Copy": "Cet acteur est la copie d'un piège premium, partagée par tous les pièges qui l'utilisent : elle ne se modifie pas d'ici.",
-        "Sheet": "Ouvrir la fiche"
+        "Sheet": "Ouvrir la fiche",
+        "TokenTip": "Ouvrir la fiche dnd5e de ce piège. Un changement fait dans sa fiche ne touche que lui."
       },
       "Strike": {
         "Actor": "Acteur du piège",
@@ -2081,7 +2082,8 @@
         "ActorHint": "Glisser ici un acteur piège (barre latérale ou compendium).",
         "Effect": "Effet lancé",
         "EffectHint": "Automatique : l'activité qui convient à la tranche du moment.",
-        "First": "Le premier de la fiche"
+        "First": "Le premier de la fiche",
+        "OnSheet": "Jet et dégâts : réglés sur la fiche du piège."
       },
       "Power": {
         "Label": "Puissance",
@@ -2510,6 +2512,16 @@
     },
     "TrapByHand": {
       "Nobody": "Le piège se déclenche : personne n'est touché."
+    },
+    "TrapScope": {
+      "Title": "Ce piège seulement, ou tous les pièges de ce type ?",
+      "TextOne": "Un autre piège est du même type : « {name} ». « Tous les pièges de ce type » le change aussi, ainsi que les prochains posés.",
+      "TextMany": "{n} autres pièges sont du même type : « {name} ». « Tous les pièges de ce type » les change aussi, ainsi que les prochains posés.",
+      "One": "Ce piège seulement",
+      "Kind": "Tous les pièges de ce type",
+      "SaveLabel": "Changement de tous les pièges « {name} »",
+      "DoneOne": "1 autre piège du même type changé aussi.",
+      "DoneMany": "{n} autres pièges du même type changés aussi."
     }
   },
   "TYPES": {

@@ -2071,7 +2071,8 @@
         "Tip": "Open the dnd5e sheet of the chosen effect. With none chosen: the actor's sheet, with all its effects.",
         "Compendium": "A compendium trap is not edited from here.",
         "Copy": "This actor is the copy of a premium trap, shared by every trap that uses it: it is not edited from here.",
-        "Sheet": "Open the sheet"
+        "Sheet": "Open the sheet",
+        "TokenTip": "Open this trap's dnd5e sheet. A change made there is this trap's only."
       },
       "Strike": {
         "Actor": "Trap actor",
@@ -2081,7 +2082,8 @@
         "ActorHint": "Drop a trap actor here (sidebar or compendium).",
         "Effect": "Effect used",
         "EffectHint": "Automatic: the activity that fits today's band.",
-        "First": "The first on the sheet"
+        "First": "The first on the sheet",
+        "OnSheet": "Roll and damage: set on the trap's sheet."
       },
       "Power": {
         "Label": "Power",
@@ -2510,6 +2512,16 @@
     },
     "TrapByHand": {
       "Nobody": "The trap goes off: nobody is hit."
+    },
+    "TrapScope": {
+      "Title": "This trap only, or every trap of this kind?",
+      "TextOne": "Another trap is of the same kind: “{name}”. “Every trap of this kind” changes it too, and the next ones placed.",
+      "TextMany": "{n} other traps are of the same kind: “{name}”. “Every trap of this kind” changes them too, and the next ones placed.",
+      "One": "This trap only",
+      "Kind": "Every trap of this kind",
+      "SaveLabel": "Changes to every trap “{name}”",
+      "DoneOne": "1 other trap of the same kind changed too.",
+      "DoneMany": "{n} other traps of the same kind changed too."
     }
   },
   "TYPES": {

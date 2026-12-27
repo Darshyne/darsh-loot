@@ -5,11 +5,15 @@
     {{#if group.noTrap}}
     <p class="hint dlo-trap-none"><i class="fa-solid fa-triangle-exclamation" inert></i> {{#if group.masked}}{{words.noneHintOut}}{{else}}{{words.noneHint}}{{/if}}</p>
     {{/if}}
+    {{!-- TRP-173: a token or a prototype is its own actor — a simple trap's form, else what its sheet owns, to read --}}
     {{#if strike.fixed}}
-      <div class="form-group">
-        <label>{{words.strikeActor}}</label>
-        <div class="form-fields"><input type="text" value="{{localize "DLO.TrapEditor.Strike.TokenActor" name=strike.actorName}}" readonly></div>
-      </div>
+      {{#if strike.simple}}
+      {{> "modules/darsh-loot/templates/trap-editor/simple-trap.hbs" made=strike.simple}}
+      {{else}}
+      <p class="dlo-strike-own"><i class="fa-solid fa-user-gear" inert></i> <b>{{strike.actorName}}</b></p>
+      {{#if strike.summary}}<ul class="dlo-strike-summary">{{#each strike.summary}}<li>{{this}}</li>{{/each}}</ul>{{/if}}
+      <p class="hint">{{localize "DLO.TrapEditor.Strike.OnSheet"}}</p>
+      {{/if}}
     {{else}}
       {{#if strike.hazard}}
       <p class="hint"><strong>{{localize "DLO.TrapEditor.Which.OwnHazard"}}</strong> — {{localize "DLO.TrapEditor.Which.OwnHazardHint"}}</p>

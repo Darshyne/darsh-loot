@@ -54,7 +54,7 @@ export function defaultName(carrier) {
 
 /** The trap actor: the token's or the prototype's own, else the one the draft names (cached on the window by UUID). */
 async function actorOf(app) {
-  if ( app.carrier.actor ) return app.carrier.actor;
+  if ( app.carrier.actor ) return (app.carrier.kind === "token") ? app.carrier.doc.actor : app.carrier.actor;
   const uuid = app.draft.actor;
   if ( !uuid ) return null;
   app.actorCache ??= new Map();
@@ -107,7 +107,7 @@ async function strikeContext(app, actor) {
     choice: choice && { tiers: choice === "tiers", options },
     edit: editStrikeContext(app, actor),   // TRP-116
     simple,
-    summary: (simple || fixed) ? [] : strikeSummary(actor),
+    summary: simple ? [] : strikeSummary(actor),
     bandHint: band ? loc("TrapEditor.Power.Band", band) : ""
   };
 }

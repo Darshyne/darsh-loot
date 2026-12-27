@@ -79,6 +79,19 @@ export class OperationError extends Error {
   }
 }
 
+/**
+ * Updates a document within an operation. Undone, each field takes its value back; one that was not there is taken out again, never
+ * written as null (a trap's empty disarm DC is a value, TRP-176).
+ * @param {{ did: Function }} op
+ */
+export async function updateWithin(op, label, doc, changes, options={}) {
+  if ( !Object.keys(changes).length ) return;
+  const before = Object.fromEntries(Object.keys(changes).map(k => [k, foundry.utils.getProperty(doc._source, k)]));
+  await doc.update(changes, options);
+  op.did(label, () => doc.update(Object.fromEntries(Object.entries(before)
+    .map(([k, v]) => [k, (v === undefined) ? new foundry.data.operators.ForcedDeletion() : v])), options));
+}
+
 let lastOperation = 0;
 
 /**

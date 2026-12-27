@@ -11,21 +11,24 @@ import { allTraps } from "./trapped.mjs";
 const stored = actor => readSimple(actor.name, actor.items.map(i => i.toObject()));
 
 /**
- * The simple trap this actor holds, or null: made by the form, of this world, and still nothing more than the form shows.
+ * The simple trap this actor holds, or null: made by the form, of this world, and still nothing more than the form shows. A trap token's own
+ * actor is read as it is, its world actor saying what it was made from.
  * @param {Actor|null} actor
  * @returns {{ values: object, ids: object }|null}
  */
 export function simpleTrapOf(actor) {
-  if ( (actor?.documentName !== "Actor") || (actor.getFlag(MODULE_ID, "simpleTrap") !== true) || lockedTrapActor(actor) ) return null;
+  const base = actor?.isToken ? actor.token.baseActor : actor;
+  if ( (base?.documentName !== "Actor") || (base.getFlag(MODULE_ID, "simpleTrap") !== true) || lockedTrapActor(base) ) return null;
   const read = stored(actor);
   return (read && !Object.keys(simpleProblems(read.values, simpleIds(simpleLists()))).length) ? read : null;
 }
 
-/** How many other traps of this world this actor serves, on every scene (`own`: the uuid of the one being edited). */
-export function otherTrapsOf(actor, own) {
-  return game.scenes.reduce((n, scene) => n + allTraps(scene)
-    .filter(h => (h.uuid !== own) && ((h.kind === "token") ? (h.doc.actorId === actor.id) : (h.trap.actor === actor.uuid))).length, 0);
+/** The other traps of this world this actor serves, on every scene, as handles (`own`: the uuid of the one being edited). */
+export function siblingTraps(actor, own) {
+  return game.scenes.reduce((list, scene) => list.concat(allTraps(scene)
+    .filter(h => (h.uuid !== own) && ((h.kind === "token") ? (h.doc.actorId === actor.id) : (h.trap.actor === actor.uuid)))), []);
 }
+export const otherTrapsOf = (actor, own) => siblingTraps(actor, own).length;
 
 const SHOWN = 4;
 
@@ -60,8 +63,10 @@ export function strikeSummary(actor) {
 export async function updateSimpleTrap(actor, values, name, op) {
   const read = simpleTrapOf(actor);
   if ( !read ) throw new Error(`${actor.uuid} is no longer a simple trap`);
-  const item = actor.items.get(read.ids.item), done = loc("SimpleTrap.EditLabel", { name: actor.name });
-  const old = { name: actor.name, item: item.name, token: actor.prototypeToken.name, data: item.toObject() };
+  // Read again at each write: the first one on a token's own actor replaces its item by the token's copy.
+  const itemNow = () => actor.items.get(read.ids.item);
+  const item = itemNow(), done = loc("SimpleTrap.EditLabel", { name: actor.name });
+  const old = { name: actor.name, item: item.name, token: actor.isToken ? null : actor.prototypeToken.name, data: item.toObject() };
   const activity = old.data.system.activities[read.ids.activity];
   const change = simpleChanges(read, values, activity, foundry.utils.randomID());
   const { ForcedReplacement } = foundry.data.operators;
@@ -70,23 +75,23 @@ export async function updateSimpleTrap(actor, values, name, op) {
   if ( name !== old.name ) {
     // The token of an actor renamed keeps a name the GM gave it.
     await actor.update({ name, ...((old.token === old.name) ? { "prototypeToken.name": name } : {}) });
-    op.did(done, () => actor.update({ name: old.name, "prototypeToken.name": old.token }));
+    op.did(done, () => actor.update({ name: old.name, ...(actor.isToken ? {} : { "prototypeToken.name": old.token }) }));
   }
   const effect = (change.effect === "new") ? (change.replace ?? change.fields).effects[0]._id : null;
   if ( effect ) {
     await item.createEmbeddedDocuments("ActiveEffect", [simpleEffect(values.condition, { effect, ...conditionOf(values.condition) })], { keepId: true });
-    op.did(done, () => item.effects.get(effect)?.delete());
+    op.did(done, () => itemNow().effects.get(effect)?.delete());
   }
   const writes = change.replace ? { [path]: ForcedReplacement.create(change.replace) }
     : Object.fromEntries(Object.entries(change.fields).map(([k, v]) => [`${path}.${k}`, v]));
   if ( (name !== old.name) && (old.item === old.name) ) writes.name = name;
   if ( Object.keys(writes).length ) {
-    await item.update(writes);
-    op.did(done, () => item.update({ name: old.item, [path]: ForcedReplacement.create(activity) }));
+    await itemNow().update(writes);
+    op.did(done, () => itemNow().update({ name: old.item, [path]: ForcedReplacement.create(activity) }));
   }
   if ( (change.effect !== "keep") && read.ids.effect ) {
     const gone = old.data.effects.find(e => e._id === read.ids.effect);
-    await item.effects.get(read.ids.effect)?.delete();
-    op.did(done, () => item.createEmbeddedDocuments("ActiveEffect", [gone], { keepId: true }));
+    await itemNow().effects.get(read.ids.effect)?.delete();
+    op.did(done, () => itemNow().createEmbeddedDocuments("ActiveEffect", [gone], { keepId: true }));
   }
 }
