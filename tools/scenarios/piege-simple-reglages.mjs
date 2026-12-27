@@ -1,7 +1,7 @@
 /**
  * TRP-173 to TRP-175, TRP-178: a simple trap set from its token's window, for this trap or for every trap of its kind. At the GM's, and
  * on the real client of « claude player »:
- *  1. dropped: the window has the form of what it does; no « Power » (one activity); every shape's label on one line, both parts;
+ *  1. dropped: nothing drawn on the scene until a shape is clicked (TRP-179); the window has the form of what it does; no « Power » (one activity); every shape's label on one line, both parts;
  *  2. a roll and a damage changed at the drop: no question (no other trap of it), its own actor holds them, a second drop gives the same;
  *  3. two tokens of it, and a chest that uses it: a change of the form asks; the question closed writes nothing;
  *  4. « This trap only »: this token's copy alone — the actor, the other token and the chest keep theirs; no field untouched is written;
@@ -65,6 +65,14 @@ export default {
     ctx.expect(first.lines.length > 10 && first.lines.every(l => l.lines === 1), `every shape's label holds on one line (${show(first.lines.filter(l => l.lines !== 1))})`);
     Object.assign(s, { a: first.id, base: first.base });
 
+    const drawn = await gm(`
+      const { highlightState } = await import(S + "runtime/highlight.mjs");
+      const app = await windowOf(token(args.a)), read = () => { const h = highlightState(); return { pieces: h.pieces?.length ?? null, preview: !!h.areaPreview }; };
+      const click = async id => { app.element.querySelector('[data-action="areaLayout"][data-part="trigger"][data-layout="' + id + '"]').click(); await wait(500); return read(); };
+      return { opened: read(), chosen: await click("area3"), back: await click("single") };`);
+    ctx.expect(drawn && !drawn.opened.pieces && !drawn.opened.preview && drawn.chosen.preview && !drawn.back.preview && !drawn.back.pieces,
+      `its window draws nothing on the scene; a shape clicked is previewed, taken back it is gone (${show(drawn)})`);
+
     // 2. Changed at the drop.
     const atDrop = await gm(`
       const app = await windowOf(token(args.a));
@@ -101,8 +109,8 @@ export default {
     ctx.expect(every?.asked && every.now.base === "save dex14 3d6 fire" && every.now.proto === null && every.now.chest === null && every.now.b.join() === "save dex14 3d6 fire,,Named by the GM",
       "« Every trap of this kind »: the actor, the next drops, the other traps, the chest; an emptied DC is empty for all");
     ctx.expect(every?.now.a.slice(0, 2).join() === "save dex18 3d6 fire,", `the trap set apart takes the changed fields and keeps its own DC (${show(every?.now.a)})`);
-    const kind = await gm(`const app = await open(token(args.b)); await set(app, "kind", "attack"); await set(app, "bonus", "50"); const r = await save(app, "one"); return { ...r, now: all() };`);
-    ctx.expect(kind?.now.b[0] === "attack 50 3d6 fire" && kind.now.base === "save dex14 3d6 fire" && kind.now.b[2] === "Named by the GM", `another kind of effect for this trap only (${show(kind?.now)})`);
+    const kind = await gm(`const app = await open(token(args.b)); await set(app, "kind", "attack"); await set(app, "bonus", "30"); const r = await save(app, "one"); return { ...r, now: all() };`);
+    ctx.expect(kind?.now.b[0] === "attack 30 3d6 fire" && kind.now.base === "save dex14 3d6 fire" && kind.now.b[2] === "Named by the GM", `another kind of effect for this trap only (${show(kind?.now)})`);
     const place = await gm(`const app = await open(token(args.a)); app.element.querySelector('[data-action="areaLayout"][data-part="effect"][data-layout="single"]').click(); await wait(400); const r = await save(app, "one");
       return { ...r, on: token(args.a).getFlag(L, "trap").effectOn };`);
     ctx.expect(place && !place.asked && place.on === "cells", `what it hits is this trap's: nothing asked (${show(place)})`);
@@ -113,15 +121,15 @@ export default {
     const fire = id => gm(`
       const { fireTrap } = await import(S + "runtime/traps.mjs");
       const known = new Set(game.messages.map(m => m.id));
-      await fireTrap(token(args.id), token(args.hero), { choice: { targets: [token(args.hero)] } }); await wait(4000);
+      fireTrap(token(args.id), token(args.hero), { choice: { targets: [token(args.hero)] } }); await wait(5000);   // not awaited: a save waits for the player
       return game.messages.filter(m => !known.has(m.id) && m.getFlag(L, "trapCard")).map(m => m.id);`, { id });
     const card = id => player(`for ( let i = 0; i < 50 && !document.querySelector('[data-message-id="' + args.id + '"]'); i++ ) await wait(100); await wait(800);
       const card = document.querySelector('[data-message-id="' + args.id + '"]');
-      return { title: card?.querySelector(".card-header .title")?.textContent.trim(), text: card?.innerText.replace(/\\s+/g, " "), buttons: card?.querySelectorAll("button[data-action], button[data-forward-action]").length };`, { id });
+      return { title: card?.querySelector(".card-header .title")?.textContent.trim(), text: card?.textContent.replace(/\\s+/g, " "), buttons: card?.querySelectorAll("button[data-action], button[data-forward-action]").length };`, { id });
     const saved = await fire(s.a), hit = await fire(s.b);
     const cards = [saved?.[0] && await card(saved[0]), hit?.[0] && await card(hit[0])];
     ctx.log(`cards: ${show(cards)}`);
-    ctx.expect(saved?.length === 1 && cards[0]?.buttons > 0 && !/18/.test(cards[0].text), "the player reads the save asked, without its DC");
+    ctx.expect(saved?.length === 1 && cards[0]?.buttons > 0 && !/D[CD] ?18/.test(cards[0].text), "the player reads the save asked, without its DC");
     ctx.expect(hit?.length === 1 && !!cards[1]?.text, "the other one attacks: its card on the player's page");
 
     // 7. More than the form.

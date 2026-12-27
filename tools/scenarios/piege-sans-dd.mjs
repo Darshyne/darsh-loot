@@ -14,13 +14,13 @@ const WINDOW = `
   const { openTrapEditor } = await import(S + "runtime/trap-editor.mjs");
   const h = uuid => trapHandle(fromUuidSync(uuid));
   const stored = uuid => h(uuid).trap.disarmDc;
-  const empty = async uuid => {
-    const doc = fromUuidSync(uuid); openTrapEditor(doc);
+  const empty = async uuid => {   // its window opened by a call before: the first one of a client reads the premium packs
     const app = await until(() => { const a = TrapEditor.open.get(uuid); return (a?.rendered && a.element.querySelector('[data-draft="disarmDc"]')) ? a : null; });
     const i = app.element.querySelector('[data-draft="disarmDc"]'), was = i.value;
     i.value = ""; i.dispatchEvent(new Event("change", { bubbles: true })); await wait(400);
     const shown = app.element.querySelector('[data-draft="disarmDc"]').value;
-    app.submit(); for ( let n = 0; n < 60 && app.rendered; n++ ) { const back = document.querySelector('[data-action="hold"]'); if ( back ) back.click(); await wait(100); }
+    app.submit(); for ( let n = 0; n < 40 && app.rendered; n++ ) { document.querySelector('dialog [data-action="one"], .dialog [data-action="one"]')?.click(); await wait(100); }   // the kind's question
+    await wait(800);   // its closing over before it is opened again
     return { was, shown, closed: !app.rendered, stored: stored(uuid) };
   };`;
 
@@ -53,13 +53,18 @@ export default {
     for ( const kind of ["token", "chest", "zone"] ) {
       const uuid = made[kind];
       const against = await ask(uuid, -4);
-      const emptied = await gm(`return [await empty(args.uuid), await empty(args.uuid)];`, { uuid });
+      const twice = [];
+      for ( let n = 0; n < 2; n++ ) {
+        await gm(`openTrapEditor(fromUuidSync(args.uuid)); await wait(4000); return true;`, { uuid });
+        twice.push(await gm(`return empty(args.uuid);`, { uuid }));
+      }
+      const [emptied, again] = twice;
       const without = await ask(uuid, -4);
       const old = await gm(`await h(args.uuid).update({ disarmDc: 1, disarmed: false, armed: true }); await wait(500); return stored(args.uuid);`, { uuid });
       const one = await ask(uuid, -4);
       const kept = await gm(`return { dc: stored(args.uuid), disarmed: h(args.uuid).trap.disarmed };`, { uuid });
-      ctx.log(`${kind}: ${show({ against, emptied, without, old, one, kept })}`);
-      ctx.expect(emptied?.[0]?.was === "19" && emptied.every(e => e.closed && e.shown === "" && e.stored === null), `${kind}: emptied, stored empty, twice`);
+      ctx.log(`${kind}: ${show({ against, emptied, again, without, old, one, kept })}`);
+      ctx.expect(emptied?.was === "19" && [emptied, again].every(e => e?.closed && e.shown === "" && e.stored === null), `${kind}: emptied, stored empty, twice`);
       ctx.expect(against?.ok === false && without?.ok === true, `${kind}: the player's worst roll fails against 19, succeeds with no DC`);
       ctx.expect(old === 1 && one?.ok === true && kept?.dc === 1 && kept.disarmed, `${kind}: an older version's 1 stays a 1, and succeeds too`);
     }

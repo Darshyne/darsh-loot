@@ -214,10 +214,10 @@ export default {
       await new Promise(r => setTimeout(r, 400));
       out.resetDoc = { armed: doc.system.armed, triggeredAt: doc.system.triggeredAt ?? null };
       out.resetDraft = app.draft.armed;
-      await set(app, "initiative", "15");
+      await set(app, "disarmDc", "16");
       await app.submit();
       out.closed = !!(await closed(app));
-      out.after = { armed: doc.system.armed, initiative: doc.system.initiative, origin: doc.system.source.uuid };
+      out.after = { armed: doc.system.armed, disarmDc: doc.system.disarmDc, origin: doc.system.source.uuid };
       return out;`, setup);
     ctx.log(`advanced: ${JSON.stringify(adv)}`);
     if ( !ctx.expect(adv?.opened && adv.active, "advanced view opens") ) return;
@@ -231,7 +231,7 @@ export default {
     ctx.expect(adv.picking === 0, `no part offers to pick, clear or paste an element (${adv.picking})`);
     ctx.expect(adv.same === false && adv.ownFold === false, `a trap placed before, its origin hidden apart: « Same as the trigger » unticked, unfolded (${adv.same}, ${adv.ownFold})`);
     ctx.expect(adv.resetDoc?.armed === true && adv.resetDoc.triggeredAt === null && adv.resetDraft === true, `« Reset » written at once (${JSON.stringify(adv.resetDoc)})`);
-    ctx.expect(adv.closed && adv.after?.armed === true && adv.after.initiative === 15 && adv.after.origin === setup.tile,
+    ctx.expect(adv.closed && adv.after?.armed === true && adv.after.disarmDc === 16 && adv.after.origin === setup.tile,
       `« Save » after a reset keeps it armed, writes the rest (${JSON.stringify(adv.after)})`);
 
     // 7. An Arcana trap (lot 3e).
@@ -246,10 +246,10 @@ export default {
       const shown = sel => { const s = el.querySelector(sel); return s ? { value: s.value, text: s.selectedOptions?.[0]?.innerText.trim() } : null; };
       const out = { check: shown('[data-draft="disarmCheck"]'), skill: shown('[data-draft="hidden.skill"]'), originSkill: shown('[data-draft="source.hidden.skill"]'),
         hint: el.querySelector('[data-draft="disarmDc"]')?.closest(".form-group")?.querySelector(".hint")?.innerText.trim() ?? "", raw: raw(app) };
-      await set(app, "initiative", "12");
+      await set(app, "disarmDc", "12");
       await app.submit();
       await closed(app);
-      out.afterOther = { check: b.system.disarmCheck, skill: b.system.hidden.skill, originSkill: b.system.source.hidden.skill, initiative: b.system.initiative };
+      out.afterOther = { check: b.system.disarmCheck, skill: b.system.hidden.skill, originSkill: b.system.source.hidden.skill, disarmDc: b.system.disarmDc };
       app = await open(b);
       app.changeTab("advanced", "view");
       await new Promise(r => setTimeout(r, 300));
@@ -262,7 +262,7 @@ export default {
     ctx.log(`arcana: ${JSON.stringify(arc)}`);
     ctx.expect(arc?.check?.value === "arc" && arc.skill?.value === "arc" && arc.originSkill?.value === "arc" && !arc.raw.length,
       `an Arcana trap shows Arcana for disarming and for finding trigger and origin (${JSON.stringify(arc)})`);
-    ctx.expect(arc?.afterOther?.check === "arc" && arc.afterOther.skill === "arc" && arc.afterOther.originSkill === "arc" && arc.afterOther.initiative === 12,
+    ctx.expect(arc?.afterOther?.check === "arc" && arc.afterOther.skill === "arc" && arc.afterOther.originSkill === "arc" && arc.afterOther.disarmDc === 12,
       `saving another field keeps Arcana untouched (${JSON.stringify(arc?.afterOther)})`);
     ctx.expect(arc?.back === "thief", `switched back to thieves' tools and saved (${arc?.back}; simple view hint « ${arc?.simpleHint} »)`);
 
