@@ -1910,6 +1910,7 @@
         "opener": "La créature qui ouvre",
         "openerAround": "Avec ses voisines",
         "single": "La case seule",
+        "tile": "Une seule dalle",
         "area3": "Carré de 3 × 3",
         "area5": "Carré de 5 × 5",
         "cross": "En croix",
@@ -2269,6 +2270,10 @@
       "Lock": {
         "Lock": "Grouper les éléments",
         "Unlock": "Dégrouper les éléments",
+        "LockShort": "Grouper",
+        "UnlockShort": "Dégrouper",
+        "StateLinked": "Éléments groupés",
+        "StateFree": "Éléments dégroupés",
         "TipLinked": "Groupé : déplacer un élément déplace tous les autres. Cliquer dégroupe, tout de suite.",
         "TipFree": "Dégroupé : chaque élément bouge seul. Cliquer groupe, tout de suite."
       },
@@ -2485,8 +2490,11 @@
         "attackHint": "La zone donnée par la fiche du piège, à partir du token."
       },
       "Zone": {
-        "Draw": "Dessiner sur la scène",
-        "Edit": "Modifier sur la scène",
+        "Draw": "Dessiner la région",
+        "Edit": "Modifier la région",
+        "DrawTip": "Dessiner la première zone sur la scène.",
+        "EditTip": "Déplacer ou redessiner cette région avec les outils de la scène.",
+        "OffTip": "Choisir d’abord la zone dessinée, ou un template.",
         "None": "Aucune zone pour l’instant.",
         "Missing": "« {part} » : la zone n’est pas encore dessinée. Dessinez-la, ou choisissez une autre réponse."
       },

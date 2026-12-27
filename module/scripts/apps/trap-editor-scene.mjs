@@ -6,7 +6,7 @@
 import { loc } from "../shared.mjs";
 import { sourceTile } from "../adapter/trap-origin.mjs";
 import { word } from "./trap-editor-words.mjs";
-import { drawPart, resyncArea } from "./trap-editor-area.mjs";
+import { drawPart, layChosen, resyncArea, zonesMissing } from "./trap-editor-area.mjs";
 
 /** The name of each part, as on its card. */
 const PARTS = Object.freeze({ trigger: "TrapEditor.Card.Trigger", origin: "TrapEditor.Card.Origin", area: "TrapEditor.Card.Area" });
@@ -76,11 +76,14 @@ function onEditImage() {
   return image ? edit(this, [{ uuid: image.uuid, role: "origin", label: "" }]) : null;
 }
 
-/** TRP-189: the drawn zone of one part, from its block: its region edited alone, or a first one drawn. */
-function onZoneByHand(event, target) {
+/** TRP-193: « Edit the region » of one part, from its block: that region alone (a template not saved yet is laid first), or a first one drawn. */
+async function onZoneByHand(event, target) {
   const { part } = target.dataset, role = (part === "trigger") ? "trigger" : "area";
-  const region = this.actions.areaInfo?.(part)?.region;
-  return region ? edit(this, [{ uuid: region, role, label: loc(PARTS[role]) }]) : drawPart(this, part);
+  if ( zonesMissing(this).includes(part) ) return drawPart(this, part);
+  target.disabled = true;   // a second click while the template is laid would lay it twice
+  try {
+    if ( await layChosen(this, part) ) await edit(this, [{ uuid: this.actions.areaInfo(part).region, role, label: loc(PARTS[role]) }]);
+  } finally { target.disabled = false; }
 }
 
 /** The actions of this part, merged into the window's `DEFAULT_OPTIONS.actions` (called with the window as `this`). */

@@ -1910,6 +1910,7 @@
         "opener": "The opener",
         "openerAround": "With their neighbours",
         "single": "The square alone",
+        "tile": "A single tile",
         "area3": "3 × 3 square",
         "area5": "5 × 5 square",
         "cross": "A cross",
@@ -2269,6 +2270,10 @@
       "Lock": {
         "Lock": "Group the elements",
         "Unlock": "Ungroup the elements",
+        "LockShort": "Group",
+        "UnlockShort": "Ungroup",
+        "StateLinked": "Elements grouped",
+        "StateFree": "Elements ungrouped",
         "TipLinked": "Grouped: moving one element moves all the others. A click ungroups it, at once.",
         "TipFree": "Ungrouped: each element moves alone. A click groups it, at once."
       },
@@ -2485,8 +2490,11 @@
         "attackHint": "The area its sheet gives, laid from the token."
       },
       "Zone": {
-        "Draw": "Draw on the scene",
-        "Edit": "Edit on the scene",
+        "Draw": "Draw the region",
+        "Edit": "Edit the region",
+        "DrawTip": "Draw a first zone on the scene.",
+        "EditTip": "Move or reshape this region with the scene's tools.",
+        "OffTip": "Choose the drawn zone first, or a template.",
         "None": "No zone yet.",
         "Missing": "“{part}”: the zone is not drawn yet. Draw it, or choose another answer."
       },

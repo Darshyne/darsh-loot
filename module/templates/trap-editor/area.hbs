@@ -12,13 +12,6 @@
       </button>
     {{/each}}
   </div>
-  {{!-- TRP-189: the drawn zone is the answer: its one gesture on the scene --}}
-  {{#if area.zone}}
-  <div class="dlo-trap-zone-row">
-    <button type="button" data-action="zoneByHand" data-part="{{area.part}}"><i class="fa-solid fa-draw-polygon" inert></i> <span>{{#if area.zone.drawn}}{{localize "DLO.TrapToken.Zone.Edit"}}{{else}}{{localize "DLO.TrapToken.Zone.Draw"}}{{/if}}</span></button>
-    {{#if area.zone.missing}}<span class="hint">{{localize "DLO.TrapToken.Zone.None"}}</span>{{/if}}
-  </div>
-  {{/if}}
   {{#if area.layouts}}<p class="dlo-trap-shapes">{{localize "DLO.TrapToken.Shapes"}}</p>{{/if}}
   {{/if}}
   {{#if area.layouts}}
@@ -37,7 +30,10 @@
       </button>
     {{/each}}
   </div>
+  {{/if}}
+  {{#if area.tools}}
   <div class="dlo-trap-legend">
+    {{#if area.layouts}}
     <span><i class="dlo-c on" inert></i> {{#if (eq area.part "trigger")}}{{localize "DLO.TrapArea.Key.trigger"}}{{else}}{{localize "DLO.TrapArea.Key.hit"}}{{/if}}</span>
     {{#if area.opener}}
       <span><i class="dlo-c obj" inert></i> {{localize "DLO.TrapArea.Key.object"}}</span>
@@ -52,9 +48,22 @@
         <input type="number" class="dlo-trap-short" data-area="length" data-part="{{area.part}}" value="{{area.length.value}}" min="{{area.length.min}}"
                max="{{area.length.max}}" step="1"></label> {{area.length.unit}}</span>
     {{/if}}
+    {{/if}}
+    <span class="dlo-trap-legend-tools">
+    {{#if area.byHand.missing}}<span class="hint">{{localize "DLO.TrapToken.Zone.None"}}</span>{{/if}}
+    {{#if area.layouts}}
     <button type="button" data-action="areaRotate" data-part="{{area.part}}" {{#unless area.canRotate}}disabled{{/unless}}>
       <i class="fa-solid fa-rotate-right" inert></i> {{localize "DLO.TrapArea.Rotate"}}
     </button>
+    {{/if}}
+    {{#if area.byHand}}
+    <span data-tooltip="{{area.byHand.tip}}">
+      <button type="button" data-action="zoneByHand" data-part="{{area.part}}" {{disabled area.byHand.off}} aria-description="{{area.byHand.tip}}">
+        <i class="fa-solid fa-draw-polygon" inert></i> {{area.byHand.label}}
+      </button>
+    </span>
+    {{/if}}
+    </span>
   </div>
   {{/if}}
   {{#if area.attack}}

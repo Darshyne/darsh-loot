@@ -2,8 +2,8 @@
  * TRP-188 to TRP-191: the trap window after the owner's trial, on a trap token, with real clicks and drags in the GM's client:
  *  1. the tabs' names; the ambience image in the advanced options, the state last of the basic settings; no second list of what it launches;
  *  2. « in the drawn zone » clicked: only an answer — same tab, nothing opened nor drawn; « Save » refused while there is no zone;
- *  3. its button draws the zone, the window comes back on the same tab; another answer then this one again: that zone again;
- *  4. saved; its button edits that zone alone, « Cancel » puts it back; « Hits »: the same answer with a template, saved at once;
+ *  3. « Draw the region » draws the zone, the window comes back on the same tab; another answer then this one again: that zone again;
+ *  4. saved; « Edit the region » (TRP-193) edits that zone alone, « Cancel » puts it back; « Hits »: the same answer with a template, saved at once;
  *  5. a state clicked at the bottom of the basic settings leaves the window where it was.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -21,7 +21,7 @@ const WINDOW = `
   const answer = (part, id) => click('.dlo-trap-answers [data-action="areaLayout"][data-part="' + part + '"][data-layout="' + id + '"]');
   const hand = part => el('[data-action="zoneByHand"][data-part="' + part + '"]');
   const look = part => ({ tab: app()?.tabGroups.view, lit: [...app().element.querySelectorAll('.dlo-trap-answers [data-part="' + part + '"].active')].map(b => b.dataset.layout).join(),
-    button: hand(part)?.textContent.trim() ?? null, none: hand(part)?.parentElement.querySelector(".hint")?.textContent.trim() ?? null,
+    button: hand(part)?.disabled ? null : (hand(part)?.textContent.trim() ?? "absent"), none: hand(part)?.closest(".dlo-trap-legend").querySelector(".hint")?.textContent.trim() ?? null,
     bar: !!document.querySelector(".dlo-scene-edit-bar"), layer: canvas.activeLayer === canvas.tokens, regions: mine().length, folded: !!app()?.minimized });
   const save = async () => { el('button[type="submit"]').click(); await wait(1500); return !app()?.rendered; };
   const shape = r => { const b = r?.object?.bounds ?? r?.bounds; return b ? [b.x, b.y, b.width, b.height].map(Math.round).join() : null; };
@@ -37,7 +37,7 @@ const WINDOW = `
 `;
 
 export default {
-  name: "loot — TRP-188 to 191: the trap window's tabs, and « in the drawn zone » without leaving the basic settings",
+  name: "loot — TRP-188 to 191, 193: the trap window's tabs, and « in the drawn zone » without leaving the basic settings",
   players: true,
 
   async run(ctx) {
@@ -58,7 +58,7 @@ export default {
     ctx.log(`first: ${show(first)}`);
     ctx.expect(first?.tabs.join() === first?.names.join() && first.shapes === "Templates" && !first.raw, "the two tabs and the templates bear their names, nothing untranslated");
     ctx.expect(first?.handout === "advanced" && first.state === "simple" && first.last && !first.twice, "the image in the advanced options; the state last of the basic settings; no second list");
-    ctx.expect(first?.before.every(b => b.button === null && b.lit), "no drawing button while another answer is chosen");
+    ctx.expect(first?.before.every(b => b.button === null && b.lit), "« Edit the region » greyed while another answer is chosen");
 
     // 2. An answer, nothing else.
     const chosen = await gm(`await answer("trigger", "custom"); const a = look("trigger"); const warned = []; const warn = ui.notifications.warn;
@@ -92,7 +92,7 @@ export default {
       return { saved, kept, opened, mid, after, back: shape(mine()[0]), closed: !app() };`);
     ctx.log(`edited: ${show(edited)}`);
     ctx.expect(edited?.saved && edited.kept && edited.opened[0].lit === "custom" && edited.opened[1] === false, "saved; opened again: the drawn zone is the answer, nothing to save");
-    ctx.expect(edited?.mid.folded && edited.mid.only && edited.mid.buttons === 1 && edited.after[0].tab === "simple" && edited.after[1] === "800,700,300,100", "its button edits that zone alone, then the same tab");
+    ctx.expect(edited?.mid.folded && edited.mid.only && edited.mid.buttons === 2 && edited.after[0].tab === "simple" && edited.after[1] === "800,700,300,100", "its button edits that zone alone, then the same tab");
     ctx.expect(edited?.closed && edited.back === "700,400,200,100", "« Cancel »: the zone is where it was");
 
     const template = await gm(`await open(); await answer("effect", "custom"); const none = look("effect");

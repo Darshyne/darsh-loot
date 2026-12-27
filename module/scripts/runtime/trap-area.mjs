@@ -182,9 +182,10 @@ export function areaInfo(carrier, part="effect") {
     current = { id: (carrier.draft.effectMode === "openerAround") ? "openerAround" : "opener", rotation: rotations[0], length: null };
   }
   if ( lc !== "trapToken" ) return { carrier: lc, layouts, rotations, blocked: place.blocked, current };
+  const footprint = place.anchor;   // TRP-192: « a single tile » goes around it
   const h = trapHandle(carrier.doc), region = h && partRegion(h, part);
   if ( h && !region ) current = { id: LAYOUT_OF[partChoice(part, h.trap.effectOn, false)], rotation: rotations[0], length: null };
-  return { carrier: lc, layouts, rotations, blocked: place.blocked, current, region: region?.uuid ?? null };
+  return { carrier: lc, layouts, rotations, footprint, blocked: place.blocked, current, region: region?.uuid ?? null };
 }
 
 /* -------------------------------------------- */
@@ -324,6 +325,23 @@ export async function writeArea(carrier, draft, area, op, part="effect") {
   op.did(label, () => region.delete({ dloTrapAsk: false, ...OUT_OF_HISTORY }));
   log.info(`trap area: ${area.id} made as ${region.uuid}`);
   return { changes: { [`${PREFIX[carrier.kind]}${partField(part)}`]: region.uuid }, wrote: true };
+}
+
+/**
+ * TRP-193: a trap token's template laid on the scene before « Save », to be edited by hand; the window takes it back on « Cancel ».
+ * @returns {Promise<string|null>}  the part's region now, null when nothing could be written (the GM is told)
+ */
+export async function layZone(carrier, draft, area, part) {
+  try {
+    const { changes } = await writeArea(carrier, draft, area, { did: () => {} }, part);
+    const [made] = Object.values(changes);
+    if ( made ) await trapHandle(carrier.doc).update({ [partField(part)]: made });
+    return areaInfo(carrier, part)?.region ?? null;
+  } catch(err) {
+    log.warn("trap area: the template was not laid:", err.message);
+    ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
+    return null;
+  }
 }
 
 /** TRP-156: a trap token's part back to no region: the zone made for it goes (put back on undo); the link goes with the window's own writes. */

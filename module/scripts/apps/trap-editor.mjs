@@ -264,6 +264,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( missing ) {
       ui.notifications.warn(loc("TrapToken.Zone.Missing", { part: loc((missing === "trigger") ? "TrapToken.When.Legend" : "TrapToken.Hits.Legend") }));
       this.changeTab("simple", "view");
+      this.element.querySelector(`[data-action="zoneByHand"][data-part="${missing}"]`)?.scrollIntoView({ block: "center" });
       return;
     }
     if ( this.saving ) return;   // a second click while a question is open or while the first one writes

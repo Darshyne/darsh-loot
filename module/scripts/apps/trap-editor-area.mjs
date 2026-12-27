@@ -8,7 +8,7 @@
  * trigger's on `app.triggerZone`, with the same three fields; every function takes the part (« effect » by default).
  */
 import { loc } from "../shared.mjs";
-import { layoutThumb, layoutRule, clampLength, LAYOUT_LENGTHS, gridKind } from "../core/trap-layouts.mjs";
+import { layoutThumb, layoutRule, rotationsFor, clampLength, LAYOUT_LENGTHS, gridKind } from "../core/trap-layouts.mjs";
 import { setDraftValue } from "../core/trap-draft.mjs";
 import { partField } from "../core/trap-token.mjs";
 import { ATTACK_AREA } from "../core/trap-attack-area.mjs";
@@ -18,7 +18,7 @@ const LABELS = {
   single: "TrapArea.Layout.single", area3: "TrapArea.Layout.area3", area5: "TrapArea.Layout.area5", cross: "TrapArea.Layout.cross",
   ring: "TrapArea.Layout.ring", pit: "TrapArea.Layout.pit", line: "TrapArea.Layout.line", corridor: "TrapArea.Layout.corridor",
   cone: "TrapArea.Layout.cone", custom: "TrapArea.Layout.custom", opener: "TrapArea.Layout.opener",
-  openerAround: "TrapArea.Layout.openerAround", front: "TrapArea.Layout.front", frontCone: "TrapArea.Layout.frontCone",
+  tile: "TrapArea.Layout.tile", openerAround: "TrapArea.Layout.openerAround", front: "TrapArea.Layout.front", frontCone: "TrapArea.Layout.frontCone",
   attack: "TrapAttack.Layout", sides: "TrapArea.Layout.sides", around3: "TrapArea.Layout.around3", around5: "TrapArea.Layout.around5"
 };
 const HEX_LABELS = { single: "TrapArea.Hex.single", area3: "TrapArea.Hex.area3", area5: "TrapArea.Hex.area5",
@@ -45,6 +45,8 @@ const BLOCKED = { trigger: "TrapArea.Blocked.trigger", scene: "TrapArea.Blocked.
 
 /** Where a part's choice lives: `{ areaInfo, area, areaStart, zoneWanted }` (the last: « in the drawn zone » answered, no zone yet, TRP-189). */
 const zoneOf = (app, part) => ((part === "trigger") ? (app.triggerZone ?? {}) : app);
+/** The rotations « Rotate » goes through for this layout (TRP-192: one per square around the token for « a single tile »). */
+const turnsOf = (info, id) => rotationsFor(id, info.rotations, info.footprint);
 /** What a layout writes for this carrier (a trap token's « square alone » writes no region). */
 const ruleOf = (info, id) => info.layouts.find(l => l.id === id)?.rule ?? layoutRule(id);
 
@@ -85,7 +87,7 @@ function thumbContext(app, layout, zone) {
   const obj = objects ? loc(layout.id.startsWith("around") ? objects.around : objects.front) : "";
   const key = ((gridKind(app.carrier.scene?.grid.type) === "hex") && HEX_LABELS[layout.id]) || LABELS[layout.id];
   const icon = ICONS[layout.id];
-  const thumb = layoutThumb(layout.id, { carrier: info.carrier, rotation, length });
+  const thumb = layoutThumb(layout.id, { carrier: info.carrier, rotation, length }, (layout.id === "tile") ? info.footprint : undefined);
   const size = thumb ? Math.max(5, Math.min(11, Math.floor(70 / Math.max(thumb.cols, thumb.cells.length / thumb.cols)))) : 0;
   return { id: layout.id, chosen, disabled: !!info.blocked && (layout.rule === "region"), label: loc(key, { n: length ?? "", obj }), thumb, size, icon: thumb ? "" : icon };
 }
@@ -126,6 +128,13 @@ export function setAim(app, value) {
   refresh(app);
 }
 
+/** TRP-193: « Edit the region » of a trap token's part, or « Draw the region » when its drawn zone has none yet; greyed for any other answer. */
+function byHandContext(zone) {
+  const on = isZone(zone) && !zone.areaInfo.blocked, draw = on && !!zone.zoneWanted;
+  return { off: !on, missing: draw, label: loc(draw ? "TrapToken.Zone.Draw" : "TrapToken.Zone.Edit"),
+    tip: loc(!on ? "TrapToken.Zone.OffTip" : draw ? "TrapToken.Zone.DrawTip" : "TrapToken.Zone.EditTip") };
+}
+
 /** The block's context, or null when the carrier has none (a prototype token: no scene). */
 export function areaContext(app, part="effect") {
   const zone = zoneOf(app, part), info = zone.areaInfo;
@@ -137,10 +146,11 @@ export function areaContext(app, part="effect") {
     part, token,
     legend: loc(!token ? "TrapArea.Legend" : (part === "trigger") ? "TrapToken.When.Legend" : "TrapToken.Hits.Legend"),
     choices: token ? choicesContext(part, zone) : null,
-    zone: (token && isZone(zone)) ? { drawn: !!info.region, missing: !!zone.zoneWanted } : null,   // TRP-189
+    tools: token || (info.layouts.length > 0),
+    byHand: token ? byHandContext(zone) : null,
     blocked: info.blocked ? loc(BLOCKED[info.blocked]) : "",
     layouts: info.layouts.filter(l => !token || (l.rule === "region")).map(l => thumbContext(app, l, zone)),
-    canRotate: !!chosen?.rotates && (info.rotations.length > 1),
+    canRotate: !!chosen?.rotates && (turnsOf(info, id).length > 1),
     length: chosen?.length ? { value: zone.area.length, min: chosen.length.min, max: chosen.length.max, unit: loc(UNITS[id]) } : null,
     aroundHint: id === "openerAround",
     // A region counts a creature by its centre; « the opener and their neighbours » counts the squares stood on (its own hint).
@@ -254,10 +264,28 @@ export async function drawPart(app, part) {
   app.render();
 }
 
-/** « Rotate »: a quarter turn clockwise, among the rotations this carrier has (a door: across its wall only). */
+/**
+ * TRP-193: a template chosen and not saved is laid on the scene before it is edited by hand. What the part's region was is kept for
+ * « Cancel », a region made here goes with it. True when the part has a region to edit.
+ */
+export async function layChosen(app, part) {
+  const area = areaChanged(app, part), former = app.actions.areaInfo?.(part)?.region;
+  if ( !area ) return !!former;
+  const before = former ? fromUuidSync(former, { strict: false })?.toObject() : null;
+  const uuid = await app.actions.layZone?.(app.draft, area, part);
+  if ( !uuid ) return false;
+  if ( !before ) app.drawnParts.add(part);
+  else if ( !app.sceneSnapshots.has(former) ) app.sceneSnapshots.set(former, before);
+  app.draft = setDraftValue(app.draft, partField(part), uuid);
+  readZone(app, part);
+  showChoice(app);
+  return true;
+}
+
+/** « Rotate »: a quarter turn clockwise (one square around the token for « a single tile »), among the rotations this carrier has (a door: across its wall only). */
 export function rotateLayout(app, part="effect") {
-  const zone = zoneOf(app, part), rotations = zone.areaInfo?.rotations ?? [];
-  if ( !zone.area || (rotations.length < 2) ) return;
+  const zone = zoneOf(app, part), rotations = (zone.area && zone.areaInfo) ? turnsOf(zone.areaInfo, zone.area.id) : [];
+  if ( rotations.length < 2 ) return;
   const k = rotations.indexOf(zone.area.rotation);
   zone.area = { ...zone.area, rotation: rotations[(k + 1) % rotations.length] };
   refresh(app);

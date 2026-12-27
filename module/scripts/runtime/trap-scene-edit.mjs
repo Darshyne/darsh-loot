@@ -8,13 +8,13 @@
  * block (lot 3b, runtime/follow.mjs): the window keeps what every element of the trap was before the edit starts, and « Cancel » (or
  * closing the window, even in the middle of an edit) writes it back (`revertScene`). A world reload in the middle of an edit keeps it.
  */
-import { loc, log } from "../shared.mjs";
+import { MODULE_ID, loc, log } from "../shared.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { describeTrap } from "../adapter/trap-group.mjs";
-import { BANNER_KEY } from "../apps/trap-editor-group.mjs";
+import { BANNER_KEY, groupContext } from "../apps/trap-editor-group.mjs";
 
-/** What « Cancel » writes back, per kind of element: its place and shape, nothing of its behaviors or flags. */
+/** What « Cancel » writes back, per kind of element: its place and shape, nothing of its behaviors nor flags, but for the template its shape came from. */
 const KEPT = {
   Region: ["shapes", "elevation", "levels"],
   Tile: ["x", "y", "width", "height", "rotation", "elevation", "levels"],
@@ -47,6 +47,35 @@ function selectButton({ uuid, role, label }) {
   return button;
 }
 
+/**
+ * TRP-194: « Group » / « Ungroup » on the bar: the state in words, then the button that says what a click does, written at once like
+ * the window's own. Empty when there is nothing to group, or nothing to ungroup (a chest, a door: TRP-175).
+ */
+function groupTool(app) {
+  const box = document.createElement("span");
+  box.className = "dlo-scene-edit-group";
+  const draw = () => {
+    const { lockable, linked, lockTip } = groupContext(app);
+    box.replaceChildren();
+    box.hidden = !lockable;
+    if ( !lockable ) return;
+    const state = document.createElement("span"), button = document.createElement("button");
+    state.append(loc(linked ? "TrapEditor.Lock.StateLinked" : "TrapEditor.Lock.StateFree"));
+    button.type = "button";
+    button.dataset.tooltip = lockTip;
+    button.innerHTML = `<i class="fa-solid ${linked ? "fa-object-ungroup" : "fa-object-group"}" inert></i> `;
+    button.append(loc(linked ? "TrapEditor.Lock.UnlockShort" : "TrapEditor.Lock.LockShort"));
+    button.addEventListener("click", async () => {
+      button.disabled = true;
+      await app.actions.lock?.(!linked);
+      draw();
+    });
+    box.append(state, button);
+  };
+  draw();
+  return box;
+}
+
 /** The bar shown on the scene while the GM edits (main-page UI, outside any window). Resolves true on « Done », false if stopped. */
 function doneBar(app, elements) {
   return new Promise(resolve => {
@@ -61,7 +90,7 @@ function doneBar(app, elements) {
     button.append(loc("TrapEditor.SceneEdit.Done"));
     const finish = done => { bar.remove(); current = null; resolve(done); };
     button.addEventListener("click", () => finish(true));
-    bar.append(text, ...((elements.length > 1) ? elements.map(selectButton) : []), button);
+    bar.append(text, ...((elements.length > 1) ? elements.map(selectButton) : []), groupTool(app), button);
     document.body.append(bar);
     current = { app, finish };
   });
@@ -132,6 +161,8 @@ export async function revertScene(snapshots) {
     for ( const key of KEPT[doc.documentName] ?? [] ) {
       if ( (key in before) && (JSON.stringify(now[key]) !== JSON.stringify(before[key])) ) changes[key] = before[key];
     }
+    const made = `flags.${MODULE_ID}.layout`, former = foundry.utils.getProperty(before, made) ?? null;   // TRP-193
+    if ( JSON.stringify(foundry.utils.getProperty(now, made) ?? null) !== JSON.stringify(former) ) changes[made] = former;
     if ( !Object.keys(changes).length ) continue;
     try { await doc.update(changes, { ...NO_FOLLOW }); }
     catch(err) { log.warn("trap editor: could not put back", uuid, err.message); }

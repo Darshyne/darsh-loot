@@ -35,6 +35,8 @@ const ZONE_LAYOUTS = ["single", "area3", "area5", "cross", "ring", "pit", "line"
 const OPENER_LAYOUTS = ["opener", "openerAround", "front", "frontCone", "around3", "around5", "custom"];
 /** Layouts with a direction, turned by "Rotate" (TRP-79). */
 const ROTATING = new Set(["line", "corridor", "cone", "front", "frontCone", "sides"]);
+/** TRP-192: one square beside a trap token, for its trigger alone; « Rotate » steps it around the token, not by quarter turns. */
+const TILE = Object.freeze({ id: "tile", rotates: true, length: null, rule: "region" });
 /** Layouts kept on a hex grid (decision 6 of the lot 4 study); a gridless scene keeps only "custom" and "opener". */
 const HEX_LAYOUTS = new Set(["single", "area3", "area5", "opener", "around3", "around5", "custom"]);
 
@@ -46,7 +48,23 @@ function trapTokenLayouts(gridType, part) {
   const list = layoutsFor("token", gridType).map(l => ((l.id === "single") ? { ...l, rule: "cells" } : l));
   const noRegion = (id, rule) => ({ id, rotates: false, length: null, rule });
   if ( !list.some(l => l.id === "single") ) list.unshift(noRegion("single", "cells"));   // a gridless scene
-  return (part === "trigger") ? list : [noRegion("opener", "opener"), ...list];
+  if ( part !== "trigger" ) return [noRegion("opener", "opener"), ...list];
+  if ( gridKind(gridType) === "square" ) list.splice(1, 0, { ...TILE });
+  return list;
+}
+
+/** The squares around a footprint, clockwise on screen, from the one on its right: a 1 × 1 token has 8, a 2 × 2 one 12. */
+function squaresAround({ i, j, rows, cols }) {
+  const run = (n, at) => Array.from({ length: n }, (_, k) => at(k));
+  const all = [...run(cols + 2, k => ({ i: i - 1, j: j - 1 + k })), ...run(rows, k => ({ i: i + k, j: j + cols })),
+    ...run(cols + 2, k => ({ i: i + rows, j: j + cols - k })), ...run(rows, k => ({ i: i + rows - 1 - k, j: j - 1 }))];
+  const start = cols + 2 + midRow(rows);
+  return [...all.slice(start), ...all.slice(0, start)];
+}
+
+/** The rotations of a layout: one per square around the footprint for « a single tile », else those of the carrier. */
+export function rotationsFor(id, carrierRotations, anchor) {
+  return (id === "tile") ? squaresAround(footprintOf(anchor ?? {})).map((_, k) => k) : carrierRotations;
 }
 
 /** Carriers whose area starts from the opener. */
@@ -226,6 +244,11 @@ function turnsOf(id, opener, rotation) {
 export function layoutCells(id, { carrier="zone", rotation=0, length, angle }={}, anchor={ i: 0, j: 0 }) {
   const opener = OPENER_CARRIERS.has(carrier);
   const f = footprintOf(anchor);
+  if ( id === "tile" ) {
+    const around = squaresAround(f), k = Math.round(Number(rotation)) || 0;
+    const own = rect(f.i, f.j, f.rows, f.cols).map(([i, j]) => ({ i, j }));
+    return { hit: [around[((k % around.length) + around.length) % around.length]], trigger: own, object: null, opener: null };
+  }
   const turns = turnsOf(id, opener, rotation);
   // The footprint as the east-facing frame sees it: a quarter turn swaps its rows and columns.
   const [h, w] = (turns % 2) ? [f.cols, f.rows] : [f.rows, f.cols];
@@ -298,7 +321,7 @@ function coneShape(f, turns, n, size, angle) {
  *   layout this grid does not offer
  */
 export function layoutShapes(id, { carrier="zone", rotation=0, length }={}, { anchor, size, gridType=1, angle, hex }={}) {
-  if ( !layoutsFor(carrier, gridType).some(l => l.id === id) ) return null;
+  if ( !["effect", "trigger"].some(part => layoutsFor(carrier, gridType, part).some(l => l.id === id)) ) return null;
   const rule = layoutRule(id);
   if ( rule === "custom" ) return null;
   if ( rule !== "region" ) return [];
@@ -359,10 +382,11 @@ export function aroundOpener(opener, others, size) {
 /**
  * A layout drawn as a small grid for its thumbnail (at least 3 × 3, centred): each square's class — `on` hit, `trig` the trigger,
  * `obj` the container or door, `opener` the opener, combined (`on trig`: the trigger is hit too), "" nothing.
+ * @param {object} [anchor]  the footprint's size; « a single tile » keeps the token in the middle whatever side it is on
  * @returns {{ cols: number, cells: string[] }|null}  null for "custom"
  */
-export function layoutThumb(id, options={}) {
-  const c = layoutCells(id, options);
+export function layoutThumb(id, options={}, anchor) {
+  const c = layoutCells(id, options, anchor);
   if ( !c ) return null;
   const marks = new Map();
   const add = (cell, cls) => { if ( cell ) marks.set(`${cell.i},${cell.j}`, [...(marks.get(`${cell.i},${cell.j}`) ?? []), cls]); };
@@ -370,7 +394,7 @@ export function layoutThumb(id, options={}) {
   for ( const cell of c.trigger ?? [] ) add(cell, "trig");
   for ( const cell of c.object ?? [] ) add(cell, "obj");
   add(c.opener, "opener");
-  const all = [...marks.keys()].map(k => k.split(",").map(Number));
+  const all = (id === "tile") ? squaresAround(footprintOf(anchor ?? {})).map(a => [a.i, a.j]) : [...marks.keys()].map(k => k.split(",").map(Number));
   let [i0, i1, j0, j1] = [Math.min(...all.map(a => a[0])), Math.max(...all.map(a => a[0])), Math.min(...all.map(a => a[1])), Math.max(...all.map(a => a[1]))];
   while ( (i1 - i0) < 2 ) { if ( (i1 - i0) % 2 ) i1++; else i0--; }
   while ( (j1 - j0) < 2 ) { if ( (j1 - j0) % 2 ) j1++; else j0--; }

@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   CONE_ANGLE, layoutsFor, clampLength, normalizeRotation, coneCells, layoutCells, cellsToRects, layoutShapes, hexRing,
-  gridKind, layoutRule, layoutThumb, doorRotations, doorAnchorPoint, sameShapes, footprintOf, regionShared
+  gridKind, layoutRule, layoutThumb, rotationsFor, doorRotations, doorAnchorPoint, sameShapes, footprintOf, regionShared
 } from "../module/scripts/core/trap-layouts.mjs";
 
 const SQUARE = 1, HEX = 2, GRIDLESS = 0;
@@ -269,6 +269,27 @@ describe("hex grid", () => {
 
   it("no converters: nothing written", () => {
     expect(layoutShapes("area3", {}, { anchor: { i: 0, j: 0 }, size: 100, gridType: HEX })).toBeNull();
+  });
+});
+
+describe("« a single tile », beside a trap token (TRP-192)", () => {
+  const at = (rotation, anchor) => { const { i, j } = layoutCells("tile", { carrier: "trapToken", rotation }, anchor).hit[0]; return [i - anchor.i, j - anchor.j]; };
+  it("clockwise around a 1 × 1 token from its right: eight squares, corners included, never its own", () => {
+    const anchor = { i: 4, j: 4 };
+    expect(rotationsFor("tile", [0, 1, 2, 3], anchor).map(r => at(r, anchor))).toEqual([[0, 1], [1, 1], [1, 0], [1, -1], [0, -1], [-1, -1], [-1, 0], [-1, 1]]);
+    expect(at(8, anchor)).toEqual([0, 1]);
+  });
+  it("around a larger token: every square of its edge once, each beside the one before", () => {
+    const anchor = { i: 2, j: 3, rows: 2, cols: 3 }, ring = rotationsFor("tile", [0], anchor).map(r => at(r, anchor));
+    expect([ring.length, new Set(ring.map(String)).size]).toEqual([14, 14]);
+    expect(ring.every(([i, j]) => (i === -1) || (i === 2) || (j === -1) || (j === 3))).toBe(true);
+    expect(ring.every(([i, j], k) => { const [a, b] = ring[(k + 1) % 14]; return (Math.abs(a - i) + Math.abs(b - j)) === 1; })).toBe(true);
+  });
+  it("one square region, for a trap token only; the thumbnail keeps the token in its middle", () => {
+    expect(layoutShapes("tile", { carrier: "trapToken", rotation: 2 }, { anchor: { i: 4, j: 4 }, size: 100 })).toMatchObject([{ type: "rectangle", x: 400, y: 500, width: 100, height: 100 }]);
+    expect(layoutShapes("tile", { carrier: "zone" }, { anchor: { i: 4, j: 4 }, size: 100 })).toBeNull();
+    for ( const rotation of [0, 3, 5] ) expect(layoutThumb("tile", { carrier: "trapToken", rotation }).cells[4]).toBe("trig");
+    expect(rotationsFor("line", [0, 2], {})).toEqual([0, 2]);
   });
 });
 
