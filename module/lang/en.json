@@ -2220,7 +2220,7 @@
       "Note": {
         "container": "The container's own settings (contents, lock, image) stay in its own window.",
         "door": "The door itself (wall, lock) stays in the wall's window.",
-        "token": "This trap is carried by this token only; the actor's model is set in its prototype token.",
+        "token": "Settings of this token's trap. When there are other traps of this kind, “Save” asks which ones to change.",
         "prototype": "A model: every new token of this actor starts with this trap."
       },
       "Open": "Trap…",
