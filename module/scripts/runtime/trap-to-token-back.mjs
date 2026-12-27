@@ -28,7 +28,7 @@ export async function finishToken(scene, backup) {
   const known = token.getFlag(MODULE_ID, "trapShown") === true;
   // Not `dloTrapDelete`: the active GM then lays its relay, avoids it once spotted…, as for any trap token changed.
   await sure(() => token.update({ [`flags.${MODULE_ID}.trap.masked`]: backup.masked, hidden: backup.masked || !known,
-    ...(backup.masked ? {} : { [`flags.${MODULE_ID}.-=trapMaskWas`]: null }) }, { dloTrapMask: true, dloNoFollow: true, isUndo: true }),
+    ...(backup.masked ? {} : { [`flags.${MODULE_ID}.trapMaskWas`]: new foundry.data.operators.ForcedDeletion() }) }, { dloTrapMask: true, dloNoFollow: true, isUndo: true }),
   () => (token.getFlag(MODULE_ID, "trap").masked === backup.masked) && (token.hidden === (backup.masked || !known)));
   await sure(() => markZoneBackup(scene, backup.id, null), () => !zoneCopy(scene, backup.id)?.pending);
 }

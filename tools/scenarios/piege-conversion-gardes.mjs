@@ -1,5 +1,6 @@
 /**
- * Lot 5d (review of 2026-12-21), in a real Foundry: what must not go wrong when a trap token is replaced with a zone trap, or put back.
+ * Lot 5d (review of 2026-12-21), in a real Foundry: what must not go wrong with a zone trap that replaced a trap token in 0.28.0, and its way back.
+ * The module no longer makes such a trap (TRP-154): tools/old-conversion-page.mjs does.
  * 1. The scene's own writes vetoed by another module (the copy, then its last mark): the token stays, nothing left over.
  * 2. A region attached to the token: refused by its name, nothing written; once the GM has detached it (it wakes, as the text says), done.
  * 3. An effect area hidden by the GM and « always visible » otherwise: its copy is not drawn for the players.
@@ -15,7 +16,42 @@
  *
  * Run on the bench: `npm run banc:passe -- --module darsh-loot "<worktree>" "<this path>"`.
  */
-import { TOOLS } from "./piege-conversion.mjs";
+import { OLD_CONVERSION } from "../old-conversion-page.mjs";
+
+const TOOLS = `${OLD_CONVERSION}
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const until = async (test, ms=8000) => { const end = Date.now() + ms; while ( Date.now() < end ) { const r = await test(); if ( r ) return r; await wait(100); } return null; };
+  const { trapHandle, allTraps, trapMasked, autoRegionOf } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
+  const { trapBackups, convertedTrap, markTrapBackup } = await import("/modules/darsh-loot/scripts/adapter/trap-backup.mjs");
+  const { gmTrapEntries } = await import("/modules/darsh-loot/scripts/runtime/traps.mjs");
+  const { putTokenBack, repairConversions } = await import("/modules/darsh-loot/scripts/runtime/trap-convert-back.mjs");
+  const L = key => game.i18n.localize("DLO." + key);
+  const scene = game.scenes.get(args.scene);
+  const token = key => scene.tokens.get(args[key]);
+  // Not the « New modules detected » a third-party module of the bench opens at each load: it would be answered in place of ours.
+  const dialogs = () => [...foundry.applications.instances.values()].filter(a => a instanceof foundry.applications.api.DialogV2 && a.rendered && !/New modules detected/.test(a.title));
+  /** The newest window: its text, then a click. */
+  const answer = async action => {
+    const d = await until(() => dialogs().at(-1), 6000);
+    if ( !d ) return null;
+    const text = d.element.querySelector(".dialog-content, .window-content")?.textContent ?? "";
+    d.element.querySelector('button[data-action="' + action + '"]')?.click();
+    await until(() => !d.rendered, 4000);
+    return text;
+  };
+  const entry = (entries, key, data) => entries.find(e => e.label === (data ? game.i18n.format("DLO." + key, data) : L(key)));
+  const canon = v => JSON.stringify(v, (k, x) => ((x && (typeof x === "object") && !Array.isArray(x)) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
+  /** Every region, tile and token of the scene but the walkers, without the core's own statistics. */
+  const state = () => canon(["regions", "tiles", "tokens"].map(k => scene[k].contents.filter(d => !d.name?.startsWith("DAS test walker")).map(d => {
+    const o = d.toObject(); delete o._stats; delete o._movementHistory; delete o._regions; delete o.delta?._stats;
+    // The relays (« DAS · Trap trigger ») are the module's own, made again under a new id, so in another order, whenever the trap changes.
+    for ( const b of o.behaviors ?? [] ) { delete b._stats; if ( b.type === "darsh-loot.trapTrigger" ) delete b._id; }
+    o.behaviors?.sort((a, b) => canon(a).localeCompare(canon(b)));
+    return o; }).sort((a, b) => a._id.localeCompare(b._id))));
+  /** The first place two such states differ, for the log. */
+  const differ = (a, b) => { if ( a === b ) return null; let i = 0; while ( a[i] === b[i] ) i++; return [a.slice(Math.max(0, i - 120), i + 80), b.slice(Math.max(0, i - 120), i + 80)]; };
+  const live = key => allTraps(scene).filter(h => (h.uuid === args.uuids[key]) || (h.doc.name === args.names[key] && h.kind === "zone")).map(h => h.kind);
+  const lever = () => scene.regions.get(args.lever).behaviors.contents[0]._source.system.actions[0].target;`;
 
 const MORE = `
   const { writeTrapBackup, removeTrapBackup } = await import("/modules/darsh-loot/scripts/adapter/trap-backup.mjs");
@@ -26,7 +62,7 @@ const MORE = `
   const messages = key => game.messages.contents.filter(m => m.getFlag("darsh-loot", key));`;
 
 export default {
-  name: "loot — lot 5d: replacing a trap token, what must not go wrong",
+  name: "loot — lot 5d: a trap token replaced in 0.28.0, what must not go wrong",
   players: true,
 
   async run(ctx) {

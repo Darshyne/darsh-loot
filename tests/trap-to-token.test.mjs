@@ -12,7 +12,7 @@ const SYSTEM = {
   label: "Poison Darts", actor: "Compendium.dnd-dungeon-masters-guide.actors.Actor.x", activity: "act1", triggerRegion: SLAB, activation: "enter", minSize: "med", height: 5,
   source: { uuid: STATUE, likeTrigger: false, hidden: { enabled: true, skill: "arc", dc: 19, passive: 5, radius: 35, found: false, text: "a statue" } },
   initiative: 7, effectRegion: null, armed: false, rearm: "time", delay: 30, triggeredAt: 1234, disarmDc: 23, disarmCheck: "arc", failure: "nothing", disarmed: true,
-  linked: false, masked: true, variant: "trap", disarmable: false, animation: { mode: "file", src: "a.webm" }, sound: { mode: "none", src: "" },
+  linked: false, masked: true, variant: "trap", disarmable: false, animation: { mode: "pick", src: "a.webm" }, sound: { mode: "none", src: "" },
   hazardHits: { turn: "", ids: [] }, hidden: { enabled: true, skill: "inv", dc: 17, passive: 20, radius: 25, found: true, text: "a slab" }
 };
 const FLAGS = { checksFrom: "x", tried: ["a1"], sourceTried: ["a2"], handout: { src: "hall.webp", caption: "The hall" } };

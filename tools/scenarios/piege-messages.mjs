@@ -8,11 +8,12 @@
  *
  * Run on the bench: `npm run banc:passe -- --module darsh-loot "<worktree>" "<this path>"`.
  */
-const TOOLS = `
+import { OLD_CONVERSION } from "../old-conversion-page.mjs";
+
+const TOOLS = `${OLD_CONVERSION}
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const until = async (test, ms=8000) => { const end = Date.now() + ms; while ( Date.now() < end ) { const r = await test(); if ( r ) return r; await wait(100); } return null; };
   const { trapBackups, markTrapBackup } = await import("/modules/darsh-loot/scripts/adapter/trap-backup.mjs");
-  const { convertToken } = await import("/modules/darsh-loot/scripts/runtime/trap-convert.mjs");
   const { planTrapDeletion, deleteTrapPlan } = await import("/modules/darsh-loot/scripts/runtime/trap-delete.mjs");
   const { trapHandle } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
   const scene = game.scenes.get(args.scene);

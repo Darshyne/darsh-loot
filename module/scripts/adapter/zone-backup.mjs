@@ -60,4 +60,4 @@ export function readZoneBackup(scene, tokenId) {
 /** A change is under way (towards the token, or back to the zone), or over (null). */
 export const markZoneBackup = (scene, tokenId, to) => scene.update({ [`${path(tokenId)}.pending`]: to ? { user: game.user.id, to } : null });
 
-export const removeZoneBackup = (scene, tokenId) => scene.update({ [`flags.${MODULE_ID}.${KEY}.-=${tokenId}`]: null });
+export const removeZoneBackup = (scene, tokenId) => scene.update({ [path(tokenId)]: new foundry.data.operators.ForcedDeletion() });

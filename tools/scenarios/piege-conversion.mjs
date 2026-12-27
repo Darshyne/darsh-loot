@@ -1,354 +1,204 @@
 /**
- * Lot 5d (TRP-52, TRP-57, TRP-102, TRP-103, TRP-106 to TRP-108), in a real Foundry: a trap token replaced with a zone trap, and put back.
- * 1. The GM's entry; « Cancel » leaves everything as it was.
- * 2. Converted: one zone trap, its settings, its lever, its image hidden from players; a second trap token left alone is unchanged.
- * 3. A write refused at the two dangerous moments (the token's deletion, the zone trap's switch on): the token is still the one trap.
- *    Cut short by a reload between the two: put back at the next load.
- * 4. In a combat: refused, « do it anyway », the GMs told.
- * 5. Back: the token exactly as it was. A named image still to discover is never shown to players meanwhile, in either direction.
- * 6. The converted trap deleted: its window and a private message say a copy is kept; the square's menu offers it; « Back » puts the token
- *    back, and « Restore the trap » then brings no second trap. « Forget » drops the copy alone.
- * 7. Both traps still go off on a creature entering: the converted one, and the one left alone.
+ * TRP-154, in a real Foundry with a real PLAYER client: a zone trap converted into a trap token, nothing lost.
+ *  1. a zone trap with EVERY field set away from its default: the entry in its right-click menu, « Cancel » changes nothing, then converted;
+ *     each field read on the token and compared with what it was on the zone; the lever, the regions, the picture, the lock of the DCs;
+ *  2. the player saw nothing before and sees nothing after; once spotted, the picture they are shown is the same;
+ *  3. it works: the player walks in, struck by the token's trap;
+ *  4. « Back to the zone trap »: the scene exactly as it was;
+ *  5. a GM's own origin with its own detection stays beside the token; the window's box offers the conversion; a click trap is refused;
+ *  6. converted in a running combat, and one cut short by a reload of the page: one trap each time.
+ * Restored: the viewed scene, the pause; the test documents are deleted.
  *
- * Run on the bench: `npm run banc:passe -- --module darsh-loot "<worktree>" "<this path>"`.
+ * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
  */
-export const TOOLS = `
+const NAME = "DAS converted darts";
+const TOOLS = `
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const until = async (test, ms=8000) => { const end = Date.now() + ms; while ( Date.now() < end ) { const r = await test(); if ( r ) return r; await wait(100); } return null; };
-  const { trapHandle, allTraps, trapMasked, autoRegionOf } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
-  const { trapBackups, convertedTrap, markTrapBackup } = await import("/modules/darsh-loot/scripts/adapter/trap-backup.mjs");
-  const { gmTrapEntries } = await import("/modules/darsh-loot/scripts/runtime/traps.mjs");
-  const { convertToken } = await import("/modules/darsh-loot/scripts/runtime/trap-convert.mjs");
-  const { putTokenBack, repairConversions } = await import("/modules/darsh-loot/scripts/runtime/trap-convert-back.mjs");
-  const L = key => game.i18n.localize("DLO." + key);
+  const at = path => import("/modules/darsh-loot/scripts/" + path + ".mjs");
+  const { trapHandle, allTraps } = await at("adapter/trapped");
+  const { toDraft, fieldsFor } = await at("core/trap-draft");
+  const { ZONE_ONLY } = await at("core/trap-to-token");
   const scene = game.scenes.get(args.scene);
-  const token = key => scene.tokens.get(args[key]);
-  // Not the « New modules detected » a third-party module of the bench opens at each load: it would be answered in place of ours.
+  const zoneOf = id => scene?.regions.get(id)?.behaviors.find(b => b.type === "darsh-loot.trap") ?? null;
+  const get = (o, path) => path.split(".").reduce((v, k) => v?.[k], o);
   const dialogs = () => [...foundry.applications.instances.values()].filter(a => a instanceof foundry.applications.api.DialogV2 && a.rendered && !/New modules detected/.test(a.title));
-  /** The newest window: its text, then a click. */
-  const answer = async action => {
-    const d = await until(() => dialogs().at(-1), 6000);
-    if ( !d ) return null;
-    const text = d.element.querySelector(".dialog-content, .window-content")?.textContent ?? "";
-    d.element.querySelector('button[data-action="' + action + '"]')?.click();
-    await until(() => !d.rendered, 4000);
-    return text;
-  };
-  const entry = (entries, key, data) => entries.find(e => e.label === (data ? game.i18n.format("DLO." + key, data) : L(key)));
+  const answer = async action => { const d = await until(() => dialogs().at(-1), 6000); if ( !d ) return null;
+    const text = d.element.textContent.replace(/\\s+/g, " "); d.element.querySelector('button[data-action="' + action + '"]')?.click(); await until(() => !d.rendered, 4000); return text; };
+  const L = (key, data) => (data ? game.i18n.format("DLO." + key, data) : game.i18n.localize("DLO." + key));
+  const { gmTrapEntries } = await at("runtime/traps");
+  const entry = (doc, key) => gmTrapEntries(doc).find(e => e.label === L(key));
   const canon = v => JSON.stringify(v, (k, x) => ((x && (typeof x === "object") && !Array.isArray(x)) ? Object.fromEntries(Object.entries(x).sort(([a], [b]) => a.localeCompare(b))) : x));
-  /** Every region, tile and token of the scene but the walkers, without the core's own statistics. */
-  const state = () => canon(["regions", "tiles", "tokens"].map(k => scene[k].contents.filter(d => !d.name?.startsWith("DAS test walker")).map(d => {
-    const o = d.toObject(); delete o._stats; delete o._movementHistory; delete o._regions; delete o.delta?._stats;
-    // The relays (« DAS · Trap trigger ») are the module's own, made again under a new id, so in another order, whenever the trap changes.
-    for ( const b of o.behaviors ?? [] ) { delete b._stats; if ( b.type === "darsh-loot.trapTrigger" ) delete b._id; }
-    o.behaviors?.sort((a, b) => canon(a).localeCompare(canon(b)));
-    return o; }).sort((a, b) => a._id.localeCompare(b._id))));
-  /** The first place two such states differ, for the log. */
-  const differ = (a, b) => { if ( a === b ) return null; let i = 0; while ( a[i] === b[i] ) i++; return [a.slice(Math.max(0, i - 120), i + 80), b.slice(Math.max(0, i - 120), i + 80)]; };
-  const live = key => allTraps(scene).filter(h => (h.uuid === args.uuids[key]) || (h.doc.name === args.names[key] && h.kind === "zone")).map(h => h.kind);
+  /** The scene but the walker, without the core's statistics nor the module's relays (made again under a new id). */
+  const state = () => ["regions", "tiles", "tokens"].flatMap(k => scene[k].contents.filter(d => d.id !== args.walker).map(d => { const o = d.toObject(); delete o._stats; delete o.delta?._stats; for ( const [k, v] of Object.entries(o.flags) ) if ( !Object.keys(v ?? {}).length ) delete o.flags[k];   // a scope the Core emptied
+   
+    o.behaviors = o.behaviors?.filter(b => b.type !== "darsh-loot.trapTrigger"); for ( const b of o.behaviors ?? [] ) delete b._stats; return canon(o); })).sort();
+  const differ = (a, b) => [...a.filter(x => !b.includes(x)), ...b.filter(x => !a.includes(x))].map(s => s.slice(0, 700));
+  const works = () => allTraps(scene).map(h => h.kind + " " + h.name);
   const lever = () => scene.regions.get(args.lever).behaviors.contents[0]._source.system.actions[0].target;`;
 
+const DART = { name: "Darts", type: "feat", system: { activities: { dasDart000000000: { _id: "dasDart000000000", type: "damage",
+  damage: { parts: [{ custom: { enabled: true, formula: "5" }, types: ["piercing"] }] } } } } };
+
 export default {
-  name: "loot — lot 5d: a trap token replaced with a zone trap, and put back",
+  name: "loot — TRP-154: a zone trap converted into a trap token, every setting kept, and back",
   players: true,
 
   async run(ctx) {
-    const gm = async (code, args) => {
-      const r = await ctx.call("run-script", { code: TOOLS + code, args: args ?? { scene: null }, waitMs: 30000 });   // the connector takes no more
-      if ( !r?.settled ) ctx.log(`a step did not end in 30 s (${JSON.stringify(r).slice(0, 200)})`);
-      return r?.result;
+    const s = {}, show = v => JSON.stringify(v);
+    const gm = async (code, extra) => {
+      const r = await ctx.call("run-script", { code: TOOLS + code, args: { ...s, ...extra }, waitMs: 30000 });
+      if ( r?.result === undefined ) throw new Error(`script: ${show(r).slice(0, 400)}`);
+      return r.result;
     };
-
-    const setup = await gm(`
-      // A window already on screen (« New modules detected », after a load) would be taken for one of the trap's.
-      for ( const d of dialogs() ) await d.close();
-      const previous = { active: game.scenes.active?.id ?? null, viewed: canvas.scene?.id ?? null, level: canvas.level?.id ?? null,
-        paused: game.paused };
-      const TEST = { "darsh-loot": { test: true } };
-      const made = await Scene.create({ name: "DAS Loot — trap conversion (test)", width: 2400, height: 1600, padding: 0, grid: { size: 100, distance: 5 }, flags: TEST });
+    const player = code => ctx.asPlayer(`
+      for ( let i = 0; i < 100 && !(canvas.ready && canvas.scene?.id === args.scene); i++ ) await new Promise(r => setTimeout(r, 100));
+      await new Promise(r => setTimeout(r, 800)); const scene = canvas.scene; ${code}`, s);
+    Object.assign(s, await gm(`
+      const user = game.users.find(u => u.active && !u.isGM);
+      if ( !user ) return { missing: true };
+      const TEST = { "darsh-loot": { test: true } }, previous = canvas.scene?.id ?? null, paused = game.paused;
+      if ( paused ) await game.togglePause(false, { broadcast: true });
+      const made = await Scene.create({ name: "DAS Loot — zone conversion (test)", width: 2000, height: 1200, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
+        tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
+      await made.activate();
+      await until(() => (canvas.scene?.id === made.id) && canvas.ready, 15000);
       const level = made.levels.contents[0].id;
-      const npc = await Actor.create({ name: "DAS test darts", type: "npc", flags: TEST });
-      const walker = await Actor.create({ name: "DAS test walker", type: "npc", flags: TEST, system: { attributes: { hp: { value: 50, max: 50 } } } });
-      const square = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 100 }];
-      // Several documents made in one call do not come back in the order asked (Foundry 14.371): found by name.
-      const named = (list, ...names) => names.map(n => list.find(d => d.name === n));
-      const [slab, area, leverRegion] = named(await made.createEmbeddedDocuments("Region", [
-        { name: "DAS test slab", shapes: square(1200, 300), levels: [level] }, { name: "DAS test area", shapes: square(1500, 300), levels: [level] },
-        { name: "DAS test lever", shapes: square(200, 1200), levels: [level] }]), "DAS test slab", "DAS test area", "DAS test lever");
-      const [statue] = await made.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/statue.svg" }, x: 1850, y: 350, width: 100, height: 100, levels: [level] }]);
-      const trap = extra => ({ "darsh-loot": { trap: { enabled: true, disarmDc: 23, rearm: "never", ...extra } } });
-      const base = { actorId: npc.id, actorLink: false, level };
-      const [alone, far, other] = named(await made.createEmbeddedDocuments("Token", [
-        { ...base, name: "DAS trap alone", x: 400, y: 300, flags: trap({}) },
-        { ...base, name: "DAS trap far", x: 1500, y: 800, flags: trap({ triggerRegion: slab.uuid, effectRegion: area.uuid, source: { uuid: statue.uuid } }) },
-        { ...base, name: "DAS trap other", x: 400, y: 800, flags: trap({}) }]), "DAS trap alone", "DAS trap far", "DAS trap other");
-      await leverRegion.createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.mechanism", name: "Lever", system: { actions: [{ type: "trap", target: alone.uuid }] } }]);
-      const [w] = await made.createEmbeddedDocuments("Token", [{ name: walker.name, actorId: walker.id, x: 100, y: 100, level }]);
-      return { previous, scene: made.id, level, lever: leverRegion.id, statue: statue.id, alone: alone.id, far: far.id, other: other.id, walker: w.id, npc: npc.id, uuids: { alone: alone.uuid, far: far.uuid, other: other.uuid },
-        names: { alone: alone.name, far: far.name, other: other.name } };`);
-    ctx.restore(() => gm(`
-      for ( const d of dialogs() ) await d.close();
-      const p = args.previous;
-      for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
-      if ( p?.active ) await game.scenes.get(p.active)?.activate();
-      if ( p?.viewed ) await game.scenes.get(p.viewed)?.view(p.level ? { level: p.level } : {});
-      await scene?.delete();
-      for ( const a of game.actors.filter(a => a.getFlag("darsh-loot", "test")) ) await a.delete();
-      if ( p && (game.paused !== p.paused) ) await game.togglePause(p.paused, { broadcast: true });
-      return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
-    const ready = setup?.scene ? await gm(`
-      const { syncTrapParts } = await import("/modules/darsh-loot/scripts/runtime/concealed-regions.mjs");
-      await scene.activate();
-      const viewed = !!(await until(() => (canvas.scene?.id === scene.id) && canvas.ready, 12000));
-      const regions = !!(await until(() => ["alone", "far", "other"].every(k => autoRegionOf(token(k))), 6000));
-      // A trap token does not hide its named image by itself: any change of a trap on the scene does, as here.
-      await syncTrapParts(scene); await wait(1500);
-      return { viewed, regions, statue: scene.tiles.get(args.statue).hidden };`, setup) : null;
-    if ( !ctx.expect(ready?.viewed && ready.regions && ready.statue, `scene ready, three trap tokens with their regions, the named image hidden (${JSON.stringify({ setup, ready })})`) ) return;
+      const hero = await Actor.create({ name: "DAS trap walker", type: "character", flags: TEST, ownership: { default: 0, [user.id]: 3 }, system: { attributes: { hp: { value: 200, max: 200 }, movement: { walk: 30 } } } });
+      const npc = await Actor.create({ name: "DAS test darts", type: "npc", flags: TEST, items: [args.dart], prototypeToken: { width: 1, height: 1, texture: { src: "icons/svg/trap.svg" } } });
+      const other = await Actor.create({ name: "DAS test other", type: "npc", flags: TEST });
+      const square = (x, y, w=100, h=100) => [{ type: "rectangle", x, y, width: w, height: h }], V = CONST.REGION_VISIBILITY.LAYER;
+      const region = async (name, shapes, more={}) => (await made.createEmbeddedDocuments("Region", [{ name, shapes, levels: [level], visibility: V, ...more }], { dloTrapDelete: true }))[0];
+      const hidden = o => ({ enabled: true, skill: "inv", dc: 17, passive: 20, radius: 25, found: false, text: "a loose slab", ...o });
+      const slab = await region("DAS slab", square(800, 300));
+      const spot = await region("DAS origin", square(1300, 200, 200, 100), { flags: { "darsh-loot": { createdTrap: true, trapSource: true } } });
+      const [tile] = await made.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/statue.svg", tint: "#ff8800" }, x: 1400, y: 250, width: 200, height: 100, rotation: 15, levels: [level], hidden: true,
+        flags: { "darsh-loot": { trapOrigin: true, concealedTile: false } } }]);
+      await spot.update({ "flags.darsh-loot.tile": tile.id });
+      const act = npc.items.contents[0].system.activities.contents[0];
+      // Every field away from its default; the state too: disarmed since, one try missed.
+      const full = { label: args.name, actor: npc.uuid, activity: act.id, triggerRegion: slab.uuid, activation: "enter", minSize: "med", height: 5,
+        source: { uuid: spot.uuid, likeTrigger: true, hidden: hidden({ skill: "arc", dc: 19, passive: 5, radius: 35, text: "a statue" }) }, initiative: 7,
+        armed: true, rearm: "time", delay: 30, triggeredAt: 1234, disarmDc: 23, disarmCheck: "arc", failure: "nothing", disarmed: false, linked: false, masked: false,
+        animation: { mode: "pick", src: "modules/none/a.webm" }, sound: { mode: "none", src: "" }, hidden: hidden() };
+      const hall = await region("DAS hall", square(800, 300, 300, 200), { flags: { "darsh-loot": { createdTrap: true } }, behaviors: [{ type: "darsh-loot.trap", name: args.name, system: full,
+        flags: { "darsh-loot": { tried: [hero.id], sourceTried: [hero.id], checksFrom: npc.uuid, handout: { src: "icons/svg/trap.svg", caption: "The hall" } } } }] });
+      const [vase] = await made.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/barrel.svg" }, x: 450, y: 850, width: 100, height: 100, levels: [level] }]);
+      const own = await region("DAS own", square(700, 800), { behaviors: [{ type: "darsh-loot.trap", name: "DAS own", system: { label: "DAS own", actor: npc.uuid, armed: false, rearm: "gm", disarmDc: 11, disarmed: true, linked: false, hidden: hidden(),
+        source: { uuid: vase.uuid, likeTrigger: false, hidden: hidden({ dc: 21, found: true }) } } }] });
+      const click = await region("DAS click", square(1200, 800), { behaviors: [{ type: "darsh-loot.trap", name: "DAS click", system: { label: "DAS click", actor: npc.uuid, activation: "click", armed: true } }] });
+      const pull = await region("DAS lever", square(100, 900), { behaviors: [{ type: "darsh-loot.mechanism", name: "DAS lever", system: { label: "DAS lever", mode: "toggle",
+        actions: [{ type: "trap", target: hall.behaviors.contents[0].uuid, mode: "fire" }] } }] });
+      const [walker] = await made.createEmbeddedDocuments("Token", [{ name: hero.name, actorId: hero.id, actorLink: true, x: 400, y: 300, level, disposition: 1, sight: { enabled: true } }]);
+      await wait(2000);
+      return { previous, paused, scene: made.id, hero: hero.id, npc: npc.id, other: other.id, hall: hall.id, slab: slab.id, spot: spot.id, tile: tile.id, vase: vase.id, own: own.id, click: click.id, lever: pull.id, walker: walker.id };`,
+    { name: NAME, dart: DART }));
+    ctx.restore(async () => {
+      await gm(`for ( const d of dialogs() ) await d.close();
+        for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
+        await game.scenes.get(args.previous)?.activate(); await scene?.delete();
+        for ( const a of game.actors.filter(a => a.getFlag("darsh-loot", "test")) ) await a.delete();
+        if ( args.paused !== game.paused ) await game.togglePause(args.paused, { broadcast: true });
+        return true;`).catch(err => ctx.log(`cleanup: ${err.message}`));
+    });
+    if ( !ctx.expect(!s.missing && s.walker, `a player connected, the scene ready (${show(s)})`) ) return;
+    const seen = `return { tokens: scene.tokens.filter(t => t.id !== args.walker && t.object?.visible).map(t => t.texture.src), tiles: scene.tiles.filter(t => t.object?.visible && !t.hidden).map(t => t.id),
+      names: [...document.querySelectorAll("#notifications .notification, #chat .message")].filter(e => e.textContent.includes(${JSON.stringify(NAME)})).length };`;
+    const blind = await player(seen);
 
-    // 1. The entry, then « Cancel ».
-    const cancelled = await gm(`
-      const before = state();
-      const e = entry(gmTrapEntries(token("alone")), "TrapConvert.Menu");
-      const run = e?.run();
-      const text = await answer("no");
-      await run; await wait(500);
-      return { entry: !!e, text, same: state() === before, copies: trapBackups(scene).length,
-        onZone: !!entry(gmTrapEntries(token("other")), "TrapConvert.BackMenu") };`, setup);
-    ctx.expect(cancelled?.entry && cancelled.text?.includes("DAS trap alone") && !cancelled.onZone, `a trap token's menu offers the replacement, its window names it (${cancelled?.text?.slice(0, 160)})`);
-    ctx.expect(cancelled?.same && cancelled.copies === 0, `« Cancel » leaves the scene as it was, no copy kept`);
+    // 1. The entry, « Cancel », the conversion; field by field.
+    const kept = JSON.parse((await gm(`
+      const b = zoneOf(args.hall), before = state(), out = { menu: !!entry(b, "TrapToToken.Menu") };
+      const cancel = entry(b, "TrapToToken.Menu").run(); out.question = await answer("no"); await cancel; await wait(500);
+      out.cancelled = !differ(before, state()).length;
+      const own = b.flags["darsh-loot"], draft = toDraft("zone", b.toObject().system, { handout: own.handout }), empty = toDraft("zone", {});
+      const memo = foundry.utils.deepClone({ tried: own.tried, sourceTried: own.sourceTried }), pic = scene.tiles.get(args.tile).toObject(), regions = [args.hall, args.slab].map(id => canon(scene.regions.get(id).shapes));
+      const run = entry(b, "TrapToToken.Menu").run(); out.asked = await answer("yes"); await run; await wait(1500);
+      const token = scene.tokens.find(t => t.name === args.name), trap = trapHandle(token), now = token.flags["darsh-loot"], after = toDraft("token", now.trap, { handout: now.handout });
+      const fields = [...fieldsFor("zone")].filter(f => !ZONE_ONLY.includes(f));
+      const special = { "triggerRegion": 1, "effectRegion": 1, "source.uuid": 1, "source.likeTrigger": 1 };
+      out.table = fields.filter(f => !special[f]).map(f => ({ f, was: get(draft, f), is: get(after, f), set: canon(get(draft, f)) !== canon(get(empty, f)) }));
+      Object.assign(out, { id: token.id, name: token.name, actor: "Actor." + token.actorId, elements: [trap.triggerRegion?.id, trap.effectRegion?.id], source: now.trap.source, noImage: now.trap.noImage, linked: now.trap.linked,
+        memo: [canon(memo), canon({ tried: now.trapTried, sourceTried: now.sourceTried })], handout: now.handout, checks: now.trapChecksFrom, disarmDc: now.trap.disarmDc,
+        shapes: canon(regions) === canon([args.hall, args.slab].map(id => canon(scene.regions.get(id).shapes))), lever: lever() === token.uuid,
+        image: [pic.texture.src, pic.x - pic.width / 2, pic.y - pic.height / 2, pic.width / 100, pic.height / 100, pic.rotation, pic.texture.tint], jeton: [token.texture.src, token.x, token.y, token.width, token.height, token.rotation, token.texture.tint?.css ?? token.texture.tint],
+        state: [token.hidden, now.trapShown, now.trap.masked, token.locked], gone: [!scene.tiles.has(args.tile), !scene.regions.has(args.spot), !zoneOf(args.hall)], works: works() });
+      globalThis.dasBefore = before;
+      return { json: JSON.stringify(out) };`, { name: NAME })).json);
+    ctx.expect(kept.menu && kept.question?.includes(NAME) && kept.cancelled, `the entry is in the zone trap's menu, « Cancel » changes nothing (${kept.question?.slice(0, 400)})`);
+    for ( const r of kept.table ) ctx.log(`  ${r.f}: ${show(r.was)} → ${show(r.is)}${r.set ? "" : " (default)"}`);
+    const lost = kept.table.filter(r => show(r.was) !== show(r.is));
+    ctx.expect(kept.table.length > 16 && !lost.length && kept.linked === false, `${kept.table.length} fields the same on the token (${show(lost)})`);
+    ctx.expect(kept.name === NAME && kept.actor === `Actor.${s.npc}` && show(kept.elements) === show([s.slab, s.hall]) && kept.shapes, `name, actor, trigger and effect regions, their shapes (${show([kept.name, kept.actor, kept.elements])})`);
+    ctx.expect(kept.memo[0] === kept.memo[1] && kept.handout?.caption === "The hall" && kept.checks === `Actor.${s.npc}` && kept.disarmDc === 23, `tries missed, ambience image, DCs not read again (${show([kept.memo, kept.handout, kept.checks])})`);
+    ctx.expect(show(kept.image) === show(kept.jeton) && !kept.noImage && kept.gone.every(Boolean), `its picture became the token: same place, size, rotation, tint (${show([kept.image, kept.jeton, kept.gone])})`);
+    ctx.expect(kept.lever && show(kept.state) === show([true, false, false, true]) && kept.works.filter(w => w.includes(NAME)).length === 1, `its lever follows, hidden and locked, one trap (${show([kept.lever, kept.state, kept.works])})`);
 
-    // 2. Converted through the menu.
-    const done = await gm(`
-      const other = canon(token("other").toObject());
-      const run = entry(gmTrapEntries(token("alone")), "TrapConvert.Menu").run();
-      await answer("yes");
-      const b = await run; await wait(1500);
-      const h = trapHandle(b);
-      const tile = h?.source.doc;
-      return { live: live("alone"), gone: !scene.tokens.has(args.alone), dc: h?.trap.disarmDc, actor: h?.trap.actor === "Actor." + args.npc, kept: game.actors.has(args.npc),
-        lever: lever() === b?.uuid, tile: { id: tile?.id, type: tile?.documentName, hidden: tile?.hidden, x: tile?.x, y: tile?.y }, masked: trapMasked(h),
-        other: canon(token("other").toObject()) === other, otherLive: live("other"), region: h?.region?.getFlag("darsh-loot", "trapToken") ?? null,
-        menu: ["BackMenu", "ForgetMenu"].map(k => !!entry(gmTrapEntries(b), "TrapConvert." + k)), pending: trapBackups(scene)[0]?.pending };`, setup);
-    ctx.log(`converted: ${JSON.stringify(done)}`);
-    ctx.expect(done?.gone && done.live.join() === "zone" && done.dc === 23 && done.actor && done.kept && !done.masked, `converted: one zone trap, DC 23, on the world actor, in play; the token gone`);
-    ctx.expect(done?.lever && done.region === null, `its lever sets the zone trap off; the token's region is now the trap's own`);
-    ctx.expect(done?.tile.type === "Tile" && done.tile.hidden === true && done.tile.x === 450 && done.tile.y === 350, `its image where the token stood, hidden from players (${JSON.stringify(done?.tile)})`);
-    ctx.expect(done?.menu.every(Boolean) && done.pending === null, `its menu offers « Back to the trap token » and « Forget the old token »`);
-    ctx.expect(done?.other && done.otherLive.join() === "token", `the trap token left alone is unchanged and still a trap`);
-    if ( typeof ctx.asPlayer === "function" ) {
-      const p = await ctx.asPlayer(`
-        const scene = game.scenes.get(args.scene);
-        for ( let i = 0; i < 100 && !(canvas.ready && canvas.scene?.id === args.scene); i++ ) await new Promise(r => setTimeout(r, 100));
-        const tile = scene.tiles.get(args.tile);
-        const entries = canvas.scene?.id === args.scene ? game.modules.get("dnd5e-combat").api.ui.groundMenu({ x: 450, y: 350 }) : null;
-        const L = key => game.i18n.localize("DLO.TrapConvert." + key);
-        return { gm: game.user.isGM, there: canvas.scene?.id === args.scene, hidden: tile?.hidden, visible: tile?.object?.visible ?? false,
-          entries: (entries ?? []).map(e => e.label).filter(l => ["Menu", "BackMenu", "ForgetMenu"].some(k => l === L(k))),
-          messages: game.messages.filter(m => m.getFlag("darsh-loot", "keptCopy")).filter(m => m.visible).length };`, { scene: setup.scene, tile: done?.tile.id });
-      ctx.log(`player: ${JSON.stringify(p)}`);
-      ctx.expect(p && !p.gm && p.there && p.hidden && !p.visible && !p.entries.length && !p.messages, `a player sees no image, no entry, no message`);
-    } else ctx.log("no player client: player side not checked");
+    // 2. The player.
+    const still = await player(seen);
+    ctx.expect(!blind.tokens.length && !blind.tiles.includes(s.tile) && show(blind) === show(still), `the player saw nothing of it before, and sees nothing more after (${show([blind, still])})`);
+    await gm(`await entry(scene.tokens.get(args.jeton), "TrapToken.Show").run(); await wait(800); return true;`, { jeton: kept.id });
+    const spotted = await player(seen);
+    ctx.expect(show(spotted.tokens) === show(["icons/svg/statue.svg"]), `once spotted, the player sees the same picture (${show(spotted)})`);
 
-    // 5 (first half). Back, exactly as it was. Then 3, on the same token.
+    // 3. It strikes.
+    const hp = () => gm("return game.actors.get(args.hero).system.attributes.hp.value;");
+    const full = await hp();
+    await player(`const t = scene.tokens.get(args.walker); await t.move([{ x: 800, y: 300 }], { animate: false }); return true;`);
+    await gm(`await until(() => game.actors.get(args.hero).system.attributes.hp.value < 200, 10000); return true;`);
+    ctx.expect(full === 200 && (await hp()) === 195, `the player steps on the trigger: struck once (${await hp()})`);
+    await gm(`await scene.tokens.get(args.walker).move([{ x: 400, y: 300 }], { animate: false }); return true;`);
+
+    // 4. Back.
     const back = await gm(`
-      const id = trapBackups(scene)[0].id;
-      const run = entry(gmTrapEntries(convertedTrap(scene, id)), "TrapConvert.BackMenu").run();
-      const text = await answer("yes");
-      await run; await wait(1500);
-      return { text, live: live("alone"), lever: lever() === args.uuids.alone, copies: trapBackups(scene).length, state: state() };`, setup);
-    const same = await gm(`
-      const before = state();
-      const b = await convertToken(token("alone"));
-      await b.update({ "system.disarmDc": 5 });
-      await putTokenBack(scene, b.id); await wait(1000);
-      return { same: state() === before, differ: differ(before, state()), dc: trapHandle(token("alone"))?.trap.disarmDc };`, setup);
-    ctx.expect(back?.live.join() === "token" && back.lever && back.copies === 0, `« Back to the trap token »: the token is the trap again, its lever too, no copy left`);
-    ctx.expect(same?.same && same.dc === 23, `converted, changed, then back: the scene exactly as before (${JSON.stringify(same?.differ)})`);
+      const token = scene.tokens.get(args.jeton);
+      await token.update({ "flags.darsh-loot.trap.disarmDc": 5 });
+      const run = entry(token, "TrapToToken.BackMenu").run(), text = await answer("yes"); await run; await wait(1500);
+      return { text, differ: differ(globalThis.dasBefore, state()), copies: Object.keys(scene.getFlag("darsh-loot", "zoneBackups") ?? {}).length, works: works() };`, { jeton: kept.id });
+    ctx.expect(back.text && !back.differ.length && !back.copies, `« Back to the zone trap »: the scene exactly as it was, no copy left (${show(back.differ)})`);
 
-    // 5d-3. From the settings window, with a change not saved; then a trigger given since, named by the « Back » window and left inert.
-    const win = await gm(`
-      const { openTrapEditor } = await import("/modules/darsh-loot/scripts/runtime/trap-editor.mjs");
-      const { TrapEditor } = await import("/modules/darsh-loot/scripts/apps/trap-editor.mjs");
-      const open = async doc => { const app = openTrapEditor(doc); await until(() => app?.rendered && app.element?.querySelector('[data-application-part="simple"] input')); await wait(300); return app; };
-      const button = app => app.element.querySelector('[data-action="convertToken"]');
-      const before = state();
-      let app = await open(token("alone"));
-      const field = app.element.querySelector('[data-draft="disarmDc"]');
-      field.value = 7; field.dispatchEvent(new Event("change", { bubbles: true })); await wait(300);
-      const out = { label: button(app)?.textContent.trim(), unsaved: app.unsaved };
-      button(app)?.click();
-      out.refusedText = await answer("no"); await wait(300);
-      out.kept = app.rendered && app.element.querySelector('[data-draft="disarmDc"]').value === "7" && state() === before;
-      button(app)?.click();
-      await answer("yes");
-      await until(() => live("alone").join() === "zone", 6000); await wait(1200);
-      const b = trapBackups(scene)[0]?.trap;
-      Object.assign(out, { live: live("alone"), closed: !app.rendered && TrapEditor.open.size === 0, dc: trapHandle(b)?.trap.disarmDc });
-      app = await open(b);
-      out.onZone = !!button(app);
-      const [added] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test added", levels: [args.level], shapes: [{ type: "rectangle", x: 800, y: 1200, width: 100, height: 100 }] }]);
-      await b.update({ "system.triggerRegion": added.uuid });
-      out.relay = !!(await until(() => added.behaviors.some(r => r.type === "darsh-loot.trapTrigger"), 4000));
-      const run = entry(gmTrapEntries(b), "TrapConvert.BackMenu").run();   // its window still open
-      out.backText = await answer("yes");
-      await run; await wait(1500);
-      Object.assign(out, { back: live("alone"), inert: scene.regions.has(added.id) && (added.behaviors.size === 0), windows: TrapEditor.open.size });
-      await added.delete(); await wait(500);
-      return { ...out, same: state() === before, differ: differ(before, state()) };`, setup);
-    ctx.log(`window: ${JSON.stringify(win)}`);
-    ctx.expect(win?.label && win.unsaved && win.kept, `the settings window has the button; « Cancel » keeps the window and its unsaved change (${win?.label})`);
-    ctx.expect(win?.live.join() === "zone" && win.closed && win.dc === 23, `replaced from its window, now closed; the change not saved is lost, as said (${win?.refusedText?.slice(0, 700)})`);
-    ctx.expect(win?.onZone === false, `no such button on a zone trap`);
-    ctx.expect(win?.relay && win.backText?.includes("DAS test added") && win.back.join() === "token" && win.inert && !win.windows,
-      `« Back » names the trigger given since and leaves it with nothing that fires; the zone trap's open window closed`);
-    ctx.expect(win?.same, `and the scene is as before (${JSON.stringify(win?.differ)})`);
+    // 5. A GM's own origin, from the window's box; a click trap.
+    const own = await gm(`
+      const { TrapEditor } = await at("apps/trap-editor");
+      const b = zoneOf(args.own); await entry(b, "TrapMenu.Configure").run();
+      const app = await until(() => TrapEditor.open.get(b.uuid)?.rendered && TrapEditor.open.get(b.uuid), 5000), button = app?.element.querySelector('[data-action="convertToken"]');
+      const box = button?.textContent.trim(); button?.click();
+      const text = await answer("yes"); const token = await until(() => scene.tokens.find(t => t.name === "DAS own"), 8000); await wait(1200);
+      const now = token.flags["darsh-loot"].trap;
+      const errors = game.modules.get("dnd5e-combat").api.debug.errors()
+        .filter(e => !/syntax for forced deletion/.test(e.message)).map(e   // Foundry's own notice of an older way to write, all over the module => JSON.stringify(e).slice(0, 700));
+      const said = [], warn = ui.notifications.warn; ui.notifications.warn = m => ((m === game.i18n.localize("DND5ECOMBAT.Debogueur.Avis")) ? null : said.push(m));   // `errors` says what it noted
+      await entry(zoneOf(args.click), "TrapToToken.Menu").run(); ui.notifications.warn = warn;
+      return { box, text, closed: !app?.rendered, source: now.source, noImage: now.noImage, end: [now.armed, now.disarmed, now.rearm], at: [token.x, token.y], vase: scene.tiles.has(args.vase), said, errors, click: !!zoneOf(args.click), asked: dialogs().length };`);
+    ctx.expect(own.box && own.text && own.closed && own.source.uuid?.endsWith(s.vase) && own.source.likeTrigger === false && own.source.hidden.dc === 21 && own.source.hidden.found && own.vase, `from the window: the GM's own origin stays, with its own detection (${show(own)})`);
+    ctx.expect(own.noImage && show(own.at) === show([700, 800]) && show(own.end) === show([false, true, "gm"]), `the token on the middle of its trigger, no image for the players; gone off and disarmed as it was (${show([own.noImage, own.at, own.end])})`);
+    ctx.expect(own.said.length === 1 && !own.errors.length && own.click && !own.asked, `a click trap: refused with the reason, nothing changed; the debugger noted nothing all along (${show([own.said, own.errors])})`);
 
-    // 5d-3. The message, once per world.
-    const notice = await gm(`
-      const { tellTrapTokens } = await import("/modules/darsh-loot/scripts/runtime/trap-notice.mjs");
-      const KEY = ["darsh-loot", "trapTokensTold"];
-      const out = { atLoad: game.settings.get(...KEY) };
-      await game.settings.set(...KEY, false);
-      const known = new Set(game.messages.keys()), told = [], info = ui.notifications.info;
-      ui.notifications.info = (text, options) => { told.push({ text, permanent: options?.permanent }); };
-      try { out.sent = [await tellTrapTokens(), await tellTrapTokens()]; } finally { ui.notifications.info = info; }
-      return { ...out, told, chat: [...game.messages.keys()].filter(id => !known.has(id)).length, named: told[0]?.text.includes(foundry.utils.escapeHTML(scene.name)) };`, setup);
-    ctx.log(`notice: ${JSON.stringify(notice)}`);
-    ctx.expect(notice?.atLoad === true, `the message was dealt with at this world's first load `);
-    ctx.expect(notice?.sent.join() === "true,false" && notice.told.length === 1 && notice.told[0].permanent && notice.named, `told once, on the GM's screen until closed: it names the scene and its trap tokens`);
-    ctx.expect(notice?.chat === 0, `nothing in the chat, which every client receives (${notice?.chat})`);
-
-    // 3. The two dangerous moments: a write refused, then a reload between them.
-    const broken = await gm(`
-      const out = {};
-      const refuse = async (hook, when) => {
-        const before = state();
-        const id = Hooks.on(hook, (...a) => (when(...a) ? false : undefined));
-        let error = null;
-        try { await convertToken(token("alone")); } catch(err) { error = err.message; } finally { Hooks.off(hook, id); }
-        await wait(1200);
-        return { error: !!error, live: live("alone"), same: state() === before, differ: differ(before, state()), copies: trapBackups(scene).length };
-      };
-      out.deletion = await refuse("preDeleteToken", t => t.id === args.alone);
-      out.switchOn = await refuse("preUpdateRegionBehavior", (b, c) => c.disabled === false);
-      // The state a reload leaves between the token's deletion and the switch on.
-      const before = state();
-      const b = await convertToken(token("alone"));
-      await b.update({ disabled: true });
-      await markTrapBackup(scene, b.id, game.user.id);
-      const told = [], info = ui.notifications.info;
-      ui.notifications.info = text => { told.push(text); };
-      try { out.cut = { live: live("alone"), repaired: await repairConversions() }; await wait(1200); } finally { ui.notifications.info = info; }
-      Object.assign(out.cut, { after: live("alone"), same: state() === before, differ: differ(before, state()), told: told.length });
-      for ( const m of game.messages.contents.filter(m => m.getFlag("darsh-loot", "operation") && m.timestamp > Date.now() - 60000) ) await m.delete();
-      return out;`, setup);
-    ctx.log(`broken: ${JSON.stringify(broken)}`);
-    for ( const [key, text] of [["deletion", "the token's deletion refused"], ["switchOn", "the zone trap's switch on refused, the token already gone"]] ) {
-      const r = broken?.[key];
-      ctx.expect(r?.error && r.live.join() === "token" && r.same && r.copies === 0, `${text}: exactly one trap, the token, and nothing left over (${JSON.stringify(r?.live)})`);
-    }
-    ctx.expect(broken?.cut.live.length === 0 && broken.cut.repaired === 1 && broken.cut.after.join() === "token" && broken.cut.same && broken.cut.told === 1,
-      `cut short by a reload between the two: at the next load the token is the one trap again, the GMs told (${JSON.stringify(broken?.cut)})`);
-
-    // 4 and 5. In a combat, with named trigger, area and image; the image never shown to players meanwhile.
+    // 6. In a combat; cut short by a reload.
     const fight = await gm(`
-      const before = state();
-      const shown = [];
-      const id = Hooks.on("updateTile", (t, c) => { if ( (t.id === args.statue) && (c.hidden === false) ) shown.push(Date.now()); });
-      const combat = await Combat.create({ scene: scene.id });
-      await combat.startCombat();
-      const click = () => entry(gmTrapEntries(token("far")), "TrapConvert.Menu").run();
-      let run = click();
-      const reason = await answer("no");
-      await run; await wait(300);
-      const refused = { reason, same: state() === before, more: dialogs().length };
-      const known = new Set(game.messages.keys()), notes = [], info = ui.notifications.info;
-      ui.notifications.info = text => { notes.push(text); };
-      run = click();
-      await answer("yes");
-      const text = await answer("yes");
-      const b = await run; await wait(1500);
-      ui.notifications.info = info;
-      const h = trapHandle(b);
-      const zone = { live: live("far"), trigger: h?.triggerRegion?.name, area: h?.region?.name, origin: h?.source.doc?.id === args.statue, text };
-      const told = notes.filter(text => text.includes(foundry.utils.escapeHTML(L("TrapConvert.InCombat")))).length;
-      const chat = [...game.messages.keys()].filter(id => !known.has(id)).map(id => game.messages.get(id)).filter(m => JSON.stringify(m.toObject()).includes(args.names.far)).length;
-      await combat.delete();
-      await putTokenBack(scene, b.id); await wait(1500);
-      Hooks.off("updateTile", id);
-      return { refused, zone, told, chat, shown: shown.length, same: state() === before, differ: differ(before, state()) };`, setup);
-    ctx.log(`combat: ${JSON.stringify(fight)}`);
-    ctx.expect(fight?.refused.reason && fight.refused.same && !fight.refused.more, `in a combat: refused with the reason, giving up writes nothing (${fight?.refused.reason?.slice(0, 80)})`);
-    ctx.expect(fight?.zone.live.join() === "zone" && fight.told === 1 && !fight.chat, `« do it anyway »: converted, the GMs told, nothing in the chat (${fight?.told}, ${fight?.chat})`);
-    ctx.expect(fight?.zone.trigger === "DAS test slab" && fight.zone.area === "DAS test area" && fight.zone.origin, `the named trigger, area and image are kept (${JSON.stringify(fight?.zone)})`);
-    ctx.expect(fight?.same && fight.shown === 0, `put back as it was; the image still to discover never shown meanwhile (${fight?.shown}, ${JSON.stringify(fight?.differ)})`);
-
-    // 6. The converted trap deleted, its copy found again.
-    const orphan = await gm(`
-      const before = state();
-      const { restoreTrap } = await import("/modules/darsh-loot/scripts/runtime/trap-delete.mjs");
-      const b = await convertToken(token("alone")); await wait(800);
-      const start = Date.now();
-      const run = entry(gmTrapEntries(b), "TrapDelete.Menu").run();
-      const text = await answer("yes");
-      await run; await wait(1200);
-      const mine = key => game.messages.contents.filter(m => m.getFlag("darsh-loot", key) && (m.timestamp >= start - 1000));
-      const copy = mine("keptCopy")[0], restore = mine("deletion")[0]?.getFlag("darsh-loot", "deletion");
-      const data = { name: args.names.alone };
-      const menu = [];
-      Hooks.callAll("dnd5e-combat.groundMenu", menu, { token: null, point: { x: 450, y: 350 } });
-      const elsewhere = [];
-      Hooks.callAll("dnd5e-combat.groundMenu", elsewhere, { token: null, point: { x: 950, y: 350 } });
-      const out = { text, live: live("alone"), menu: [!!entry(menu, "TrapConvert.BackMenuOf", data), !!entry(menu, "TrapConvert.ForgetMenuOf", data)],
-        elsewhere: !!entry(elsewhere, "TrapConvert.BackMenuOf", data), message: !!copy && !JSON.stringify([copy, ...mine("deletion")].map(m => m.toObject())).includes(data.name) };
-      const html = copy ? await copy.renderHTML() : null;
-      out.shown = !!html?.textContent.includes(data.name);
-      html?.querySelector('button[data-do="back"]')?.click();
-      await answer("yes");
-      await until(() => scene.tokens.has(args.alone), 5000); await wait(1500);
-      Object.assign(out, { back: live("alone"), same: state() === before, differ: differ(before, state()) });
-      await restoreTrap(restore?.id); await wait(1000);
-      out.restored = live("alone");
-      for ( const m of [...mine("keptCopy"), ...mine("deletion")] ) await m.delete();
-      return out;`, setup);
-    ctx.log(`orphan: ${JSON.stringify(orphan)}`);
-    ctx.expect(orphan?.live.length === 0 && orphan.text?.includes("DAS trap alone") && orphan.message, `deleted: its window and a private message say the token's copy is kept`);
-    ctx.expect(orphan?.shown, "that message names the trap on the GM's screen only");
-    ctx.expect(orphan?.menu.every(Boolean) && !orphan.elsewhere, `the square where the token stood offers « Back » and « Forget », another square does not (${JSON.stringify(orphan?.menu)})`);
-    ctx.expect(orphan?.back.join() === "token" && orphan.same, `the message's « Back » puts the token back as it was (${JSON.stringify(orphan?.differ)})`);
-    ctx.expect(orphan?.restored.join() === "token", `« Restore the trap » afterwards makes no second trap (${JSON.stringify(orphan?.restored)})`);
-
-    // 6 and 7. Converted and forgotten, then both traps set off by a creature.
-    const last = await gm(`
-      // A region that never noted what it conceals (a trap token just placed): its image must still show once the trap is found.
-      await autoRegionOf(token("alone")).unsetFlag("darsh-loot", "concealed");
-      const b = await convertToken(token("alone")); await wait(800);
-      const image = trapHandle(b).source.doc;
-      const run = entry(gmTrapEntries(b), "TrapConvert.ForgetMenu").run();
-      await answer("yes"); await run; await wait(500);
-      const out = { copies: trapBackups(scene).length, zone: live("alone"), image: [image.hidden], menu: !!entry(gmTrapEntries(b), "TrapConvert.BackMenu") };
-      const w = scene.tokens.get(args.walker);
-      const off = h => (h().trap.triggeredAt ?? null) !== null;
-      const zone = () => trapHandle(b), other = () => trapHandle(token("other"));
-      out.before = [off(zone), off(other)];
-      await w.update({ x: 400, y: 100 }); await w.update({ x: 400, y: 300 });
-      await until(() => off(zone), 6000);
-      out.first = [off(zone), off(other)];
-      await until(() => !image.hidden, 4000);
-      out.image.push(image.hidden);
-      if ( game.paused ) await game.togglePause(false, { broadcast: true });
-      await wait(1500);
-      await w.update({ x: 700, y: 300 }); await wait(500);
-      await w.update({ x: 700, y: 800 }); await wait(500);
-      await w.update({ x: 400, y: 800 });
-      await until(() => off(other), 6000);
-      out.second = [off(zone), off(other)];
-      return out;`, setup);
-    ctx.log(`last: ${JSON.stringify(last)}`);
-    ctx.expect(last?.copies === 0 && last.zone.join() === "zone" && !last.menu, `« Forget the old token »: the copy gone, the zone trap stays, no way back in its menu`);
-    ctx.expect(last?.before.join() === "false,false" && last.first.join() === "true,false", `a creature entering sets the converted trap off (${JSON.stringify(last)})`);
-    ctx.expect(last?.image.join() === "true,false", `its image, hidden until then, shows once the trap is found (${last?.image})`);
-    ctx.expect(last?.second.join() === "true,true", `and the trap token left alone still goes off`);
+      const combat = await Combat.create({ scene: scene.id }); await combat.createEmbeddedDocuments("Combatant", [{ tokenId: args.walker, actorId: args.hero, initiative: 10 }]); await combat.startCombat();
+      const { convertZone } = await at("runtime/trap-to-token"), token = await convertZone(zoneOf(args.hall)); await wait(1000);
+      const lines = combat.combatants.size; await combat.delete();
+      // Cut short: the zone trap put back beside a token still out of play, the mark on, as a page closed in the middle leaves them.
+      const copy = JSON.parse(scene.getFlag("darsh-loot", "zoneBackups")[token.id].data);
+      await token.update({ "flags.darsh-loot.trap.masked": true, hidden: true }, { dloTrapDelete: true, dloTrapMask: true });
+      await scene.regions.get(args.hall).createEmbeddedDocuments("RegionBehavior", [copy.trap], { keepId: true, dloTrapDelete: true });
+      await scene.update({ ["flags.darsh-loot.zoneBackups." + token.id + ".pending"]: { user: game.user.id, to: "token" } });
+      return { lines, id: token.id };`);
+    ctx.expect(fight.lines === 1, `converted in a combat: no combatant more (${fight.lines})`);
+    const booted = (await ctx.engine("status")).bootedAt;
+    await ctx.engine("reload").catch(() => {});
+    let ready = null;
+    for ( const end = Date.now() + 120000; (Date.now() < end) && !ready; ) {
+      await new Promise(r => setTimeout(r, 2000));
+      const now = await ctx.engine("status").catch(() => null);
+      if ( now?.ready && (now.bootedAt !== booted) ) ready = now;
+    }
+    if ( !ctx.expect(!!ready, "the GM's page is reloaded") ) return;
+    const repaired = await gm(`await until(() => !zoneOf(args.hall) && !scene.getFlag("darsh-loot", "zoneBackups")[args.jeton]?.pending, 15000);
+      const t = scene.tokens.get(args.jeton);
+      return { zone: !!zoneOf(args.hall), pending: scene.getFlag("darsh-loot", "zoneBackups")[args.jeton]?.pending ?? null, masked: t?.getFlag("darsh-loot", "trap").masked, hidden: t?.hidden, lever: lever() === t?.uuid,
+        told: [...document.querySelectorAll("#notifications .notification")].some(n => n.textContent.includes("DAS converted darts")) };`, { jeton: fight.id });
+    ctx.expect(!repaired.zone && !repaired.pending && repaired.masked === false && repaired.hidden && repaired.lever && repaired.told, `at the next load the conversion is finished: one trap, the GM told (${show(repaired)})`);
   }
 };
