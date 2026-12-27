@@ -38,6 +38,11 @@ export const GROUND_MENU_HOOK = `${ENGINE_ID}.groundMenu`;
  * { token, point })`, push `{ id, name, img | icon, entries(), bounds? }`. An older Core never calls it.
  */
 export const POINT_TARGETS_HOOK = `${ENGINE_ID}.pointTargets`;
+/**
+ * The state badge of an object's chip in the unfolded stack (its STACK.md STK-100): `(badges, { token })`, on the client that draws it, several
+ * times a second; `{ img, label }` pushed, only what this user may know. An older Core never calls it.
+ */
+export const STACK_BADGE_HOOK = `${ENGINE_ID}.stackBadge`;
 
 /**
  * Le hook par lequel le moteur propose de poser au sol ce qu'une créature lâche (Injonction « Lâche », son SPEC §40.3,

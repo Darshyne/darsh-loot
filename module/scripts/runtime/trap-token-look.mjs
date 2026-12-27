@@ -8,9 +8,10 @@
  * The core sets the mesh's tint and opacity again at each refresh (client/canvas/placeables/token.mjs `_refreshMesh`, `_refreshState`,
  * `_refreshVisibility`); its `refreshToken` hook comes right after.
  */
+import { STACK_BADGE_HOOK } from "../adapter/engine.mjs";
 import { MODULE_ID, log } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { tokenTrap, tokenState, stateIcon } from "./trap-token-state.mjs";
+import { tokenTrap, tokenState, stateIcon, stateLabel } from "./trap-token-state.mjs";
 import { gmMarks } from "../core/trap-token-state.mjs";
 
 const LOOKS = Object.freeze({
@@ -101,7 +102,17 @@ function onRefreshToken(token, flags) {
 const refresh = token => { if ( tokenTrap(token.document) || badges.has(token) ) token.renderFlags.set({ refreshMesh: true, refreshState: true, refreshVisibility: true }); };
 const refreshAll = () => { if ( canvas.ready ) canvas.tokens.placeables.forEach(refresh); };
 
+/** TRP-170: the same state on the token's chip in the Core's unfolded stack; a player is told no state the GM alone knows. */
+export function onStackBadge(badges, { token }={}) {
+  const h = token ? tokenTrap(token) : null;
+  if ( !h ) return;
+  const state = tokenState(h);
+  if ( !game.user.isGM && (state.gm || token.hidden) ) return;
+  badges.push({ img: stateIcon(state), label: stateLabel(state) });
+}
+
 export function registerTrapTokenLook() {
+  route(STACK_BADGE_HOOK, "trap token: its state on its chip", onStackBadge);
   route("refreshToken", "trap token: its look", onRefreshToken);
   route("updateToken", "trap token: its look", (token, changes) => {
     if ( token.object && (("hidden" in changes) || foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.trap`)) ) refresh(token.object);

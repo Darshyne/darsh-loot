@@ -61,7 +61,9 @@ function trapTargets(token, point, chests) {
     // from its trigger. The Core's unfolded stack then gives it no chip (a chip for every creature standing in the zone); its portrait stays.
     const area = !elementUnder(h.triggerRegion, point) && !elementUnder(h.token, point);
     // A trap's own name tells what it does: only the GM reads it.
-    out.push({ lever, area, id: `${h.uuid}#trap`, name: (game.user.isGM && h.name) || loc("PointTargets.Trap"), icon: "fa-solid fa-burst", bounds: boundsOf(place),
+    out.push({ lever, area, id: `${h.uuid}#trap`, name: (game.user.isGM && h.name) || loc("PointTargets.Trap"), icon: "fa-solid fa-triangle-exclamation", bounds: boundsOf(place),
+      // TRP-170: a trap token's portrait and chip are its own image, where this client draws it; the icon is for the traps with none.
+      ...(h.token ? { token: h.token } : {}),
       entries: () => [...((known && token) ? [disarmEntry(h, token)] : []), ...(lever ? mechanismEntries(lever, token, point) : []), ...gmTrapEntries(h)] });
   }
   return out;
