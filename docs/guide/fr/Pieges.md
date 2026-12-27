@@ -102,7 +102,6 @@ La fenêtre de réglages est rangée en sections : **Piège**, **Zone d'effet**,
 | Champ | Ce qu'il fait |
 |---|---|
 | **Acteur piège**, **Activité** | Ce qui frappe (voir plus haut). |
-| **Initiative** | Sa place dans l'initiative en mode piège avancé (20 par défaut ; moins pour un piège lent). |
 | **Taille minimale** | La plus petite créature qui le fait partir. **Petite** par défaut : un rat ou un familier Très petit passe dessus. |
 | **Hauteur** | Au-dessus du sol, un token ne déclenche pas : une créature qui vole plus haut passe. 0 : seulement ce qui touche le sol. |
 | **Armé** | Décoché : le piège ne part pas. Recochez pour le réarmer à la main. |
@@ -143,26 +142,14 @@ Les distances sont en pieds, converties toutes seules sur une scène en mètres.
 
 ## Quand il part
 
-### Mode simple
+**Hors combat**, le piège frappe **aussitôt**, et le moteur résout la sauvegarde ou l'attaque contre chaque créature de la zone
+d'effet. Aucun combat ne commence, le jeu n'est pas mis en pause.
 
-Réglage **« Mode piège avancé »** décoché : le piège frappe **aussitôt**, et le moteur résout la sauvegarde ou l'attaque contre chaque
-créature de la zone d'effet.
+**Pendant un combat**, le MJ reçoit tout de suite une fenêtre : pour chaque créature **dans la zone à ce moment**, **Avantage**,
+**Normal** ou **Désavantage** selon ce que les joueurs ont fait, ou la retirer ; il choisit la tranche de niveaux, puis **« Lancer le
+piège »**. L'ordre d'initiative ne change pas.
 
-### Mode avancé (par défaut)
-
-Hors combat, quand un piège part :
-
-1. **Les déplacements s'arrêtent**, et le jeu se met **en pause** (réglage « Pause quand un piège part » ; décoché, seuls les
-   déplacements s'arrêtent).
-2. Un **combat** commence avec les personnages des joueurs de la scène et celui qui l'a déclenché. Si personne n'avait repéré le piège,
-   les personnages sont **Surpris**.
-3. Le piège prend sa place dans l'initiative (20 par défaut), comme un évènement.
-4. À son tour, le MJ reçoit une fenêtre : pour chaque créature **dans la zone à ce moment**, **Avantage**, **Normal** ou **Désavantage**
-   selon ce que les joueurs ont fait, ou la retirer ; il choisit la tranche de niveaux, puis **« Lancer le piège »**.
-
-En combat, la fenêtre s'ouvre tout de suite, sans relancer l'initiative.
-
-![La fenêtre du MJ en mode avancé](images/fr/piege-fenetre-mj.webp)
+![La fenêtre du MJ quand un piège part en combat](images/fr/piege-fenetre-mj.webp)
 
 ## Le menu du MJ
 
