@@ -22,6 +22,7 @@ const TRAP_WINDOW = {
 const MENU = {
   key: "menu", title: "Menu contextuel", checks: "Le menu est rangé, montre un portrait par élément superposé, et ne trahit aucun secret.",
   need: "Le MJ dans Foundry, et le joueur dans un second navigateur.",
+  before: "Côté MJ et côté joueur, dans DAS · Core, onglet « {{core:Reglages.Onglet.menu}} », décochez « {{core:Reglage.stackUnfold.Nom}} » : elle remplace les portraits de ce menu. Recochez-la après la dernière étape.",
   steps: [
     { who: "MJ", do: "Clic droit sur le Garde et la Volante, au point « 1–5 · 13 ».", see: "À gauche du menu, deux portraits : le Garde et la Volante." },
     { who: "MJ", do: "Cliquez le portrait de l'autre créature.", see: "Le menu devient le sien. Aucun token n'est sélectionné à votre place." },

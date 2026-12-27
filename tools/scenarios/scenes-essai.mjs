@@ -175,8 +175,12 @@ export default {
       const tools = { gm, player, set, reload, say, pause, shoot: (n, who) => shoot(`${i + 1}-${layout.key}-${n}`, who), fr: start.lang === "fr", scene: id,
         id: (kind, key) => idOf(kind === "token" ? `token ${layout.key} ${key}` : `${kind} ${key}`),
         put: (key, col, row) => gm("await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y }, { animate: false, teleport: true }); await wait(500); return true;", { id: idOf(`token ${layout.key} ${key}`), x: col * 100, y: row * 100 }) };
+      // The menu's portraits: the Core's dynamic stack, on by default since 2026-12-26, takes their place. Off for that scene, on both clients.
+      const unfold = v => [gm, player].reduce((p, side) => p.then(async was => [...was, await side("const w = game.settings.get('dnd5e-combat', 'stackUnfold'); await game.settings.set('dnd5e-combat', 'stackUnfold', args.v); await wait(500); return w;", { v })]), Promise.resolve([]));
+      const portraits = layout.key === "menu", were = portraits ? await unfold(false) : null;
       try { await PLAYS[layout.key](tools); await AFTER[layout.key]?.(tools); }
       catch(err) { ctx.expect(false, `${title}: played to the end (${err.message})`); }
+      finally { if ( portraits ) await unfold(were[0] !== false); }
     }
 
     // 3. Again, then removed.
