@@ -102,7 +102,7 @@ function lockEntry(h) {
  */
 export function trapTokenEntries(h, { fire, reset, settings }) {
   const entries = [
-    ...(h.trap.destroyed ? [] : [{ icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), run: () => fire(h) }]),
+    ...(h.trap.destroyed ? [] : [{ icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), title: loc("TrapMenu.FireTip"), run: event => fire(h, event) }]),
     { icon: "fa-solid fa-rotate-left", label: loc("TrapMenu.Reset"), run: () => reset(h) }
   ];
   entries.push(...endEntries(h), ...sightEntries(h), partEntry(h, "trigger"), partEntry(h, "effect"), ...shotEntries(h));   // TRP-165: next to the effect it aims

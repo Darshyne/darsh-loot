@@ -276,13 +276,14 @@ async function zoneTrap(b) {
   b.expect(took >= (setting("disarmDuration") * 1000) - 500, `le désamorçage prend ses ${setting("disarmDuration")} s (${Math.round(took / 100) / 10} s)`);
 }
 
-/** TRP-151, TRP-166: a trap strikes at once, out of combat and in one (no combat created, no pause, nobody Surprised, no line in the tracker); set off by hand, the GM's window. */
+/** TRP-151, TRP-166: a trap strikes at once, out of combat and in one (no combat created, no pause, nobody Surprised, no line in the tracker); the same set off by hand (TRP-172). */
 async function strikesAtOnce(b) {
   const actor = await trapActor(b);
   if ( !actor ) { b.note("compendium du DMG 2024 absent : partie sautée"); return; }
   const here = () => game.combats.filter(c => c.scene?.id === b.scene.id);
   if ( here().some(c => c.started) ) { b.note("un combat est en cours sur la scène : partie sautée"); return; }
-  const judge = () => foundry.applications.instances.values().find(a => a.rendered && a.element?.classList.contains("dlo-trap-window"));
+  const opened = new Set(foundry.applications.instances.keys());
+  const asking = () => foundry.applications.instances.values().find(a => !opened.has(a.id) && a.rendered && (a instanceof foundry.applications.api.DialogV2));
   const wasPaused = game.paused, combats = here().length;
   if ( game.paused ) game.togglePause(false, { broadcast: true });
   try {
@@ -302,15 +303,13 @@ async function strikesAtOnce(b) {
       await b.moveTo(walker, 3, y);
       b.expect(await until(used, 15000), `${when} : l'activité du piège est lancée aussitôt`);
       await sleep(1500);
-      b.expect(!judge(), `${when} : pas de fenêtre du MJ`);
+      b.expect(!asking(), `${when} : pas de fenêtre du MJ`);
       if ( !fighting ) b.expect(here().length === combats, `hors combat : aucun combat créé (${here().length - combats})`);
       else {
         b.expect((combat.combatants.size === 1) && (combat.round === 1) && (combat.turn === 0), "en combat : ni ligne ajoutée au suivi, ni tour passé");
         since = Date.now() + 1;
         await gmFire(zone.behaviors.find(x => x.type === TRAP_ZONE));
-        const app = await until(judge, 10000);
-        b.expect(app && !used(), "déclenché à la main : la fenêtre du MJ s'ouvre, rien n'est lancé avant sa réponse");
-        await app?.close();
+        b.expect(await until(used, 15000) && !asking(), "déclenché à la main : lancé aussitôt, sans fenêtre");
         await sleep(500);
         await combat.delete();
       }

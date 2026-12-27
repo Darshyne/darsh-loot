@@ -41,7 +41,7 @@ const TRAPPED = {
     { who: "J", do: "Attendez deux secondes, cliquez de nouveau l'icône, puis « {{TrappedTrap.GateOpen}} ».", see: "Le piège est maintenant connu : la fenêtre « {{TrappedTrap.GateTitle}} » s'affiche. La porte s'ouvre, sans dégât. Fermez-la et recommencez : le piège repart, car il s'est réarmé." },
     { who: "MJ", set: "DAS · Core, onglet « {{core:Reglages.Onglet.movement}} » : décochez « {{core:Reglage.doorReach.Nom}} ». Éloignez tous les tokens de la porte « 12 ».", do: "Côté joueur, cliquez l'icône de la porte « 12 ».", see: "La porte reste fermée. Le MJ reçoit : « {{TrappedTrap.Door.SetOffFromAfar|user=claude player}} » (avec le nom de votre joueur). Recochez ensuite le réglage." },
     { who: "MJ", set: "Posez l'Aventurière devant la porte « 13 », ajoutez-la à un combat et commencez ce combat.", do: "Côté joueur, cliquez l'icône de la porte.", see: "La porte reste fermée, l'Aventurière perd 5 points de vie aussitôt. Aucune fenêtre ne s'ouvre, le suivi de combat ne change pas." },
-    { who: "MJ", do: "Clic droit sur la même porte, puis « {{TrapMenu.Fire}} ». Laissez ouverte la fenêtre « {{TrapWindow.Title|name=Fléchette}} ». Cliquez l'icône de la porte, puis « {{TrappedTrap.GateOpen}} ».", see: "La fenêtre « {{TrappedTrap.ReleaseTitle}} » s'affiche. Après « {{TrappedTrap.GateOpen}} », la porte s'ouvre. Fermez les fenêtres et supprimez le combat." }
+    { who: "MJ", do: "Clic droit sur la même porte, puis « {{TrapMenu.Fire}} ». Cliquez l'Aventurière sur la scène. Puis cliquez l'icône de la porte.", see: "Un message demande la créature touchée. Au clic, l'Aventurière perd 5 points de vie, sans fenêtre. Puis la porte s'ouvre. Supprimez le combat." }
   ]
 };
 

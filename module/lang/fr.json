@@ -982,18 +982,6 @@
         }
       }
     },
-    "TrapWindow": {
-      "Title": "Piège : {name}",
-      "HintSave": "Le piège frappe. Pour chaque créature de sa zone, favorisez sa sauvegarde (Avantage) ou non (Désavantage) selon le jeu des joueurs, ou retirez-la ; puis lancez-le.",
-      "HintAttack": "Le piège frappe. Pour chaque créature de sa zone, favorisez-la (le jet d'attaque du piège contre elle a le Désavantage) ou non (l'Avantage) selon le jeu des joueurs, ou retirez-la ; puis lancez-le.",
-      "Nobody": "Plus personne n'est dans la zone d'effet.",
-      "Advantage": "Avantage",
-      "Normal": "Normal",
-      "Disadvantage": "Désavantage",
-      "Tier": "Tranche de niveaux",
-      "Fire": "Lancer le piège",
-      "Cancel": "Annuler le piège"
-    },
     "Pack": {
       "Outils": "DAS · Butin et commerce · Outils du MJ"
     },
@@ -1198,7 +1186,9 @@
       "Nothing": "Rien à choisir ici.",
       "PromptDoor": "Cliquez une porte sur la carte (clic droit ou Échap : renoncer).",
       "PromptLight": "Cliquez une lumière sur la carte (clic droit ou Échap : renoncer).",
-      "PromptTrap": "Cliquez la région d'un piège ou un token piège sur la carte (clic droit ou Échap : renoncer)."
+      "PromptTrap": "Cliquez la région d'un piège ou un token piège sur la carte (clic droit ou Échap : renoncer).",
+      "PromptVictim": "Cliquez la créature touchée (clic droit ou Échap : renoncer, le piège reste armé).",
+      "NoCreature": "Aucune créature ici : cliquez la créature touchée."
     },
     "ContainerMenu": {
       "Reveal": "À découvrir : marquer comme trouvé",
@@ -1265,7 +1255,8 @@
       "Lock": "Grouper les éléments du piège",
       "Unlock": "Dégrouper les éléments du piège",
       "LockDone": "{name} : piège groupé — ses éléments (déclencheur, zone d’effet, source) se déplacent ensemble.",
-      "UnlockDone": "{name} : piège dégroupé — chaque élément se déplace seul."
+      "UnlockDone": "{name} : piège dégroupé — chaque élément se déplace seul.",
+      "FireTip": "Alt + clic : Avantage au jet d'attaque du piège. Ctrl + clic : Désavantage."
     },
     "TrapDelete": {
       "Menu": "Supprimer le piège",
@@ -2318,7 +2309,7 @@
       "TrapText": "Ouverture de {container} par {name} : il y a un piège. {name} n'a pas de token sur cette scène, le piège ne s'est pas déclenché. Le joueur attend votre choix pour ouvrir.",
       "TrapFire": "Déclencher le piège",
       "TrapHold": "Ne pas le déclencher",
-      "TrapFireNote": "Déclencher le piège : ce personnage n'a pas de token, il n'est pas visé ; le piège touche seulement les créatures de sa zone d'effet, ou celles autour du conteneur, selon son réglage. Reportez vous-même les dégâts sur la fiche du personnage.",
+      "TrapFireNote": "Déclencher le piège : ce personnage n'a pas de token, il n'est pas visé. Le piège touche les créatures de sa zone, ou celles autour du conteneur, selon son réglage ; s'il ne touche que la créature qui ouvre, cliquez ensuite la créature touchée. Reportez vous-même les dégâts sur la fiche du personnage.",
       "TrapWait": "Ce conteneur a un piège : le MJ décide de la suite.",
       "TrapPending": "Le MJ décide du piège de ce conteneur : attendez sa réponse.",
       "DepositOther": "En mode libre, seul votre personnage attribué dépose : glissez depuis sa fiche.",
@@ -2502,6 +2493,9 @@
         "Hint": "Aucun danger n'est choisi : il frappe, mais aucun jet n'est fait. Vous racontez son effet.",
         "HintOut": "Hors jeu : aucun danger n'est choisi. Choisissez-en un, puis enregistrez ; ou remettez-le en jeu tel quel pour raconter vous-même son effet."
       }
+    },
+    "TrapByHand": {
+      "Nobody": "Le piège se déclenche : personne n'est touché."
     }
   },
   "TYPES": {

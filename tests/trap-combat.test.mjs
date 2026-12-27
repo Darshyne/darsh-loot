@@ -1,16 +1,18 @@
 /**
- * TRP-151, TRP-166: a trap set off by a creature strikes at once, out of combat and in one — no combat created, no pause, nobody Surprised, whatever the two retired
- * settings hold in the world; the turn order is untouched. Set off by hand by a GM (TRP-32): the GM's window. Before 2026-12-27 this file
+ * TRP-151, TRP-166, TRP-172: a trap strikes at once, out of combat and in one, set off by a creature or by hand — no window, no combat
+ * created, no pause, nobody Surprised, whatever the two retired settings hold in the world; the turn order is untouched. By hand: who is
+ * struck, the creature to click, Advantage or Disadvantage by the keys. Before 2026-12-27 this file
  * held TRP-59 (the end of the combat a trap had started): a trap starts none any more.
  */
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { installFakeFoundry, tick } from "./fake-foundry.mjs";
+import { installFakeFoundry, chat } from "./fake-foundry.mjs";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 
-const ask = vi.fn();
-vi.mock("../module/scripts/apps/trap-window.mjs", () => ({ askTrapResolution: ask }));
+const pick = vi.fn();
+vi.mock("../module/scripts/runtime/pick.mjs", async original => ({ ...(await original()), pickCreature: pick }));
 installFakeFoundry();
 const { fireTrap, gmFire } = await import("../module/scripts/runtime/traps.mjs");
+const { asksWho, favourOf, targetModes } = await import("../module/scripts/core/trap-by-hand.mjs");
 
 const used = vi.fn(async () => null), create = vi.fn(), pause = vi.fn(), surprised = vi.fn();
 const activity = { id: "a", name: "Dart", type: "damage", use: used };
@@ -25,7 +27,9 @@ const handle = kind => ({ kind, doc: {}, uuid: `Scene.s.X.${++count}`, name: "Da
 const running = () => ({ id: "c", started: true, round: 2, turn: 0, scene, nextTurn: vi.fn(), createEmbeddedDocuments: vi.fn() });
 
 beforeEach(() => {
-  for ( const fn of [ask, used, create, pause, surprised] ) fn.mockClear();
+  for ( const fn of [pick, used, create, pause, surprised] ) fn.mockReset();
+  activity.type = "damage";
+  chat.length = 0;
   globalThis.fromUuid = async uuid => ((uuid === "Actor.trap") ? activity.actor : null);
   scene = { id: "s", tokens: [], regions: [], grid: { isGridless: true } };
   hero = { id: "t", uuid: "Scene.s.Token.t", name: "Ann", parent: scene, actor: { uuid: "Actor.ann", type: "character", hasPlayerOwner: true, statuses: new Set(), toggleStatusEffect: surprised, system: { traits: { size: "med" } } },
@@ -44,14 +48,13 @@ describe("TRP-151 — out of combat, a trap strikes at once", () => {
     expect(await fireTrap(h, hero)).toBe(true);
     expect(used).toHaveBeenCalledTimes(1);
     expect(h.updates[0]).toMatchObject({ armed: false, "hidden.found": true });
-    for ( const fn of [create, pause, surprised, ask] ) expect(fn).not.toHaveBeenCalled();
+    for ( const fn of [create, pause, surprised, pick] ) expect(fn).not.toHaveBeenCalled();
   });
 
   it("a combat prepared but not started, or running on another scene, is not a running combat here", async () => {
     game.combats = [{ ...running(), started: false }, { ...running(), scene: { id: "other" } }];
     expect(await fireTrap(handle("zone"), hero)).toBe(true);
     expect(used).toHaveBeenCalledTimes(1);
-    expect(ask).not.toHaveBeenCalled();
   });
 });
 
@@ -61,48 +64,99 @@ describe("TRP-166 — in a running combat too", () => {
     game.combats = [combat];
     expect(await fireTrap(handle(kind), hero)).toBe(true);
     expect(used).toHaveBeenCalledTimes(1);
-    for ( const fn of [ask, create, pause, surprised, combat.nextTurn, combat.createEmbeddedDocuments] ) expect(fn).not.toHaveBeenCalled();
+    for ( const fn of [pick, create, pause, surprised, combat.nextTurn, combat.createEmbeddedDocuments] ) expect(fn).not.toHaveBeenCalled();
   });
 
   it("set off by nobody in particular (a lever pulled with no token): not by hand, struck at once", async () => {
     game.combats = [running()];
     expect(await fireTrap(handle("zone"), null)).toBe(true);
     expect(used).toHaveBeenCalledTimes(1);
-    expect(ask).not.toHaveBeenCalled();
+    expect(pick).not.toHaveBeenCalled();
   });
 });
 
-describe("TRP-32 — set off by hand by a GM: the GM's window, in a combat or not", () => {
-  const byHand = h => { game.user.isGM = true; game.users.activeGM = game.user; return gmFire(h); };
+describe("TRP-172 — set off by hand by a GM: no window, in a combat or not", () => {
+  const ALT = { altKey: true }, CTRL = { ctrlKey: true };
+  /** A trap with a zone holding these creatures. */
+  const zoned = tokens => {
+    scene.grid.size = 100;
+    scene.tokens = tokens;
+    return { ...handle("zone"), effectRegion: { parent: scene, polygonTree: { testPoint: () => true } } };
+  };
+  /** A trap that hits whoever sets it off; the handle is read again once the GM has chosen. */
+  const opener = (kind="token") => { const h = handle(kind); h.doc = { flags: {} }; return h; };
+  const targeted = () => canvas.tokens.setTargets.mock.calls.at(0)[0];
+  const modes = () => used.mock.calls.at(-1)[2]?.data?.flags?.["dnd5e-combat"]?.targetModes;
 
-  for ( const fighting of [false, true] ) it(`${fighting ? "in a combat" : "out of combat"}: strikes when the GM launches it, on the creatures picked`, async () => {
+  beforeEach(() => {
+    game.user.isGM = true;
+    game.users.activeGM = game.user;
+    globalThis.canvas = { ready: true, scene, tokens: { get: () => null, setTargets: vi.fn() } };
+  });
+
+  for ( const fighting of [false, true] ) it(`${fighting ? "in a combat" : "out of combat"}: a zone strikes at once whoever is there`, async () => {
     const combat = running();
     game.combats = fighting ? [combat] : [];
-    let launch;
-    ask.mockImplementationOnce(() => new Promise(resolve => { launch = () => resolve({ fire: true, activity: "a", targets: [], modes: {} }); }));
-    expect(await byHand(handle("zone"))).toBe(true);
-    await tick(10);
-    expect(ask).toHaveBeenCalledTimes(1);
-    expect(used).not.toHaveBeenCalled();
-    launch();
-    await tick(10);
+    expect(await fireTrap(zoned([hero]), null, { gm: true })).toBe(true);
     expect(used).toHaveBeenCalledTimes(1);
-    for ( const fn of [create, pause, surprised, combat.nextTurn, combat.createEmbeddedDocuments] ) expect(fn).not.toHaveBeenCalled();
+    expect(targeted()).toEqual(["t"]);
+    for ( const fn of [pick, create, pause, surprised, combat.nextTurn, combat.createEmbeddedDocuments] ) expect(fn).not.toHaveBeenCalled();
   });
 
-  it("an attack's own area the GM has just aimed (TRP-163): the aim was the choice, struck at once, no window", async () => {
-    const h = { ...handle("token"), aimed: { shapes: [] } };
+  it("nobody there: it goes off on nobody, its state changes and the chat says so, without a card", async () => {
+    const h = zoned([]);
     expect(await fireTrap(h, null, { gm: true })).toBe(true);
-    expect(used).toHaveBeenCalledTimes(1);
-    expect(ask).not.toHaveBeenCalled();
+    expect(h.updates[0]).toMatchObject({ armed: false, "hidden.found": true });
+    expect(used).not.toHaveBeenCalled();
+    expect(chat).toHaveLength(1);
+    expect(chat[0].content).toContain("DLO.TrapByHand.Nobody");
   });
 
-  it("cancelled by the GM: it went off, nothing strikes", async () => {
-    ask.mockResolvedValueOnce({ fire: false });
-    const h = handle("zone");
-    expect(await byHand(h)).toBe(true);
-    await tick(10);
-    expect(h.updates[0]).toMatchObject({ armed: false });
+  it("the GM's favour is on the trap's attack: the engine inverts a target's own mode, and a save gets none", async () => {
+    activity.type = "attack";
+    await fireTrap(zoned([hero]), null, { gm: true, choice: { favour: "advantage" } });
+    expect(modes()).toEqual([{ token: hero.uuid, mode: "disadvantage" }]);
+    await fireTrap(zoned([hero]), null, { gm: true, choice: { favour: "disadvantage" } });
+    expect(modes()).toEqual([{ token: hero.uuid, mode: "advantage" }]);
+    activity.type = "save";
+    await fireTrap(zoned([hero]), null, { gm: true, choice: { favour: "advantage" } });
+    expect(modes()).toBeUndefined();
+  });
+
+  it("the keys: Alt for Advantage, Ctrl or Cmd for Disadvantage, both or none for neither", () => {
+    expect([ALT, CTRL, { metaKey: true }, { ...ALT, ...CTRL }, {}, null].map(favourOf)).toEqual(["advantage", "disadvantage", "disadvantage", null, null, null]);
+    expect(targetModes(null, "attack", ["a"])).toEqual({});
+  });
+
+  it("who has to be pointed at: only for a trap that hits whoever sets it off", () => {
+    const none = { hazard: false, zone: false, area: false, around: false };
+    expect(asksWho(none)).toBe(true);
+    for ( const key of Object.keys(none) ) expect(asksWho({ ...none, [key]: true }), key).toBe(false);
+  });
+
+  it("the GM's targets are struck with no question; without any, the creature clicked; given up, nothing goes off", async () => {
+    const { victimsByHand } = await import("../module/scripts/runtime/trap-by-hand.mjs");
+    game.user.targets = new Set([{ document: hero }]);
+    expect(await victimsByHand(opener())).toEqual([hero]);
+    expect(pick).not.toHaveBeenCalled();
+    game.user.targets = new Set();
+    pick.mockResolvedValueOnce({ document: hero });
+    expect(await victimsByHand(opener("door"))).toEqual([hero]);
+    pick.mockResolvedValueOnce(null);
+    const h = opener("container");
+    expect(await gmFire(h)).toBe(false);
+    expect(h.updates).toEqual([]);
     expect(used).not.toHaveBeenCalled();
+  });
+
+  it("nothing to ask: a trap with its own zone, or with no trap chosen; nobody to point at on another scene", async () => {
+    const { victimsByHand } = await import("../module/scripts/runtime/trap-by-hand.mjs");
+    expect(await victimsByHand(zoned([hero]))).toBeUndefined();
+    const narrated = opener();
+    narrated.trap.actor = null;
+    expect(await victimsByHand(narrated)).toBeUndefined();
+    canvas.scene = { id: "elsewhere" };
+    expect(await victimsByHand(opener())).toEqual([]);
+    expect(pick).not.toHaveBeenCalled();
   });
 });

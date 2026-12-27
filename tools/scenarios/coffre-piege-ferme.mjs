@@ -5,8 +5,8 @@
  *  3. out of play, disarmed: it opens at once;
  *  4. locked: the lock gives way, the trap goes off, the chest is unlocked but its window closes; the next try opens it;
  *  5. the trap fails while it is played: the chest is not locked out, the next try opens it;
- *  6. a combat running (TRP-166): struck at once, no window, the next try opens; set off by hand by the GM: closed while the GM's window is
- *     open, opens once it is answered;
+ *  6. a combat running (TRP-166): struck at once, no window, the next try opens; set off by hand by the GM (TRP-172):
+ *     armed until the GM clicks the creature, which is struck; the next try opens it;
  *  7. no combat (TRP-151): the trap strikes at once, with no combat, no pause and no window; the next try opens it;
  *  8. a GM with no token in hand opens it, nothing goes off.
  * Everything is found by id. Restored: the viewed scene; the test scene, actors, stores and combats are deleted.
@@ -154,14 +154,19 @@ export default {
     a = await open(); b = await open();
     ctx.expect(shut(a) && a.fired && a.lost > 0 && b?.shown, `in combat: struck at once, closed, the next try opens it (${tell([a, b])})`);
     await reset();
-    await gm(`const { gmFire } = await import(S + "runtime/traps.mjs"); await gmFire(chest()); await wait(1500); return true;`);
-    b = await open();
-    const answered = await gm(`
-      const d = [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.querySelector('button[data-action="fire"]') && a.element.querySelector('button[data-action="cancel"]'));
-      d?.element.querySelector('button[data-action="cancel"]').click(); await wait(800); return !!d;`);
+    const byHand = await gm(`
+      const { gmFire } = await import(S + "runtime/traps.mjs"); const { pickOpen } = await import(S + "runtime/pick.mjs");
+      const hero = scene.tokens.get(args.token), hp = () => hero.actor.system.attributes.hp.value, was = hp();
+      const run = gmFire(chest());
+      for ( let i = 0; i < 50 && !pickOpen(); i++ ) await wait(100);
+      const out = { asked: pickOpen(), armed: trap().armed };
+      const p = canvas.clientCoordinatesFromCanvas(hero.object.center);
+      canvas.app.view.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, composed: true, clientX: p.x, clientY: p.y, button: 0, buttons: 1, pointerId: 1, pointerType: "mouse", isPrimary: true }));
+      out.fired = await run; await wait(2500);
+      return { ...out, lost: was - hp(), after: trap().armed };`);
     const after = await open();
-    ctx.expect(shut(b) && !b.lost && answered, `set off by hand: closed while the GM's window is open (${tell([b, answered])})`);
-    ctx.expect(after?.shown, `the GM answered, it opens (${tell(after)})`);
+    ctx.expect(byHand?.asked && byHand.armed && byHand.fired && byHand.lost > 0 && !byHand.after, `set off by hand: the creature clicked is struck, no window (${tell(byHand)})`);
+    ctx.expect(after?.shown, `then it opens (${tell(after)})`);
 
     // 7. No combat: the trap strikes at once.
     await gm(`for ( const c of game.combats.filter(c => c.scene?.id === scene.id) ) await c.delete();
@@ -169,7 +174,7 @@ export default {
     await reset();
     a = await open();
     const calm = await gm(`return { combats: game.combats.filter(c => c.scene?.id === scene.id).length, paused: game.paused,
-      window: [...foundry.applications.instances.values()].some(a => a.rendered && a.element?.classList.contains("dlo-trap-window")) };`);
+      window: [...foundry.applications.instances.values()].some(a => a.rendered && (a instanceof foundry.applications.api.DialogV2)) };`);
     b = await open();
     ctx.expect(shut(a) && a.fired && a.lost > 0 && calm?.combats === 0 && !calm.paused && !calm.window, `out of combat: struck at once, no combat, no pause, no window (${tell([a, calm])})`);
     ctx.expect(b?.shown && !b.lost, `out of combat: the next try opens it (${tell(b)})`);

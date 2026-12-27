@@ -27,4 +27,3 @@ Taken 2026-10-30 in world `dnd-6`, scene Redbrand Hideout, once with the GM clie
 | `piege-reglages.webp` | A "DAS · Piège" behavior window, its five sections. |
 | `desamorcage.webp` | The disarm gauge over a token, during the 5 s. |
 | `reglages-fenetre.webp` | The module's settings window (DAS · Core's shared window), Conteneurs tab with the tables tool. |
-| `piege-fenetre-mj.webp` | A trap set off by hand: the GM window with Avantage / Normal / Désavantage per creature. |

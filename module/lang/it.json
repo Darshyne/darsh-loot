@@ -882,18 +882,6 @@
         }
       }
     },
-    "TrapWindow": {
-      "Title": "Trappola: {name}",
-      "HintSave": "La trappola colpisce. Per ogni creatura nella sua area, favorisci il suo tiro salvezza (Vantaggio) oppure no (Svantaggio) in base a come hanno giocato i giocatori, oppure rimuovila; poi attivala.",
-      "HintAttack": "La trappola colpisce. Per ogni creatura nella sua area, favoriscila (il tiro per colpire della trappola contro di lei ha Svantaggio) oppure no (Vantaggio) in base a come hanno giocato i giocatori, oppure rimuovila; poi attivala.",
-      "Nobody": "Non c'è più nessuno nell'area d'effetto.",
-      "Advantage": "Vantaggio",
-      "Normal": "Normale",
-      "Disadvantage": "Svantaggio",
-      "Tier": "Fascia di livello",
-      "Fire": "Attiva la trappola",
-      "Cancel": "Annulla la trappola"
-    },
     "Pack": {
       "Outils": "DAS · Loot & Trade · Strumenti del GM"
     },

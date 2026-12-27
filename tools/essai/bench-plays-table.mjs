@@ -35,7 +35,7 @@ async function trapWindow({ gm, say, id, fr, shoot, reload }) {
   await act(10, 6, word("TrapDelete.Menu"), "await press('yes');", 2500); const back = await reload();
   r = await gm("await until(() => canvas.ready && document.querySelector('.message'), 20000); await wait(1500); const m = [...document.querySelectorAll('.message')].filter(e => e.textContent.includes(args.gone) || e.querySelector('button.dlo-trap-restore')).at(-1); return { text: m?.textContent.replace(/\\s+/g, ' ').trim(), buttons: m?.querySelectorAll('button.dlo-trap-restore').length };", { gone: word("TrapDelete.Expired") });
   say(12, back && !r.buttons && (r.text ?? "").includes(word("TrapDelete.Expired")), r);
-  r = await act(13, 6, word("TrapMenu.Fire"), "const w = await until(() => windows().find(a => a.element.classList.contains('dlo-trap-window'))); w?.element.querySelector('button[data-action=fire]')?.click();", 2500); say(13, heard(r, word("TrapReady.Title", { name: "Piège sans effet" })), r);
+  r = await act(13, 6, word("TrapMenu.Fire"), "", 2500); say(13, heard(r, word("TrapReady.Title", { name: "Piège sans effet" })), r);
   await gm("await Actor.implementation.deleteDocuments(game.actors.filter(a => (a.name === 'Aiguille') && (Date.now() - a._stats.createdTime < 600000)).map(a => a.id)); return true;");   // step 2's own actor: the owner's to delete, says the protocol
 }
 

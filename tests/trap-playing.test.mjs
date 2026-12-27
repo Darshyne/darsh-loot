@@ -13,43 +13,42 @@ const handle = (trap={}) => ({ kind: "container", uuid: UUID, trap: { ...normali
 const ann = { uuid: "Token.a" }, bob = { uuid: "Token.b" };
 
 // Whatever the last test left is given up; going off anew forgets that a GM let the chest open.
-beforeEach(() => { releaseTrap(UUID); startRun("fire", UUID)(); });
+beforeEach(() => { releaseTrap(UUID); startRun(UUID)(); });
 
 describe("a trap being played", () => {
   it("is playing from its start to its end, once at a time", () => {
-    const end = startRun("fire", UUID);
+    const end = startRun(UUID);
     expect(trapPlaying(handle())).toBe(true);
-    expect(startRun("fire", UUID)).toBe(null);
+    expect(startRun(UUID)).toBe(null);
     end();
     expect(trapPlaying(handle())).toBe(false);
   });
 
   it("taken out of play meanwhile, it holds nothing closed any more", () => {
-    const end = startRun("judge", UUID);
+    const end = startRun(UUID);
     expect(trapPlaying(handle())).toBe(true);
     expect(trapPlaying(handle({ masked: true }))).toBe(false);
     end();
   });
 
   it("given up, then played again: the first run's late end does not end the second", () => {
-    const first = startRun("fire", UUID);
+    const first = startRun(UUID);
     releaseTrap(UUID);
     expect(trapPlaying(handle())).toBe(false);
-    const second = startRun("fire", UUID);
+    const second = startRun(UUID);
     first();
     expect(trapPlaying(handle())).toBe(true);
     second();
     expect(trapPlaying(handle())).toBe(false);
   });
 
-  it("released while the GM's window is open: the chest is not closed again, the next time the trap goes off closes it", () => {
-    startRun("fire", UUID)();
-    const judged = startRun("judge", UUID);
+  it("released while it is played: the chest is not closed again, the next time the trap goes off closes it", () => {
+    const played = startRun(UUID);
     expect(trapPlaying(handle())).toBe(true);
     releaseTrap(UUID);
     expect(trapPlaying(handle())).toBe(false);
-    judged();
-    const again = startRun("fire", UUID);
+    played();
+    const again = startRun(UUID);
     expect(trapPlaying(handle())).toBe(true);
     again();
     expect(trapPlaying(handle())).toBe(false);
@@ -60,7 +59,7 @@ describe("a trap being played", () => {
     const doc = { uuid: UUID, documentName: "RegionBehavior", type: "darsh-loot.container", region, parent: region,
       system: { trap: { ...normalizeTrap({ enabled: true }) } }, getFlag: () => undefined };
     const source = { kind: "container", doc, name: "Chest" };
-    const end = startRun("judge", UUID);
+    const end = startRun(UUID);
     expect(() => refuseWhilePlaying(source, { isGM: false })).toThrow("DLO.TrappedTrap.StillPlaying");
     expect(() => refuseWhilePlaying(source, { isGM: true })).not.toThrow();
     expect(() => refuseWhilePlaying({ kind: "corpse", doc }, { isGM: false })).not.toThrow();

@@ -11,7 +11,7 @@
  *  4. an empty compendium actor set off three times: no copy; two different ones at once: one folder;
  *  5. a hazard with nothing to launch: its card all the same, no damage claimed;  6. a trap out of play by the GM's own choice stays out;
  *  7. a zone trap with no actor holding back a tile and a core behavior: the player's token is stopped once, both are released, a second
- *     crossing is free;  8. set off by hand by the GM in a combat, it opens the GM's window, with no pause and nothing in the tracker.
+ *     crossing is free;  8. set off by hand by the GM in a combat (TRP-172): spent, no window, no pause, nothing in the tracker.
  * Everything is found by id. Restored: the setting, the viewed scene; the test scene, actors, stores and combats are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -279,7 +279,7 @@ export default {
     ctx.expect(stopped === 600 && !pitAfter?.tile && !pitAfter?.core && !pitAfter?.armed && pitAfter?.found, `the token stopped on it, the tile and the behavior released, the trap spent (${JSON.stringify([stopped, pitAfter])})`);
     ctx.expect(through === 900, `a second crossing is not stopped (${through})`);
 
-    // 8. Set off by hand in a combat: the GM's window.
+    // 8. Set off by hand in a combat: no window (TRP-172).
     const narrated = await gm(PIT + `
       const { resetTrap, gmFire } = await import(S + "runtime/traps.mjs");
       await resetTrap(zone());
@@ -287,12 +287,11 @@ export default {
       await combat.createEmbeddedDocuments("Combatant", [{ tokenId: args.token, sceneId: scene.id, initiative: 10 }]);
       await combat.activate(); await combat.startCombat(); await wait(500);
       await gmFire(zone());
-      const d = await until(() => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.classList.contains("dlo-trap-window")), 8000);
-      d?.element.querySelector('button[data-action="fire"]')?.click();
-      await wait(1000);
+      await wait(1500);
+      const d = [...foundry.applications.instances.values()].find(a => a.rendered && (a instanceof foundry.applications.api.DialogV2));
       const r = { paused: game.paused, window: !!d, armed: zone().system.armed, combatants: combat.combatants.size, turn: combat.turn };
       await combat.delete(); return r;`);
-    ctx.expect(narrated?.window && !narrated.paused && narrated.combatants === 1 && narrated.turn === 0 && !narrated.armed, `set off by hand, nothing to launch: the GM's window, no pause, no line in the tracker (${JSON.stringify(narrated)})`);
+    ctx.expect(narrated && !narrated.window && !narrated.paused && narrated.combatants === 1 && narrated.turn === 0 && !narrated.armed, `set off by hand, nothing to launch: spent, no window, no pause, no line in the tracker (${JSON.stringify(narrated)})`);
 
   }
 };

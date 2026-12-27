@@ -15,7 +15,7 @@ const TRAP_WINDOW = {
     { who: "MJ", do: "Clic droit sur la zone « 10–12 », puis « {{TrapDelete.Menu}} ». Confirmez.", see: "« {{TrapDelete.Done|count=1}} »" },
     { who: "MJ", do: "Dans le tchat, cliquez « {{TrapDelete.RestoreButton}} ».", see: "« {{TrapDelete.Restored}} » La zone est de retour." },
     { who: "MJ", do: "Supprimez-le encore, puis appuyez sur F5. Regardez le même message du tchat.", see: "Le bouton a disparu. « {{TrapDelete.Expired}} »" },
-    { who: "MJ", do: "Clic droit sur la zone « 13 », puis « {{TrapMenu.Fire}} », puis « {{TrapWindow.Fire}} ».", see: "« {{TrapReady.Title|name=Piège sans effet}} »" }
+    { who: "MJ", do: "Clic droit sur la zone « 13 », puis « {{TrapMenu.Fire}} ».", see: "« {{TrapReady.Title|name=Piège sans effet}} »" }
   ]
 };
 

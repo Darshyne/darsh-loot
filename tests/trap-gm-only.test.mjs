@@ -31,7 +31,7 @@ beforeEach(() => {
 
 describe("a player's request", () => {
   it("to release a chest: refused, still held", async () => {
-    const end = startRun("fire", UUID);
+    const end = startRun(UUID);
     await expect(query("releaseTrap", { target: UUID }, player)).rejects.toThrow("DLO.TrapCreate.GmOnly");
     expect(trapPlaying(trapHandle(chest))).toBe(true);
     expect(chat).toHaveLength(0);
@@ -53,12 +53,12 @@ describe("a GM's release", () => {
     game.users.push(here);
     await query("releaseTrap", { target: UUID }, gm);
     expect(notes).toHaveLength(0);
-    const end = startRun("fire", UUID);
+    const end = startRun(UUID);
     await query("releaseTrap", { target: UUID }, gm);
     expect(trapPlaying(trapHandle(chest))).toBe(false);
     expect([notes.length, chat.length]).toEqual([1, 0]);
     end();
-    const again = startRun("fire", UUID);
+    const again = startRun(UUID);
     await query("releaseTrap", { target: UUID, reset: true }, gm);
     expect([notes.length, chat.length]).toEqual([1, 0]);
     game.users.splice(game.users.indexOf(here), 1);

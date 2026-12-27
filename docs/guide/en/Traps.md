@@ -139,11 +139,14 @@ Distances are in feet, converted automatically on a metric scene.
 The trap strikes **at once**, in a combat as out of one, and the engine resolves the save or the attack against each creature in the
 area. No combat starts, the game is not paused, the turn order is not touched.
 
-**Set off by hand** ("Set off the trap", in the GM menu below), it first opens a window: for each creature **in the area at that
-moment**, **Advantage**, **Normal** or **Disadvantage** depending on what the players did, or remove it; choose the level tier, then
-**"Launch the trap"**.
+**Set off by hand** ("Set off the trap", in the GM menu below), it strikes at once too, with no window:
 
-![The GM window when the GM sets a trap off by hand](images/en/piege-fenetre-mj.webp)
+- a zone: the creatures **in the area at that moment**. Nobody? The trap goes off all the same, and the chat says so;
+- its attack's own area (a cone, a line): the GM **aims**, unless the shot already has a direction;
+- only whoever sets it off: the creatures the GM has **targeted**, else the creature the GM **clicks** (right click or Escape: give up, the
+  trap stays armed).
+
+**Alt + click** on "Set off the trap" gives the trap's attack roll Advantage, **Ctrl + click** Disadvantage.
 
 ## The GM menu
 

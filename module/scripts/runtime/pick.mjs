@@ -10,8 +10,11 @@
 import { loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
-import { tokensAt, regionUnder } from "../adapter/under.mjs";
+import { tokensAt, seen, regionUnder } from "../adapter/under.mjs";
 import { pointSegmentDistance } from "../core/hidden.mjs";
+
+/** Ends the choice waiting on this client with no answer; null: none is waiting. */
+let giveUp = null;
 
 /** Les champs qui désignent un endroit, par type de comportement : nom du champ → types de documents acceptés. */
 const PICKS = {
@@ -71,20 +74,27 @@ function placeAt(point, types) {
  * @param {string} prompt          lang key (after `DLO.`) of the notification that says what to click
  * @param {Application|null} app
  * @param {Function} choose        point → answer
+ * @param {{ stay?: boolean }} [options]   `stay`: the notification and a crosshair stay until it is over, and a click whose answer is null
+ *   does not end it (TRP-172)
  */
-function awaitMapClick(prompt, app, choose) {
+function awaitMapClick(prompt, app, choose, { stay=false }={}) {
+  giveUp?.();   // one choice at a time
   return new Promise(resolve => {
     const view = canvas.app.view;
     app?.minimize?.();
-    ui.notifications.info(loc(prompt));
+    const notice = ui.notifications.info(loc(prompt), { permanent: stay });
+    if ( stay ) view.classList.add("dlo-picking");
     // Sur `window`, en capture : avant les écouteurs du document (la souris du moteur, la nôtre), qui prendraient le clic pour eux.
     const done = answer => {
       window.removeEventListener("pointerdown", onDown, true);
       window.removeEventListener("contextmenu", block, true);
       window.removeEventListener("keydown", onKey, true);
+      giveUp = null;
+      if ( stay ) { view.classList.remove("dlo-picking"); notice?.remove?.(); }
       app?.maximize?.();
       resolve(answer);
     };
+    giveUp = () => done(null);
     const block = event => {
       if ( event.target !== view ) return;
       event.preventDefault();
@@ -94,7 +104,8 @@ function awaitMapClick(prompt, app, choose) {
       if ( event.target !== view ) return;
       block(event);
       if ( event.button !== 0 ) return done(null);
-      done(choose(canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY })) ?? null);
+      const answer = choose(canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY })) ?? null;
+      if ( (answer !== null) || !stay ) done(answer);
     };
     const onKey = event => {
       if ( event.key !== "Escape" ) return;
@@ -133,6 +144,25 @@ export function pickPoint(prompt) {
   if ( !canvas.ready ) return Promise.resolve(null);
   return awaitMapClick(prompt, null, point => ({ x: Math.round(point.x), y: Math.round(point.y) }));
 }
+
+/**
+ * TRP-172: waits for a click on a creature of the viewed scene. A click beside one says so and goes on waiting; a right click, Escape or
+ * another scene gives up (null).
+ * @param {string} prompt   lang key (after `DLO.`) of the notification, up as long as the choice
+ * @param {(t: Token) => boolean} keep
+ * @returns {Promise<Token|null>}
+ */
+export function pickCreature(prompt, keep) {
+  if ( !canvas.ready ) return Promise.resolve(null);
+  return awaitMapClick(prompt, null, point => {
+    const token = tokensAt(point, t => seen(t) && keep(t))[0] ?? null;
+    if ( !token ) ui.notifications.warn(loc("Pick.NoCreature"));
+    return token;
+  }, { stay: true });
+}
+
+/** Is a choice on the map waiting on this client (read by the scenarios)? */
+export const pickOpen = () => !!giveUp;
 
 /**
  * Ajoute un bouton « Choisir sur la carte » à côté de chacun de ces champs du formulaire. Le champ reçoit l'UUID choisi (un champ
@@ -175,4 +205,5 @@ function onRenderBehaviorConfig(app, html) {
 
 export function registerPick() {
   route("renderRegionBehaviorConfig", "pick on the map", onRenderBehaviorConfig);
+  route("canvasTearDown", "pick on the map: the scene is left", () => giveUp?.());
 }

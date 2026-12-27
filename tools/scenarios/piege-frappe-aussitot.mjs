@@ -1,10 +1,9 @@
 /**
- * TRP-151, TRP-166, TRP-32: a trap set off by a real PLAYER client, whose own token walks into its square.
+ * TRP-151, TRP-166, TRP-172: a trap set off by a real PLAYER client, whose own token walks into its square.
  *  1. out of combat: it strikes at once. No combat, no pause, no GM's window, nobody Surprised; the damage is applied; what the player's
  *     chat and notices show is recorded;
  *  2. in a running combat: the same, struck at once, no window; the turn order untouched, no line for the trap in the tracker;
- *  3. in that combat, the GM's own « Set off the trap » (the menu's entry): the GM's window, nothing struck and no window at the player's
- *     until « Launch the trap ».
+ *  3. in that combat, the GM's own « Set off the trap » (the menu's entry): struck at once too, no window on either side.
  * Restored: the viewed scene, the pause; the test documents are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -16,7 +15,7 @@ const TOOLS = `
   const hero = () => scene.tokens.get(args.token);
   const hp = () => game.actors.get(args.hero).system.attributes.hp.value;
   const here = () => game.combats.filter(c => c.scene?.id === args.scene);
-  const windowed = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.classList.contains("dlo-trap-window"));
+  const windowed = () => [...foundry.applications.instances.values()].find(a => a.rendered && (a instanceof foundry.applications.api.DialogV2));
   const world = () => ({ hp: hp(), combats: here().length, paused: game.paused, window: !!windowed(), surprised: hero().actor.statuses.has("surprised"),
     order: here()[0]?.turns.map(t => t.name) ?? null, round: here()[0]?.round ?? null, turn: here()[0]?.turn ?? null });`;
 
@@ -41,7 +40,7 @@ const WALK = `
     opened: [...foundry.applications.instances].filter(([id, a]) => !windows.has(id) && a.rendered).map(([, a]) => a.constructor.name + ": " + a.title) };`;
 
 export default {
-  name: "loot — TRP-151: TRP-166: a trap set off by a player strikes at once, in a combat too; only the GM's « Set off » opens the GM's window",
+  name: "loot — TRP-151: TRP-166: a trap set off by a player strikes at once, in a combat too, as the GM's « Set off »: never a window",
   players: true,
 
   async run(ctx) {
@@ -112,16 +111,12 @@ export default {
     ctx.expect(seen2.hp === 195 && seen2.chat.length > 0 && !seen2.opened.length, `the player reads it in the chat, no window (${show([seen2.chat, seen2.opened])})`);
 
     // 3. The GM's own « Set off », the walker still standing in the square.
-    const asked = await gm(`
+    const hand = await gm(`
       const { gmTrapEntries } = await import("/modules/darsh-loot/scripts/runtime/traps.mjs");
       const entry = gmTrapEntries(fromUuidSync(args.trap)).find(e => e.label === game.i18n.localize("DLO.TrapMenu.Fire"));
-      await entry?.run(new Event("click")); await until(windowed, 5000); await wait(1500); return { entry: !!entry, ...world() };`);
-    const meanwhile = await player(`return { ...world(), dialogs: [...foundry.applications.instances.values()].filter(a => a.rendered && (a instanceof foundry.applications.api.DialogV2)).map(a => a.title) };`);
-    ctx.expect(asked.entry && asked.window && asked.hp === 195 && untouched(asked), `« Set off »: the GM's window, nothing struck yet (${show(asked)})`);
-    ctx.expect(meanwhile.hp === 195 && !meanwhile.window && !meanwhile.dialogs.length, `the player meanwhile: not hurt, no window (${show(meanwhile)})`);
-    if ( !asked.window ) return;
-    const struck = await gm(`windowed().element.querySelector('button[data-action="fire"]')?.click();
-      await until(() => hp() < 195, 15000); await wait(1000); return world();`);
-    ctx.expect(struck.hp === 190 && !struck.window && untouched(struck), `launched: struck, still no line in the tracker (${show(struck)})`);
+      await entry?.run(new Event("click")); await until(() => hp() < 195, 8000); await wait(1000); return { entry: !!entry, ...world() };`);
+    const meanwhile = await player("return world();");
+    ctx.expect(hand.entry && !hand.window && hand.hp === 190 && untouched(hand), `« Set off »: struck at once, no window, no line in the tracker (${show(hand)})`);
+    ctx.expect(meanwhile.hp === 190 && !meanwhile.window, `the player: hurt, no window (${show(meanwhile)})`);
   }
 };

@@ -152,6 +152,24 @@ export const engineGivenTargetsMessage = (targetModes=null) => ({ data: { flags:
 } } } });
 
 /**
+ * TRP-172: the engine's menu draws an entry's icon and label only. The entries that carry a `title` get it as their button's tooltip once
+ * the menu is drawn (it is, before the next frame). To drop the day the engine draws it itself: a title already there is left alone.
+ * @template {{ label: string, title?: string }} E
+ * @param {E[]} entries
+ * @returns {E[]}  the same entries
+ */
+export function engineMenuTips(entries) {
+  const tips = new Map(entries.filter(e => e.title).map(e => [e.label, e.title]));
+  if ( tips.size ) globalThis.requestAnimationFrame?.(() => {
+    for ( const button of document.querySelectorAll(`.${ENGINE_ID}-menu > button`) ) {
+      const tip = tips.get(button.textContent.trim());
+      if ( tip && !button.title ) button.title = tip;
+    }
+  });
+  return entries;
+}
+
+/**
  * TRP-157: an attack rolled by a trap token is judged as a trap's without a token: what the engine added for the place, the sight and
  * the condition of its « attacker » is taken off (Advantage of an attacker nobody sees, a creature next to it…), at the end of
  * `dnd5e.preRollAttackV2`. Kept: a reaction played against the roll, and the Advantage or Disadvantage the GM gave per target.

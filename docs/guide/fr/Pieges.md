@@ -145,11 +145,14 @@ Les distances sont en pieds, converties toutes seules sur une scène en mètres.
 Le piège frappe **aussitôt**, en combat comme hors combat, et le moteur résout la sauvegarde ou l'attaque contre chaque créature de la
 zone d'effet. Aucun combat ne commence, le jeu n'est pas mis en pause, l'ordre d'initiative ne change pas.
 
-**Déclenché à la main** (« Déclencher le piège », dans le menu du MJ ci-dessous), il ouvre d'abord une fenêtre : pour chaque créature
-**dans la zone à ce moment**, **Avantage**, **Normal** ou **Désavantage** selon ce que les joueurs ont fait, ou la retirer ; choisissez
-la tranche de niveaux, puis **« Lancer le piège »**.
+**Déclenché à la main** (« Déclencher le piège », dans le menu du MJ ci-dessous), il frappe tout de suite aussi, sans fenêtre :
 
-![La fenêtre du MJ quand il déclenche un piège à la main](images/fr/piege-fenetre-mj.webp)
+- une zone : les créatures **dans la zone à ce moment**. Personne ? Le piège se déclenche quand même, et le tchat le dit ;
+- la zone de sa propre attaque (un cône, une ligne) : le MJ **vise**, sauf si une direction est déjà donnée au tir ;
+- la seule créature qui le déclenche : les créatures que le MJ a **ciblées**, sinon la créature qu'il **clique** (clic droit ou Échap :
+  renoncer, le piège reste armé).
+
+**Alt + clic** sur « Déclencher le piège » donne l'Avantage au jet d'attaque du piège, **Ctrl + clic** le Désavantage.
 
 ## Le menu du MJ
 

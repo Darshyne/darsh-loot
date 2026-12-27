@@ -1025,18 +1025,6 @@
       "GateTextUse": "Você avistou uma armadilha em {name}. O que faz?",
       "GateUse": "Usar mesmo assim"
     },
-    "TrapWindow": {
-      "Title": "Armadilha: {name}",
-      "HintSave": "A armadilha vai atingir os alvos. Para cada criatura na área, favoreça sua salvaguarda (Vantagem) ou não (Desvantagem), conforme as ações dos jogadores, ou remova-a; em seguida, acione a armadilha.",
-      "HintAttack": "A armadilha vai atingir os alvos. Para cada criatura na área, favoreça-a (a jogada de ataque da armadilha contra ela tem Desvantagem) ou não (Vantagem), conforme as ações dos jogadores, ou remova-a; em seguida, acione a armadilha.",
-      "Nobody": "Não há mais ninguém na área de efeito.",
-      "Advantage": "Vantagem",
-      "Normal": "Normal",
-      "Disadvantage": "Desvantagem",
-      "Tier": "Faixa de níveis",
-      "Fire": "Acionar a armadilha",
-      "Cancel": "Cancelar a armadilha"
-    },
     "Pick": {
       "Button": "Selecionar no mapa",
       "PromptRegion": "Clique em uma região no mapa (clique direito ou Escape: cancelar).",
