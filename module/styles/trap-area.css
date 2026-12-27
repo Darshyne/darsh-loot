@@ -1,6 +1,8 @@
 /* DAS · Loot & Trade — lot 4b, kept out of darsh-loot.css (over 500 lines). A new styles entry: the world must be relaunched. */
 /* Lot 4b: the « Area hit » block of the trap window (one-click layouts, small grids, legend) */
-.dlo-trap-editor .dlo-trap-sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); gap: 6px; }
+.dlo-trap-editor .dlo-trap-sizes { display: grid; grid-template-columns: repeat(auto-fill, minmax(136px, 1fr)); gap: 6px; }
+/* TRP-178: a chest's or a door's labels name the object: three columns, one line each. */
+.dlo-trap-editor .dlo-trap-sizes.dlo-wide { grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); }
 .dlo-trap-editor .dlo-trap-sizes button { display: flex; flex-direction: column; align-items: center; justify-content: space-between; gap: 4px;
   min-height: 92px; height: auto; padding: 6px 4px; line-height: 1.2; white-space: normal; font-size: var(--font-size-12, 12px); }
 .dlo-trap-editor .dlo-trap-sizes button.active { box-shadow: 0 0 0 2px var(--dnd5e-color-gold) inset; font-weight: bold; }

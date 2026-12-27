@@ -1891,20 +1891,20 @@
     },
     "TrapArea": {
       "Layout": {
-        "opener": "Seulement la créature qui ouvre",
-        "openerAround": "La créature qui ouvre et ses voisines",
+        "opener": "La créature qui ouvre",
+        "openerAround": "Avec ses voisines",
         "single": "La case seule",
-        "area3": "1 case autour (3 × 3)",
-        "area5": "2 cases autour (5 × 5)",
+        "area3": "Carré de 3 × 3",
+        "area5": "Carré de 5 × 5",
         "cross": "En croix",
-        "ring": "Autour, pas dessus (statue, autel)",
+        "ring": "Tout autour",
         "pit": "Fosse de 2 × 2",
         "line": "Ligne de {n} cases",
-        "corridor": "Couloir, {n} de chaque côté",
+        "corridor": "Couloir, {n} par côté",
         "cone": "Cône de {n} cases",
-        "custom": "Autre forme (vue avancée)",
-        "front": "Ligne de {n} cases devant {obj}",
-        "frontCone": "Cône de {n} cases devant {obj}",
+        "custom": "Autre forme",
+        "front": "Ligne de {n} devant {obj}",
+        "frontCone": "Cône de {n} devant {obj}",
         "sides": "Des deux côtés de la porte",
         "around3": "Autour {obj} (3 × 3)",
         "around5": "Autour {obj} (5 × 5)"
@@ -1913,10 +1913,10 @@
       "Hint": "Un clic choisit la forme de la zone d'effet, autour du déclencheur ou à partir de la créature qui ouvre. Rien n'est écrit avant « Enregistrer ».",
       "Hex": {
         "single": "L'hexagone seul",
-        "area3": "1 hexagone autour",
-        "area5": "2 hexagones autour",
-        "around3": "1 hexagone autour {obj}",
-        "around5": "2 hexagones autour {obj}"
+        "area3": "1 rang autour",
+        "area5": "2 rangs autour",
+        "around3": "1 rang autour {obj}",
+        "around5": "2 rangs autour {obj}"
       },
       "Object": {
         "container": {

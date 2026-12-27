@@ -1891,20 +1891,20 @@
     },
     "TrapArea": {
       "Layout": {
-        "opener": "Only the opener",
-        "openerAround": "The opener and their neighbours",
+        "opener": "The opener",
+        "openerAround": "With their neighbours",
         "single": "The square alone",
-        "area3": "1 square around (3 × 3)",
-        "area5": "2 squares around (5 × 5)",
+        "area3": "3 × 3 square",
+        "area5": "5 × 5 square",
         "cross": "A cross",
-        "ring": "Around, not on it (statue, altar)",
+        "ring": "All around",
         "pit": "2 × 2 pit",
         "line": "Line of {n} squares",
-        "corridor": "Corridor, {n} on each side",
+        "corridor": "Corridor, {n} a side",
         "cone": "Cone of {n} squares",
-        "custom": "Other shape (advanced view)",
-        "front": "Line of {n} squares in front of {obj}",
-        "frontCone": "Cone of {n} squares in front of {obj}",
+        "custom": "Other shape",
+        "front": "Line of {n} from {obj}",
+        "frontCone": "Cone of {n} from {obj}",
         "sides": "Both sides of the door",
         "around3": "Around {obj} (3 × 3)",
         "around5": "Around {obj} (5 × 5)"
@@ -1913,10 +1913,10 @@
       "Hint": "One click lays out what the trap hits around its trigger, or from the opener. Nothing is written before « Save ».",
       "Hex": {
         "single": "The hex alone",
-        "area3": "1 hex around",
-        "area5": "2 hexes around",
-        "around3": "1 hex around {obj}",
-        "around5": "2 hexes around {obj}"
+        "area3": "1 ring around",
+        "area5": "2 rings around",
+        "around3": "1 ring around {obj}",
+        "around5": "2 rings around {obj}"
       },
       "Object": {
         "container": {

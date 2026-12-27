@@ -15,7 +15,7 @@
   {{#if area.layouts}}<p class="dlo-trap-shapes">{{localize "DLO.TrapToken.Shapes"}}</p>{{/if}}
   {{/if}}
   {{#if area.layouts}}
-  <div class="dlo-trap-sizes">
+  <div class="dlo-trap-sizes{{#if area.opener}} dlo-wide{{/if}}">
     {{#each area.layouts}}
       <button type="button" data-action="areaLayout" data-layout="{{id}}" data-part="{{../area.part}}" aria-pressed="{{#if chosen}}true{{else}}false{{/if}}"
               class="{{#if chosen}}active{{/if}}" {{#if disabled}}disabled{{/if}}>
