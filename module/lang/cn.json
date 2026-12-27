@@ -310,7 +310,6 @@
       "InCombat": "战斗期间无法扒窃。",
       "AlreadyTried": "你已经尝试过偷取这一件。",
       "Impossible": "此物品无法偷取。",
-      "Success": "得手，没人察觉。",
       "Caught": "{name}抓到你了！",
       "StolenFrom": "偷自{name}",
       "Menu": "扒窃",

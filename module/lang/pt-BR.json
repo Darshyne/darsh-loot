@@ -279,7 +279,6 @@
       "InCombat": "Não é possível durante o combate.",
       "AlreadyTried": "Você já tentou pegar esse item.",
       "Impossible": "Este item não pode ser roubado.",
-      "Success": "Conseguiu sem ser percebido.",
       "Caught": "{name} percebeu o furto!",
       "StolenFrom": "Roubado de {name}",
       "Menu": "Bater carteira",

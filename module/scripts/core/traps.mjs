@@ -185,7 +185,6 @@ export function firedUpdate(trap, now) {
 
 /* ---- pièges v2 (étape 11) ---- */
 
-/** Les tailles dnd5e, de la plus petite à la plus grande (`CONFIG.DND5E.actorSizes`), recopiées pour rester pur. */
 /**
  * 2026-10-28 (demande de l'utilisateur) : un piège est un objet (DMG 2024, « Objects ») — immunisé aux dégâts de poison et psychiques,
  * et aux états qu'un objet ne peut pas subir (tout sauf Invisible). Les immunités du MJ restent ; on n'ajoute que ce qui manque.
@@ -209,6 +208,7 @@ export function objectImmunities(di=[], ci=[], known=null) {
   return update;
 }
 
+/** The dnd5e sizes, from the smallest to the largest (`CONFIG.DND5E.actorSizes`), copied here so that this file stays pure. */
 export const SIZES = Object.freeze(["tiny", "sm", "med", "lg", "huge", "grg"]);
 
 /**

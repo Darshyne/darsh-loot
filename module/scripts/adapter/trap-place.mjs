@@ -1,7 +1,7 @@
 /**
  * Lot 5 (TRP-47, TRP-48, TRP-99): what stands on a square of the viewed scene, at its viewed level — the traps one of whose elements
- * (token, trigger, origin, effect area) is under a point, and the container there. Read by the GM's cell menu (reopen a trap, « Create a
- * trap here » only on an empty square) and by the creation gestures (a square already holding something asks first).
+ * (token, trigger, origin, effect area) is under a point, and the container there. Read by the GM's cell menu (reopen a trap, a
+ * trapped container) and by the creation gestures (a square already holding something asks first).
  * The viewed scene only: a region's `viewed` and a tile's levels are read against `canvas.level`.
  */
 import { MODULE_ID } from "../shared.mjs";

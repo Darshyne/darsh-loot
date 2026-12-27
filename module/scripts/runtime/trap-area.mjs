@@ -316,9 +316,8 @@ export async function writeArea(carrier, draft, area, op, part="effect") {
   }
   const named = { name: draft.label || carrier.doc.name || loc("TrapEditor.TitleBare") };
   const name = token ? loc((part === "trigger") ? "TrapToken.TriggerName" : "TrapToken.EffectName", named) : loc("TrapArea.RegionName", named);
-  // A masked trap's new area is hidden too, or it would show the trap to the players (review of lot 4b, point 5). This reads the SAVED
-  // state: the window does not edit « masked » today. Lot 4c (« Disabled (out of play) » in the same window) must read its draft
-  // value here too, or a mask changed in the same « Save » is missed — `draft.masked` is read already, should it come.
+  // A masked trap's new area is hidden too, or it would show the trap to the players (review of lot 4b, point 5). The window
+  // does not edit « out of play »: it is read on the scene (`draft.masked` would count too).
   const hidden = (draft.masked === true) || trapMasked(trapHandle(carrier.doc));
   const [region] = await carrier.scene.createEmbeddedDocuments("Region", [{ name, color: (part === "trigger") ? pieceCss("trigger") : AREA_COLOR, shapes, levels: levelsOf(carrier),
     hidden, flags: { [MODULE_ID]: { layout } } }], { ...OUT_OF_HISTORY });

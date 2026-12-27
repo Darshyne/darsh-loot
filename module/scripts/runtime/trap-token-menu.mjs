@@ -11,14 +11,11 @@
 import { loc } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
-
 import { shotEntries } from "./trap-shot.mjs";
-
 import { maskTrapEntries } from "./trap-mask.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
 import { zoneCopyEntries } from "./trap-to-token-back.mjs";
 import { setTrapState } from "./trap-token-state.mjs";
-
 import { knownOf, sightChanges } from "../core/trap-token-state.mjs";
 
 /** Shown to the players, or hidden from them — nothing to show or hide out of play —, then in or out of play. */

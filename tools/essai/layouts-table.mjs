@@ -1,5 +1,5 @@
 /** Test scenes 4 to 7: the trap window, the right-click menu, tokens on loot, movement and combat. The steps are in steps-table.mjs. */
-import { CORE, LOOT, chest, door, hidden, lever, spot, token, wall, wallUuid, wallsAround, zone } from "./kit.mjs";
+import { CORE, chest, door, hidden, lever, spot, token, wall, wallUuid, wallsAround, zone } from "./kit.mjs";
 
 const TRAP_WINDOW_PLAN = {
   key: "fenetre", cols: 16, rows: 9,
