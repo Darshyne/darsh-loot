@@ -757,6 +757,12 @@
         "Title": "{name} searches the surroundings (rolls hidden from the players)",
         "TitleAimed": "{name} searches {object} for traps (rolls hidden from the players)",
         "Roll": "{skill}: {total}",
+        "RollAdded": "{skill}: {total} (without the addition: {before})",
+        "Added": {
+          "die": "Die added to every roll: {die} ({formula}), +{total}",
+          "reroll": "Added to every roll: {die}, d20 rerolled, better result kept",
+          "set": "Added to every roll: {die}, d20 replaced by {total}"
+        },
         "Thing": "{thing}, {skill} DC {dc}: {outcome}",
         "Named": "{kind} \"{name}\"",
         "None": "Nothing hidden within reach.",

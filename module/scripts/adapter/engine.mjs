@@ -80,8 +80,9 @@ export const NOISE_HOOK = `${ENGINE_ID}.noise`;
 
 /**
  * Core#327: the engine's Search action was used, on the searcher's client, after its Perception roll: `({ actor, token, roll,
- * total, found, alsoFound })`. With "One Search" on, the surroundings are judged with that same total. A promise pushed into `alsoFound`, at
- * once, and resolved to true: something was found, the engine does not say « finds nothing » (an older engine has no `alsoFound`).
+ * total, found, alsoFound, die })`. With "One Search" on, the surroundings are judged with that same total. A promise pushed into `alsoFound`, at
+ * once, and resolved to true: something was found, the engine does not say « finds nothing » (an older engine has no `alsoFound`). `die`: what the player
+ * chose to add to this search, already in `total`, for `engineSearchDie.roll`; never shown to a player.
  */
 export const SEARCHED_HOOK = `${ENGINE_ID}.searched`;
 
@@ -114,6 +115,18 @@ export const isEngineSearch = activity => activity?.item?.flags?.[ENGINE_ID]?.ba
  * the skill and the total to the player (its spec VIS-175). An older engine ignores the mark and still offers.
  */
 export const engineHiddenRoll = () => ({ [ENGINE_ID]: { hidden: true } });
+
+/**
+ * OBJ-60: the engine's window « Search: add a die? » (its VIS-177 to VIS-182, `api.searchDie`). An older engine has none: no window, no die.
+ */
+export const engineSearchDie = Object.freeze({
+  /** Would the window open for this character? */
+  available: actor => engineApi()?.searchDie?.available(actor) === true,
+  /** Asks whoever plays the character, and spends the choice; null: a search without a die. */
+  ask: async actor => (await engineApi()?.searchDie?.ask(actor)) ?? null,
+  /** One hidden roll with the choice: `{ roll, total, before }`, or null. */
+  roll: async (actor, skill, die) => (await engineApi()?.searchDie?.roll(actor, skill, die)) ?? null
+});
 
 /** La visée que le moteur attend sur ce client (`api.ui.targeting()`, son §118), ou null — sans le moteur, ou plus ancien : null. */
 export function engineTargeting() {

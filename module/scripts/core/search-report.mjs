@@ -12,6 +12,12 @@ export function searchSkills(things) {
   return Object.keys(HIDDEN_SKILLS).filter(skill => asked.has(skill));
 }
 
+/** The kinds of addition the report can name (`DLO.Hidden.Report.Added.<kind>`). */
+export const ADDED_KINDS = ["die", "reroll", "set"];
+
+/** What was added to a search, as the engine hands it over (or another client sends it back): its kind is one the report can name, or null. */
+export const addedDie = die => (ADDED_KINDS.includes(die?.kind) ? die : null);
+
 /**
  * The outcome of a search for every hidden thing within reach.
  * @param {{ hidden: { skill: string, dc: number }, tried: string[] }[]} things

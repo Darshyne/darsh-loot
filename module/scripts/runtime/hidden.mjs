@@ -16,9 +16,9 @@ import { feetToSceneUnits } from "../core/units.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { passiveFinds, searchReach, searchWait, withTry, revealWall, discoveryKey, normalizeHidden, HIDDEN_SKILLS } from "../core/hidden.mjs";
-import { searchSkills, judgeSearch, untried } from "../core/search-report.mjs";
+import { searchSkills, judgeSearch, untried, addedDie } from "../core/search-report.mjs";
 import { concealedThings, reaches, passiveScore, playerToken, wallHidden, readersOf } from "../adapter/hidden.mjs";
-import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch } from "../adapter/engine.mjs";
+import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch, engineSearchDie } from "../adapter/engine.mjs";
 import { concealedTraps } from "../adapter/trapped.mjs";
 import { aimable, aimScene, aimDistance, aimName } from "./search-aim.mjs";
 import { isDasZone, syncRegion, syncTrapParts } from "./concealed-regions.mjs";
@@ -149,10 +149,11 @@ async function onMoveToken(token, changes) {
  * « Fouiller les environs » pour ce token : chez le MJ, chaque objet caché à portée (rayon arrêté par les murs) est testé
  * avec sa compétence, jet caché au joueur ; le joueur ne reçoit que « Vous remarquez … » ou « Vous ne remarquez rien de
  * spécial ».
+ * `die` (OBJ-60): what the engine's window added, already in `perception`.
  * `waited`: announced, and its bar run, before the engine's roll (`waitForSearchBar`).
  * TRP-114: `aim`, a container or a door — « Search for traps »: the same search for that one object.
  */
-export async function requestSearch(token, { perception=null, aim=null, waited=false }={}) {
+export async function requestSearch(token, { perception=null, aim=null, waited=false, die=null }={}) {
   if ( !token ) { ui.notifications.warn(loc("Window.NoLooter")); return null; }
   // Core#327 ("One Search", runtime/search-merged.mjs): Loot's own entries use the engine's Search item, which comes back here with its total.
   if ( (perception === null) && setting("searchMerge") && engineSearchItem(token.actor) ) {
@@ -165,8 +166,10 @@ export async function requestSearch(token, { perception=null, aim=null, waited=f
   if ( !waited ) await announceSearch(token, aim);
   // The GM gets the search as it starts, waits for its whole duration, then rolls (OBJ-51, `search`). Moving interrupts it, on both sides.
   const delayMs = waited ? 0 : searchDuration() * 1000;
+  // OBJ-60: the GM's client asks this player what to add to the search, an ally may be asked too: no « the GM has not answered » meanwhile.
+  const choice = ((perception === null) && engineSearchDie.available(token.actor)) ? DIE_CHOICE_MS : 0;
   const [result, done] = await Promise.all([
-    askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, delayMs, perception, aim: aim?.uuid ?? null }, { timeout: delayMs + 20000 }),
+    askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, delayMs, perception, aim: aim?.uuid ?? null, die }, { timeout: delayMs + 20000 + choice }),
     waited || searchDelay(token)
   ]);
   if ( !done || result?.interrupted ) { ui.notifications.info(loc("Hidden.Interrupted", { name: token.name })); return null; }
@@ -188,6 +191,9 @@ export async function waitForSearchBar(token, aim=null) {
   const marked = await askGM(SEARCH_QUERY, handleSearch, { token: token.uuid, mark: true, aim: aim?.uuid ?? null });
   return !!marked || !aim;
 }
+
+/** How long the choice of a die may take (the engine's window, then an ally's). */
+const DIE_CHOICE_MS = 90000;
 
 /** La durée d'une fouille, en secondes réelles : le réglage hors combat, rien en combat (l'action suffit). */
 const searchDuration = () => ((game.combat?.started === true) ? 0 : Math.max(0, Number(setting("searchDuration")) || 0));
@@ -299,7 +305,7 @@ function inReach(token, aim) {
   return hiddenThings(scene).filter(thing => (!aim || (thing.doc.uuid === aim)) && reaches(token, thing, searchReach(inSceneUnits(thing.hidden, scene), radius)));
 }
 
-async function search(token, { delayMs=0, perception=null, aim=null, marked=null }) {
+async function search(token, { delayMs=0, perception=null, aim=null, marked=null, die=null }) {
   const actor = token.actor, scene = token.parent;
   const merged = (setting("searchMerge") === true) && Number.isFinite(perception);   // Core#327: the engine spent the action, rolled Perception
   // En combat, la fouille est l'action Observation (PHB 2024) : le moteur dit si elle est possible et la décompte.
@@ -327,12 +333,15 @@ async function search(token, { delayMs=0, perception=null, aim=null, marked=null
     if ( merged ) await keepMisses(actor, atStart, perception, inCombat);
     return { interrupted: true, found: 0 };
   }
-  const things = within();
+  const reached = new Set(within().map(thing => thing.key));
+  // OBJ-60: one window whatever is about to be rolled; what is searched is what was within reach when it opened.
+  const added = addedDie(merged ? die : await engineSearchDie.ask(actor));
+  const things = hiddenThings(scene).filter(thing => reached.has(thing.key));
   // Always a roll, even with nothing hidden: neither the missing dice nor a faster answer gives that away (2026-10-28). One per skill,
   // hidden from the players (OBJ-55 to OBJ-59, runtime/search-rolls.mjs), against the DC of each thing. A try already used is not said to them.
-  const totals = await rollSearch(token, searchSkills(untried(things, actor.id)), merged ? perception : null);
+  const rolled = await rollSearch(token, searchSkills(untried(things, actor.id)), merged ? perception : null, added);
   if ( !inCombat ) await actor.setFlag(MODULE_ID, "lastSearch", searchClock());
-  const verdicts = judgeSearch(things, actor.id, totals);
+  const verdicts = judgeSearch(things, actor.id, rolled.totals);
   let found = 0;
   for ( const { thing, outcome } of verdicts ) {
     if ( outcome === "found" ) { await reveal(thing, token); found++; }
@@ -343,7 +352,7 @@ async function search(token, { delayMs=0, perception=null, aim=null, marked=null
   await feedbackCard(token, loc(found ? "Hidden.FoundCard" : "Hidden.NothingCard", { name: token.name }), {
     kind: found ? "gain" : "ended", icon: "fa-solid fa-magnifying-glass", sound: found ? SOUNDS.discover : null,
     float: loc(found ? "Hidden.FloatFound" : "Hidden.FloatNothing") });
-  await reportSearch(token, totals, verdicts, aim ? fromUuidSync(aim, { strict: false }) : null);
+  await reportSearch(token, rolled, verdicts, aim ? fromUuidSync(aim, { strict: false }) : null, added);
   return { found };
 }
 
