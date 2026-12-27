@@ -29,7 +29,7 @@ import { tileShape } from "../adapter/tile-outline.mjs";
 import { searchableCorpse, lootView } from "../adapter/dnd5e.mjs";
 import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { sourceTile, regionOwnTiles } from "../adapter/trap-origin.mjs";
-import { trappedThings, handleKnown, sourceKnown, allTraps, wallEnds, clickTrapsOn, trapMasked, enterActivated } from "../adapter/trapped.mjs";
+import { trappedThings, handleKnown, sourceKnown, allTraps, wallEnds, clickTrapsOn, trapMasked, enterActivated, isTokenTrap } from "../adapter/trapped.mjs";
 import { trapsToDraw as trapDrawPlan, TRAP_DRAW_COLORS, trapPiecesToDraw, insetOrigins, pieceState, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 import { isHazard } from "../core/hazards.mjs";
 import { trapPieceGraphics } from "./trap-piece-draw.mjs";
@@ -84,9 +84,6 @@ function zonesToDraw(scene) {
 
 /** Une région ou une tuile est-elle sur le niveau affiché, visible pour ce client ? */
 const placeViewed = doc => (["Tile", "Token"].includes(doc.documentName) ? !!doc.object?.visible : !!doc.viewed);
-
-/** A trap token of section 12 (TRP-142): the token is the trap. */
-const isTokenTrap = h => (h.kind === "token") && !!h.trap.effectOn;
 
 /** The traps of the viewed scene, read into the plain records `trapsToDraw` (core/trap-draw.mjs) decides on. */
 function trapStates() {

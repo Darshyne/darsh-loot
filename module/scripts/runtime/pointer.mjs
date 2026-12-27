@@ -26,8 +26,8 @@ import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { corpseSource, containerSource, merchantSource, zoneSource, trapSource, leverSource } from "../adapter/sources.mjs";
 import { requestDisarm, gmTrapEntries } from "./traps.mjs";
 import { closedInCombat, containerEntries, mechanismEntries } from "./thing-entries.mjs";
-import { trapHandle, disarmOffered, isTrapToken, clickTrapsOn } from "../adapter/trapped.mjs";
-import { trapPlaceAt, disarmEntry, trapGroundEntries } from "./trap-ground-menu.mjs";
+import { trapHandle, disarmOffered, isTrapToken, isTokenTrap, clickTrapsOn } from "../adapter/trapped.mjs";
+import { trapPlaceAt, disarmEntry, trapGroundEntries, openSquareMenu } from "./trap-ground-menu.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
 import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting } from "../adapter/engine.mjs";
@@ -122,7 +122,10 @@ function sourceAt(event, { point, tokens, own, enemy }=underMouse(event)) {
   // Un token qu'on ne contrôle pas laisse voir le conteneur dessous (un mort-vivant debout sur les affaires qu'il vient de laisser
   // tomber, §3.4).
   if ( !tokenLayer() ) return null;
-  return marked(groundSourceAt(point), tokens.some(standing));
+  const ground = groundSourceAt(point), covered = tokens.some(standing);
+  // TRP-160: a trap token never takes the click of the creature standing on it; its menu is the right-click's.
+  if ( covered && (ground?.kind === "trap") && isTokenTrap(trapHandle(ground.doc)) ) return null;
+  return marked(ground, covered);
 }
 
 /** What lies on the ground under this point: a container, a zone, a lever, a spotted trap. */
@@ -405,6 +408,7 @@ function onPointerUp(event) {
   if ( !start || (event.button !== 0) || !onBoard(event) ) return;
   if ( Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6 ) return;
   if ( (Date.now() - start.at) > LONG_PRESS_MS ) return;   // appui long : le ping du cœur
+  if ( (start.source.kind === "trap") && isTokenTrap(trapHandle(start.source.doc)) ) return openSquareMenu(event);   // TRP-160
   if ( start.cursor === "go" ) return goThenOpen(start.source, start.looter);
   activate(start.source, start.looter);
 }

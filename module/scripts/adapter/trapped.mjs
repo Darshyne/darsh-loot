@@ -199,6 +199,18 @@ export const handleKnown = h => !!h && !concealed(h.hidden) && !h.trap.disarmed;
  */
 export const sourceKnown = h => !!h && !h.trap.disarmed && (h.source.doc ? !concealed(h.source.hidden) : !concealed(h.hidden));
 
+/** A trap token of section 12 (TRP-142): the token is the trap; one of 0.17 has no `effectOn`. */
+export const isTokenTrap = h => (h?.kind === "token") && !!h.trap.effectOn;
+
+/**
+ * Where such a trap is disarmed from: its trigger (the region of its own squares, or the one the GM drew), and the token when the trigger
+ * is elsewhere — unless the players have no image of it (TRP-148): nothing may lead them to a token they do not see.
+ */
+export function disarmPlaces(h) {
+  const token = (h.triggerRegion !== h.region) && (game.user.isGM || !h.trap.noImage);
+  return [h.triggerRegion, token ? h.token : null].filter(Boolean);
+}
+
 /** Le piège est-il repéré, par son déclencheur ou par sa source ? */
 export const anyKnown = h => handleKnown(h) || sourceKnown(h);
 

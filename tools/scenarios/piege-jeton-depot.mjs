@@ -6,6 +6,7 @@
  *  2. the player sees nothing: no token, no line;
  *  3. a premium trap actor dropped twice: two tokens, one world copy, in the folder of the trap actors;
  *  4. an item marked « trap »: a token of its carrier actor; an ordinary NPC is left to Foundry;
+ *     and every trap placed, a marked beast included, is an object for the engine (no shadow, TRP-162);
  *  5. a creature walks on it: it goes off on that creature alone, not on the one beside it.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -52,18 +53,25 @@ export default {
 
     // 3 and 4. A premium actor, a marked item, an ordinary NPC.
     const others = await gm(`
-      const out = {};
+      const out = { objects: {} };
+      /** TRP-162: an object for the engine, so without a shadow (DAS · Shadows & Ambience reads this flag). */
+      const object = token => token?.getFlag("dnd5e-combat", "object") === true;
+      out.objects.world = object(trap());
       const DMG = "Compendium.dnd-dungeon-masters-guide.actors.Actor.dmgFallingNetTra";
       if ( game.packs.get("dnd-dungeon-masters-guide.actors") ) {
         const actors = game.actors.size;
         const [a, b] = [await drop("Actor", DMG, 650, 450), await drop("Actor", DMG, 850, 450)];
+        out.objects.premium = object(a.token) && object(b.token);
         out.dmg = { tokens: !!a.token && !!b.token, same: a.token?.baseActor === b.token?.baseActor, world: !a.token?.baseActor?.pack, more: game.actors.size - actors,
           folder: !!a.token?.baseActor?.folder?.getFlag(L, "trapActors") || !a.token?.baseActor?.getFlag(L, "trapCopy"), hidden: a.token?.hidden && b.token?.hidden };
       }
       const item = await Item.implementation.create({ name: "DAS test bell trap", type: "equipment", flags: { [L]: { test: true, trap: true } } });
       const m = await drop("Item", item.uuid, 1050, 450);
       out.item = { token: !!m.token, from: m.token?.baseActor?.getFlag(L, "fromItem") === item.uuid };
-      const tokens = scene.tokens.size;
+      out.objects.item = object(m.token);
+      const beast = await Actor.implementation.create({ name: "DAS test marked beast", type: "npc", flags: { [L]: { test: true } }, system: { details: { type: { value: "beast" } } },
+        prototypeToken: { flags: { [L]: { trap: { enabled: true } } } } });
+      out.objects.marked = object((await drop("Actor", beast.uuid, 1450, 450)).token);
       out.npc = { vetoed: (await drop("Actor", args.plain, 1250, 450)).vetoed };
       out.windows = TrapEditor.open.size;
       return out;`);
@@ -73,6 +81,9 @@ export default {
     else ctx.log("premium traps not installed: not checked");
     ctx.expect(others?.item?.token && others.item.from, "an item marked « trap »: a token of its carrier actor");
     ctx.expect(others?.npc?.vetoed === false && others.windows === 0, "an ordinary NPC is left to Foundry; no window opened");
+
+    ctx.expect(others && Object.values(others.objects).every(Boolean) && Object.keys(others.objects).length >= 3,
+      `TRP-162: whatever was dropped, an object for the engine, so no shadow (${JSON.stringify(others?.objects)})`);
 
     // 5. It goes off on whoever sets it off.
     const fired = await gm(`

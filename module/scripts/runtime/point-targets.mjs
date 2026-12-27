@@ -6,7 +6,8 @@
  * The owner's rule: « un loot masqué aux joueurs (hors jeu) ne peut pas être vu avec cette méthode ». A portrait is an existence: for a
  * player, nothing is pushed for a thing out of play, to be found, or out of their sight, nor for a trap not spotted — but a lever
  * that only holds such a trap is a lever everywhere, its portrait included (owner, 2026-12-23). Not declared
- * either: what has its own portrait already — a trapped door, a corpse, a merchant, a trap token. A trapped chest is one portrait.
+ * either: what has its own portrait already — a trapped door, a corpse, a merchant, a trap token this user may point at (the GM: a
+ * player's client is never offered a token of secret disposition, so a spotted trap is declared there, TRP-160). A trapped chest is one portrait.
  * Asked several times per right-click: nothing here but reading.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
@@ -16,7 +17,7 @@ import { containerSource } from "../adapter/sources.mjs";
 import { sceneContainers } from "../adapter/container-behavior.mjs";
 import { clickTrapsOn } from "../adapter/trapped.mjs";
 import { trapsUnder, elementUnder } from "../adapter/trap-place.mjs";
-import { regionUnder } from "../adapter/under.mjs";
+import { regionUnder, offered } from "../adapter/under.mjs";
 import { trapPlacesAt, disarmEntry } from "./trap-ground-menu.mjs";
 import { trapChestEntries } from "./place-menu.mjs";
 import { gmTrapEntries } from "./traps.mjs";
@@ -53,7 +54,7 @@ function trapTargets(token, point, chests) {
   }
   const out = [];
   for ( const { h, place, known } of found.values() ) {
-    if ( chests.has(h.uuid) || (h.token?.object?.visible && elementUnder(h.token, point)) ) continue;   // its chest's portrait, its token's
+    if ( chests.has(h.uuid) || (h.token?.object && offered(h.token.object) && elementUnder(h.token, point)) ) continue;   // its chest's portrait, its token's
     // The trap of a lever is that lever: one portrait, both sets of entries.
     const lever = clickTrapsOn(h.triggerRegion).some(t => t.uuid === h.uuid) ? h.triggerRegion : null;
     // For the Core's unfolded stack (its setting `stackUnfold`, experimental): `area` — the point is only in the trap's zone of effect or on its origin, away

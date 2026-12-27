@@ -28,7 +28,7 @@ import { haltScene } from "./hidden.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf, trapFx } from "../adapter/trap-behavior.mjs";
 import { setsOff } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, disarmOffered, trapDistance, allTraps,
-  isTrapToken, sceneTrapTokens, enterActivated, trapMasked, publicTrapName } from "../adapter/trapped.mjs";
+  isTrapToken, isTokenTrap, disarmPlaces, sceneTrapTokens, enterActivated, trapMasked, publicTrapName } from "../adapter/trapped.mjs";
 import { trapReplacing } from "../adapter/trap-backup.mjs";
 import { trapChecks, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
 import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
@@ -605,6 +605,11 @@ export function knownTrapPlaces(scene) {
   for ( const h of allTraps(scene) ) {
     if ( h.trap.disarmed || disarmRefused(h.trap) || (trapMasked(h) && !game.user.isGM) ) continue;
     if ( (h.kind === "zone") && h.triggerRegion && handleKnown(h) ) out.push({ h, place: h.triggerRegion });
+    // TRP-148, TRP-149: a trap token is pointed at by its squares — the token itself is secret, or not shown to the players at all.
+    if ( isTokenTrap(h) ) {
+      if ( handleKnown(h) ) for ( const place of disarmPlaces(h) ) out.push({ h, place });
+      continue;
+    }
     // 0.17.0 : un token piège repéré se désamorce aussi d'un clic sur lui (ou sur son déclencheur désigné ailleurs).
     if ( (h.kind === "token") && handleKnown(h) ) out.push({ h, place: (h.triggerRegion === h.region) ? h.token : h.triggerRegion });
     if ( h.source.doc && sourceKnown(h) ) out.push({ h, place: h.source.doc });
@@ -625,7 +630,7 @@ export function gmTrapEntries(target) {
   const h = asHandle(target);
   if ( !h || !game.user.isGM ) return [];
   const inMenu = list => list.map(entry => ({ ...entry, group: "trap" }));   // TRP-115: the menu's categories
-  if ( (h.kind === "token") && h.trap.effectOn ) {   // TRP-146
+  if ( isTokenTrap(h) ) {   // TRP-146
     return inMenu(trapTokenEntries(h, { fire: gmFire, reset: resetTrap, settings: t => openTrapEditor(t.doc) }));
   }
   const entries = [
