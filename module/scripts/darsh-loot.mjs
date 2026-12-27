@@ -47,6 +47,7 @@ import { registerTrapRelease } from "./runtime/trap-release.mjs";
 import { registerTrapReady } from "./runtime/trap-ready.mjs";
 import { registerTrapAttackArea } from "./runtime/trap-attack-area.mjs";
 import { registerTrapAim } from "./runtime/trap-aim.mjs";
+import { registerTrapCardInit } from "./runtime/trap-card.mjs";
 import { registerTrapShot } from "./runtime/trap-shot.mjs";
 import { registerTrapSound } from "./runtime/trap-sound.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
@@ -105,6 +106,7 @@ Hooks.once("init", () => {
   registerHiddenInit();
   registerTrapsInit();
   registerTrapDeleteInit();   // their private messages: the chat is drawn before "ready"
+  registerTrapCardInit();   // TRP-171: the players' chat card, for the same reason
   registerTrapCopiesInit();
   registerTrapNoticeInit();   // lot 5d: the one message about trap tokens, once per world
   registerHazards(resolveTrap);   // lot 3d

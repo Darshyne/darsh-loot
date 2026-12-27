@@ -26,7 +26,8 @@ import { settled, flashAttackArea, withoutAttacker } from "./trap-attack-area.mj
 import { aimTrap } from "./trap-aim.mjs";
 import { layAttackArea } from "../adapter/trap-attack-area.mjs";
 import { favourOf, targetModes } from "../core/trap-by-hand.mjs";
-import { victimsByHand, tellNobody } from "./trap-by-hand.mjs";
+import { victimsByHand, tellNobody, publicOwnName } from "./trap-by-hand.mjs";
+import { markTrapCard } from "../adapter/trap-card.mjs";
 import { channel, feedbackCard, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { haltScene } from "./hidden.mjs";
@@ -164,7 +165,7 @@ export async function resolveTrap(h, triggerer, { targets: chosen=null, favour=n
     source: h.source.doc,
     actor: activity.actor, activity, triggerer, targets, kind: h.kind, wall: h.wall, token: h.token ?? null, ...trapFx(h) });
   if ( gm && !targets.length ) await tellNobody(h);   // TRP-172
-  else await useOnTargets(activity, scene, targets, targetModes(favour, activity.type, targets.map(t => t.uuid)), h.token);
+  else await useOnTargets(activity, scene, targets, targetModes(favour, activity.type, targets.map(t => t.uuid)), h);
   return true;
 }
 
@@ -172,7 +173,7 @@ export async function resolveTrap(h, triggerer, { targets: chosen=null, favour=n
  * L'activité utilisée par le MJ sur ces cibles : dnd5e lit les cibles de l'utilisateur au moment de l'utilisation, il faut
  * donc les désigner, sur la scène affichée par le MJ. Ses cibles d'avant lui sont rendues. `given`: each target's mode (core/trap-by-hand.mjs).
  */
-async function useOnTargets(activity, scene, targets, given={}, token=null) {
+async function useOnTargets(activity, scene, targets, given, h) {
   if ( canvas.scene !== scene ) log.warn("trap: the GM is not viewing the trap's scene, the activity goes off without targets");
   const before = [...game.user.targets].map(t => t.id);
   const viewed = canvas.scene === scene;
@@ -181,7 +182,7 @@ async function useOnTargets(activity, scene, targets, given={}, token=null) {
     // Sans gabarit : la zone d'effet est la nôtre. Un piège du DMG 2024 en déclare un (la Statue au souffle de feu : un cône
     // de 15 ft) que dnd5e ferait poser à la souris (activity/mixin.mjs:449-451, `create.measuredTemplate`).
     await activity.use({ ...engineUsageConfig(), consume: false, create: { measuredTemplate: false } }, { configure: false },
-      withoutAttacker(engineGivenTargetsMessage(given), activity, token));
+      markTrapCard(withoutAttacker(engineGivenTargetsMessage(given), activity, h.token), activity, publicOwnName(h)));   // TRP-171
   } finally {
     if ( viewed ) canvas.tokens.setTargets(before.filter(id => canvas.tokens.get(id)), { mode: "replace" });
   }

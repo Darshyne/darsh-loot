@@ -1,0 +1,63 @@
+/**
+ * TRP-171: the chat card of a trap that goes off — whole for the GM, reduced for the players. One message for both: the usage message is
+ * marked as it is made, and a player's client takes the secret parts out of the card before it enters the page (dnd5e's own hook,
+ * `dnd5e.renderChatMessage`, comes before the insertion: they are never in the document, neither folded nor hidden by a style).
+ *
+ * A player keeps: the trap's public name, its image, the roll asked (its buttons), the attack and the damage (dnd5e folds their messages
+ * into the card). Taken out: the description, the flavour, the activation, the properties, the activity's name, and the trap's own name
+ * wherever it is written (TRP-119). It is what the page shows that is reduced: the message document itself still names its item, as
+ * every dnd5e message does.
+ */
+import { MODULE_ID, loc } from "../shared.mjs";
+
+const FLAG = "trapCard";
+/** dnd5e 6.1 `templates/chat/parts/card-face.hbs`, and the sheet's description of an older card. */
+const SECRET = [".card-description", ".card-flavor", ".card-header .subtitle", ".card-header .chevron", ".card-header .activity-icon", ".supplement",
+  ".icon-row:has(> .fa-tag)", ".description.collapsible", ".message-sender .subtitle"].join(", ");
+const ATTRIBUTES = ["alt", "title", "aria-label", "data-tooltip", "data-tooltip-text"];
+
+/**
+ * The usage message of a trap's activity, marked.
+ * @param {object} message      the message configuration given to `activity.use`
+ * @param {object} activity
+ * @param {string|null} name    the name the players may read, null: « Trap », in the reader's language
+ */
+export function markTrapCard(message, activity, name) {
+  const own = [...new Set([activity.actor?.name, activity.item?.name])].filter(Boolean);
+  const flags = message.data?.flags ?? {};
+  return { ...message, data: { ...message.data, flags: { ...flags, [MODULE_ID]: { ...flags[MODULE_ID], [FLAG]: { name, own } } } } };
+}
+
+/** The mark of a trap's card, or of a roll made from one (its attack, its damage); null for any other message. */
+export const trapCardOf = message => message.getFlag(MODULE_ID, FLAG) ?? message.getOriginatingMessage?.()?.getFlag?.(MODULE_ID, FLAG) ?? null;
+
+/** This text without the trap's own names. */
+export function withoutNames(text, own, name) {
+  let out = text;
+  for ( const secret of [...own].sort((a, b) => b.length - a.length) ) out = out.replaceAll(secret, name);
+  return out;
+}
+
+/** Takes out of a rendered message what a player must not read. */
+export function reduceTrapCard(html, { name, own=[] }) {
+  const shown = name || loc("PointTargets.Trap");
+  html.querySelectorAll(SECRET).forEach(el => el.remove());
+  for ( const header of html.querySelectorAll(".card-header") ) {
+    header.classList.add("no-description");
+    delete header.dataset.action;
+    const icon = header.querySelector(".item-icon");
+    if ( icon ) { delete icon.dataset.action; delete icon.dataset.uuid; }
+    const title = header.querySelector(".title");
+    if ( title ) title.textContent = shown;
+  }
+  const sender = html.querySelector(".message-sender .title") ?? html.querySelector(".message-sender");
+  if ( sender && !sender.querySelector("img, .title") ) sender.textContent = shown;
+  const walker = html.ownerDocument.createTreeWalker(html, NodeFilter.SHOW_TEXT);
+  while ( walker.nextNode() ) {
+    const node = walker.currentNode, text = withoutNames(node.data, own, shown);
+    if ( text !== node.data ) node.data = text;
+  }
+  for ( const attribute of ATTRIBUTES ) for ( const el of html.querySelectorAll(`[${attribute}]`) ) {
+    el.setAttribute(attribute, withoutNames(el.getAttribute(attribute), own, shown));
+  }
+}

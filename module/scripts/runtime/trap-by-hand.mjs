@@ -36,6 +36,12 @@ export async function victimsByHand(h) {
   return picked ? [picked.document] : null;
 }
 
+/** The trap's own name when the players may read it (a chest's, a hazard's), else null. */
+export function publicOwnName(h) {
+  const name = publicTrapName(h);
+  return (name === loc("TrapZone.ThisTrap")) ? null : name;
+}
+
 /** It went off on nobody: one line for everyone, under the name the players may read. */
 export function tellNobody(h) {
   return ChatMessage.implementation.create({
@@ -46,7 +52,4 @@ export function tellNobody(h) {
 }
 
 /** What the players may call this trap at the head of a card: « Trap » while it has no name of its own to show. */
-export function publicTitle(h) {
-  const name = publicTrapName(h);
-  return (name === loc("TrapZone.ThisTrap")) ? loc("PointTargets.Trap") : name;
-}
+export const publicTitle = h => publicOwnName(h) ?? loc("PointTargets.Trap");
