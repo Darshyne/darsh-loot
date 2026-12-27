@@ -4,6 +4,7 @@
  */
 import { MODULE_ID } from "../shared.mjs";
 import { simpleItem } from "../core/simple-trap.mjs";
+import { bodySystem } from "../core/trap-body.mjs";
 import { trapFolder } from "./trap-actor.mjs";
 
 const IMG = "icons/svg/trap.svg";
@@ -41,7 +42,7 @@ export async function createSimpleTrap(values, name, { trap=null, flags={} }={})
   const id = foundry.utils.randomID;
   return Actor.implementation.create({
     name, type: "npc", img: IMG, folder: folder?.id ?? null,
-    system: { details: { type: { value: "custom", custom: "Trap" } } },
+    system: { ...bodySystem(values), details: { type: { value: "custom", custom: "Trap" } } },
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
     items: [simpleItem(values, { name, img: IMG, activity: id(), effect: id(), condition: conditionOf(values.condition) })],
     prototypeToken: { name, texture: { src: IMG }, ...(trap ? { flags: { [MODULE_ID]: { trap } } } : {}) },

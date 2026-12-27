@@ -16,6 +16,7 @@ import { groupContext } from "./trap-editor-group.mjs";
 import { fxContext } from "./trap-editor-fx.mjs";
 import { editStrikeContext, followActor } from "./trap-editor-strike.mjs";
 import { simpleContext } from "./trap-editor-simple.mjs";
+import { readBody } from "../core/trap-body.mjs";
 import { wordsContext, word } from "./trap-editor-words.mjs";
 import { strikeSummary } from "../adapter/simple-trap-edit.mjs";
 
@@ -112,6 +113,15 @@ async function strikeContext(app, actor) {
   };
 }
 
+/** TRP-153: the body of a trap whose sheet holds it — read, never edited here; null when the simple form has its fields. */
+function sheetBody(actor, simple) {
+  if ( simple || !actor ) return null;
+  const { ac, hp, di, dr } = readBody(actor.system);
+  const names = ids => ids.map(id => game.i18n.localize(CONFIG.DND5E.damageTypes[id]?.label ?? id)).join(", ") || loc("TrapToken.Destructible.None");
+  return { line: loc("TrapToken.Destructible.Sheet", { ac, hp }), di: loc("TrapToken.Destructible.DiLine", { list: names(di) }),
+    dr: loc("TrapToken.Destructible.DrLine", { list: names(dr) }) };
+}
+
 /** Every list of choices, translated; the finding skills and disarm checks are lot 3e's (Arcana for a magical trap). */
 function listsContext(draft) {
   const localized = list => Object.fromEntries(Object.entries(list).map(([id, key]) => [id, game.i18n.localize(key)]));
@@ -132,16 +142,19 @@ export async function editorContext(app) {
   const hazard = app.draft.variant === "hazard";
   const spot = spotDc(app.draft);
   const trapToken = !!app.draft.effectOn;   // TRP-156: the token is the trap and its image
+  const ownToken = trapToken || (kind === "prototype");
+  const strike = await strikeContext(app, actor);
   return {
     draft: app.draft,
     kind,
     // TRP-138: a hazard is one area — no trigger part, and an origin only when it was converted from a trap that had one.
     is: { [kind]: true, opener: ["container", "door"].includes(kind), hazard, origin: trapToken ? !!app.draft.source.uuid : (!hazard || !!app.draft.source.uuid), trapToken },
     has,
-    // TRP-148, TRP-159: a trap token of 0.17 has neither box.
-    show: { noImage: has.noImage && (trapToken || (kind === "prototype")), eachRound: has.eachRound && (trapToken || (kind === "prototype")) },
+    // TRP-148, TRP-153, TRP-159: a trap token of 0.17 has none of these boxes.
+    show: { noImage: has.noImage && ownToken, eachRound: has.eachRound && ownToken, destructible: has.destructible && ownToken },
+    body: (has.destructible && ownToken) ? sheetBody(actor, strike.simple) : null,
     header: headerContext(app, actor),
-    strike: await strikeContext(app, actor),
+    strike,
     lists: listsContext(app.draft),
     words: wordsContext(app.draft),   // TRP-138
     cards: cardsContext(app),

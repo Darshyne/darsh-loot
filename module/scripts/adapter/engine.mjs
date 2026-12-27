@@ -244,6 +244,13 @@ export const engineObjectToken = token => !!token?.flags?.[ENGINE_ID]?.object;
 /** Les drapeaux qui font d'un token un objet pour le moteur (un token piège, 0.17.0), ou qui le défont (`false`), pour `updateSource` / `update`. */
 export const engineObjectFlags = (on=true) => (on ? { [`flags.${ENGINE_ID}.object`]: true } : { [`flags.${ENGINE_ID}.-=object`]: null });
 
+/**
+ * TRP-153: the mark of an object the engine lets everyone aim at, attack and take in an area, although it is no creature
+ * (`flags.dnd5e-combat.attackable`). An older Core does not read it: the trap stays impossible to aim at.
+ */
+export const engineAttackable = token => token?.flags?.[ENGINE_ID]?.attackable === true;
+export const engineAttackableFlags = on => (on ? { [`flags.${ENGINE_ID}.attackable`]: true } : { [`flags.${ENGINE_ID}.-=attackable`]: null });
+
 /** L'API publique du moteur, s'il est actif. */
 function engineApi() {
   const engine = game.modules.get(ENGINE_ID);

@@ -49,7 +49,7 @@ export function tokenFlags({ system, flags={}, actor, links, fate, masked }) {
   const kept = structuredClone(Object.fromEntries(Object.entries(system).filter(([key]) => !ZONE_ONLY.includes(key))));
   const stays = fate === "stays";
   const trap = { ...kept, enabled: true, masked, effectOn: "cells", triggerRegion: links.trigger, effectRegion: links.area, direction: null,
-    destroyed: false, noImage: fate !== "token", eachRound: false,
+    destroyed: false, noImage: fate !== "token", eachRound: false, destructible: false,
     // With no origin beside it the token itself is found with the trigger: one thing to find. A separate detection is kept as it was.
     source: { ...(kept.source ?? {}), uuid: stays ? links.origin : null, likeTrigger: stays ? (kept.source?.likeTrigger === true) : true } };
   const known = knownOf(trap.hidden);

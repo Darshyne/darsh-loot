@@ -2015,6 +2015,7 @@
         "effectMode": "Who is hit",
         "noImage": "No image for the players",
         "eachRound": "Acts each round",
+        "destructible": "Destructible",
         "animation": "Animation when it goes off",
         "sound": "Sound when it goes off",
         "enabled": "Trapped",
@@ -2408,6 +2409,8 @@
         "formula": "Write dice and numbers, with + or −. Example: 1d4 + 1.",
         "type": "Choose the damage type.",
         "condition": "This condition does not exist in dnd5e: choose another one.",
+        "ac": "Write a whole number, from {min} to {max}.",
+        "hp": "Write a whole number, from {min} to {max}.",
         "noDamage": "Write the damage. Example: 1d4 + 1.",
         "nothing": "Give damage, a condition, or both."
       }
@@ -2433,6 +2436,23 @@
       "Players": "What the players see",
       "NoImage": "No image for the players",
       "NoImageHint": "For a trap with no visible object (a glyph, a poisoned lock): once spotted, the players only see the squares to avoid. The GM still sees the token, with a crossed-out picture in a corner.",
+      "Destructible": {
+        "Legend": "Destruction",
+        "Label": "Destructible",
+        "Hint": "Once spotted, the trap can be attacked and takes area damage. At 0 Hit Points it is destroyed and no longer goes off. For a trap that explodes when destroyed: “Set off the trap”, in its menu.",
+        "Ac": "Armor Class",
+        "Hp": "Hit Points",
+        "Di": "Damage immunities",
+        "Dr": "Damage resistances",
+        "DiLine": "Damage immunities: {list}",
+        "DrLine": "Damage resistances: {list}",
+        "None": "none",
+        "Sheet": "AC {ac} · {hp} HP",
+        "OnSheet": "Armor Class and Hit Points: set on the trap's sheet.",
+        "DefensesOnSheet": "Immunities and resistances: set on the trap's sheet.",
+        "NoImage": "No image for the players: this trap cannot be aimed at."
+      },
+      "NoHealing": "A trap is not healed: “Rearm the trap” gives its Hit Points back.",
       "State": {
         "hidden": "Hidden",
         "spotted": "Spotted",

@@ -54,7 +54,8 @@ function lockEntry(h) {
  */
 export function trapTokenEntries(h, { fire, reset, settings }) {
   const entries = [
-    ...(h.trap.destroyed ? [] : [{ icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), title: loc("TrapMenu.FireTip"), run: event => fire(h, event) }]),
+    // TRP-153: a destroyed trap does not go off by itself; one that explodes as it breaks is set off here, by hand.
+    ...((h.trap.destroyed && !h.trap.destructible) ? [] : [{ icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), title: loc("TrapMenu.FireTip"), run: event => fire(h, event) }]),
     { icon: "fa-solid fa-rotate-left", label: loc("TrapMenu.Reset"), run: () => reset(h) }
   ];
   entries.push(...endEntries(h), ...sightEntries(h), ...shotEntries(h), lockEntry(h), { icon: "fa-solid fa-gear", label: loc("TrapMenu.Configure"), run: () => settings(h) },

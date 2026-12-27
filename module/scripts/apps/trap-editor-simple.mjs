@@ -6,6 +6,7 @@
  */
 import { loc } from "../shared.mjs";
 import { SIMPLE_BOUNDS, SIMPLE_KINDS, emptySimple, setSimpleValue, simpleFields, simpleProblems } from "../core/simple-trap.mjs";
+import { BODY_BOUNDS, BODY_FIELDS } from "../core/trap-body.mjs";
 import { byLevels, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
 import { otherTrapsOf, simpleTrapOf } from "../adapter/simple-trap-edit.mjs";
 
@@ -14,7 +15,7 @@ const KIND = { attack: "SimpleTrap.Kind.attack", save: "SimpleTrap.Kind.save", d
 const CONDITION_HINT = { attack: "SimpleTrap.ConditionHint.attack", save: "SimpleTrap.ConditionHint.save", damage: "SimpleTrap.ConditionHint.damage" };
 const PROBLEM = { bonus: "SimpleTrap.Problem.bonus", ability: "SimpleTrap.Problem.ability", dc: "SimpleTrap.Problem.dc",
   formula: "SimpleTrap.Problem.formula", type: "SimpleTrap.Problem.type", condition: "SimpleTrap.Problem.condition",
-  noDamage: "SimpleTrap.Problem.noDamage", nothing: "SimpleTrap.Problem.nothing" };
+  ac: "SimpleTrap.Problem.ac", hp: "SimpleTrap.Problem.hp", noDamage: "SimpleTrap.Problem.noDamage", nothing: "SimpleTrap.Problem.nothing" };
 
 /** A trap token's or a prototype's own actor (TRP-173), read again each time: Foundry may make a token's anew. */
 const ownActor = app => (app.carrier.actor ? ((app.carrier.kind === "token") ? app.carrier.doc.actor : app.carrier.actor) : null);
@@ -31,7 +32,9 @@ function formOf(app) {
   let base = uuid ? simpleTrapOf(actor)?.values : emptySimple();
   if ( !base ) return null;
   if ( app.carrier.kind === "token" ) base = { ...base, name: app.carrier.doc.name };   // TRP-173: the name of the trap is its token's
-  const { edits, checked } = (simple?.uuid === uuid) ? simple : { edits: {}, checked: false };
+  const { edits: typed, checked } = (simple?.uuid === uuid) ? simple : { edits: {}, checked: false };
+  // TRP-153: with « Destructible » unticked its fields are not shown; what was typed in them is neither checked nor saved.
+  const edits = app.draft.destructible ? typed : Object.fromEntries(Object.entries(typed).filter(([field]) => !BODY_FIELDS.includes(field)));
   return { actor, base, values: { ...base, ...edits }, edits, checked };
 }
 
@@ -64,7 +67,7 @@ export function simpleContext(app, trapName) {
     levelHint: byLevels(values.condition) ? loc("SimpleTrap.LevelHint") : "",
     // An unlinked token's actor is its own: « Save » asks about the others (TRP-174).
     shared: (actor && !actor.isToken) ? sharedText(otherTrapsOf(actor, app.carrier.doc.uuid)) : "",
-    problems: Object.fromEntries(Object.entries(problems).map(([field, why]) => [field, loc(PROBLEM[why], SIMPLE_BOUNDS[why])])) };
+    problems: Object.fromEntries(Object.entries(problems).map(([field, why]) => [field, loc(PROBLEM[why], SIMPLE_BOUNDS[why] ?? BODY_BOUNDS[why])])) };
 }
 
 /** A field of the form changed: drawn again when the fields shown depend on it, or when messages are shown. */

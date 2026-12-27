@@ -52,8 +52,8 @@ const BY_KIND = {
   zone: ["label", "actor", "triggerRegion", "activation", "minSize", "height", "source.uuid", "handout", ...STATE],
   container: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "effectMode", ...STATE],
   door: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "effectMode", "handout", ...STATE],
-  token: ["enabled", "triggerRegion", "minSize", "height", "source.uuid", "effectRegion", "effectOn", "direction", "noImage", "eachRound", "handout", ...STATE],
-  prototype: ["enabled", "minSize", "height", "noImage", "eachRound"]
+  token: ["enabled", "triggerRegion", "minSize", "height", "source.uuid", "effectRegion", "effectOn", "direction", "noImage", "eachRound", "destructible", "handout", ...STATE],
+  prototype: ["enabled", "minSize", "height", "noImage", "eachRound", "destructible"]
 };
 /**
  * What a hazard (lot 3d) does not have: nothing to discover, no initiative, nothing to rearm — and one area only, struck by any size
@@ -125,6 +125,7 @@ export function toDraft(kind, raw={}, { handout=null, enabled=false }={}) {
     direction: t.direction,   // TRP-165: the fixed direction of its attack's shot
     noImage: t.noImage,   // TRP-148
     eachRound: t.eachRound,   // TRP-159
+    destructible: t.destructible,   // TRP-153: its Armor Class and Hit Points are its sheet's
     armed: t.armed,
     rearm: t.rearm,
     delay: t.delay,
@@ -217,7 +218,7 @@ export function numberProblem(path, value) {
 }
 
 const FX_PATHS = new Set(["animation.mode", "animation.src", "sound.mode", "sound.src"]);
-const BOOLEANS = new Set(["enabled", "armed", "disarmed", "noImage", "eachRound", "hidden.enabled", "hidden.found", "source.likeTrigger",
+const BOOLEANS = new Set(["enabled", "armed", "disarmed", "noImage", "eachRound", "destructible", "hidden.enabled", "hidden.found", "source.likeTrigger",
   "source.hidden.enabled", "source.hidden.found"]);
 const UUIDS = new Set(["actor", "triggerRegion", "source.uuid", "effectRegion"]);
 

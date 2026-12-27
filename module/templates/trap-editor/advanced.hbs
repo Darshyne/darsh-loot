@@ -88,6 +88,29 @@
   </fieldset>
   {{/if}}
 
+  {{!-- TRP-153: what does not hurt a destructible trap --}}
+  {{#if show.destructible}}
+  <fieldset class="dlo-trap-part dlo-trap-body" data-fold="destructible">
+    <legend><i class="fa-solid fa-hammer" inert></i> {{localize "DLO.TrapToken.Destructible.Legend"}}</legend>
+    {{#if body}}
+    <ul class="dlo-strike-summary">
+      <li>{{body.di}}</li>
+      <li>{{body.dr}}</li>
+    </ul>
+    <p class="hint">{{localize "DLO.TrapToken.Destructible.DefensesOnSheet"}}</p>
+    {{else if strike.simple}}
+    <div class="form-group">
+      <label>{{localize "DLO.TrapToken.Destructible.Di"}}</label>
+      <div class="form-fields"><multi-select name="dlo-simple-di" data-simple="di">{{selectOptions strike.simple.lists.types selected=strike.simple.values.di}}</multi-select></div>
+    </div>
+    <div class="form-group">
+      <label>{{localize "DLO.TrapToken.Destructible.Dr"}}</label>
+      <div class="form-fields"><multi-select name="dlo-simple-dr" data-simple="dr">{{selectOptions strike.simple.lists.types selected=strike.simple.values.dr}}</multi-select></div>
+    </div>
+    {{/if}}
+  </fieldset>
+  {{/if}}
+
   {{!-- Disarm and rearm --}}
   <fieldset class="dlo-trap-part dlo-part-arming">
     <legend><i class="fa-solid fa-screwdriver-wrench" inert></i> {{words.arming}}</legend>

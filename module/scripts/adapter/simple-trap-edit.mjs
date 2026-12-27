@@ -4,11 +4,12 @@
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { readSimple, simpleChanges, simpleEffect, simpleProblems } from "../core/simple-trap.mjs";
+import { bodyWrites, readBody } from "../core/trap-body.mjs";
 import { conditionOf, simpleIds, simpleLists } from "./simple-trap.mjs";
 import { lockedTrapActor } from "./trap-sheet.mjs";
 import { allTraps } from "./trapped.mjs";
 
-const stored = actor => readSimple(actor.name, actor.items.map(i => i.toObject()));
+const stored = actor => readSimple(actor.name, actor.items.map(i => i.toObject()), actor.system);
 
 /**
  * The simple trap this actor holds, or null: made by the form, of this world, and still nothing more than the form shows. A trap token's own
@@ -53,6 +54,15 @@ export function strikeSummary(actor) {
   return (more > 0) ? [...lines.slice(0, SHOWN), (more > 1) ? loc("SimpleTrap.MoreEffects", { n: more }) : loc("SimpleTrap.MoreEffect")] : lines;
 }
 
+/** TRP-153: the trap's Armor Class, Hit Points and damage immunities and resistances, on its sheet. */
+async function updateBody(actor, values, op, done) {
+  const writes = bodyWrites(readBody(actor.system), values, actor.system.attributes.hp.value);
+  if ( !Object.keys(writes).length ) return;
+  const old = Object.fromEntries(Object.keys(writes).map(path => [path, foundry.utils.deepClone(foundry.utils.getProperty(actor._source, path)) ?? null]));
+  await actor.update(writes);
+  op.did(done, () => actor.update(old));
+}
+
 /**
  * Writes a saved form on its actor: only what changed. Each write is undone if a later one fails (adapter/ledger.mjs `operation`).
  * @param {Actor} actor
@@ -77,6 +87,7 @@ export async function updateSimpleTrap(actor, values, name, op) {
     await actor.update({ name, ...((old.token === old.name) ? { "prototypeToken.name": name } : {}) });
     op.did(done, () => actor.update({ name: old.name, ...(actor.isToken ? {} : { "prototypeToken.name": old.token }) }));
   }
+  await updateBody(actor, values, op, done);
   const effect = (change.effect === "new") ? (change.replace ?? change.fields).effects[0]._id : null;
   if ( effect ) {
     await item.createEmbeddedDocuments("ActiveEffect", [simpleEffect(values.condition, { effect, ...conditionOf(values.condition) })], { keepId: true });

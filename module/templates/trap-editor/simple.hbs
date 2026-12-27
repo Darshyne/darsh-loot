@@ -137,6 +137,36 @@
   </fieldset>
   {{/if}}
 
+  {{!-- TRP-153: a trap token of section 12 and its kind only --}}
+  {{#if show.destructible}}
+  <fieldset class="dlo-trap-body">
+    <legend>{{localize "DLO.TrapToken.Destructible.Legend"}}</legend>
+    <div class="form-group">
+      <label>{{localize "DLO.TrapToken.Destructible.Label"}}</label>
+      <div class="form-fields"><input type="checkbox" data-draft="destructible" {{checked draft.destructible}}></div>
+      <p class="hint">{{localize "DLO.TrapToken.Destructible.Hint"}}</p>
+    </div>
+    <div data-fold="destructible">
+      {{#if draft.noImage}}<p class="hint"><i class="fa-solid fa-triangle-exclamation" inert></i> {{localize "DLO.TrapToken.Destructible.NoImage"}}</p>{{/if}}
+      {{#if body}}
+      <p class="dlo-strike-own"><b>{{body.line}}</b></p>
+      <p class="hint">{{localize "DLO.TrapToken.Destructible.OnSheet"}}</p>
+      {{else if strike.simple}}
+      <div class="form-group">
+        <label>{{localize "DLO.TrapToken.Destructible.Ac"}}</label>
+        <div class="form-fields"><input type="text" inputmode="numeric" class="dlo-trap-short" name="dlo-simple-ac" data-simple="ac" value="{{strike.simple.values.ac}}"></div>
+        {{#if strike.simple.problems.ac}}<p class="hint dlo-simple-problem" role="alert"><i class="fa-solid fa-triangle-exclamation" inert></i> {{strike.simple.problems.ac}}</p>{{/if}}
+      </div>
+      <div class="form-group">
+        <label>{{localize "DLO.TrapToken.Destructible.Hp"}}</label>
+        <div class="form-fields"><input type="text" inputmode="numeric" class="dlo-trap-short" name="dlo-simple-hp" data-simple="hp" value="{{strike.simple.values.hp}}"></div>
+        {{#if strike.simple.problems.hp}}<p class="hint dlo-simple-problem" role="alert"><i class="fa-solid fa-triangle-exclamation" inert></i> {{strike.simple.problems.hp}}</p>{{/if}}
+      </div>
+      {{/if}}
+    </div>
+  </fieldset>
+  {{/if}}
+
   {{#if triggerArea}}{{> "modules/darsh-loot/templates/trap-editor/area.hbs" area=triggerArea}}{{/if}}
   {{#if area}}{{> "modules/darsh-loot/templates/trap-editor/area.hbs"}}{{/if}}
   {{> "modules/darsh-loot/templates/trap-editor/fx.hbs"}}

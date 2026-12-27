@@ -2015,6 +2015,7 @@
         "effectMode": "Qui est touché",
         "noImage": "Aucune image pour les joueurs",
         "eachRound": "Agit à chaque round",
+        "destructible": "Destructible",
         "animation": "Animation au déclenchement",
         "sound": "Son au déclenchement",
         "enabled": "Piégé",
@@ -2408,6 +2409,8 @@
         "formula": "Écrivez des dés et des nombres, avec + ou −. Exemple : 1d4 + 1.",
         "type": "Choisissez le type de dégâts.",
         "condition": "Cet état n'existe pas dans dnd5e : choisissez-en un autre.",
+        "ac": "Écrivez un nombre entier, de {min} à {max}.",
+        "hp": "Écrivez un nombre entier, de {min} à {max}.",
         "noDamage": "Écrivez les dégâts. Exemple : 1d4 + 1.",
         "nothing": "Donnez des dégâts, un état, ou les deux."
       }
@@ -2433,6 +2436,23 @@
       "Players": "Vue des joueurs",
       "NoImage": "Aucune image pour les joueurs",
       "NoImageHint": "Pour un piège sans objet visible (un glyphe, une serrure empoisonnée) : une fois repéré, les joueurs ne voient que les cases à éviter. Le token reste visible pour le MJ, avec une image barrée dans un coin.",
+      "Destructible": {
+        "Legend": "Destruction",
+        "Label": "Destructible",
+        "Hint": "Une fois repéré, le piège peut être attaqué et subit les dégâts de zone. À 0 point de vie, il est détruit et ne se déclenche plus. Pour un piège qui explose à sa destruction : « Déclencher le piège », dans son menu.",
+        "Ac": "Classe d'armure",
+        "Hp": "Points de vie",
+        "Di": "Immunités aux dégâts",
+        "Dr": "Résistances aux dégâts",
+        "DiLine": "Immunités aux dégâts : {list}",
+        "DrLine": "Résistances aux dégâts : {list}",
+        "None": "aucune",
+        "Sheet": "CA {ac} · {hp} PV",
+        "OnSheet": "Classe d'armure et points de vie : réglés sur la fiche du piège.",
+        "DefensesOnSheet": "Immunités et résistances : réglées sur la fiche du piège.",
+        "NoImage": "Aucune image pour les joueurs : ce piège ne peut pas être visé."
+      },
+      "NoHealing": "Un piège ne se soigne pas : « Réarmer le piège » lui rend ses points de vie.",
       "State": {
         "hidden": "Caché",
         "spotted": "Repéré",

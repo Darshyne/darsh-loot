@@ -69,3 +69,6 @@
   border-radius: 4px; background: var(--dlo-row); }
 .dlo-trap-editor fieldset.dlo-trap-sub > legend { font-family: var(--dnd5e-font-roboto-slab, inherit); font-size: var(--font-size-14, 14px);
   font-weight: bold; padding: 0 6px; color: var(--dlo-part-ink, var(--dlo-title)); }
+
+/* TRP-153 — « Destructible »: its fields under the box. */
+.dlo-trap-editor .dlo-trap-body > [data-fold]:not([hidden]) { display: flex; flex-direction: column; gap: 6px; }

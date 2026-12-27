@@ -37,6 +37,7 @@ import { trapHandle, handleKnown, sourceKnown, anyKnown, disarmOffered, trapDist
   isTokenTrap, disarmPlaces, sceneTrapTokens, enterActivated, trapMasked, publicTrapName } from "../adapter/trapped.mjs";
 import { trapChecks, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
+import { mendTrap } from "./trap-destructible.mjs";
 import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
 import { disarmSucceeds } from "../core/trap-disarm.mjs";
 import { trapGroupEntries } from "./trap-mask.mjs";
@@ -589,6 +590,7 @@ export async function resetTrap(target) {
   const h = asHandle(target);
   if ( !h ) return;
   await h.update({ armed: true, disarmed: false, ...(h.trap.destroyed ? { destroyed: false } : {}), triggeredAt: null, "hidden.found": false, "source.hidden.found": false });
+  if ( h.token ) await mendTrap(h);   // TRP-153
   if ( holdsClosed(h) ) await requestRelease(h.uuid, { reset: true });   // TRP-113: nothing holds it closed any more
   log.info(`trap ${h.name || h.kind}: reset by the GM`);
   ui.notifications.info(sentence(loc("TrapMenu.ResetDone", { name: h.name || loc("TrapZone.ThisTrap") })));
