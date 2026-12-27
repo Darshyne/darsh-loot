@@ -173,7 +173,8 @@ async function trapCarrier(given, actor, outOfPlay=false) {
   const prefix = container ? "system.trap" : `flags.${MODULE_ID}.trap`;
   const marks = Object.fromEntries(CARRIER_TRAP_MARKS.map(k => [`flags.${MODULE_ID}.-=${k}`, null]));
   const before = carrierBefore(carrier, container);
-  await carrier.update({ ...foundry.utils.flattenObject({ [prefix]: { ...carrierTrapFields(actor?.uuid ?? null), masked: outOfPlay === true } }), ...marks });
+  await carrier.update({ ...foundry.utils.flattenObject({ [prefix]: { ...carrierTrapFields(actor?.uuid ?? null, actor?.prototypeToken?.flags?.[MODULE_ID]?.trap),
+    masked: outOfPlay === true } }), ...marks });
   return { kind: container ? "container" : "door", carrier, behavior: container ? carrier : null,
     trigger: container ? carrier.region : null, effect: null, origin: null, image: null, before };
 }

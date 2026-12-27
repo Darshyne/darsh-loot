@@ -17,17 +17,18 @@ function refused(key, data) {
 
 /**
  * GM: place the trap token of this actor where it was dropped, on the viewed level.
- * @param {{ actor: string, point: {x: number, y: number, elevation?: number}, snap?: boolean, force?: boolean }} options
- *   `actor`: its UUID, of the world or of a compendium; `force`: skip the question of an occupied square (already answered)
+ * @param {{ actor?: string, make?: () => Promise<Actor|null>, point: {x: number, y: number, elevation?: number}, snap?: boolean,
+ *   force?: boolean, quiet?: boolean }} options  `actor`: its UUID, of the world or of a compendium; `make`: instead, makes the actor once
+ *   the drop is accepted; `force`: skip the question of an occupied square (already answered); `quiet`: the caller tells the GM
  * @returns {Promise<TokenDocument|null>}  null: refused or given up, nothing placed
  */
-export async function placeTrapToken({ actor: uuid, point, snap=true, force=false }) {
+export async function placeTrapToken({ actor: uuid, make=null, point, snap=true, force=false, quiet=false }) {
   if ( !game.user.isGM ) return null;
   const scene = canvas?.scene;
   if ( !game.user.can("TOKEN_CREATE") ) return refused("TrapToken.NoRight");
   if ( !scene || !canvas.dimensions.rect.contains(point.x, point.y) ) return refused("TrapGesture.OutOfScene");
   if ( !force && !(await confirmOccupied(point)) ) return null;
-  const actor = await placeableActor(uuid);
+  const actor = await (make ? make() : placeableActor(uuid));
   if ( !actor ) return refused("TrapToken.NoActor");
   try {
     const token = await actor.getTokenDocument({
@@ -41,7 +42,7 @@ export async function placeTrapToken({ actor: uuid, point, snap=true, force=fals
     const made = await token.constructor.create(token, { parent: scene });
     if ( !made ) return null;   // another module's veto
     log.info(`trap token placed: ${made.uuid} (${actor.uuid})`);
-    ui.notifications.info(loc("TrapToken.Placed", { name: foundry.utils.escapeHTML(made.name) }));
+    if ( !quiet ) ui.notifications.info(loc("TrapToken.Placed", { name: foundry.utils.escapeHTML(made.name) }));
     return made;
   } catch(err) {
     log.warn("trap token: not placed:", err.message);

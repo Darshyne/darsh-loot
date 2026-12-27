@@ -27,8 +27,13 @@ Le piège a besoin d'un **acteur** qui porte l'activité à lancer :
 
 - un des **huit pièges du Guide du maître 2024** (module officiel, compendium d'acteurs) : prêts à poser, avec une activité par tranche
   de niveaux (1–4, 5–10, 11–16, 17–20). Leurs DD (détection, désamorçage) sont lus tout seuls dans leur description ;
-- ou **n'importe quel PNJ fait main** : une créature au type « Trap » (ou « Piège »), ou n'importe quel PNJ dont vous cochez
-  « Piège ».
+- ou **n'importe quel PNJ fait main** : une créature au type « Trap » (ou « Piège »), ou n'importe quel PNJ marqué par un clic
+  droit dans la barre latérale des acteurs, **« Marquer comme piège (DAS) »** ;
+- ou, sans aucun contenu premium, l'acteur **« Piège simple »**, créé par le module dans le dossier « DAS · Pièges » : chaque glisser sur la
+  scène en fait un nouveau piège à vous (« Piège simple 2 », « 3 »…) et ouvre ses réglages. Au départ : sauvegarde de Dextérité DD 12,
+  1d10 dégâts perforants, moitié en cas de réussite, DD 12 pour le repérer et le désamorcer.
+
+Dupliqué dans la barre latérale (**« Dupliquer »** de Foundry), un acteur piège devient un piège à part entière, libre à modifier.
 
 > **DD de désamorçage 1 ?** C'est voulu. Un piège du Guide du maître dont le texte prévoit un test d'Escamotage (l'aiguille
 > empoisonnée, DD 15) reçoit ce DD, et un échec le déclenche. Ceux qu'on neutralise sans jet une fois repérés (un pointon coincé
@@ -54,26 +59,25 @@ piège** :
   subit pas) ;
 - il se montre une fois parti ou repéré.
 
-Pour le régler : fenêtre du token, onglet **Identité**, section **« DAS · Piège »**. Réglé sur le **token prototype** de l'acteur, le
-réglage est recopié sur chaque token posé ; chaque token posé garde ensuite son propre état (armé, trouvé, désamorcé…). Un déclencheur
+Pour le régler : clic droit sur le token, **« Réglages du piège »**. Réglé sur le **token prototype** de l'acteur (onglet **Identité**,
+section **« DAS · Piège »**), le réglage est recopié sur chaque token posé ; chaque token posé garde ensuite son propre état (armé, trouvé, désamorcé…). Un déclencheur
 ou une zone d'effet ailleurs (une autre région) se choisit sur un token posé, avec **« Choisir sur la carte »**.
 
-![La section « DAS · Piège » de la fenêtre du token](images/fr/piege-token-reglages.webp)
+![La section « DAS · Piège » du token prototype](images/fr/piege-token-reglages.webp)
 
 ### 2. Un piège de zone (région)
 
 Pour un piège qui touche une zone plus grande que sa dalle, ou dont la source est ailleurs :
 
-1. Dessinez la **zone d'effet** en région (le couloir).
-2. Ajoutez-lui le comportement **« DAS · Piège »** et choisissez l'**acteur piège** et son **activité**.
-3. **Déclencheur** : vide, c'est la zone d'effet elle-même ; sinon, dessinez la dalle en région et choisissez-la avec **« Choisir sur la
-   carte »**. Le module lui ajoute tout seul un petit comportement **« DAS · Déclencheur de piège »** : rien à y régler.
+1. Glissez l'acteur piège sur la scène, comme ci-dessus : son token est le piège.
+2. **Zone d'effet** : dessinez le couloir en région, puis choisissez-la dans les réglages du piège avec **« Choisir sur la carte »**.
+3. **Déclencheur** : par défaut, les cases du token ; sinon, dessinez la dalle en région et choisissez-la de la même façon. Le module lui ajoute tout seul un petit comportement **« DAS · Déclencheur de piège »** : rien à y régler.
 4. **Source** (facultatif) : une région ou une tuile de la scène (la statue), choisie sur la carte.
 
-Vous pouvez aussi partir d'une tuile (une dalle dessinée) : HUD de la tuile → **« Créer une zone DAS de la forme de cette tuile »** →
-**Piège**.
-
 ### 3. Un coffre piégé
+
+Glissez un acteur piège **sur le coffre** et répondez **« Piéger ce coffre »** : le coffre porte lui-même le piège, sans token sur la scène,
+et ses réglages s'ouvrent (**« Annuler »** le laisse sans piège). Le clic droit sur le coffre propose la même chose.
 
 Dans les réglages d'un **« DAS · Conteneur »**, section **Coffre piégé**, cochez **Piégé**, puis choisissez l'acteur et l'activité.
 
@@ -82,6 +86,8 @@ Dans les réglages d'un **« DAS · Conteneur »**, section **Coffre piégé**, 
 - Repéré, le coffre brille en rouge, et l'ouvrir demande d'abord : **Désamorcer**, **Ouvrir quand même** ou **Renoncer**.
 
 ### 4. Une porte piégée
+
+Même geste : un acteur piège glissé **sur la porte**, puis **« Piéger cette porte »**, ou son clic droit.
 
 Dans la fenêtre d'un **mur-porte**, section **« DAS · Porte piégée »** : mêmes réglages que le coffre (vous pouvez glisser un acteur sur
 le champ « Acteur piège »).

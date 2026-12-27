@@ -95,7 +95,7 @@ export async function trapTokenScene(ctx, label) {
     if ( p.active ) await game.scenes.get(p.active)?.activate();
     if ( p.viewed ) await game.scenes.get(p.viewed)?.view(p.level ? { level: p.level } : {});
     await scene?.delete();
-    const made = game.actors.filter(a => !p.actors.includes(a.id) && (a.getFlag(L, "test") || a.getFlag(L, "trapCopy") || a.getFlag(L, "fromItem")));
+    const made = game.actors.filter(a => !p.actors.includes(a.id) && (a.getFlag(L, "test") || a.getFlag(L, "trapCopy") || a.getFlag(L, "fromItem") || a.getFlag(L, "simpleTrap")));
     if ( made.length ) await Actor.implementation.deleteDocuments(made.map(a => a.id));
     if ( !p.folder ) await game.folders.find(f => f.getFlag(L, "trapActors"))?.delete();
     for ( const item of game.items.filter(i => i.getFlag(L, "test")) ) await item.delete();

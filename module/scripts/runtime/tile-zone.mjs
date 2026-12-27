@@ -8,7 +8,6 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { MACRO_ZONE, SCENE_ZONE, DOCUMENT_ZONE, MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
-import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
 import { tileShape } from "../adapter/tile-outline.mjs";
 import { prettyName } from "../core/outline.mjs";
 import { createdTrapRegion } from "../adapter/trap-origin.mjs";
@@ -24,9 +23,7 @@ const TYPES = [
   { kind: "scene", id: SCENE_ZONE },
   { kind: "document", id: DOCUMENT_ZONE },
   // Étape 13 : un levier, un bouton — la tuile est la sienne, son image de départ est celle de la position « relevé ».
-  { kind: "mechanism", id: MECHANISM_ZONE },
-  // La zone de déclenchement d'un piège (une dalle) ; sa zone d'effet se dessine à la main.
-  { kind: "trap", id: TRAP_ZONE }
+  { kind: "mechanism", id: MECHANISM_ZONE }
 ];
 
 /**

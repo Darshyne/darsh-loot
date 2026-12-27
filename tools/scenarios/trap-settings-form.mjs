@@ -4,7 +4,7 @@
  *  1. the door's window: only « Trapped » and « Trap… », no other trap field; « Trap… » with the box just ticked opens the trap window,
  *     whose « Save » writes `enabled`, the change made there and a new ambience image; the core's window, submitted, sends only the
  *     box (it has no image field any more: one writer per image, lot 4a review);
- *  2. the NPC token's and its prototype's windows: the same box and button in the Identity tab, nothing else of the trap;
+ *  2. a prototype token's window: the same box and button in the Identity tab, nothing else; a placed token's window: none (TRP-167);
  *  3. the container's window: Contents, Lock, Cache, then « Trap » with the box and « Trap… » only;
  *  4. the trap zone's behavior window and the GM menu's « Settings » open the trap window (one window per trap);
  *  5. « Edit the image » on the origin tile (TRP-134): the window steps aside, a « Done » bar shows; the tile moved, then « Cancel »: the tile
@@ -127,10 +127,10 @@ export default {
       const prototype = Proto ? await read(new Proto({ prototype: actor.prototypeToken })) : { found: false, noClass: true };
       return { token, prototype };`, setup);
     ctx.log(`tokens: ${JSON.stringify(tokens)}`);
-    for ( const [k, t] of Object.entries(tokens ?? { token: null, prototype: null }) ) {
-      ctx.expect(t?.found && t.inIdentity && (t.names.length === 1) && t.button && (t.checked === false) && !t.raw.length,
-        `${k}: « Trap » box and « Trap… » only, in the Identity tab (${JSON.stringify(t)})`);
-    }
+    const t = tokens?.prototype;
+    ctx.expect(t?.found && t.inIdentity && (t.names.length === 1) && t.button && (t.checked === false) && !t.raw.length,
+      `prototype: « Trap » box and « Trap… » only, in the Identity tab (${JSON.stringify(t)})`);
+    ctx.expect(tokens?.token?.found === false, "TRP-167: a placed token's window has no trap box");
 
     // 3. The container.
     const chest = await gm(`

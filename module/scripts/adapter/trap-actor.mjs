@@ -7,6 +7,7 @@
  * Never for a premium module's item (a DMG trap item goes through core/dmg-traps.mjs): only a world item is marked.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
+import { isDuplicate } from "../core/simple-trap-model.mjs";
 
 /** Is this item marked « trap » (a world item only)? */
 export const isMarkedTrapItem = item => (item?.documentName === "Item") && !item.parent && !item.pack
@@ -41,7 +42,7 @@ export function trapActorForItem(item) {
 }
 
 async function findOrMake(item) {
-  const existing = game.actors.find(a => a.getFlag(MODULE_ID, "fromItem") === item.uuid);
+  const existing = game.actors.find(a => (a.getFlag(MODULE_ID, "fromItem") === item.uuid) && !isDuplicate(a));
   if ( existing ) return existing;
   const folder = await trapFolder();
   const data = item.toObject();
@@ -59,10 +60,11 @@ export const canPlay = actor => !!actor?.items.some(i => i.system.activities?.si
 
 /**
  * The world actor already made from this compendium entry, or null: matched on its source, never on its name. One able to play first,
- * our own copy before one imported by hand; else our own copy even with nothing left to play — a second one is never made.
+ * our own copy before one imported by hand; else our own copy even with nothing left to play — a second one is never made. Never a
+ * duplicate the GM made of it: that one is a trap of its own (TRP-168).
  */
 export function worldCopyOf(uuid) {
-  const copies = game.actors.filter(a => a._stats?.compendiumSource === uuid);
+  const copies = game.actors.filter(a => (a._stats?.compendiumSource === uuid) && !isDuplicate(a));
   const ours = list => list.find(a => a.getFlag(MODULE_ID, "trapCopy"));
   const able = copies.filter(canPlay);
   return ours(able) ?? able[0] ?? ours(copies) ?? null;
@@ -81,6 +83,7 @@ export function makeWorldCopy(actor) {
     const folder = await trapFolder();
     const data = game.actors.fromCompendium(actor);
     foundry.utils.mergeObject(data, { folder: folder?.id ?? null, flags: { [MODULE_ID]: { trapCopy: true } } });
+    if ( data._stats ) data._stats.duplicateSource = null;   // its author's, of another world: not a duplicate of this one
     data.ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE };   // whatever the compendium gave: never in the players' sidebar
     return Actor.implementation.create(data);
   })().finally(() => copying.delete(actor.uuid));

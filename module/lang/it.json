@@ -659,10 +659,7 @@
       "Rectangle": "Zona «{name}» ({type}) creata sul rettangolo del tile: l'immagine non può essere letta.",
       "Hidden": "Nascosta",
       "Skill": "Abilità",
-      "Dc": "CD di individuazione",
-      "Actor": "Attore trappola",
-      "Activity": "Attività",
-      "FirstActivity": "In base al livello dei bersagli"
+      "Dc": "CD di individuazione"
     },
     "Hidden": {
       "FIELDS": {

@@ -700,10 +700,7 @@
       "Rectangle": "Zone « {name} » ({type}) créée sur le rectangle de la tuile : l'image ne se lit pas.",
       "Hidden": "À découvrir",
       "Skill": "Compétence",
-      "Dc": "DD de détection",
-      "Actor": "Acteur piège",
-      "Activity": "Activité",
-      "FirstActivity": "Selon le niveau des cibles"
+      "Dc": "DD de détection"
     },
     "Hidden": {
       "FIELDS": {
@@ -2344,6 +2341,7 @@
       }
     },
     "SimpleTrap": {
+      "Model": "Piège simple",
       "Create": "Créer un piège simple",
       "CreateHazard": "Créer un danger simple",
       "Head": "Piège simple",
@@ -2450,8 +2448,9 @@
       "Name": "Piège — {name}",
       "Mark": "Marquer comme piège (DAS)",
       "Unmark": "Retirer la marque de piège (DAS)",
-      "Marked": "L'acteur « {name} » est marqué comme piège : glissé sur la scène par le MJ, il pose un piège.",
-      "Unmarked": "L'acteur « {name} » n’est plus marqué comme piège : glissé sur la scène, il tombe au sol comme butin."
+      "Marked": "« {name} » porte la marque de piège : un glisser du MJ sur la scène pose un piège.",
+      "Unmarked": "« {name} » ne porte plus la marque de piège : un glisser sur la scène pose du butin au sol.",
+      "UnmarkedActor": "« {name} » ne porte plus la marque de piège : un glisser sur la scène pose un token de créature."
     },
     "TrapTool": {
       "TitleHazard": "Créer un danger (DAS)",
@@ -2459,6 +2458,13 @@
     },
     "PointTargets": {
       "Trap": "Piège"
+    },
+    "TrapOnto": {
+      "container": "Le conteneur « {name} » se trouve ici. Piégé, il porte lui-même son piège, sans token sur la scène : le piège part à l'ouverture.",
+      "door": "Une porte se trouve ici. Piégée, elle porte elle-même son piège, sans token sur la scène : le piège part à l'ouverture.",
+      "containerTrapped": "Le conteneur « {name} » se trouve ici. Il porte déjà un piège et n'a de place que pour un seul.",
+      "doorTrapped": "Une porte se trouve ici. Elle porte déjà un piège et n'a de place que pour un seul.",
+      "OnScene": "Poser le piège sur la scène"
     },
     "PlaceMenu": {
       "TrapChest": "Piéger ce coffre",

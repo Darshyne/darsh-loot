@@ -32,7 +32,7 @@ const HAZARD_TEXTS = { title: "TrapGesture.TitleHazard", created: "TrapGesture.C
   onContainer: "TrapGesture.OccupiedHazard.container" };
 
 /** A warning window: the reason, and what can be done instead. `buttons`: `{ action, label, icon }`; resolves to the action, or null. */
-async function ask(text, buttons, texts=TRAP_TEXTS) {
+export async function ask(text, buttons, texts=TRAP_TEXTS) {
   const escape = foundry.utils.escapeHTML;
   return foundry.applications.api.DialogV2.wait({
     classes: ["dlo-loot", "dnd5e2", "das-themed"],
@@ -86,12 +86,13 @@ export async function undoCreate(made) {
 /**
  * GM: make a trap and open its window (TRP-42, TRP-45 to TRP-47).
  * @param {{ point?: {x: number, y: number}, level?: string|null, actor?: Actor|string|null, system?: object|null, carrier?: object,
- *   name?: string, img?: string, force?: boolean, hazard?: boolean }} options  `point` on the viewed scene, or `carrier` (a container's behavior, a
+ *   name?: string, img?: string, force?: boolean, hazard?: boolean, undone?: Function }} options  `point` on the viewed scene, or `carrier` (a container's behavior, a
  *   door); `force`: skip the « occupied » question of a square (already answered);
- *   it never forces a second trap on a carrier; `hazard` (TRP-137): make a hazard
+ *   it never forces a second trap on a carrier; `hazard` (TRP-137): make a hazard; `undone`: called once a
+ *   cancelled creation is removed (TRP-168: the actor made for it goes too)
  * @returns {Promise<object|null>}  what `createTrap` made, or null (refused, given up)
  */
-export async function createAndOpen({ point, level, actor=null, system=null, carrier=null, name, img, force=false, hazard=false }={}) {
+export async function createAndOpen({ point, level, actor=null, system=null, carrier=null, name, img, force=false, hazard=false, undone=null }={}) {
   if ( !game.user.isGM ) return null;
   const texts = hazard ? HAZARD_TEXTS : TRAP_TEXTS;
   await pendingUndo;
@@ -133,7 +134,7 @@ export async function createAndOpen({ point, level, actor=null, system=null, car
   const shown = made.behavior?.name || made.carrier?.name || loc("TrapGesture.Unnamed");
   ui.notifications.info(loc(texts.created, { name: foundry.utils.escapeHTML(shown) }));
   openTrapEditor(made.behavior ?? made.carrier, {
-    undo: () => (pendingUndo = undoCreate(made).catch(err => log.warn("trap gesture: undo failed:", err.message))),
+    undo: () => (pendingUndo = undoCreate(made).then(() => undone?.()).catch(err => log.warn("trap gesture: undo failed:", err.message))),
     putInPlay: () => putInPlay(made)
   });
   return made;
