@@ -87,7 +87,7 @@ export default {
 
     // 4. The button works.
     const put = await gm(`
-      const dialog = () => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered);
+      const dialog = () => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered && (a.title === game.i18n.localize("DLO.TrapConvert.BackTitle")));
       drawn(args.copy)?.querySelector('button[data-do="back"]')?.click();
       const d = await until(dialog); d?.element.querySelector('button[data-action="yes"]')?.click();
       const token = await until(() => scene.tokens.has(args.tokens["SECRET deleted"]), 8000);

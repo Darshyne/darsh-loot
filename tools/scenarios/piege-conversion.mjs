@@ -23,7 +23,8 @@ export const TOOLS = `
   const L = key => game.i18n.localize("DLO." + key);
   const scene = game.scenes.get(args.scene);
   const token = key => scene.tokens.get(args[key]);
-  const dialogs = () => [...foundry.applications.instances.values()].filter(a => a instanceof foundry.applications.api.DialogV2 && a.rendered);
+  // Not the « New modules detected » a third-party module of the bench opens at each load: it would be answered in place of ours.
+  const dialogs = () => [...foundry.applications.instances.values()].filter(a => a instanceof foundry.applications.api.DialogV2 && a.rendered && !/New modules detected/.test(a.title));
   /** The newest window: its text, then a click. */
   const answer = async action => {
     const d = await until(() => dialogs().at(-1), 6000);
