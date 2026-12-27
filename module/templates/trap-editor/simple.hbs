@@ -62,11 +62,11 @@
       {{/if}}
     {{/if}}
 
-    {{#unless strike.simple.creating}}
+    {{#if strike.choice}}
     <div class="form-group">
-      <label>{{localize "DLO.TrapEditor.Power.Label"}}</label>
+      <label>{{#if strike.choice.tiers}}{{localize "DLO.TrapEditor.Power.Label"}}{{else}}{{localize "DLO.TrapEditor.Strike.Effect"}}{{/if}}</label>
       <div class="form-fields">
-        <select data-draft="activity">{{selectOptions strike.activities selected=draft.activity valueAttr="value" labelAttr="label"}}</select>
+        <select data-draft="activity">{{selectOptions strike.choice.options selected=draft.activity valueAttr="value" labelAttr="label"}}</select>
         {{#if strike.edit}}
         {{!-- The tooltip is on the wrapper: a disabled button shows none --}}
         <span class="dlo-trap-edit-strike" data-tooltip="{{strike.edit.tip}}">
@@ -74,9 +74,15 @@
         </span>
         {{/if}}
       </div>
-      <p class="hint">{{words.powerHint}} {{#if strike.bandHint}}<b>{{strike.bandHint}}</b>{{/if}}</p>
+      {{#if strike.choice.tiers}}<p class="hint">{{words.powerHint}} {{#if strike.bandHint}}<b>{{strike.bandHint}}</b>{{/if}}</p>{{/if}}
     </div>
-    {{/unless}}
+    {{else if strike.edit}}
+    <div class="dlo-trap-sheet-row">
+      <span class="dlo-trap-edit-strike" data-tooltip="{{strike.edit.tip}}">
+        <button type="button" data-action="editStrike" {{disabled strike.edit.locked}} aria-description="{{strike.edit.tip}}"><i class="fa-solid fa-pen-to-square" inert></i> <span>{{localize "DLO.TrapEditor.EditStrike.Sheet"}}</span></button>
+      </span>
+    </div>
+    {{/if}}
   </fieldset>
 
   <fieldset>

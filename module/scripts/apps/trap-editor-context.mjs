@@ -7,7 +7,7 @@ import { MODULE_ID, loc } from "../shared.mjs";
 import { fieldsFor, spotDc, ownDetection, shownDisarmDc } from "../core/trap-draft.mjs";
 import { HIDDEN_SKILLS } from "../core/hidden.mjs";
 import { disarmCheckChoices } from "../core/trap-disarm.mjs";
-import { dmgTraps, isDmgActor, activitiesOf, autoBand } from "../adapter/trap-carrier.mjs";
+import { dmgTraps, isDmgActor, activitiesOf, autoBand, strikeChoice } from "../adapter/trap-carrier.mjs";
 import { sourceTile } from "../adapter/trap-origin.mjs";
 import { cardsContext } from "./trap-editor-cards.mjs";
 import { sceneToolsContext } from "./trap-editor-scene.mjs";
@@ -90,7 +90,8 @@ async function strikeContext(app, actor) {
   const fixed = !!app.carrier.actor;
   const hazard = d.variant === "hazard";   // TRP-74: only « My own hazard » until the DMG hazard guide (darsh-loot#27)
   const activities = activitiesOf(actor);
-  const options = [{ value: "", label: loc("TrapEditor.Power.Auto") }, ...activities.map(a => ({ value: a.id, label: a.label }))];
+  const choice = strikeChoice(activities, d.activity);   // TRP-175: nothing shown when there is nothing to choose
+  const options = [{ value: "", label: loc((choice === "tiers") ? "TrapEditor.Power.Auto" : "TrapEditor.Strike.First") }, ...activities.map(a => ({ value: a.id, label: a.label }))];
   if ( d.activity && !activities.some(a => a.id === d.activity) ) options.push({ value: d.activity, label: loc("TrapSections.ActivityMissing", { id: d.activity }) });
   const band = autoBand(actor, app.carrier.scene);
   const simple = simpleContext(app, d.label || defaultName(app.carrier));   // TRP-117, TRP-118
@@ -103,7 +104,7 @@ async function strikeContext(app, actor) {
     dmg: [{ value: "", label: loc("TrapEditor.Which.None") }, ...app.dmgList.map(t => ({ value: t.uuid, label: t.name }))],
     dmgSelected: isDmgActor(d.actor) ? d.actor : "",
     ownActor: (!fixed && d.actor && (hazard || !isDmgActor(d.actor))) ? (actor?.name ?? d.actor) : "",
-    activities: options,
+    choice: choice && { tiers: choice === "tiers", options },
     edit: editStrikeContext(app, actor),   // TRP-116
     simple,
     summary: (simple || fixed) ? [] : strikeSummary(actor),

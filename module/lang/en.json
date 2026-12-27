@@ -2068,9 +2068,10 @@
       },
       "EditStrike": {
         "Button": "Edit",
-        "Tip": "Open the dnd5e sheet of the chosen effect. When automatic: the actor's sheet, with all its effects.",
+        "Tip": "Open the dnd5e sheet of the chosen effect. With none chosen: the actor's sheet, with all its effects.",
         "Compendium": "A compendium trap is not edited from here.",
-        "Copy": "This actor is the copy of a premium trap, shared by every trap that uses it: it is not edited from here."
+        "Copy": "This actor is the copy of a premium trap, shared by every trap that uses it: it is not edited from here.",
+        "Sheet": "Open the sheet"
       },
       "Strike": {
         "Actor": "Trap actor",
@@ -2079,7 +2080,8 @@
         "Legend": "What strikes",
         "ActorHint": "Drop a trap actor here (sidebar or compendium).",
         "Effect": "Effect used",
-        "EffectHint": "Automatic: the activity that fits today's band."
+        "EffectHint": "Automatic: the activity that fits today's band.",
+        "First": "The first on the sheet"
       },
       "Power": {
         "Label": "Power",

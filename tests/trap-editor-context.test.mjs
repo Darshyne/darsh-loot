@@ -6,6 +6,8 @@ import { toDraft } from "../module/scripts/core/trap-draft.mjs";
 
 installFakeFoundry();
 const { editorContext } = await import("../module/scripts/apps/trap-editor-context.mjs");
+const { strikeChoice } = await import("../module/scripts/adapter/trap-carrier.mjs");
+const { lockTrapEntries } = await import("../module/scripts/runtime/trap-menu.mjs");
 const editorScene = await import("../module/scripts/apps/trap-editor-scene.mjs");
 
 const context = (kind, raw={}) => {
@@ -68,6 +70,20 @@ describe("a hazard's window (TRP-138)", () => {
   });
   it("one converted by an older version keeps its origin's part", async () => {
     expect((await context("zone", { variant: "hazard", source: { uuid: "Scene.s.Tile.gone" } })).is.origin).toBe(true);
+  });
+});
+
+describe("nothing pointless (TRP-175)", () => {
+  const list = (...names) => names.map((name, i) => ({ id: `a${i}`, name }));
+  it("one activity: nothing to choose; several: a list, « Power » only with level bands", () => {
+    expect([list(), list("Bolt"), list("Bolt (levels 1–4)")].map(l => strikeChoice(l, l[0]?.id ?? ""))).toEqual([null, null, null]);
+    expect(strikeChoice(list("Bolt", "Blast"))).toBe("list");
+    expect(strikeChoice(list("Bolt (levels 1–4)", "Bolt (levels 5–10)"))).toBe("tiers");
+    expect(strikeChoice(list("Bolt"), "gone")).toBe("list");
+  });
+  it("a chest's or a door's menu never ungroups; one ungrouped before can be grouped; a zone has both", () => {
+    const entries = (kind, linked) => lockTrapEntries({ kind, trap: { linked } }).map(e => e.label.includes("Unlock") ? "ungroup" : "group").join();
+    expect(["container", "door", "zone"].map(k => [entries(k, true), entries(k, false)])).toEqual([["", "group"], ["", "group"], ["ungroup", "group"]]);
   });
 });
 

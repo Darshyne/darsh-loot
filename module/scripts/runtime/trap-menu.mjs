@@ -9,16 +9,17 @@
  * A GM gesture with nothing for the players to see: a notification to the GM, no sound.
  */
 import { loc, log, sentence } from "../shared.mjs";
-import { trapLinked } from "../core/traps.mjs";
+import { trapLinked, carrierGroups } from "../core/traps.mjs";
 
-/** The grouping entry of a trap handle (adapter/trapped.mjs); a trap token's is in its window (TRP-169). */
-export function lockTrapEntry(h) {
+/** The grouping entry of a trap handle (adapter/trapped.mjs), none for a grouped chest or door (TRP-175); a trap token's is in its window (TRP-169). */
+export function lockTrapEntries(h) {
   const linked = trapLinked(h.trap);
-  return {
+  if ( linked && carrierGroups(h.kind) ) return [];
+  return [{
     icon: linked ? "fa-solid fa-object-ungroup" : "fa-solid fa-object-group",
     label: loc(linked ? "TrapMenu.Unlock" : "TrapMenu.Lock"),
     run: () => setTrapLinked(h, !linked)
-  };
+  }];
 }
 
 /** Lock or unlock a trap; the GM is told what it changes. True when written, false when refused (the GM is told why). */

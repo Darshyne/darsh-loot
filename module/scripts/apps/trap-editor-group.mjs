@@ -5,7 +5,7 @@
  * Kept apart so that apps/trap-editor.mjs stays small: its actions here are called with the window as `this`.
  */
 import { loc } from "../shared.mjs";
-import { trapLinked } from "../core/traps.mjs";
+import { trapLinked, carrierGroups } from "../core/traps.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { describeTrap } from "../adapter/trap-group.mjs";
 import { sourceTile } from "../adapter/trap-origin.mjs";
@@ -53,7 +53,7 @@ export function groupContext(app) {
   const linked = !!h && trapLinked(h.trap);
   const hazard = app.draft.variant === "hazard";
   return {
-    lockable: !!h && (kind !== "door") && !alone(h) && !unzoned(h),   // TRP-69: a door does not move like a tile
+    lockable: !!h && (carrierGroups(kind) ? !linked : (!alone(h) && !unzoned(h))),
     linked,
     states: app.actions?.tokenStates?.() ?? null,   // TRP-170: a trap token has one state, of six
     concealed: !!h && !knownOf(h.hidden),

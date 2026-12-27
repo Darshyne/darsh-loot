@@ -112,6 +112,19 @@ export function activitiesOf(actor) {
 }
 
 /**
+ * TRP-175: is there anything to choose among what this actor launches? One activity: nothing. Several with level bands: the « Power »,
+ * which adapts to the party. Several without: which one, the sheet's first by default.
+ * @param {{ id: string, name: string }[]} activities   `activitiesOf`
+ * @param {string} chosen   the draft's activity: one the actor no longer has stays shown, to be replaced
+ * @returns {"tiers"|"list"|null}
+ */
+export function strikeChoice(activities, chosen="") {
+  const gone = !!chosen && !activities.some(a => a.id === chosen);
+  if ( (activities.length < 2) && !gone ) return null;
+  return activities.some(a => tierRange(a.name)) ? "tiers" : "list";
+}
+
+/**
  * The band an automatic « Power » takes today (TRP-62): the highest player character on the scene, its level, and the band of the
  * activity that level picks. Null when the actor has no banded activity or the scene no player character.
  * @returns {{ level: number, min: number, max: number }|null}

@@ -110,6 +110,12 @@ export const TRAP_DEFAULTS = Object.freeze({
  */
 export const trapLinked = trap => trap?.linked !== false;
 
+/**
+ * TRP-175: on a chest or a door the trap belongs to the object: nothing to ungroup. One ungrouped before may still be grouped again.
+ * @param {string} kind   a carrier of core/trap-draft.mjs
+ */
+export const carrierGroups = kind => ["container", "door"].includes(kind);
+
 const TRIGGERS = ["open", "pick", "both"];
 const REARMS = ["never", "gm", "time"];
 

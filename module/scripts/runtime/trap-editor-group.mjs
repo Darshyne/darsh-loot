@@ -1,7 +1,7 @@
 /**
  * Lot 4c (TRP-42, TRP-68, TRP-69, TRP-72): what the single trap window does to the **whole trap**, through lot 3's own
  * functions — the same gestures as the GM's right-click menu, written at once (like « Reset »), never through the window's draft:
- * - Lock / Unlock (lot 3b, runtime/trap-menu.mjs `setTrapLinked`); a door has none (TRP-69);
+ * - Lock / Unlock (lot 3b, runtime/trap-menu.mjs `setTrapLinked`); a chest or a door is never ungrouped (TRP-69, TRP-175);
  * - « Disabled (out of play) » / « Put back in play » (lot 3a-4, runtime/trap-mask.mjs `maskTrapGroup`), in place of the core's
  *   « Disabled » field (TRP-72); a container keeps its own entry (its whole object goes out of play, OBJ-30);
  * - the trash of the title bar (lot 3a, runtime/trap-delete.mjs `askAndDelete`, its confirmation lists what shares an element);
@@ -12,6 +12,7 @@
  * GM gestures: a notification to the GM, no sound (lot 4 study §H).
  */
 import { MODULE_ID, loc, log, sentence } from "../shared.mjs";
+import { carrierGroups } from "../core/traps.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { setTrapLinked } from "./trap-menu.mjs";
 import { maskTrapGroup } from "./trap-mask.mjs";
@@ -31,7 +32,7 @@ function refused(what, err) {
 /** Lock (true) or unlock (false) the trap's elements (TRP-08); the GM is told what it changes. */
 async function lock(carrier, linked) {
   const h = handleOf(carrier);
-  if ( !h || (carrier.kind === "door") ) return false;
+  if ( !h || (carrierGroups(carrier.kind) && !linked) ) return false;
   return setTrapLinked(h, linked);   // false when refused: the GM was told why, the window shows the lock unchanged
 }
 

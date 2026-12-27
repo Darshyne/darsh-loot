@@ -1,8 +1,8 @@
 /**
  * Lot 4a — the single trap window (apps/trap-editor.mjs), GM side, on the five carriers. On a temporary scene with a trap zone (its
  * trigger elsewhere, an origin tile), a trapped container, a trapped door and an NPC trap token:
- *  1. the zone's window opens in dnd5e's look (`dnd5e2`, 640 px), on the simple view, with no raw translation key; « Power » lists
- *     « Automatic » first; the DC to spot says « different » while trigger and origin differ;
+ *  1. the zone's window opens in dnd5e's look (`dnd5e2`, 640 px), on the simple view, with no raw translation key, and no « Power »
+ *     when there is nothing to choose; the DC to spot says « different » while trigger and origin differ;
  *  2. changing the DC to disarm, the rearm and its delay, then « Save », writes those and nothing else (the DC to spot untouched);
  *  3. « Cancel » writes nothing;
  *  4. the door (no origin): its name and the one DC to spot, written to the trigger only (an origin's DC is written only when the trap
@@ -109,7 +109,7 @@ export default {
     ctx.expect(Math.abs(zone.width - 640) <= 2, `640 px wide (${zone.width})`);
     ctx.expect(zone.title.includes("Darts") && !zone.raw.length, `translated, titled with the trap's name (« ${zone.title} », raw keys: ${zone.raw})`);
     ctx.expect(zone.tab === "simple" && zone.simpleActive, "opens on the simple view");
-    ctx.expect(zone.powerFirst === "", "« Power » starts with « Automatic »");
+    ctx.expect(zone.powerFirst === null, "an actor with nothing to choose from: no « Power » (TRP-175)");
     ctx.expect(zone.spotPlaceholder.length > 0, `DC to spot: « different » while trigger (15) and origin (12) differ (« ${zone.spotPlaceholder} »)`);
     ctx.expect(zone.delayHidden === true && zone.delayShown, "the rearm delay shows only for « By itself, after a delay »");
     ctx.expect(zone.closed, "« Save » closes the window");
