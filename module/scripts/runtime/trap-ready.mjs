@@ -26,10 +26,10 @@ async function actorOf(uuid) {
 }
 
 /** At the active GM: the world copy of this compendium trap actor. */
-async function handleCopy({ uuid }, { user }) {
+async function handleCopy({ uuid, toPlace=false }, { user }) {
   if ( !user.isGM ) throw new Error(loc("TrapCreate.GmOnly"));
   const actor = await actorOf(uuid);
-  if ( !actor?.pack || !canPlay(actor) ) throw new Error(loc("TrapReady.gone"));
+  if ( !actor?.pack || (!toPlace && !canPlay(actor)) ) throw new Error(loc("TrapReady.gone"));
   return { uuid: (await makeWorldCopy(actor)).uuid };
 }
 
@@ -41,6 +41,18 @@ async function playable(uuid) {
   const actor = await actorOf(uuid);
   if ( !canPlay(actor) ) return actor;   // nothing to play: said so (« empty »), not copied
   const made = await askGM(COPY_QUERY, handleCopy, { uuid });
+  return made ? actorOf(made.uuid) : null;
+}
+
+/**
+ * TRP-142: the world actor whose token is placed for this trap — itself, or its one world copy, even with nothing to play (the GM may
+ * place a trap they narrate).
+ */
+export async function placeableActor(uuid) {
+  if ( !uuid?.startsWith("Compendium.") ) return actorOf(uuid);
+  const copy = worldCopyOf(uuid);
+  if ( copy ) return copy;
+  const made = await askGM(COPY_QUERY, handleCopy, { uuid, toPlace: true });
   return made ? actorOf(made.uuid) : null;
 }
 

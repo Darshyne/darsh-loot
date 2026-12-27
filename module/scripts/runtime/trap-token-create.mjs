@@ -1,0 +1,48 @@
+/**
+ * TRP-142, TRP-143: a trap dropped on the scene is one hidden trap token, and nothing else — no region, no window. The token is an
+ * unlinked one of the world actor of that kind of trap: the actor dropped when it is a world one, else its one world copy, in the
+ * folder « DAS · Traps » (adapter/trap-actor.mjs). Its trigger is its own squares, its effect whoever sets it off
+ * (core/trap-token.mjs `bornTrap`); the GM opens its menu for the rest.
+ * Feedback: a notification to the GM. No sound, no animation: the players do not see it.
+ */
+import { MODULE_ID, loc, log } from "../shared.mjs";
+import { bornTrap } from "../core/trap-token.mjs";
+import { placeableActor } from "./trap-ready.mjs";
+import { confirmOccupied } from "./trap-gesture.mjs";
+
+function refused(key, data) {
+  ui.notifications.warn(loc(key, data));
+  return null;
+}
+
+/**
+ * GM: place the trap token of this actor where it was dropped, on the viewed level.
+ * @param {{ actor: string, point: {x: number, y: number, elevation?: number}, snap?: boolean, force?: boolean }} options
+ *   `actor`: its UUID, of the world or of a compendium; `force`: skip the question of an occupied square (already answered)
+ * @returns {Promise<TokenDocument|null>}  null: refused or given up, nothing placed
+ */
+export async function placeTrapToken({ actor: uuid, point, snap=true, force=false }) {
+  if ( !game.user.isGM ) return null;
+  const scene = canvas?.scene;
+  if ( !game.user.can("TOKEN_CREATE") ) return refused("TrapToken.NoRight");
+  if ( !scene || !canvas.dimensions.rect.contains(point.x, point.y) ) return refused("TrapGesture.OutOfScene");
+  if ( !force && !(await confirmOccupied(point)) ) return null;
+  const actor = await placeableActor(uuid);
+  if ( !actor ) return refused("TrapToken.NoActor");
+  try {
+    const token = await actor.getTokenDocument({
+      hidden: true, actorLink: false, displayName: CONST.TOKEN_DISPLAY_MODES.OWNER_HOVER, displayBars: CONST.TOKEN_DISPLAY_MODES.NONE,
+      sort: Math.max(canvas.tokens.getMaxSort() + 1, 0)
+    }, { parent: scene });
+    token.updateSource({ [`flags.${MODULE_ID}.trap`]: bornTrap(actor.prototypeToken?.flags?.[MODULE_ID]?.trap) });
+    token.updateSource(CONFIG.Token.objectClass._getDropActorPosition(token, point, { snap }));
+    const made = await token.constructor.create(token, { parent: scene });
+    if ( !made ) return null;   // another module's veto
+    log.info(`trap token placed: ${made.uuid} (${actor.uuid})`);
+    ui.notifications.info(loc("TrapToken.Placed", { name: foundry.utils.escapeHTML(made.name) }));
+    return made;
+  } catch(err) {
+    log.warn("trap token: not placed:", err.message);
+    return refused("TrapGesture.Refused", { reason: err.message });
+  }
+}

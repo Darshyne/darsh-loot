@@ -1,0 +1,32 @@
+/**
+ * The trap token (spec section 12, TRP-142 to TRP-149): a trap dropped on the scene is one hidden token that carries everything. Pure.
+ *
+ * What tells such a token from a trap token of 0.17 is `effectOn` in its settings (`flags.darsh-loot.trap`):
+ *  - `"opener"`: it hits whoever sets it off — the state of a dropped trap;
+ *  - `"cells"`: it hits the creatures on the token's own squares;
+ *  - absent: a token of 0.17, whose own squares are its trigger and its effect area, with its former menu (TRP-154).
+ * An effect area drawn or chosen (`effectRegion`) wins over the first two.
+ */
+
+/** What the effect of a trap token can be without a region of its own. */
+export const EFFECT_CHOICES = Object.freeze(["opener", "cells"]);
+
+/** The stored choice, or null for a trap token of 0.17 (or any other carrier). */
+export const effectOnOf = raw => (EFFECT_CHOICES.includes(raw?.effectOn) ? raw.effectOn : null);
+
+/**
+ * The settings a dropped trap is born with (TRP-143): those of its actor's prototype token (DCs, rearm, sound…), in play, armed, never
+ * found, and with no region or source of its own — a prototype may name those of another trap. A prototype that says « not hidden »
+ * keeps saying so: its GM chose a trap in plain sight.
+ * @param {object|null|undefined} prototype  `prototypeToken.flags.darsh-loot.trap`
+ */
+export function bornTrap(prototype) {
+  const raw = structuredClone(prototype ?? {});
+  return {
+    ...raw, enabled: true, effectOn: effectOnOf(raw) ?? "opener", triggerRegion: null, effectRegion: null, linked: true, masked: false,
+    armed: true, disarmed: false, destroyed: false, triggeredAt: null,
+    hidden: { ...(raw.hidden ?? {}), found: false },
+    // One thing to find: the token is found with its trigger, wherever a drawn trigger stands (TRP-147, one single state).
+    source: { ...(raw.source ?? {}), uuid: null, likeTrigger: true, hidden: { ...(raw.source?.hidden ?? {}), found: false } }
+  };
+}

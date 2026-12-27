@@ -5,7 +5,7 @@
  *     giving up makes nothing, « Create anyway » makes it. A door whose trap was deleted: its new trap cancelled puts its former fields
  *     back, unchanged. A door that carries a trap: refused, « Open its trap » offered (TRP-110; every state: piege-unique).
  *  2. (5a-2, TRP-44 replaced, TRP-45) the canvas drop of a trap actor (world, prototype ticked « Trap » with its settings; the DMG's
- *     compendium actor when the module is installed): an image trap and its window, no token; an ordinary NPC still gives a token.
+ *     compendium actor when the module is installed): one hidden trap token (TRP-142), no window; an ordinary NPC is left to Foundry.
  *  3. (5a-3, TRP-45, TRP-101) the drop of a DMG trap item from the compendium: a trap on its DMG actor, nothing on the ground; a DMG
  *     hazard actor still gives a token; an item of the GM's own marked « trap »: an actor « Trap — <name> » made once, reused.
  *  4. (5b-1, TRP-46) the regions tool « Create a trap » exists at the GM's; one click on the map makes a trap, Escape makes nothing.
@@ -322,7 +322,7 @@ async function playerSide(ctx) {
     `a player: a dropped trap actor is not vetoed, nothing of lot 5 in the square menu, no regions tool (${JSON.stringify(p)})`);
 }
 
-/** 5a-2: dropping a trap actor makes an image trap and opens its window; an ordinary NPC and a DMG hazard are left to Foundry. */
+/** 5a-2, TRP-142: dropping a trap actor places a hidden trap token, no window; an ordinary NPC and a DMG hazard are left to Foundry. */
 async function actorDrop(ctx, gm, setup) {
   const r = await gm(`
     const DMG = "Compendium.dnd-dungeon-masters-guide.actors.Actor.";
@@ -331,15 +331,15 @@ async function actorDrop(ctx, gm, setup) {
       prototypeToken: { flags: { "darsh-loot": { trap: { enabled: true, disarmDc: 19, rearm: "time", delay: 3 } } } } });
     const plain = await Actor.create({ name: "DAS test plain NPC", type: "npc", flags: TEST });
     const drop = async (uuid, x, y) => {
-      const start = count();
+      const start = count(), had = new Set(scene.tokens.map(t => t.id));
       const vetoed = Hooks.call("dropCanvasData", canvas, { type: "Actor", uuid, x, y }) === false;
-      const behavior = vetoed ? await until(() => scene.regions.contents.flatMap(r => r.behaviors.contents)
-        .find(b => (b.type === "darsh-loot.trap") && (b.system.actor === uuid) && editorOf(b.uuid)?.rendered)) : null;
-      const app = behavior ? editorOf(behavior.uuid) : null;
-      const out = { vetoed, made: !!behavior, actor: behavior?.system.actor ?? null, disarmDc: behavior?.system.disarmDc ?? null,
-        rearm: behavior?.system.rearm ?? null, armed: behavior?.system.armed ?? null, found: behavior?.system.hidden?.found ?? null,
-        tokens: count().tokens - start.tokens, regions: count().regions - start.regions };
-      await app?.close(); await closed(app);
+      const token = vetoed ? await until(() => scene.tokens.find(t => !had.has(t.id))) : null;
+      await until(() => !token || scene.regions.some(r => r.getFlag("darsh-loot", "trapToken") === token.id), 4000);
+      const raw = token?.getFlag("darsh-loot", "trap");
+      const out = { vetoed, made: !!token, actor: token?.baseActor?.uuid ?? null, source: token?.baseActor?._stats?.compendiumSource ?? null, hidden: token?.hidden ?? null,
+        disarmDc: raw?.disarmDc ?? null, rearm: raw?.rearm ?? null, armed: raw?.armed ?? null, found: raw?.hidden?.found ?? null, effectOn: raw?.effectOn ?? null,
+        tokens: count().tokens - start.tokens, tiles: count().tiles - start.tiles, windows: TrapEditor.open.size };
+      if ( token ) await scene.deleteEmbeddedDocuments("Token", [token.id], { dloTrapAsk: false });
       await until(() => count().regions === start.regions, 4000);
       out.after = count().regions - start.regions;
       return out;
@@ -351,15 +351,15 @@ async function actorDrop(ctx, gm, setup) {
     const hazard = pack ? await drop(DMG + "dmgWebs000000000", 1050, 850) : null;
     return { own, npc, dmg, hazard, pack: !!pack };`, setup);
   ctx.log(`actor drop: ${JSON.stringify(r)}`);
-  ctx.expect(r?.own?.vetoed && r.own.made && r.own.tokens === 0 && r.own.regions === 3,
-    `a trap actor of the world: an image trap, no token (${JSON.stringify(r?.own)})`);
+  ctx.expect(r?.own?.vetoed && r.own.made && r.own.tokens === 1 && r.own.tiles === 0 && r.own.hidden && r.own.windows === 0 && r.own.effectOn === "opener",
+    `a trap actor of the world: one hidden trap token, no image, no window (${JSON.stringify(r?.own)})`);
   ctx.expect(r?.own?.disarmDc === 19 && r.own.rearm === "time" && r.own.armed === true && r.own.found === false,
     `its prototype token settings carried over; born armed and undiscovered`);
-  ctx.expect(r?.own?.after === 0, `its window closed without « Save »: nothing left`);
+  ctx.expect(r?.own?.after === 0, `its token deleted: nothing left`);
   ctx.expect(r?.npc && !r.npc.vetoed && !r.npc.made, `an ordinary NPC: left to Foundry (its token, as before)`);
   if ( !r?.pack ) { ctx.log("DMG not installed: its actors not checked"); return; }
-  ctx.expect(r.dmg?.vetoed && r.dmg.made && r.dmg.tokens === 0 && r.dmg.actor?.startsWith("Compendium.dnd-dungeon-masters-guide.actors."),
-    `a DMG trap actor: an image trap on the compendium actor, no import, no token (${JSON.stringify(r.dmg)})`);
+  ctx.expect(r.dmg?.vetoed && r.dmg.made && r.dmg.tokens === 1 && r.dmg.actor?.startsWith("Actor.") && r.dmg.source === "Compendium.dnd-dungeon-masters-guide.actors.Actor.dmgFallingNetTra",
+    `a DMG trap actor: a trap token of its world copy (${JSON.stringify(r.dmg)})`);
   ctx.expect(r.hazard && !r.hazard.vetoed && !r.hazard.made, `a DMG hazard (Webs): still an ordinary NPC token (TRP-101)`);
 }
 
@@ -369,13 +369,13 @@ async function itemDrop(ctx, gm, setup) {
     const TEST = { "darsh-loot": { test: true } };
     const folderBefore = game.folders.find(f => f.getFlag("darsh-loot", "trapActors"))?.id ?? null;
     const drop = async (uuid, x, y) => {
-      const start = count();
+      const start = count(), had = new Set(scene.tokens.map(t => t.id));
       const vetoed = Hooks.call("dropCanvasData", canvas, { type: "Item", uuid, x, y }) === false;
-      const behavior = vetoed ? await until(() => scene.regions.contents.flatMap(r => r.behaviors.contents)
-        .find(b => (b.type === "darsh-loot.trap") && editorOf(b.uuid)?.rendered && (scene.regions.size > start.regions))) : null;
-      const app = behavior ? editorOf(behavior.uuid) : null;
-      const out = { vetoed, made: !!behavior, actor: behavior?.system.actor ?? null, tiles: count().tiles - start.tiles, regions: count().regions - start.regions };
-      await app?.close(); await closed(app);
+      const token = vetoed ? await until(() => scene.tokens.find(t => !had.has(t.id))) : null;
+      await until(() => !token || scene.regions.some(r => r.getFlag("darsh-loot", "trapToken") === token.id), 4000);
+      const raw = token?.getFlag("darsh-loot", "trap");
+      const out = { vetoed, made: !!token, actor: token?.baseActor?.uuid ?? null, source: token?.baseActor?._stats?.compendiumSource ?? null, tiles: count().tiles - start.tiles };
+      if ( token ) await scene.deleteEmbeddedDocuments("Token", [token.id], { dloTrapAsk: false });
       await until(() => count().regions === start.regions, 4000);
       out.after = count().regions - start.regions;
       return out;
@@ -410,8 +410,8 @@ async function itemDrop(ctx, gm, setup) {
     return out;`, setup);
   ctx.log(`item drop: ${JSON.stringify(r)}`);
   ctx.expect(r?.menu?.includes("DLO.TrapActor.Mark") && r.menu.includes("DLO.TrapActor.Unmark"), `the items sidebar menu offers the trap mark (${r?.menu})`);
-  if ( r?.dmg ) ctx.expect(r.dmg.vetoed && r.dmg.made && r.dmg.actor === "Compendium.dnd-dungeon-masters-guide.actors.Actor.dmgFallingNetTra"
-    && r.dmg.tiles === 1 && r.dmg.after === 0, `a DMG trap item: a trap on its DMG actor, nothing on the ground (${JSON.stringify(r.dmg)})`);
+  if ( r?.dmg ) ctx.expect(r.dmg.vetoed && r.dmg.made && r.dmg.source === "Compendium.dnd-dungeon-masters-guide.actors.Actor.dmgFallingNetTra"
+    && r.dmg.tiles === 0 && r.dmg.after === 0, `a DMG trap item: a trap token of its DMG actor, nothing on the ground (${JSON.stringify(r.dmg)})`);
   else ctx.log("DMG not installed: its items not checked");
   ctx.expect(r?.marked1?.vetoed && r.marked1.made && r.marked2?.made && r.carriers?.length === 1 && r.sameActor,
     `a marked item: a trap on a carrier actor made once, reused at the second drop (${JSON.stringify(r?.carriers)})`);

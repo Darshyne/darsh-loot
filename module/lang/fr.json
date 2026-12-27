@@ -2400,12 +2400,17 @@
         "nothing": "Donnez des dégâts, un état, ou les deux."
       }
     },
+    "TrapToken": {
+      "NoRight": "Vous ne pouvez pas créer de tokens : le piège ne peut pas être posé.",
+      "NoActor": "Acteur du piège introuvable : aucun piège posé.",
+      "Placed": "Piège posé : {name}, caché aux joueurs. Ses options sont dans son menu (clic droit)."
+    },
     "TrapActor": {
       "Folder": "DAS · Pièges",
       "Name": "Piège — {name}",
       "Mark": "Marquer comme piège (DAS)",
       "Unmark": "Retirer la marque de piège (DAS)",
-      "Marked": "L'acteur « {name} » est marqué comme piège : glissé sur la scène par le MJ, il crée un piège.",
+      "Marked": "L'acteur « {name} » est marqué comme piège : glissé sur la scène par le MJ, il pose un piège.",
       "Unmarked": "L'acteur « {name} » n’est plus marqué comme piège : glissé sur la scène, il tombe au sol comme butin."
     },
     "TrapTool": {

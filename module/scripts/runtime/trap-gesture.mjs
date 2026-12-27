@@ -45,7 +45,7 @@ async function ask(text, buttons, texts=TRAP_TEXTS) {
 }
 
 /** A square already holding a trap or a container (TRP-99): « Create anyway » or give up. */
-async function confirmOccupied(point, texts) {
+export async function confirmOccupied(point, texts=TRAP_TEXTS) {
   const occupied = occupiedAt(point);
   if ( !occupied ) return true;
   const data = { name: occupied.name || loc("TrapGesture.Unnamed") };

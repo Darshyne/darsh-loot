@@ -151,7 +151,7 @@ Hooks.once("ready", () => {
   registerStolenMark();
   registerNecromancy();
   registerDrop();
-  registerTrapDrop();   // lot 5a: a trap actor or item dropped makes an image trap
+  registerTrapDrop();   // lot 5a: a trap actor or item dropped places a trap token
   registerDropFx();
   registerThrow();
   registerTrade();

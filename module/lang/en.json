@@ -2400,6 +2400,11 @@
         "nothing": "Give damage, a condition, or both."
       }
     },
+    "TrapToken": {
+      "NoRight": "You cannot create tokens: the trap cannot be placed.",
+      "NoActor": "The trap's actor was not found: no trap placed.",
+      "Placed": "Trap placed: {name}, hidden from the players. Its options are in its menu (right-click)."
+    },
     "TrapActor": {
       "Folder": "DAS · Traps",
       "Name": "Trap — {name}",

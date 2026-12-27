@@ -160,7 +160,7 @@ function tokenHandle(token, prefix, trap, hidden) {
     wall: null,
     token,
     triggerRegion: trigger ?? auto,
-    effectRegion: placed(trap.effectRegion, scene, ["Region"]) ?? auto,
+    effectRegion: placed(trap.effectRegion, scene, ["Region"]) ?? ((trap.effectOn === "opener") ? null : auto),   // TRP-143
     source: sourceOf(sourceDoc, trap, hidden),
     trap: { ...trap, activity: trap.activity ?? "", minSize: trap.minSize ?? "sm", initiative: trap.initiative ?? 20 },
     hidden: normalizeHidden(hidden),

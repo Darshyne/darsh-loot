@@ -1,12 +1,13 @@
 /**
- * Lot 5a (TRP-44 replaced, TRP-45): the GM drops a trap on the canvas — a trap actor (world, DMG, a world compendium), a DMG trap item
- * from the sidebar or a compendium, an item of the GM's own marked « trap » (runtime/trap-item-mark.mjs) — and an image
- * trap is made where it lands (its one-square trigger, its effect area, its origin tile) on the viewed level, then its window opens
- * (runtime/trap-gesture.mjs). Never a token any more: a trap token is still made by ticking « Trap » in a placed token's window (TRP-71).
+ * TRP-142, TRP-143 (they replace TRP-13 and the lot 5 part of TRP-44 / TRP-45): the GM drops a trap on the canvas — a trap actor (world,
+ * DMG, a world compendium), a DMG trap item from the sidebar or a compendium, an item of the GM's own marked « trap »
+ * (runtime/trap-item-mark.mjs) — and one hidden trap token is placed where it lands, on the viewed level, and nothing else
+ * (runtime/trap-token-create.mjs).
  *
  * Foundry's `dropCanvasData` (client/canvas/board.mjs) is called with `Hooks.call` and is synchronous: the decision is taken from
- * what is already loaded (core/trap-drop.mjs), `false` stops Foundry's own drop (no token), and the creation runs afterwards.
- * runtime/drop.mjs listens to the same hook (an item on the ground) and asks `isTrapDrop` first, whatever the order of the two.
+ * what is already loaded (core/trap-drop.mjs), `false` stops Foundry's own drop (which would import a second copy of a compendium's
+ * actor), and the token is placed afterwards. runtime/drop.mjs listens to the same hook (an item on the ground) and asks
+ * `isTrapDrop` first, whatever the order of the two.
  */
 import { log } from "../shared.mjs";
 import { routeClaim } from "./router.mjs";
@@ -14,7 +15,7 @@ import { dropKind } from "../core/trap-drop.mjs";
 import { actorDropFacts, warmTrapActorIndex } from "../adapter/trap-carrier.mjs";
 import { dmgTrapActorOf } from "../core/dmg-traps.mjs";
 import { isMarkedTrapItem, trapActorForItem } from "../adapter/trap-actor.mjs";
-import { createAndOpen } from "./trap-gesture.mjs";
+import { placeTrapToken } from "./trap-token-create.mjs";
 
 /**
  * An item's drop facts: on a sheet (an embedded item: loot, decision 3), a DMG trap item (its actor), marked « trap » (a world item).
@@ -32,30 +33,29 @@ function trapDropOf(data) {
   const facts = { gm: true };
   if ( data.type === "Actor" ) facts.actor = actorDropFacts(data.uuid);
   else if ( data.type === "Item" ) facts.item = itemFacts(data.uuid);
-  const kind = dropKind(data, facts);
-  return kind ? { ...kind, system: facts.actor?.system ?? null } : null;
+  return dropKind(data, facts);
 }
 
 /** Is this drop a trap (then runtime/drop.mjs leaves it: no pile on the ground)? */
 export const isTrapDrop = data => !!trapDropOf(data);
 
-/** `dropCanvasData`: a trap dropped makes an image trap — `false` and Foundry places nothing itself. */
-function onDropCanvasData(board, data) {
+/** `dropCanvasData`: a trap dropped makes a trap token — `false` and Foundry places nothing itself. */
+function onDropCanvasData(board, data, event) {
   const drop = trapDropOf(data);
   if ( !drop ) return undefined;
-  const point = { x: data.x, y: data.y };
-  makeTrap(drop, data.uuid, point).catch(err => log.warn("trap drop: failed:", err.message));
+  const point = { x: data.x, y: data.y, elevation: data.elevation };
+  placeTrap(drop, data.uuid, point, { snap: !event?.shiftKey }).catch(err => log.warn("trap drop: failed:", err.message));
   return false;
 }
 
 /** The trap of a drop: a marked item first gets (or finds) its carrier actor. */
-async function makeTrap(drop, uuid, point) {
+async function placeTrap(drop, uuid, point, options) {
   let actor = drop.actor;
   if ( drop.kind === "markedItem" ) actor = (await trapActorForItem(fromUuidSync(uuid))).uuid;
-  return createAndOpen({ point, actor, system: drop.system });
+  return placeTrapToken({ actor, point, ...options });
 }
 
 export function registerTrapDrop() {
-  routeClaim("dropCanvasData", "drop a trap actor or item: an image trap", onDropCanvasData);
+  routeClaim("dropCanvasData", "drop a trap actor or item: a trap token", onDropCanvasData);
   if ( game.user.isGM ) warmTrapActorIndex().catch(err => log.warn("trap drop: actor index:", err.message));
 }

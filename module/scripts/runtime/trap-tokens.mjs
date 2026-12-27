@@ -9,6 +9,7 @@ import { trapHandle, isTrapToken, autoRegionOf, trapMasked } from "../adapter/tr
 import { objectImmunities } from "../core/traps.mjs";
 import { concealed } from "../core/hidden.mjs";
 import { pieceCss } from "../core/trap-draw.mjs";
+import { effectOnOf } from "../core/trap-token.mjs";
 import { engineObjectToken, engineObjectFlags } from "../adapter/engine.mjs";
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
@@ -63,6 +64,14 @@ function cellsShape(token) {
 }
 
 /**
+ * TRP-143, TRP-144: under a token placed since section 12, its own region is only how the module hears a creature step in (Foundry's
+ * own event, which stops the walk; the Core's path avoids a region too). The GM never asked for it: locked and drawn « on the regions
+ * layer once unlocked », Foundry never shows nor selects it, and the sidebar's list leaves it out (`onRenderRegionTab`).
+ */
+const TECHNICAL = () => ({ locked: true, visibility: CONST.REGION_VISIBILITY.LAYER_UNLOCKED });
+const isTechnical = token => effectOnOf(token.getFlag(MODULE_ID, "trap")) !== null;
+
+/**
  * Chez le MJ actif : la région posée sous un token piège (ses cases, son niveau) — son déclencheur et sa zone d'effet par défaut. Elle
  * suit le token (déplacé, agrandi, changé de niveau) et part avec lui.
  */
@@ -73,7 +82,7 @@ async function syncAutoRegion(token) {
   const levels = token._source.level ? [token._source.level] : [];
   if ( !region ) {
     await token.parent.createEmbeddedDocuments("Region", [{ name: loc("TrappedTrap.Token.Region", { name: token.name }),
-      color: pieceCss("trigger"), shapes: [shape], levels, flags: { [MODULE_ID]: { trapToken: token.id } } }]);
+      color: pieceCss("trigger"), shapes: [shape], levels, flags: { [MODULE_ID]: { trapToken: token.id } }, ...(isTechnical(token) ? TECHNICAL() : {}) }]);
     return;
   }
   const now = region.shapes?.[0];
@@ -96,6 +105,14 @@ async function syncTokenShown(token) {
   await token.update({ hidden: !shown, [`flags.${MODULE_ID}.trapShown`]: shown });
 }
 
+/** The sidebar's list of regions: without the ones that only serve a trap token. Foundry hands the element itself. */
+function onRenderRegionTab(app, element) {
+  for ( const li of element.querySelectorAll?.(".placeable-entry.region[data-entry-id]") ?? [] ) {
+    const token = canvas.scene?.tokens.get(canvas.scene.regions.get(li.dataset.entryId)?.getFlag(MODULE_ID, "trapToken"));
+    if ( token && isTechnical(token) ) li.remove();
+  }
+}
+
 /**
  * The trap token hooks. `syncScene` (relays and avoided regions of a scene) and `applyTrapChecks` (DCs read from the trap actor) stay
  * in runtime/traps.mjs and are passed in, so this file does not import it back.
@@ -103,6 +120,7 @@ async function syncTokenShown(token) {
 export function registerTrapTokens({ syncScene, applyTrapChecks }) {
   // 0.17.0 (étape 11 bis) : tokens pièges.
   route("preCreateToken", "trap token", onPreCreateToken);
+  route("renderRegionTab", "trap token: its technical region", onRenderRegionTab);
   route("createToken", "trap token", token => {
     if ( !isActiveGM() || !isTrapToken(token) ) return;
     syncAutoRegion(token).then(() => syncScene(token.parent)).catch(err => log.warn("trap token:", err.message));
