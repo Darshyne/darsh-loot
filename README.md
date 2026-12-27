@@ -13,22 +13,19 @@ each user's light or dark theme. It brings:
   and treasure theme;
 - **containers**: a "Container" region behavior, contents rolled from a table or from a treasure hoard by CR
   band, locks (key, thieves' tools or GM), hover cursor;
-- **traps**: a "DAS · Trap" region behavior set on the trap's **effect area**, which names its **trigger** (a pressure
-  plate elsewhere, or the area itself) and its **source** (a region or a tile: the holes in the wall), both picked on
-  the map; and **trapped containers and doors** (set in the container's behavior or the door's wall configuration)
-  that go off when opened and / or when picking the lock fails, on whoever opens them or on a remote effect area. The
-  trap actor's activity (DMG 2024 traps work as they are) is resolved by the engine. Trigger and source are each
-  hidden until found (passive Perception, in line of sight, or "Search the surroundings"), with their own DC; a found
-  trigger is drawn in red and avoided by the engine's pathfinding, a found source in red with the effect area in
-  orange; either can be disarmed with thieves' tools. A trap can also be an **actor**: the DMG 2024 traps (NPCs of
-  creature type "Trap") or any NPC ticked as a trap on its token. Its placed token is the trap, hidden until found and
-  ignored by the engine as a creature; it goes off when a creature walks onto its squares (or onto a trigger picked
-  elsewhere), so traps can be kept in a compendium, listed next to monsters and treasure, and dropped from a journal. A minimum creature size sets them off (Small by default: a rat
-  walks over the plate). A trap that goes off **strikes at once**, resolved by
-  the engine, in a combat as out of one: no combat starts, the turn order is not touched. When the GM sets a trap off by
-  hand, a window first lets them give each creature in the area Advantage or Disadvantage. Traps rearm never,
-  by hand or after a delay in world time. A "DAS · Trap" can also go off **on click** instead of (or as well as) when a
-  token steps in: a trapped lever or button, which stays visible while its trap is hidden;
+- **traps**: drop a trap actor on the scene and its token **is** the trap, one hidden object; or trap a **door** or a
+  **container** from its right-click menu, and it carries the trap itself. Trap actors are the DMG 2024 traps (as they
+  are), any NPC you mark as a trap, or the "Simple trap" the module provides. A trap goes off when a creature steps on
+  its squares or in a zone you draw (a pressure plate elsewhere), when the door or chest is opened, or when picking its
+  lock fails; it hits whoever set it off, the creatures in a drawn zone, or those in its attack's own area ("Orient the
+  shot…" gives a cone or a line a fixed direction). It **strikes at once**, resolved by the engine, in a combat as out of
+  one: no combat starts, the turn order is not touched. One settings window, in "Basic settings" (DCs, rearming, zones
+  with ready-made templates, sound, state) and "Advanced options" (minimum size, detection, disarm check…). Hidden until
+  found (passive Perception in line of sight, or "Search the surroundings"); once spotted, the players see one red outline
+  around the squares to avoid, the engine's pathfinding avoids the trigger, and the trap can be disarmed with thieves'
+  tools (or Arcana). Its state shows on the token: hidden, spotted, gone off, disarmed, destroyed or out of play. A trap
+  can be **destructible** (attacked and damaged once spotted) and can **act each round** of a combat, on its own
+  initiative. "DAS · Trap" regions placed with earlier versions keep working and can be converted into trap tokens;
 - **mechanisms**: a "DAS · Mechanism" region behavior for levers, buttons and pressure plates — on click (hand cursor,
   within reach) or when a token steps in, the active GM performs its actions: open, close, lock or unlock a door, turn a
   light on or off, show or hide a tile, play a sound, set off a trap, run a macro. As a toggle, each use reverses the

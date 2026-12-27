@@ -6,7 +6,7 @@ A DAS trap is **an actor that "casts" an activity** — a saving throw against d
 standing in the wrong place. The combat engine resolves everything: rolls, damage, conditions. The module decides when the trap goes off,
 on whom, and how the characters find and disarm it.
 
-![A spotted trap: trigger and source in red, area in orange](images/en/piege-repere.webp)
+![A spotted trap as a player sees it: one red outline around the squares to avoid](images/en/piege-repere.webp)
 
 ## The three parts of a trap
 
@@ -16,10 +16,9 @@ on whom, and how the characters find and disarm it.
 | **Area** | Who is hit? | The corridor swept by the flames. Often the flagstone itself. |
 | **Source** | Where does it strike from? | The holes in the wall, the fire-breathing statue. |
 
-- All three can be in the same place (a hidden pit: you step on it, you fall in) or in three different places.
-- The trigger and the source **are found separately**, each with its own DC: finding the holes in the wall doesn't tell you which
-  flagstone not to step on.
-- Once the source is spotted, the area shows too: you know where not to stand.
+- All three can be in the same place (a hidden pit: you step on it, you fall in) or in different places.
+- For a trap placed on the scene, the source is **the trap's token**: the token in the wall, the trigger on the flagstone.
+- For a chest or a door, a source of its own (the holes in the wall) can be **found separately**, with its own DC.
 
 ## The trap actor and its activity
 
@@ -44,82 +43,107 @@ Duplicated in the sidebar (Foundry's **"Duplicate"**), a trap actor becomes a tr
 > under a pit's lid, a trip wire to cut, holes to plug) have no DC: the field is empty, the check is rolled but disarming always
 > succeeds. Change these values in the trap's settings if your table rules otherwise; a DC you clear does the same.
 
-The **Activity** field is a list: pick the actor's activity to cast, or **"By the targets' level"** — the module then takes the Dungeon
-Master's Guide tier that contains the targets' level (the highest character, otherwise the highest CR).
+For a trap with one effect per level tier, **"Power"** starts on **"Automatic: adapts to the party"**: the module takes the tier of the
+highest character on the scene (with no character: the highest CR among the targets). You can also pick one tier.
 
-## Four ways to place a trap
+## Making a trap
 
-### 1. A trap token (the simplest)
+Two gestures, and nothing else: **drop a trap actor on the scene**, or use **a door or a chest**.
 
-Drag a trap actor (a Dungeon Master's Guide trap, for instance) **onto the map**, where the trap is. **The placed token is the trap**:
+### 1. On the scene: a trap token
 
-- it is **hidden from players**, with a secret disposition;
-- the module places a **region of its squares** under it (named "… (DAS · Trap)"), which follows it when moved and goes away with it:
-  that is its default trigger and area;
-- it goes off when a creature **enters its squares**, and hits the creatures in its squares;
-- for the engine it is an **object**, not a creature: it doesn't block the way, can't be heard, is never caught in a spell area, has no
-  "Pickpocket"; it gets the **immunities of an object** (Poison and Psychic damage, and the conditions an object can't have);
-- it shows once it has gone off or been spotted.
+Drop a trap actor **on the scene**, where the trap is. **The placed token is the trap**, one single object:
 
-To set it up: right-click the token, **"Trap settings"**. Set on the actor's **prototype token** (**Identity** tab, **"DAS · Trap"** section),
-the settings are copied to every placed token; each placed token then keeps its own state (armed, found, disarmed…). A trigger or an area elsewhere (another region)
-is chosen on a placed token, with **"Pick on the map"**.
+- it is **hidden from the players** and **locked** in place; **"Unlock (to move it)"**, in its menu, lets you move it;
+- it goes off when a creature **enters its squares**;
+- it hits **whoever sets it off** or, when its attack has an area of its own (a cone, a line, a sphere), every creature in that area;
+- no region is placed until you ask for one;
+- for the engine it is an **object**, not a creature: it doesn't block the way, stays under the creatures, never joins a combat as a
+  combatant, has no "Pickpocket", and gets the **immunities of an object** (Poison and Psychic damage, and the conditions an object can't
+  have);
+- players see it once it has been spotted or has gone off.
 
-![The "DAS · Trap" section of the prototype token](images/en/piege-token-reglages.webp)
+To set it up: right-click the token, **"Trap settings"**.
 
-### 2. An area trap (region)
+**Somewhere other than its squares.** In the basic settings, **"Goes off"** and **"Hits"** are set separately:
 
-For a trap that hits a larger area than its flagstone, or whose source is elsewhere:
+- **"In the drawn zone"**: the trap goes off, or strikes, in a region of the scene;
+- **Templates**: a ready-made shape in one click (square, cross, line, corridor, cone… and **"A single tile"** for the trigger);
+  **"Rotate"** turns it, or moves the tile from one square to the next around the token;
+- **"Draw the region"**, then **"Edit the region"**: drawing by hand, with the scene's own tools. **"Done"**, on the banner, brings the
+  window back;
+- **"Group"**: the token and its regions move together. **"Ungroup"**: each element moves alone.
 
-1. Drop the trap actor on the scene, as above: its token is the trap.
-2. **Area**: draw the corridor as a region, then choose it in the trap's settings with **"Pick on the map"**.
-3. **Trigger**: by default, the token's squares; otherwise, draw the flagstone as a region and choose it the same way. The module adds a small **"DAS · Trap trigger"** behavior to it by itself: nothing to set there.
-4. **Source** (optional): a region or a tile of the scene (the statue), picked on the map.
+**An attack with an area of its own** (a cone, a line) leaves the token towards whoever sets it off. **"Orient the shot…"**, in the trap's
+menu or its window, gives it a fixed direction: click a point of the scene. An arrow at the edge of the token shows it, to the GM only.
 
-### 3. A trapped chest
+**Copy and paste.** A pasted or duplicated trap is a fresh one: hidden, armed, never spotted, with the same settings. On the same scene it
+gets its own copies of the drawn zones. Pasted on another scene it has no drawn zone any more: a message says so, and you draw new ones in
+its settings.
+
+**Setting the actor once and for all**: the **prototype token**'s window, **Identity** tab, **"DAS · Trap"** section, **"Trap…"** button.
+Every token placed afterwards starts with these settings, then keeps its own state.
+
+### 2. A trapped chest
 
 Drop a trap actor **on the chest** and answer **"Trap this chest"**: the chest carries the trap itself, with no token on the scene, and its
-settings open (**"Cancel"** leaves it without a trap). A right-click on the chest offers the same.
+settings open (**"Cancel"** leaves it without a trap). A right-click on the chest offers the same, and so does the **"Trap…"** button of the
+container's settings.
 
-In a **"DAS · Container"**'s settings, **Trapped container** section, tick **Trapped**, then choose the actor and the activity.
-
-- **Goes off**: on opening (the lid you lift, the lock that gives), on a failed lock pick, or both.
-- **Area**: empty, only whoever opens it is hit; otherwise a region, even far from the chest (the dart wall opposite).
+- **Goes off**: when someone opens it, when a lockpicking fails, or both.
+- **Effect area**: with none, only whoever opens it is hit; otherwise a region, even far from the chest (the dart wall opposite).
 - Once spotted, the chest glows red, and opening it first asks: **Disarm**, **Open anyway** or give up.
 
-### 4. A trapped door
+### 3. A trapped door
 
-The same gesture: a trap actor dropped **on the door**, then **"Trap this door"**, or its right-click.
+The same gesture: a trap actor dropped **on the door**, then **"Trap this door"**, or a right-click on the door. The wall's window also has a
+**"DAS · Trapped door"** section, with the **"Trap…"** button.
 
-In a **door wall**'s window, **"DAS · Trapped door"** section: the same settings as the chest (you can drop an actor on the "Trap actor"
-field).
-
-- It goes off when the door **opens** (click on the door, or the engine menu's "Open" / "Force"), and/or on a **failed pick** of the
+- The trap goes off when the door **opens** (click on the door, or the engine menu's "Open" / "Force"), and/or on a **failed pick** of the
   DAS · Core lock.
-- With no area, it hits whoever opens it (the token closest to the door).
+- With no effect area, it hits whoever opens the door (the token closest to it).
 - Once spotted, the door is drawn in red along the wall.
 
-![The "DAS · Trapped door" section of the wall window](images/en/porte-piegee.webp)
+### Zone traps from earlier versions
+
+"DAS · Trap" regions already placed work as before and open the same settings window, but they are no longer the way to make a trap.
+**"Convert into a trap token…"**, in their menu, turns one into a token with the same settings; **"Back to the zone trap…"** stays possible
+afterwards.
 
 ## A trap's settings
 
-The settings window is split into sections: **Trap**, **Area**, **Source**, **Trigger**, **Arming and disarming**.
+One window for every trap, in two tabs.
 
-![The "DAS · Trap" window in sections](images/en/piege-reglages.webp)
+**Basic settings**
 
-| Field | What it does |
+| Setting | What it does |
 |---|---|
-| **Trap actor**, **Activity** | What strikes (see above). |
-| **Minimum size** | The smallest creature that sets it off. **Small** by default: a rat or a Tiny familiar walks over it. |
-| **Height** | Above the floor, a token doesn't trigger it: a creature flying higher passes. 0: only what touches the floor. |
-| **Armed** | Unticked: the trap doesn't go off. Tick it again to re-arm it by hand. |
-| **Re-arming** | **Never**, **By hand (GM)** or **After a delay** (in minutes of world time). **Never**: once it has gone off, the trap is ticked "Disarmed" — no highlight left, nothing to disarm. |
-| **Disarm DC** | The thieves' tools check to disarm it (15 by default). Empty: always a success. |
-| **Failed disarm** | **Nothing**, or **The trap goes off** (default). |
-| **Disarmed** | Ticked after a successful disarm, or once a trap that never re-arms has gone off. Untick it (and tick "Armed") to set it again. |
-| **Hidden trigger** / **Hidden source** | How each part is found: skill (Perception or Investigation), DC, passive distance, search radius, "Found", discovery text. |
+| **Which trap?** | What strikes: the form of a simple trap, otherwise a summary of its sheet and **"Open the sheet"**. |
+| **DC to spot it** | The score to reach, in passing or by searching. |
+| **DC to disarm it** | The thieves' tools check. Empty: always a success. |
+| **Rearms** | **Never**, **When the GM rearms it** or **By itself, after a delay** (in minutes of world time). |
+| **Acts each round** | In combat, the trap has its own line in the tracker, at the initiative you choose, and strikes the creatures in its area on its turn, until it is disarmed, destroyed or the combat ends. While it is hidden, only the GM sees that line. |
+| **Destructible** | Trap tokens only. Once spotted, it can be attacked and takes area damage; at 0 Hit Points it is destroyed and no longer goes off. A simple trap starts with AC 15 and 10 HP; the others keep those of their sheet. |
+| **Goes off**, **Hits** | Where it goes off and whom it strikes (see above). |
+| **Sound** | A sound when it goes off, heard by everyone. |
+| **State right now** | The trap's state, changed at once, and **"Rearm the trap"**. |
 
-Distances are in feet, converted automatically on a metric scene.
+**Advanced options**
+
+| Setting | What it does |
+|---|---|
+| **Smallest creature that sets it off** | **Small** by default: a rat or a Tiny familiar walks over it. |
+| **Does not go off above** | A creature flying higher passes. 0: only creatures on the ground set it off. |
+| **To discover** | Skill (Perception or Investigation), DC, passive distance, reach of a search, what is seen. |
+| **No image for the players** | For a trap with no visible object (a glyph): once spotted, the players only see the squares to avoid. |
+| **Disarm check** | Thieves' tools, or Arcana for a magical trap. |
+| **If the disarm fails** | Nothing, or **The trap goes off** (default). |
+| **Ambience image** | An image to show the players from the trap's menu. |
+
+Detection distances are in feet, converted automatically on a metric scene. **"Export"** and **"Import"** carry a trap's settings in a file.
+
+> **Destructible and linked tokens.** A token linked to its actor ("Link Actor Data") can't be destroyed by damage: its Hit Points are the
+> actor's. Traps dropped on the scene are never linked.
 
 ## Finding a trap
 
@@ -129,9 +153,9 @@ Distances are in feet, converted automatically on a metric scene.
 - **By searching**: right-click your own token → **"Search the surroundings"**. Out of combat, the search takes **10 s** (a gauge over the
   token, seen by all; moving interrupts it), then the GM rolls the dice in secret. **There is always a roll, even with nothing to find**:
   players can't tell. In combat, it costs the action. One minute separates two searches by the same character.
-- **Spotted**: the trigger and the source are drawn **in red**, at all times (in combat too), and so is the area once the source is
-  found. The players see **one single red outline** around all the squares to avoid; the GM keeps one colour per part (trigger in red, area in
-  orange). The engine's path **avoids** a spotted trigger. A spotted trap is only drawn when it is in the player's view.
+- **Spotted**: the trap's token appears, and the players see **one single red outline** around all the squares to avoid, at all times (in
+  combat too). The GM keeps one colour per part (trigger in red, effect area in orange). The engine's path **avoids** a spotted trigger. A
+  spotted trap is only drawn when it is in the player's view.
 
 > The same system finds **secret doors** — in a wall's window, **"DAS · Hidden"** section (a secret door becomes an ordinary door once
 > found; a hidden wall stops blocking sight) — and containers' **hiding places**.
@@ -169,18 +193,25 @@ real name if they had already spotted it, the roll asked of them and the damage,
 Right-click (GM) a trap — its token, its square, its door, its chest — even hidden:
 
 - **Set off the trap** — fire it by hand;
-- **Rearm the trap** — armed, not disarmed, hidden again;
+- **Rearm the trap** — armed, no longer disarmed, repaired, hidden again;
 - **Disarm without a roll**;
+- **Destroy the trap**;
+- **Show to the players** / **Hide from the players**;
 - **Put out of play** / **Put back in play** — the whole trap is gone for the players and never goes off;
-- **Show the trap to players** / **Hide the trap from players**;
-- **Trap settings**.
+- **Unlock (to move it)** / **Lock in place**;
+- **Orient the shot…** — only when the trap's attack has an area of its own;
+- **Trap settings**;
+- **Delete the trap** — a private message lets you restore it for 10 minutes.
+
+Destroying, locking and orienting are for trap tokens only.
 
 A **trap token** has one state at a time, with its icon: hidden, spotted, gone off, disarmed, destroyed or out of play. It is changed in this
 menu, among the states of the token's HUD, or in the basic settings of its window. On the GM's side, stripes cross a trap out of play, a
 closed eye goes with the icon of a trap disarmed before anyone saw it, and a crossed-out picture marks "No image for the players".
+A damaged destructible trap cracks in front of everyone; only the GM reads the Hit Points it has left.
 
 ## Good to know
 
 - A trap only goes off with a **character**: the GM opening a chest with no token selected sets nothing off.
 - "After a delay" re-arming counts in **world time**: you need a running clock (a calendar module, or DAS · Core's real-time clock).
-- Trap tokens are drawn at 80 % of their square ("Size of placed objects" setting); their trigger keeps its squares.
+- Trap tokens are drawn at 80 % of their square ("Size of placed objects" setting); the trigger still covers the whole squares.

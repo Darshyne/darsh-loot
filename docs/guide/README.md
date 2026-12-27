@@ -13,7 +13,8 @@ Write each change in both languages. Labels in bold are the exact labels of the 
 ## Screenshots
 
 Taken 2026-10-30 in world `dnd-6`, scene Redbrand Hideout, once with the GM client in French (`images/fr/`) and once in English
-(`images/en/`), same names in both. Retake both sets when the windows change.
+(`images/en/`), same names in both. Retake both sets when the windows change. The trap windows were retaken on 2026-12-27, in French only:
+the English page has no screenshot of them until they are taken with an English client.
 
 | File | What it shows |
 |---|---|
@@ -21,9 +22,9 @@ Taken 2026-10-30 in world `dnd-6`, scene Redbrand Hideout, once with the GM clie
 | `tuile-vers-zone.webp` | A chest tile's HUD with the DAS button, and the "Tuile → zone DAS" window next to it. |
 | `conteneur-reglages.webp` | A container's settings window: Contenu, Serrure, Cachette sections. |
 | `conteneur-serrure.webp` | A locked chest's window as a player sees it: "Ouvrir avec…" / "Crocheter (DD …)" (the mouse cursor is not captured). |
-| `piege-repere.webp` | A spotted area trap: trigger and source in red, area in orange. |
-| `piege-token-reglages.webp` | Token window, Identity tab, "DAS · Piège" section unfolded, on a Dungeon Master's Guide trap. |
-| `porte-piegee.webp` | A door wall's window, "DAS · Porte piégée" section. |
-| `piege-reglages.webp` | A "DAS · Piège" behavior window, its five sections. |
+| `piege-repere.webp` | A spotted trap token as a player sees it: one red outline around the squares to avoid (no text: same file in both sets). |
+| `piege-zones.webp` | `fr` only. A trap's window, basic settings: "Touche" with its three answers and the templates, then the state. |
+| `porte-piegee.webp` | `fr` only. The question asked when a trap actor is dropped on a door. |
+| `piege-reglages.webp` | `fr` only. A trap's window, top of the basic settings. |
 | `desamorcage.webp` | The disarm gauge over a token, during the 5 s. |
 | `reglages-fenetre.webp` | The module's settings window (DAS · Core's shared window), Conteneurs tab with the tables tool. |

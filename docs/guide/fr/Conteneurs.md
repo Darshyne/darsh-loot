@@ -107,7 +107,7 @@ Les distances sont en pieds et converties toutes seules sur une scène en mètre
 ### Coffre piégé
 
 Un conteneur peut aussi porter un piège qui part à l'ouverture ou au crochetage raté : voir [Pièges → un coffre
-piégé](Pieges#3-un-coffre-piégé).
+piégé](Pieges#2-un-coffre-piégé).
 
 ## Côté joueurs
 
