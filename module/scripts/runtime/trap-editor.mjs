@@ -13,6 +13,7 @@ import { editOnScene, revertScene, stopSceneEdit } from "./trap-scene-edit.mjs";
 import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea, repaintFormerArea } from "./trap-area.mjs";
 import { groupActions } from "./trap-editor-group.mjs";
 import { attackAreaInfo } from "./trap-attack-area.mjs";
+import { aimDirection } from "./trap-aim.mjs";
 import { redraw as redrawHighlight } from "./highlight.mjs";
 import { exportTrapFile, resolveImport, saveDraft } from "./trap-export.mjs";
 import { convertSource } from "./trap-source-region.mjs";
@@ -70,6 +71,7 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
       final => saveDraft(carrier, initial, final, options, (changes, extra) => saveTrap(carrier, changes, extra)), born),
     areaInfo: () => areaInfo(carrier),
     attackArea: draft => attackAreaInfo(carrier, draft),   // TRP-157
+    orient: draft => aimDirection(carrier.doc, draft.activity),   // TRP-165
     preview: (draft, area) => drawAreaPreview(carrier, draft, area),
     // TRP-123: the window is gone — its trap goes back to the lines of the game view.
     clearPreview: () => { clearAreaPreview(); redrawHighlight(); },

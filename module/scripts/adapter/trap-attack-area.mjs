@@ -6,7 +6,7 @@
  * The Core knows how to do this for a spell being aimed (its `wouldTake`), but does not offer it in its public API.
  */
 import { log } from "../shared.mjs";
-import { attackShape, shapeOfTemplate, strikesWithArea, atTheMouth, aimOf, isDirectional } from "../core/trap-attack-area.mjs";
+import { attackShape, shapeOfTemplate, strikesWithArea, atTheMouth, shotDirection, isDirectional } from "../core/trap-attack-area.mjs";
 import { pickTier } from "../core/traps.mjs";
 import { trapLevelOf } from "./dnd5e.mjs";
 import { isTrapToken } from "./trapped.mjs";
@@ -46,7 +46,7 @@ export function areaOf(activity, scene) {
 /** The area this token's attack would have, or null (no attack, or one without an area). */
 export const tokenArea = (token, id="", level=null) => (token?.parent ? areaOf(activityNow(token.actor, id, level), token.parent) : null);
 
-/** Is « Aim » worth asking for this token: is its attack a line or a cone? */
+/** Can this token's shot be oriented: is its attack a line or a cone? */
 export const tokenAims = (token, id="") => isDirectional(tokenArea(token, id)?.shape);
 
 /** A token's squares, from its source (never an animated value). */
@@ -57,18 +57,28 @@ export function tokenBox(token) {
 
 const middle = b => ({ x: b.x + (b.width / 2), y: b.y + (b.height / 2) });
 
-/** What the area is aimed at: who set the trap off, else its trigger when it stands elsewhere, else nothing (the token's facing). */
-function aimedPoint(h, triggerer) {
-  const token = triggerer?.document ?? triggerer;
-  if ( token?._source && (token.parent === h.scene) ) return middle(tokenBox(token));
-  const trigger = h.triggerRegion;
-  const b = (trigger && (trigger !== h.region)) ? trigger.bounds : null;
-  return b?.width ? middle(b) : null;
+/**
+ * The activity as used by this very token: dnd5e finds the token of a linked actor by itself, another one when it has several on the
+ * scene. Nothing is written: a read-only view, as the Core makes one for a template of its own.
+ */
+export function firedBy(activity, token) {
+  if ( activity.getUsageToken?.() === token ) return activity;
+  return new Proxy(activity, { get(object, key) {
+    if ( key === "getUsageToken" ) return () => token;
+    const value = Reflect.get(object, key, object);
+    return (typeof value === "function") ? value.bind(object) : value;
+  } });
 }
 
-/** The area as an unsaved region on the token's level, cut by the walls. */
-function regionInMemory(scene, shape, level) {
-  const region = new CONFIG.Region.documentClass({ name: "trap attack area", shapes: [shape], levels: level ? [level] : [],
+/** What the area is aimed at: who set the trap off, else nothing (a GM's hand aims: `h.aimed`). */
+function aimedPoint(h, triggerer) {
+  const token = triggerer?.document ?? triggerer;
+  return (token?._source && (token.parent === h.scene)) ? middle(tokenBox(token)) : null;
+}
+
+/** The area as an unsaved region on this level, cut by the walls. */
+function regionInMemory(scene, { shapes, elevation }, level) {
+  const region = new CONFIG.Region.documentClass({ name: "trap attack area", shapes, levels: level ? [level] : [], ...(elevation ? { elevation } : {}),
     restriction: { enabled: false, type: "move" } }, { parent: scene });
   // Foundry cuts a region by the walls of the level on screen only (`_computeShapeConstraints`).
   const shown = level ? scene.levels?.get(level)?.isView : false;
@@ -79,10 +89,10 @@ function regionInMemory(scene, shape, level) {
 }
 
 /**
- * Lays the attack's area of a trap as it goes off now.
+ * Lays the attack's area of a trap as it goes off now: where the GM aimed it (`h.aimed`, TRP-163), else as TRP-157 says.
  * @param {object} h                     its handle (adapter/trapped.mjs)
  * @param {TokenDocument|null} triggerer
- * @returns {{ region: RegionDocument, targets: TokenDocument[] }|null}  null: the trap does not strike with its attack's area (another
+ * @returns {{ region: RegionDocument|null, targets: TokenDocument[] }|null}  null: the trap does not strike with its attack's area (another
  *   effect, or an attack that has none any more: it then hits who set it off)
  */
 export function layAttackArea(h, triggerer=null) {
@@ -91,10 +101,12 @@ export function layAttackArea(h, triggerer=null) {
   const area = tokenArea(token, h.trap.activity, setter?.actor ? trapLevelOf(setter.actor).level : null);
   if ( !area ) { log.warn(`trap ${h.name}: its attack has no area any more, it hits who set it off`); return null; }
   const box = tokenBox(token), point = aimedPoint(h, setter);
-  const shape = attackShape(area, { box, rotation: token._source.rotation, aim: aimOf(h.trap), point });
-  const region = regionInMemory(scene, shape, token._source.level ?? null);
+  const shape = h.aimed ? null : attackShape(area, { box, direction: shotDirection(h.trap.direction), point });
+  // No direction to take (whoever set it off is on the token's very middle, or nobody did): no line, only them.
+  const region = h.aimed ? regionInMemory(scene, h.aimed, h.aimed.levels?.[0] ?? token._source.level ?? null)
+    : shape ? regionInMemory(scene, { shapes: [shape] }, token._source.level ?? null) : null;
   const atMouth = !!setter?._source && atTheMouth(area, box, middle(tokenBox(setter)));
   const targets = scene.tokens.filter(t => (t !== token) && t.actor && !isTrapToken(t) && !engineObjectToken(t)
-    && (t.testInsideRegion(region) || (atMouth && (t === setter))));
+    && ((region && t.testInsideRegion(region)) || (atMouth && (t === setter))));
   return { region, targets };
 }

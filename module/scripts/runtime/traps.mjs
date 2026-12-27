@@ -23,6 +23,7 @@ import { perScene } from "./coalesce.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
 import { settled, flashAttackArea, withoutAttacker } from "./trap-attack-area.mjs";
+import { aimTrap } from "./trap-aim.mjs";
 import { layAttackArea } from "../adapter/trap-attack-area.mjs";
 import { channel, feedbackCard, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
@@ -653,6 +654,9 @@ export function gmTrapEntries(target) {
 export async function gmFire(target) {
   const h = asHandle(target);
   if ( !h || !game.user.isGM ) return false;
+  const aimed = await aimTrap(h);   // TRP-163: the GM aims a shot; given up, the trap stays as it was
+  if ( aimed === null ) return false;
+  if ( aimed ) return fireTrap({ ...trapHandle(h.doc), aimed }, null, { gm: true });
   if ( !holdsClosed(h) || isActiveGM() ) return fireTrap(h, null, { gm: true });
   return (await askGM(FIRE_QUERY, handleFire, { target: h.uuid }))?.fired === true;
 }

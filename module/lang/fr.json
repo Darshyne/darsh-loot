@@ -1249,8 +1249,10 @@
       "Aim": {
         "Label": "Visée",
         "triggerer": "Vers la créature qui déclenche le piège",
-        "facing": "Dans la direction du token",
-        "Mark": "La flèche sur le token montre la direction ; elle tourne avec lui."
+        "fixed": "Dans une direction fixe",
+        "Orient": "Orienter le tir…",
+        "Release": "Viser la créature qui déclenche le piège",
+        "Mark": "La flèche au bord du token montre la direction, au MJ seulement. La zone apparaît au survol du token."
       }
     },
     "TrapReady": {

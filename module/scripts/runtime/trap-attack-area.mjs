@@ -1,21 +1,20 @@
 /**
- * TRP-157, TRP-158: a trap token that strikes with its attack's own area — what happens around the geometry
+ * TRP-157: a trap token that strikes with its attack's own area — what happens around the geometry
  * (adapter/trap-attack-area.mjs):
  * - at the drop, that effect is the default of a trap whose attack has an area;
  * - when it goes off: the creature that set it off is waited for (it is still walking), then the area flashes on the GM's scene. The
  *   players see nothing drawn: the chat card names who is hit, as for any trap;
- * - in the trap window: whether the choice is offered, and the arrow showing where the token faces;
+ * - in the trap window: whether the choice is offered (the direction of the shot: runtime/trap-shot.mjs);
  * - the trap token is not an attacker like another: standing in a wall, hidden, it gains no Advantage and its targets no cover.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { strikesWithArea, effectAtDrop, isDirectional, facingArrow, ATTACK_AREA } from "../core/trap-attack-area.mjs";
+import { strikesWithArea, effectAtDrop, isDirectional } from "../core/trap-attack-area.mjs";
 import { TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
-import { tokenArea, tokenAims, tokenBox } from "../adapter/trap-attack-area.mjs";
+import { tokenArea } from "../adapter/trap-attack-area.mjs";
 import { isTrapToken } from "../adapter/trapped.mjs";
 import { engineForgetAttacker } from "../adapter/engine.mjs";
 import { trapPieceGraphics } from "./trap-piece-draw.mjs";
-import { TrapEditor } from "../apps/trap-editor.mjs";
 
 /* ---- at the drop ---- */
 
@@ -57,12 +56,31 @@ let flashed = null;
 /** The last area that flashed on this client: `{ points, at }`, read by the scenarios. */
 export const attackFlashState = () => flashed;
 
-/** The area as it went off, a few seconds on the GM's scene, drawn as the effect area of a trap being edited. Nothing is written. */
+/** The squares whose middle is in the area, as flat lists of points. */
+function squaresIn(region) {
+  const grid = canvas.grid, squares = [];
+  if ( grid.isGridless ) return squares;
+  const [i0, j0, i1, j1] = grid.getOffsetRange(region.bounds);
+  for ( let i = i0; i < i1; i++ ) for ( let j = j0; j < j1; j++ ) {
+    if ( region.polygonTree.testPoint(grid.getCenterPoint({ i, j })) ) squares.push(grid.getVertices({ i, j }).flatMap(p => [p.x, p.y]));
+  }
+  return squares;
+}
+
+/** The area of a trap's attack for the GM: drawn as the effect area of a trap being edited, with the squares it takes. */
+export function attackAreaGraphics(region) {
+  const g = trapPieceGraphics([{ polygons: region.polygons.map(p => [...p.points]), role: "area", color: TRAP_PIECE_COLORS.area, state: "edit",
+    style: "solid", halo: null, label: loc("TrapEditor.Card.Area") }], []);
+  g.lineStyle({ width: 1, color: TRAP_PIECE_COLORS.area, alpha: 0.6 });
+  for ( const points of squaresIn(region) ) g.beginFill(TRAP_PIECE_COLORS.area, 0.15).drawPolygon(points).endFill();
+  return g;
+}
+
+/** The area as it went off, a few seconds on the GM's scene. Nothing is written. */
 export function flashAttackArea(region) {
   const polygons = (region?.polygons ?? []).map(p => [...p.points]);
-  if ( !game.user.isGM || !canvas.ready || (canvas.scene !== region.parent) || !polygons.length || !PIXI.smooth?.SmoothGraphics ) return;
-  const g = trapPieceGraphics([{ polygons, role: "area", color: TRAP_PIECE_COLORS.area, state: "edit", style: "solid", halo: null,
-    label: loc("TrapEditor.Card.Area") }], []);
+  if ( !game.user.isGM || !canvas.ready || !polygons.length || (canvas.scene !== region.parent) ) return;
+  const g = attackAreaGraphics(region);
   canvas.interface.addChild(g);
   flashed = { points: polygons, at: Date.now() };
   setTimeout(() => { if ( !g.destroyed ) g.destroy({ children: true }); }, FLASH_MS);
@@ -99,31 +117,6 @@ export function attackAreaInfo(carrier, draft) {
   if ( carrier?.kind !== "token" ) return null;
   const area = tokenArea(carrier.doc, draft?.activity ?? "");
   return { found: !!area, directional: isDirectional(area?.shape) };
-}
-
-let mark = null;
-
-/** Is the arrow on the scene now (read by the scenarios)? */
-export const aimMarkShown = () => !!mark && !mark.destroyed;
-
-/**
- * TRP-158: while the window of a trap aiming « where the token faces » is open, an arrow on its token, in the effect area's colour, at
- * this GM's only. Called with every redraw of the traps (runtime/trap-area.mjs `refreshAreaPreview`): it turns with the token.
- */
-export function refreshAimMark() {
-  if ( mark && !mark.destroyed ) mark.destroy();
-  mark = null;
-  if ( !canvas.ready ) return;
-  const facing = [...TrapEditor.open.values()].filter(app => (app.carrier.kind === "token") && (app.area?.id === ATTACK_AREA)
-    && (app.draft.aim === "facing") && (app.carrier.doc.parent === canvas.scene) && app.carrier.doc.object?.visible
-    && tokenAims(app.carrier.doc, app.draft.activity));
-  if ( !facing.length ) return;
-  mark = new PIXI.Graphics();
-  mark.eventMode = "none";
-  mark.lineStyle(3, 0x000000, 0.8).beginFill(TRAP_PIECE_COLORS.area, 0.95);
-  for ( const app of facing ) mark.drawPolygon(facingArrow(tokenBox(app.carrier.doc), app.carrier.doc._source.rotation));
-  mark.endFill();
-  canvas.interface.addChild(mark);
 }
 
 export function registerTrapAttackArea() {

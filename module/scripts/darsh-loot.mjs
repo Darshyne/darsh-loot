@@ -46,6 +46,8 @@ import { registerTrapLid } from "./runtime/trap-lid.mjs";
 import { registerTrapRelease } from "./runtime/trap-release.mjs";
 import { registerTrapReady } from "./runtime/trap-ready.mjs";
 import { registerTrapAttackArea } from "./runtime/trap-attack-area.mjs";
+import { registerTrapAim } from "./runtime/trap-aim.mjs";
+import { registerTrapShot } from "./runtime/trap-shot.mjs";
 import { registerTrapSound } from "./runtime/trap-sound.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
@@ -136,6 +138,8 @@ Hooks.once("ready", () => {
   registerTrapCopies();   // lot 5d: the message naming the copy kept of a converted trap token
   registerTrapReady();
   registerTrapAttackArea();   // TRP-157: a trap token whose attack has an area of its own
+  registerTrapAim();   // TRP-163: set off by hand, the GM aims it
+  registerTrapShot();   // TRP-165: the fixed direction of its shot, always shown to the GM
   registerTrapRelease();
   registerTrapLid();
   registerTrapDoors();

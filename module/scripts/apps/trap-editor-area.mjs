@@ -52,17 +52,31 @@ function thumbContext(app, layout) {
     icon: { custom: "fa-solid fa-pen-ruler", [ATTACK_AREA]: "fa-solid fa-bolt" }[layout.id] ?? "" };
 }
 
-/** TRP-157, TRP-158: what the block says of the attack's own area, when it is chosen: its hint, « Aim » for a line or a cone. */
+/** TRP-157, TRP-165: what the block says of the attack's own area, when it is chosen: its hint, « Aim » for a line or a cone. */
 function attackContext(app) {
   if ( app.area?.id !== ATTACK_AREA ) return null;
   const { found, directional } = app.actions.attackArea?.(app.draft) ?? {};
-  return { hint: loc(found ? "TrapAttack.Hint" : "TrapAttack.NoArea"), directional: !!directional, aim: app.draft.aim, facing: app.draft.aim === "facing",
-    aims: { triggerer: loc("TrapAttack.Aim.triggerer"), facing: loc("TrapAttack.Aim.facing") } };
+  return { hint: loc(found ? "TrapAttack.Hint" : "TrapAttack.NoArea"), directional: !!directional, fixed: app.draft.direction !== null,
+    aim: (app.draft.direction === null) ? "triggerer" : "fixed", aims: { triggerer: loc("TrapAttack.Aim.triggerer"), fixed: loc("TrapAttack.Aim.fixed") } };
 }
 
-/** « Aim » chosen: kept in the draft, its arrow shown or taken off the scene (runtime/trap-attack-area.mjs). */
+/**
+ * « Orient the shot… » (TRP-165): the window steps aside while the GM aims on the scene; the direction is kept in the draft, written on
+ * « Save ». Given up, nothing changes: the block shows again what it had.
+ */
+export async function orientShot(app) {
+  await app.minimize();
+  const direction = await app.actions.orient?.(app.draft) ?? null;
+  if ( !app.rendered ) return;
+  await app.maximize();
+  if ( direction !== null ) app.draft = setDraftValue(app.draft, "direction", direction);
+  refresh(app);
+}
+
+/** « Aim » chosen: a fixed direction is given at once, on the scene; « whoever sets it off » removes the one it had. */
 export function setAim(app, value) {
-  app.draft = setDraftValue(app.draft, "aim", value);
+  if ( value === "fixed" ) return orientShot(app);
+  app.draft = setDraftValue(app.draft, "direction", null);
   refresh(app);
 }
 

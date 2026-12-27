@@ -1,7 +1,7 @@
-/** TRP-157, TRP-158: the attack's own area of a trap token (core/trap-attack-area.mjs) and the engine's « attacker » left out. */
+/** TRP-157, TRP-165: the attack's own area of a trap token (core/trap-attack-area.mjs) and the engine's « attacker » left out. */
 import { describe, it, expect, afterEach } from "vitest";
-import { attackShape, directionOf, facingOf, muzzleOf, strikesWithArea, attackEffectOf, aimOf, effectAtDrop, atTheMouth, facingArrow, shapeOfTemplate,
-  isDirectional } from "../module/scripts/core/trap-attack-area.mjs";
+import { attackShape, directionOf, muzzleOf, strikesWithArea, attackEffectOf, shotDirection, effectAtDrop, atTheMouth, shotArrow, shapeOfTemplate,
+  isDirectional, asksAim } from "../module/scripts/core/trap-attack-area.mjs";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 import { toDraft, fromDraft, setDraftValue } from "../module/scripts/core/trap-draft.mjs";
 import { exportTrap } from "../module/scripts/core/trap-export.mjs";
@@ -13,11 +13,29 @@ const box = (col, row, n=1) => ({ x: col * S, y: row * S, width: n * S, height: 
 const cell = (col, row) => ({ x: (col + 0.5) * S, y: (row + 0.5) * S });
 const LINE = { shape: "line", size: 20 * S, width: S, self: true };
 
+describe("set off by the GM's hand (TRP-163)", () => {
+  const trap = { effectOn: "attack" };
+  it("a line, a cone, an area at a distance and a cube are aimed", () => {
+    for ( const shape of ["line", "cone", "rectangle"] ) expect(asksAim(trap, { shape, self: true })).toBe(true);
+    for ( const shape of ["circle", "rectangle", "ring"] ) expect(asksAim(trap, { shape, self: false })).toBe(true);
+  });
+  it("not with a stored direction — a line or a cone only —, nor around the token", () => {
+    expect(asksAim({ ...trap, direction: 0 }, { shape: "line", self: true })).toBe(false);
+    expect(asksAim({ ...trap, direction: 0 }, { shape: "circle", self: false })).toBe(true);
+    for ( const shape of ["circle", "emanation"] ) expect(asksAim(trap, { shape, self: true })).toBe(false);
+  });
+  it("not a trap with another effect, nor an attack without an area", () => {
+    expect(asksAim({ effectOn: "opener" }, { shape: "line", self: true })).toBe(false);
+    expect(asksAim({ ...trap, effectRegion: "Scene.a.Region.b" }, { shape: "line", self: true })).toBe(false);
+    expect(asksAim(trap, null)).toBe(false);
+  });
+});
+
 describe("where the area goes", () => {
   it("a line starts at the edge of the token and points at who set the trap off", () => {
     expect(attackShape(LINE, { box: box(2, 5), point: cell(8, 5) })).toEqual({ type: "line", x: 302, y: 550, rotation: 0, length: 2000, width: 100 });
     expect(attackShape(LINE, { box: box(2, 5), point: cell(2, 1) })).toMatchObject({ x: 250, y: 498, rotation: 270 });
-    expect(directionOf({ box: box(2, 5), rotation: 0, aim: "triggerer", point: cell(6, 9) })).toBeCloseTo(45);
+    expect(directionOf({ box: box(2, 5), point: cell(6, 9) })).toBeCloseTo(45);
   });
   it("a Large trap fires from the edge of its squares, along its middle", () => {
     expect(muzzleOf(box(2, 5, 2), 0)).toEqual({ x: 402, y: 600 });
@@ -27,15 +45,16 @@ describe("where the area goes", () => {
     expect(attackShape({ shape: "cone", size: 300, width: 0, angle: 53.13 }, { box: box(2, 5), point: cell(2, 8) }))
       .toEqual({ type: "cone", x: 250, y: 602, rotation: 90, radius: 300, angle: 53.13 });
   });
-  it("« where the token faces »: its rotation, 0 looking down, whoever steps where", () => {
-    expect([0, 90, 180, 270, -90].map(facingOf)).toEqual([90, 180, 270, 0, 0]);
+  it("a stored direction wins, whoever steps where", () => {
     for ( const point of [cell(8, 5), cell(2, 1), null] ) {
-      expect(attackShape(LINE, { box: box(2, 5), rotation: 270, aim: "facing", point })).toMatchObject({ x: 302, y: 550, rotation: 0 });
+      expect(attackShape(LINE, { box: box(2, 5), direction: 90, point })).toMatchObject({ x: 250, y: 602, rotation: 90 });
     }
   });
-  it("nobody to aim at, or someone on the token's middle: its facing", () => {
-    expect(directionOf({ box: box(2, 5), rotation: 0, aim: "triggerer", point: null })).toBe(90);
-    expect(directionOf({ box: box(2, 5), rotation: 180, aim: "triggerer", point: cell(2, 5) })).toBe(270);
+  it("nobody to aim at, or someone on the token's very middle: no direction, no line", () => {
+    for ( const point of [null, cell(2, 5)] ) {
+      expect(directionOf({ box: box(2, 5), point })).toBeNull();
+      expect(attackShape(LINE, { box: box(2, 5), point })).toBeNull();
+    }
   });
   it("a sphere or a cube with a range is centred on who set it off, one around its user on the token", () => {
     const sphere = { shape: "circle", size: 400, self: false }, at = { box: box(2, 5), point: cell(8, 5) };
@@ -56,8 +75,8 @@ describe("where the area goes", () => {
     expect(atTheMouth(LINE, box(2, 5), cell(3, 5))).toBe(false);
     expect(atTheMouth({ shape: "circle" }, box(2, 5), cell(2, 5))).toBe(false);
   });
-  it("the arrow leaves the token's edge towards its facing", () => {
-    const points = facingArrow(box(2, 5), 270);
+  it("the arrow leaves the token's edge towards the direction", () => {
+    const points = shotArrow(box(2, 5), 0);
     expect(points).toHaveLength(6);
     expect(points[2]).toBeCloseTo(337);   // its tip, a third of a square out
     expect(points[3]).toBeCloseTo(550);
@@ -66,23 +85,23 @@ describe("where the area goes", () => {
 
 describe("the choice, on the token", () => {
   it("read from the settings; an effect region wins", () => {
-    expect(normalizeTrap({ effectOn: "attack", aim: "facing" })).toMatchObject({ effectOn: "attack", aim: "facing" });
-    expect(normalizeTrap({ aim: "up" })).toMatchObject({ effectOn: null, aim: "triggerer" });
+    expect(normalizeTrap({ effectOn: "attack", direction: -90 })).toMatchObject({ effectOn: "attack", direction: 270 });
+    expect(normalizeTrap({ direction: "up" })).toMatchObject({ effectOn: null, direction: null });
     expect(strikesWithArea(normalizeTrap({ effectOn: "attack" }))).toBe(true);
     expect(strikesWithArea(normalizeTrap({ effectOn: "attack", effectRegion: "Scene.a.Region.b" }))).toBe(false);
     expect(strikesWithArea(normalizeTrap({}))).toBe(false);
-    expect([attackEffectOf(null), aimOf(null)]).toEqual([null, "triggerer"]);
+    expect([attackEffectOf(null), shotDirection(null), shotDirection(""), shotDirection(0)]).toEqual([null, null, null, 0]);
   });
   it("the draft writes them for a token only", () => {
-    const next = setDraftValue(setDraftValue(toDraft("token", {}), "effectOn", "attack"), "aim", "facing");
-    expect(fromDraft("token", next)).toMatchObject({ "flags.darsh-loot.trap.effectOn": "attack", "flags.darsh-loot.trap.aim": "facing" });
-    expect(Object.keys(fromDraft("door", toDraft("door", {}))).some(k => /effectOn|aim$/.test(k))).toBe(false);
-    expect(setDraftValue(next, "aim", "nonsense").aim).toBe("triggerer");
+    const next = setDraftValue(setDraftValue(toDraft("token", {}), "effectOn", "attack"), "direction", 45);
+    expect(fromDraft("token", next)).toMatchObject({ "flags.darsh-loot.trap.effectOn": "attack", "flags.darsh-loot.trap.direction": 45 });
+    expect(Object.keys(fromDraft("door", toDraft("door", {}))).some(k => /effectOn|direction$/.test(k))).toBe(false);
+    expect(setDraftValue(next, "direction", null).direction).toBeNull();
   });
   it("no region to write for it, and nothing of it in an exported file", () => {
     expect(layoutRule("attack")).toBe("attack");
-    const file = exportTrap(toDraft("token", { effectOn: "attack", aim: "facing" }), { area: "custom" });
-    expect([file.settings.effectOn, file.settings.aim, file.left]).toEqual([undefined, undefined, ["area"]]);
+    const file = exportTrap(toDraft("token", { effectOn: "attack", direction: 45 }), { area: "custom" });
+    expect([file.settings.effectOn, file.settings.direction, file.left]).toEqual([undefined, undefined, ["area"]]);
   });
   it("at the drop: the default of an attack with an area, never over a choice, a copy or an effect region", () => {
     const fresh = { known: false, hasArea: true };

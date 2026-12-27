@@ -11,7 +11,7 @@
  */
 
 import { disarmCheckOf } from "./trap-disarm.mjs";
-import { attackEffectOf, aimOf } from "./trap-attack-area.mjs";
+import { attackEffectOf, shotDirection } from "./trap-attack-area.mjs";
 
 const DETECT = new Set(["prc", "inv"]);
 const DISARM = new Set(["slt"]);
@@ -100,7 +100,7 @@ export function targetsLevel(targets) {
 export const TRAP_DEFAULTS = Object.freeze({
   enabled: false, actor: null, activity: "", effectRegion: null, effectMode: "opener", triggerRegion: null, trigger: "open", armed: true, rearm: "never", delay: 60,
   triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {}, likeTrigger: false }),
-  linked: true, disarmCheck: "thief", masked: false, effectOn: null, aim: "triggerer"
+  linked: true, disarmCheck: "thief", masked: false, effectOn: null, direction: null
 });
 
 /**
@@ -123,7 +123,7 @@ export function normalizeTrap(raw={}) {
     activity: (typeof raw.activity === "string") ? raw.activity.trim() : "",
     effectRegion: uuid(raw.effectRegion),
     effectMode: (raw.effectMode === "openerAround") ? "openerAround" : d.effectMode,   // lot 4b (TRP-82): without an effect area
-    effectOn: attackEffectOf(raw), aim: aimOf(raw),   // TRP-157, TRP-158: a trap token's attack with an area of its own
+    effectOn: attackEffectOf(raw), direction: shotDirection(raw.direction),   // TRP-157, TRP-165: a trap token's attack with an area of its own
     triggerRegion: uuid(raw.triggerRegion),
     trigger: TRIGGERS.includes(raw.trigger) ? raw.trigger : d.trigger,
     armed: raw.armed !== false,

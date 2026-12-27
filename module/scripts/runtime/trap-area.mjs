@@ -23,7 +23,8 @@ import { autoRegionOf, trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { trapsOfElement, outsideUsers } from "../adapter/trap-group.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
 import { ATTACK_AREA, ATTACK_LAYOUT, strikesWithArea } from "../core/trap-attack-area.mjs";
-import { attackAreaInfo, refreshAimMark } from "./trap-attack-area.mjs";
+import { attackAreaInfo } from "./trap-attack-area.mjs";
+import { refreshShotArrows } from "./trap-shot.mjs";
 import { pieceCss, FORMER_AREA_COLORS, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 
 /** The colour of an effect area made here: the effect area's, orange (TRP-122). */
@@ -210,7 +211,7 @@ export const areaPreviewState = () => (drawn ? { ...drawn } : null);
  */
 export function refreshAreaPreview() {
   erase();
-  refreshAimMark();   // TRP-158
+  refreshShotArrows();   // TRP-165: the direction chosen in the window
   if ( !shown || !canvas.ready ) return;
   const { carrier, draft, area } = shown;
   if ( canvas.scene !== carrier.scene ) return;

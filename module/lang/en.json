@@ -1249,8 +1249,10 @@
       "Aim": {
         "Label": "Aim",
         "triggerer": "At whoever sets it off",
-        "facing": "Where the token faces",
-        "Mark": "The arrow on the token shows the direction; it turns with the token."
+        "fixed": "In a fixed direction",
+        "Orient": "Orient the shot…",
+        "Release": "Aim at whoever sets it off",
+        "Mark": "The arrow at the edge of the token shows the direction, to the GM only. The area shows while the mouse is over the token."
       }
     },
     "TrapReady": {

@@ -1,18 +1,28 @@
 /**
- * TRP-157, TRP-158: a trap token that strikes with its attack's own area. GM and player clients, a temporary scene, a real player
+ * TRP-157, TRP-163, TRP-165: a trap token that strikes with its attack's own area. GM and player clients, a temporary scene, a real player
  * walking onto each trigger:
  *  1. a statue in a wall niche at the end of a corridor, a line of 100 ft, its trigger in the middle: at the drop its effect is the
  *     attack's area; spotted, the player's screen shows the trigger and the statue, no area; whoever steps on the trigger is hit with
  *     the two others in the corridor — not the creature beside it, nor the one behind the wall that closes it; no region is made;
  *  2. a sphere with a range is centred on who set it off, far from the trap;
- *  3. « where the token faces »: the line keeps the statue's direction, who set it off aside is not hit;
- *  4. the trap window: the choice first and pressed, « Aim », the arrow on the token while it is chosen, written on « Save »;
+ *  3. a stored direction: the line keeps it, who set it off aside is not hit; the token is turned another way, which changes nothing;
+ *  4. « Orient the shot… » (TRP-165) in the trap window: choosing « In a fixed direction » opens the Core's aim at once; given up, nothing
+ *     changes; a point clicked, the direction is in the window, its arrow on the scene, written on « Save »; the same from the function
+ *     the token's menu calls; « At whoever sets it off » removes it. The GM sees the arrow of a hidden trap with every window closed, and
+ *     the whole area while the mouse is over the token; the player's canvas never holds either, the trap spotted and hovered;
  *  5. an attack roll of a trap whose token the players do not see is judged as a trap's without a token: no Advantage of an unseen
  *     attacker, no speaker token (no cover measured from its place).
+ *  6. (TRP-163) « Set off » by the GM with nobody on the trigger: the Core's aim opens on the trap token; given up, the trap is still
+ *     armed and nothing happened; aimed elsewhere than the trigger and confirmed, those creatures are hit; the sphere is placed at a
+ *     distance the same way; a stored direction asks nothing.
  * Everything is found by id. Restored: the setting, the viewed scene; the test scene and actors are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
+ * With the environment variable DAS_CAPTURES (a folder), a picture of the GM's scene with the arrow and the area is written there.
  */
+import { writeFileSync } from "node:fs";
+import { join } from "node:path";
+
 const TOOLS = `
   const L = "darsh-loot", S = "/modules/darsh-loot/scripts/";
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -66,7 +76,7 @@ const SETUP = `
     return (await made.createEmbeddedDocuments("Token", [data]))[0].id;
   };
   const traps = { line: await place(actors.line, 200, 500, slabs[0]), sphere: await place(actors.sphere, 2300, 200, slabs[1]),
-    facing: await place(actors.line, 200, 1000, slabs[2], { aim: "facing" }, { rotation: 270 }), dart: await place(actors.dart, 200, 200, slabs[3], { effectRegion: slabs[3].uuid }, { hidden: true }) };
+    facing: await place(actors.line, 200, 1000, slabs[2], { direction: 0 }, { rotation: 45 }), dart: await place(actors.dart, 200, 200, slabs[3], { effectRegion: slabs[3].uuid }, { hidden: true }) };
   globalThis.dasTrapFired = [];
   globalThis.dasTrapHook = Hooks.on("darsh-loot.trapFired", d => globalThis.dasTrapFired.push({ trap: d.token?.id ?? null, hit: d.targets.map(t => t.name).sort() }));
   await wait(1500);
@@ -94,7 +104,7 @@ const SCREEN = `
   return { gm: game.user.isGM, effects: h.effects, drawn: h.outline.map(o => o.uuid.split(".").at(-1)), flash: !!flash };`;
 
 export default {
-  name: "loot — TRP-157, TRP-158: a trap token strikes with its attack's own area",
+  name: "loot — TRP-157, TRP-163, TRP-165: a trap token strikes with its attack's own area",
   players: true,
 
   async run(ctx) {
@@ -168,31 +178,84 @@ export default {
     const burst = await step("sphere", [1900, 900], [2000, 800]);
     ctx.expect(same(burst.hit, [HERO, "burstA", "burstB"]) && same(burst.hurt, burst.hit), `the sphere is centred on who set it off (${show([burst.hit, burst.hurt])})`);
 
-    // 3. Where the token faces.
+    // 3. A stored direction.
     const facing = await step("facing", [800, 1300], [800, 1200]);
-    ctx.expect(same(facing.hit, ["facingA", "facingB"]) && same(facing.hurt, facing.hit), `the line keeps the statue's direction, who stepped aside is safe (${show([facing.hit, facing.hurt])})`);
+    ctx.expect(same(facing.hit, ["facingA", "facingB"]) && same(facing.hurt, facing.hit), `the line keeps the stored direction, who stepped aside is safe (${show([facing.hit, facing.hurt])})`);
 
-    // 4. The window.
-    const window_ = await gm(`
+    // 4. The window and « Orient the shot… ».
+    const drawn = `(await import(S + "runtime/trap-shot.mjs")).shotDrawn()`;
+    const POINT = `
+      const point = async (x, y, click) => {
+        await until(() => canvas.regions._placementContext, 4000); await wait(300);
+        const opened = !!canvas.regions._placementContext;
+        const send = type => {
+          const ev = new PIXI.FederatedPointerEvent(canvas.app.renderer.events), g = canvas.stage.worldTransform.apply(new PIXI.Point(x, y));
+          ev.global.set(g.x, g.y); ev.client.set(innerWidth / 2, innerHeight / 2); ev.button = 0; ev.target = ev.currentTarget = canvas.stage;
+          ev.nativeEvent = new PointerEvent(type); ev.type = type; canvas.stage.emit(type, ev);
+        };
+        canvas.mousePosition.set(x, y); send("pointermove");   // the click in the same breath: the core replays the real mouse in between
+        if ( click ) send("pointerdown"); else canvas.regions._cancelPlacement();
+        await until(() => !canvas.regions._placementContext); await wait(1200);
+        return opened;
+      };`;
+    await gm(`await scene.tokens.get(args.traps.facing).update({ "flags.darsh-loot.trap.direction": null }); await wait(300); return true;`);
+    const window_ = await gm(POINT + `
       const { openTrapEditor } = await import(S + "runtime/trap-editor.mjs");
-      const { aimMarkShown } = await import(S + "runtime/trap-attack-area.mjs");
+      const drawn = async () => ${drawn};
       const app = openTrapEditor(scene.tokens.get(args.traps.line));
       await until(() => app.element?.querySelector('[data-layout="attack"]')); await wait(500);
       const button = app.element.querySelector('[data-layout]'), aim = () => app.element.querySelector('select[data-area="aim"]');
-      const out = { first: button.dataset.layout, pressed: button.getAttribute("aria-pressed"), aim: aim()?.value ?? null, mark: aimMarkShown() };
-      aim().value = "facing"; aim().dispatchEvent(new Event("change", { bubbles: true })); await wait(800);
-      out.chosen = aim()?.value; out.markChosen = aimMarkShown();
+      const choose = v => { aim().value = v; aim().dispatchEvent(new Event("change", { bubbles: true })); };
+      const out = { first: button.dataset.layout, pressed: button.getAttribute("aria-pressed"), aim: aim()?.value ?? null, before: await drawn() };
+      choose("fixed"); out.opened = await point(1150, 750, false);
+      out.givenUp = [aim()?.value, app.draft.direction, (await drawn()).arrows];
+      choose("fixed"); await point(1150, 550, true);
+      out.chosen = [aim()?.value, app.draft.direction, (await drawn()).arrows, app.minimized]; out.stored = scene.tokens.get(args.traps.line).getFlag(L, "trap").direction ?? null;
       app.element.querySelector('[data-layout="line"]').click(); await wait(500);
-      out.preset = [app.area.id, !!aim(), aimMarkShown()];
+      out.preset = [app.area.id, !!aim(), (await drawn()).arrows];
       app.element.querySelector('[data-layout="attack"]').click(); await wait(500);
-      await app.submit(); await until(() => !app.rendered);
+      await app.submit(); await until(() => !app.rendered); await wait(500);
       const trap = scene.tokens.get(args.traps.line).getFlag(L, "trap");
-      return { ...out, saved: [trap.effectOn, trap.aim, trap.effectRegion ?? null], markClosed: aimMarkShown(), regions: scene.regions.size };`);
+      return { ...out, saved: [trap.effectOn, trap.direction, trap.effectRegion ?? null], closed: await drawn(), regions: scene.regions.size };`);
     ctx.log(`window: ${show(window_)}`);
-    ctx.expect((window_.first === "attack") && (window_.pressed === "true") && (window_.aim === "triggerer") && !window_.mark, "the window: the attack's area is offered first and chosen, aimed at who sets it off, no arrow");
-    ctx.expect((window_.chosen === "facing") && window_.markChosen, "« where the token faces » shows the arrow on the token");
+    ctx.expect((window_.first === "attack") && (window_.pressed === "true") && (window_.aim === "triggerer") && !window_.before.arrows, "the window: the attack's area is offered first and chosen, aimed at who sets it off, no arrow");
+    ctx.expect(window_.opened && show(window_.givenUp) === show(["triggerer", null, false]), `« In a fixed direction » opens the aim at once; given up, nothing changes (${show(window_.givenUp)})`);
+    ctx.expect(show(window_.chosen) === show(["fixed", 0, true, false]) && (window_.stored === null), `a point clicked: the direction and its arrow, not stored before « Save » (${show(window_.chosen)})`);
     ctx.expect(same(window_.preset, ["line", false, false]), `a preset chosen instead: no « Aim », no arrow (${show(window_.preset)})`);
-    ctx.expect(show(window_.saved) === show(["attack", "facing", null]) && !window_.markClosed && (window_.regions === s.regions), `« Save » writes the choice, no region, the arrow goes (${show(window_)})`);
+    ctx.expect(show(window_.saved) === show(["attack", 0, null]) && (window_.regions === s.regions), `« Save » writes the direction, no region (${show(window_.saved)})`);
+    ctx.expect(window_.closed.arrows, "the window closed, the arrow stays");
+
+    // What is declared: at the GM's on a hidden trap, hovered; at the player's, spotted and hovered.
+    const hover = found => `
+      const t = scene.tokens.get(args.traps.line);
+      if ( game.user.isGM ) { await t.update({ hidden: ${!found}, "flags.darsh-loot.trap.hidden.found": ${found} }); }
+      await wait(1000);
+      const drawn = async () => ${drawn};
+      const out = { there: !!t.object, before: await drawn() };
+      Hooks.callAll("hoverToken", t.object, true); out.over = await drawn(); await wait(100);`;
+    const leave = ` Hooks.callAll("hoverToken", t.object, false); out.after = await drawn(); return out;`;
+    if ( process.env.DAS_CAPTURES ) {
+      const png = await gm(hover(false) + `canvas.pan({ x: 900, y: 600, scale: 0.8 }); await wait(600); canvas.app.renderer.render(canvas.app.stage);
+        const picture = canvas.app.renderer.view.toDataURL("image/jpeg", 0.7); Hooks.callAll("hoverToken", t.object, false); return picture;`);
+      writeFileSync(join(process.env.DAS_CAPTURES, "trap-shot.jpg"), Buffer.from(png.split(",")[1], "base64"));
+    }
+    const hiddenTrap = await gm(hover(false) + leave), spotted = await gm(hover(true) + leave), theirs = await player(hover(true) + leave);
+    for ( const [name, seen] of [["hidden", hiddenTrap], ["spotted", spotted]] ) {
+      ctx.expect(seen.before.arrows && !seen.before.area && seen.over.area && seen.after.arrows && !seen.after.area, `the GM, ${name} trap: the arrow always, the area while hovered (${show(seen)})`);
+    }
+    ctx.expect(theirs.there && [theirs.before, theirs.over, theirs.after].every(d => !d.arrows && !d.area), `the player: neither the arrow nor the area, the trap spotted and hovered (${show(theirs)})`);
+
+    // From the function the token's menu calls.
+    const menu = await gm(POINT + `
+      const { shotEntries } = await import(S + "runtime/trap-shot.mjs");
+      const { trapHandle } = await import(S + "adapter/trapped.mjs");
+      const doc = scene.tokens.get(args.traps.line), of = d => shotEntries(trapHandle(d)), stored = () => doc.getFlag(L, "trap").direction ?? null;
+      const out = { entries: of(doc).length, none: of(scene.tokens.get(args.traps.sphere)).length + of(scene.tokens.get(args.traps.dart)).length };
+      let run = of(doc)[0].run(); await point(250, 1000, false); out.givenUp = [await run, stored()];
+      run = of(doc)[0].run(); await point(250, 1000, true); out.oriented = [await run, stored()];
+      await of(doc)[1].run(); await wait(500); out.released = [stored(), of(doc).length, (await ${drawn}).arrows];
+      return out;`);
+    ctx.expect(show(menu) === show({ entries: 2, none: 0, givenUp: [false, 0], oriented: [true, 90], released: [null, 1, false] }), `the menu's function: oriented, given up, released; nothing for a sphere or an attack without an area (${show(menu)})`);
 
     // 5. An attack roll.
     const dart = await step("dart", [500, 400], [500, 200]);
@@ -204,5 +267,57 @@ export default {
     ctx.expect(roll.found && !roll.token && roll.alias.includes("DAS test trap dart"), `the roll speaks in the trap's name, without its token (${show(roll)})`);
     ctx.expect((roll.dice === 1) && !roll.advantage && !roll.disadvantage && !roll.why, `a plain roll: no Advantage for an attacker nobody sees (${show(roll)})`);
     ctx.expect(same(dart.hurt, [HERO]), `it hits, and its damage is applied (${show(dart.hurt)})`);
+
+    // 6. Set off by hand.
+    /** « Set off » from the trap's menu; then what this GM's screen waits for, before any click. */
+    const setOff = (key, direction) => gm(`
+      const doc = scene.tokens.get(args.traps[args.key]);
+      await scene.tokens.get(args.hero).move({ x: 1200, y: 1300, action: "displace" });
+      for ( const t of scene.tokens ) if ( t.actor?.system.attributes?.hp?.max === 100 ) await t.actor.update({ "system.attributes.hp.value": 100 });
+      await doc.update({ "flags.darsh-loot.trap.armed": true, "flags.darsh-loot.trap.disarmed": false, "flags.darsh-loot.trap.triggeredAt": null, "flags.darsh-loot.trap.direction": args.direction });
+      await wait(800);
+      globalThis.dasTrapFired.length = 0; globalThis.dasTrapSince = Date.now(); globalThis.dasTrapAnswer = "waiting";
+      const { gmTrapEntries } = await import(S + "runtime/traps.mjs");
+      const { trapHandle } = await import(S + "adapter/trapped.mjs");
+      const entry = gmTrapEntries(trapHandle(doc)).find(e => e.label === game.i18n.localize("DLO.TrapMenu.Fire"));
+      entry.run().then(r => globalThis.dasTrapAnswer = r, err => globalThis.dasTrapAnswer = err.message);
+      await until(() => canvas.regions._placementContext || globalThis.dasTrapFired.length, 4000); await wait(300);
+      return { aiming: !!canvas.regions._placementContext, banner: game.modules.get("dnd5e-combat").api.ui.targeting()?.activity ?? null,
+        armed: doc.getFlag(L, "trap").armed, fired: globalThis.dasTrapFired.length, regions: scene.regions.size };`, { key, direction });
+    /** The mouse at a point: who the Core frames there, then a click, or a right click. */
+    const mouse = (x, y, button) => gm(`
+      const frames = await import(foundry.utils.getRoute("modules/dnd5e-combat/scripts/ui/area-aim-frames.mjs"));
+      const send = (type, button) => {
+        const ev = new PIXI.FederatedPointerEvent(canvas.app.renderer.events), g = canvas.stage.worldTransform.apply(new PIXI.Point(args.x, args.y));
+        ev.global.set(g.x, g.y); ev.client.set(innerWidth / 2, innerHeight / 2); ev.button = button; ev.target = ev.currentTarget = canvas.stage;
+        ev.nativeEvent = new PointerEvent(type); ev.type = type; canvas.stage.emit(type, ev);
+      };
+      canvas.mousePosition.set(args.x, args.y); send("pointermove", 0);
+      const framed = frames.aimFramesNow()?.lit ?? null;
+      if ( args.button === 2 ) canvas.regions._cancelPlacement(); else send("pointerdown", 0);
+      await until(() => globalThis.dasTrapAnswer !== "waiting", 8000); await wait(args.button === 2 ? 1500 : 6000);
+      const trap = scene.tokens.get(args.traps[args.key]).getFlag(L, "trap");
+      return { framed: framed && [...framed].sort(), answer: globalThis.dasTrapAnswer, armed: trap.armed, wentOff: trap.triggeredAt !== null, fired: globalThis.dasTrapFired, regions: scene.regions.size,
+        cards: game.messages.filter(m => m.timestamp >= globalThis.dasTrapSince).length, open: (await import(S + "runtime/trap-aim.mjs")).trapAimOpen(),
+        hurt: scene.tokens.filter(t => t.actor?.system.attributes?.hp?.max === 100 && (t.actor.system.attributes.hp.value < 100)).map(t => t.name).sort() };`, { x, y, button, key: mouse.key });
+    for ( const [key, at, want] of [["line", [1150, 750], ["beside"]], ["sphere", [2150, 850], ["burstA", "burstB"]]] ) {
+      mouse.key = key;
+      const opened = await setOff(key, null);
+      ctx.log(`hand, ${key}: ${show(opened)}`);
+      ctx.expect(opened.aiming && opened.armed && !opened.fired, `« Set off », ${key}: the aim opens, the trap has not gone off (${show(opened)})`);
+      if ( key === "line" ) ctx.expect(!!opened.banner?.includes(s.traps.line), `the Core's own aim is open, from the trap token (${opened.banner})`);
+      const given = await mouse(...at, 2);
+      ctx.expect((given.answer === false) && given.armed && !given.wentOff && !given.fired.length && !given.cards && !given.open && !given.hurt.length && (given.regions === s.regions),
+        `${key}, given up: still armed, nothing in the chat, nobody hit (${show(given)})`);
+      await setOff(key, null);
+      const shot = await mouse(...at, 0);
+      ctx.expect(shot.framed && want.every(n => shot.framed.includes(n)) && same(shot.fired[0]?.hit ?? [], shot.framed) && same(shot.hurt, shot.framed),
+        `${key}, aimed and confirmed: hit are those the aim framed, ${want.join(" and ")} among them (${show(shot)})`);
+      ctx.expect((shot.answer === true) && !shot.armed && !shot.open && (shot.regions === s.regions), `${key}: it went off, and no region is made (${show(shot)})`);
+    }
+    const alone = await setOff("facing", 0);
+    await gm("await wait(6000); return true;");
+    const hit = await gm("return globalThis.dasTrapFired[0]?.hit ?? null;");
+    ctx.expect(!alone.aiming && (alone.fired === 1) && same(hit ?? [], ["facingA", "facingB"]), `a stored direction, set off by hand: no aim asked, its line (${show({ alone, hit })})`);
   }
 };
