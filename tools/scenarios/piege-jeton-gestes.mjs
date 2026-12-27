@@ -41,13 +41,13 @@ export default {
     const before = await player(`const was = { click: game.settings.get(L, "clickToLoot"), stack: game.settings.get("dnd5e-combat", "stackUnfold") };
       await game.settings.set(L, "clickToLoot", "walk"); return was;`);
     // Given back here: the player's client is closed before the runner's own restoring.
-    try { await this.steps(ctx, { s, gm, player }); }
+    try { await this.steps(ctx, { gm, player }); }
     finally {
       if ( before ) await player(`await game.settings.set(L, "clickToLoot", args.was.click); await game.settings.set("dnd5e-combat", "stackUnfold", args.was.stack); return true;`, { was: before });
     }
   },
 
-  async steps(ctx, { s, gm, player }) {
+  async steps(ctx, { gm, player }) {
     const write = path => gm(`await trapHandle(trap()).update(args.path); await wait(700); return true;`, { path });
 
     // 1. Hidden, then spotted.
