@@ -117,8 +117,8 @@ const keyHeld = () => active && !inCombat() && game.user.isGM;
  */
 const PIECE_NAMES = Object.freeze({ trigger: "TrapEditor.Card.Trigger", origin: "TrapEditor.Card.Origin", area: "TrapEditor.Card.Area" });
 
-/** The GM never asked for the region under a trap token: no line for it, the token is there (TRP-144) — but for the trap whose window is open. */
-const gmStates = () => trapStates().map(t => ((t.own && !t.edited)
+/** The GM never asked for the region under a trap token: nothing drawn for it, the token is there (TRP-144), its window open or not (TRP-179). */
+const gmStates = () => trapStates().map(t => (t.own
   ? { ...t, trigger: (t.trigger === t.own) ? null : t.trigger, effect: (t.effect === t.own) ? null : t.effect } : t));
 
 function piecesToDraw() {
