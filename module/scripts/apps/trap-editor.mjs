@@ -260,13 +260,14 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       ui.notifications.warn(loc("TrapEditor.Invalid.Save"));
       return;
     }
+    if ( this.saving ) return;   // a second click while a question is open or while the first one writes
     const simple = checkSimple(this, this.draft.label || defaultName(this.carrier));   // TRP-117
-    const check = (simple !== false) && await checkNoTrap(this);   // TRP-111
-    const scope = check && !this.saving && await askScope(this, simple);   // TRP-174
-    if ( !scope || this.saving ) return;
-    this.saving = true;   // a second click while the first one writes would make a second actor
-    let saved = false;
+    this.saving = true;
+    let check = null, scope = null, saved = false;
     try {
+      check = (simple !== false) && await checkNoTrap(this);   // TRP-111
+      scope = check && await askScope(this, simple);   // TRP-174
+      if ( !scope ) return;
       saved = await this.actions.saveDraft(this.initial, this.draft,
         { area: areaChanged(this), trigger: areaChanged(this, "trigger"), imported: this.imported ?? [], simple, scope });
     }

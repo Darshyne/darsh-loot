@@ -222,7 +222,8 @@ const UUIDS = new Set(["actor", "triggerRegion", "source.uuid", "effectRegion"])
 
 /**
  * A copy of the draft with one field set from a form value, coerced to the field's type (a number left empty or out of its schema's
- * bounds keeps the old value, but an emptied disarm DC is « no DC »; an emptied id becomes null). An unknown path or the carrier itself is refused (the draft is returned as is).
+ * bounds keeps the old value, but an emptied disarm DC is « no DC »; an emptied id becomes null). An unknown path or the carrier itself is
+ * refused (the draft is returned as is).
  */
 export function setDraftValue(draft, path, value) {
   if ( (path === "kind") || (path === "variant") || (getPath(draft, path) === undefined && !UUIDS.has(path)) ) return draft;
