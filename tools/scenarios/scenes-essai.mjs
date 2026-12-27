@@ -108,7 +108,7 @@ export default {
 
     // 1. As the owner does it: the macro, its window, « Créer ».
     const asked = await gm(`globalThis.dasEssaiDone = null; globalThis.dasEssai.runEssai().then(() => { globalThis.dasEssaiDone = { ok: true }; });
-      const d = await until(() => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered));
+      const d = await until(() => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered && a.element.querySelector('button[data-action="build"]')));   // not another module's window
       const seen = { text: d?.element.textContent.replace(/\\s+/g, " ").trim(), player: d?.element.querySelector("select")?.value }; d?.element.querySelector('button[data-action="build"]')?.click(); return seen;`);
     const began = Date.now();
     for ( let i = 0; (i < 120) && !(await gm("return globalThis.dasEssaiDone;")); i++ ) await pause(1000);

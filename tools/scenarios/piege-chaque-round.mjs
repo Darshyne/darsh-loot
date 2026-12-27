@@ -60,12 +60,14 @@ export default {
         system: { attributes: { hp: { value: 200, max: 200 }, movement: { walk: 30 } } } });
       const actor = await Actor.create({ name: args.NAME, type: "npc", flags: TEST, items: [args.DART] });
       const flags = extra => ({ "darsh-loot": { test: true, trap: { enabled: true, effectOn: "cells", rearm: "never", initiative: 15, armed: true, hidden: { enabled: true, dc: 30, passive: 0 }, ...extra } } });
-      const [token, trap, plain] = await scene.createEmbeddedDocuments("Token", [
+      const made = await scene.createEmbeddedDocuments("Token", [
         { name: hero.name, actorId: hero.id, actorLink: true, disposition: 1, x: 300, y: 400 },
         { name: args.NAME, actorId: actor.id, x: 600, y: 400, flags: flags({ eachRound: true }) },
         { name: "DAS plain trap", actorId: actor.id, x: 1200, y: 800, flags: flags({}) }]);
       await new Promise(r => setTimeout(r, 1500));
-      return { previous, paused, scene: scene.id, hero: hero.id, token: token.id, trap: trap.id, plain: plain.id };`, args: { DART, NAME }, waitMs: 30000 }))?.result);
+      // By name: the documents do not always come back in the order they were asked in.
+      const [token, trap, plain] = [hero.name, args.NAME, "DAS plain trap"].map(name => made.find(t => t.name === name));
+      return { order: made.map(t => t.name), previous, paused, scene: scene.id, hero: hero.id, token: token.id, trap: trap.id, plain: plain.id };`, args: { DART, NAME }, waitMs: 30000 }))?.result);
     if ( s.missing ) { ctx.log("no player connected: not applicable"); return; }
     if ( !ctx.expect(!!s.trap, `the test scene is ready (${show(s)})`) ) return;
     ctx.restore(() => gm(`
