@@ -19,6 +19,7 @@ const WORDS = Object.freeze({
   failure: ["TrapEditor.Failure.trigger", "HazardEditor.Failure"],
   disarmCheckHint: ["TrapZone.FIELDS.disarmCheck.hint", "HazardEditor.DisarmCheckHint"],
   disarmHintArcana: ["TrapEditor.Difficulty.DisarmHintArcana", "HazardEditor.DisarmHintArcana"],
+  reset: ["TrapEditor.State.Reset", "HazardEditor.Reset"],
   resetHint: ["TrapEditor.State.ResetHint", "HazardEditor.ResetHint"],
   outOfPlayHint: ["TrapEditor.OutOfPlay.Hint", "HazardEditor.OutOfPlayHint"],
   soundHint: ["TrapEditor.Fx.SoundHint", "HazardEditor.SoundHint"],

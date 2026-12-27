@@ -2508,7 +2508,8 @@
         "Back": "Choose a hazard",
         "Hint": "No hazard is chosen: it strikes, but nothing is rolled. You describe its effect.",
         "HintOut": "Out of play: no hazard is chosen. Choose one, then save; or put it back in play as it is to describe its effect yourself."
-      }
+      },
+      "Reset": "Rearm the hazard"
     },
     "TrapByHand": {
       "Nobody": "The trap goes off: nobody is hit."

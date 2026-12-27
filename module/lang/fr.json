@@ -2508,7 +2508,8 @@
         "Back": "Choisir un danger",
         "Hint": "Aucun danger n'est choisi : il frappe, mais aucun jet n'est fait. Vous racontez son effet.",
         "HintOut": "Hors jeu : aucun danger n'est choisi. Choisissez-en un, puis enregistrez ; ou remettez-le en jeu tel quel pour raconter vous-même son effet."
-      }
+      },
+      "Reset": "Réarmer le danger"
     },
     "TrapByHand": {
       "Nobody": "Le piège se déclenche : personne n'est touché."
