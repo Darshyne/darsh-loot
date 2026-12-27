@@ -50,7 +50,7 @@ const COUNT = `const list = c => c.filter(d => d.getFlag("darsh-loot", "essai") 
   return { scenes: list(game.scenes), actors: list(game.actors), items: list(game.items), journals: list(game.journal), folders: list(game.folders), fights: game.combats.size,
     all: { scenes: game.scenes.size, actors: game.actors.size, items: game.items.size, journals: game.journal.size, folders: game.folders.size } };`;
 
-const SETTINGS = [["darsh-loot", "advancedTraps", false], ["darsh-loot", "searchCooldown", 1], ["darsh-loot", "searchMerge", true], ["darsh-loot", "searchDuration", 10], ["dnd5e-combat", "doorReach", true], ["dnd5e-combat", "sharedSpaceProne", true]];
+const SETTINGS = [["darsh-loot", "searchCooldown", 1], ["darsh-loot", "searchMerge", true], ["darsh-loot", "searchDuration", 10], ["dnd5e-combat", "doorReach", true], ["dnd5e-combat", "sharedSpaceProne", true]];
 
 export default {
   name: "loot — the owner's test scenes: the macro builds them, the protocol's steps hold for a real player, built twice, removed",

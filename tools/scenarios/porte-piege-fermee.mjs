@@ -11,7 +11,7 @@
  *     GM told, the next try opens; a lever pulled far from the door sets the trap off; a door already open keeps its state;
  *  6. a trap with nothing to launch: closed that time, open the next;
  *  7. a write that passes the hooks: the trap goes off, the door closes again;
- *  8. a revealed secret door; the GM's page reloaded while the trap waits for its turn: the door opens.
+ *  8. a revealed secret door; the GM's page reloaded while the trap's window is open, in a combat: the door opens.
  * Everything is found by id. Restored: the settings, the viewed scene; the test documents are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -45,8 +45,6 @@ const SETUP = `
   const user = game.users.find(u => u.name === "claude player");
   if ( !user ) return { missing: true };
   const TEST = { "darsh-loot": { test: true } };
-  const advanced = game.settings.get("darsh-loot", "advancedTraps");
-  await game.settings.set("darsh-loot", "advancedTraps", false);
   const previous = canvas.scene?.id ?? null;
   const scene = await Scene.create({ name: "DAS Loot — a door held closed (test)", width: 1500, height: 1000, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
     tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
@@ -60,10 +58,9 @@ const SETUP = `
   const [lever] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS lever", shapes: [{ type: "rectangle", x: 400, y: 300, width: 100, height: 100 }],
     behaviors: [{ type: "darsh-loot.mechanism", name: "DAS lever", system: { label: "DAS lever", mode: "once", actions: [{ type: "door", mode: "open", target: wall.uuid }] } }] }]);
   await new Promise(r => setTimeout(r, 1000));
-  return { advanced, previous, scene: scene.id, hero: hero.id, token: token.id, door: wall.id, trapActor: trapActor.uuid, lever: lever.id };`;
+  return { previous, scene: scene.id, hero: hero.id, token: token.id, door: wall.id, trapActor: trapActor.uuid, lever: lever.id };`;
 
 const CLEAN = `
-  await game.settings.set("darsh-loot", "advancedTraps", args.advanced);
   for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
   if ( args.previous ) await game.scenes.get(args.previous)?.view();
   await scene.delete();
@@ -287,12 +284,14 @@ export default {
     const relocked = await gm(`await door().update({ ds: 1 }, { noHook: true }); await wait(2500); return { ds: door().ds, armed: trap().armed };`);
     ctx.expect(relocked?.ds === LOCKED && relocked.armed === false, `the same on a locked door: locked again (${tell(relocked)})`);
 
-    // 8. A secret door; the GM's page reloaded while the trap waits for its turn.
+    // 8. A secret door; the GM's page reloaded while the trap's window is open (a combat running).
     await reset(CLOSED, {}, { door: 2 });
     const secret = await gm("return [await click(), await click()];");
     ctx.expect(held(secret?.[0]) && secret[1].ds === OPEN, `a secret door opened by the GM: the same (${tell(secret)})`);
-    await gm(`await game.settings.set("darsh-loot", "advancedTraps", true); return true;`);
-    await reset(CLOSED, { initiative: 1 });
+    await reset(CLOSED);
+    await gm(`const c = await Combat.implementation.create({ scene: scene.id });
+      await c.createEmbeddedDocuments("Combatant", [{ tokenId: args.token, sceneId: scene.id, initiative: 10 }]);
+      await c.activate(); await c.startCombat(); await wait(500); return true;`);
     const waiting = [await click(), await click()];
     const before = await ctx.engine("status");
     await ctx.engine("reload").catch(() => {});
@@ -305,6 +304,6 @@ export default {
     await new Promise(r => setTimeout(r, 3000));
     await gm(`if ( game.paused ) await game.togglePause(false, { broadcast: true }); return true;`);
     const reloaded = await click();
-    ctx.expect(waiting.every(r => r?.ds === CLOSED) && back && reloaded?.ds === OPEN, `the GM's page reloaded while the trap waits: the door is not locked out (${tell([waiting, !!back, reloaded])})`);
+    ctx.expect(waiting.every(r => r?.ds === CLOSED) && back && reloaded?.ds === OPEN, `the GM's page reloaded while its window is open: the door is not locked out (${tell([waiting, !!back, reloaded])})`);
   }
 };

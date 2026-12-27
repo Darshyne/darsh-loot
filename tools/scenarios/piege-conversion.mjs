@@ -60,9 +60,7 @@ export default {
 
     const setup = await gm(`
       const previous = { active: game.scenes.active?.id ?? null, viewed: canvas.scene?.id ?? null, level: canvas.level?.id ?? null,
-        advanced: game.settings.get("darsh-loot", "advancedTraps"), paused: game.paused };
-      // Simple mode: a trap that goes off stops nobody's game here (no pause, no combat, no window).
-      await game.settings.set("darsh-loot", "advancedTraps", false);
+        paused: game.paused };
       const TEST = { "darsh-loot": { test: true } };
       const made = await Scene.create({ name: "DAS Loot — trap conversion (test)", width: 2400, height: 1600, padding: 0, grid: { size: 100, distance: 5 }, flags: TEST });
       const level = made.levels.contents[0].id;
@@ -93,7 +91,6 @@ export default {
       if ( p?.viewed ) await game.scenes.get(p.viewed)?.view(p.level ? { level: p.level } : {});
       await scene?.delete();
       for ( const a of game.actors.filter(a => a.getFlag("darsh-loot", "test")) ) await a.delete();
-      if ( p ) await game.settings.set("darsh-loot", "advancedTraps", p.advanced);
       if ( p && (game.paused !== p.paused) ) await game.togglePause(p.paused, { broadcast: true });
       return true;`, setup).catch(err => ctx.log(`cleanup: ${err.message}`)));
     const ready = setup?.scene ? await gm(`

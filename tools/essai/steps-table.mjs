@@ -53,7 +53,7 @@ const MENU = {
 const LOOT_WALK = {
   key: "butin", title: "Jetons sur butin, noms et dangers", checks: "Votre token passe avant le butin. Le nom d'un piège reste secret, celui d'un danger visible non.",
   need: "Le MJ dans Foundry, et le joueur dans un second navigateur.",
-  before: "Côté joueur, ouvrez les réglages de DAS · Loot & Trade et mettez « {{Settings.ClickToLoot.Name}} » sur « {{Settings.ClickToLoot.Walk}} ». Côté MJ, « {{Settings.AdvancedTraps.Name}} » reste décoché.",
+  before: "Côté joueur, ouvrez les réglages de DAS · Loot & Trade et mettez « {{Settings.ClickToLoot.Name}} » sur « {{Settings.ClickToLoot.Walk}} ».",
   steps: [
     { who: "J", do: "Cliquez l'Aventurière. Elle est debout sur un corps, au point « 1–3 ».", see: "Elle est sélectionnée. Aucune fenêtre de fouille ne s'ouvre." },
     { who: "J", do: "Faites-la glisser deux cases à droite.", see: "Elle se déplace. Aucune fenêtre ne s'ouvre." },

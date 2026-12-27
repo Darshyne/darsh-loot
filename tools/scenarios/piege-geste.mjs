@@ -167,11 +167,8 @@ async function reviewCases(ctx, gm, setup) {
 }
 
 /**
- * TRP-42 (choice A): out of play until « Save ». A trap (not a hazard) that goes off stops the scene: it pauses the game, starts a
- * combat and waits for the GM's « Launch the trap » window — `darsh-loot.trapFired` only comes after that click. So « it goes off » is
- * read on the trap itself (`triggeredAt` set, no longer armed), then that window is cancelled, the combat deleted and the pause put back.
- * While that window waits, the scene stays stopped: a token moved then gets no answer (the former single call hung there, 2026-12-21),
- * so nothing moves after the trap went off.
+ * TRP-42 (choice A): out of play until « Save ». « It goes off » is read on the trap itself (`triggeredAt` set, no longer armed); out of
+ * combat it strikes at once, with no combat started (TRP-151).
  * Each step is its own call (one timeout each); whatever happens, a last call removes the walker, the traps, the combat and the window.
  */
 async function outOfPlayUntilSave(ctx, gm, setup) {
@@ -211,7 +208,7 @@ async function outOfPlayUntilSave(ctx, gm, setup) {
       return { ...state(), combats: game.combats.filter(c => c.scene?.id === scene.id).length };`);
     ctx.log(`saved, crossing again: ${JSON.stringify({ saved, after })}`);
     ctx.expect(saved?.closed && saved.masked === false, `« Save »: the window closes, the trap is in play (${JSON.stringify(saved)})`);
-    ctx.expect(after?.wentOff && after.armed === false, `in play, the same crossing sets it off (${JSON.stringify(after)})`);
+    ctx.expect(after?.wentOff && after.armed === false && !after.combats, `in play, the same crossing sets it off, no combat started (${JSON.stringify(after)})`);
     // A window lost without its close path (a reload before « Save »): taken out of the open list, then closed as a plain window.
     const lost = await run(`
       const lost = await createAndOpen({ point: { x: 1650, y: 1450 }, force: true });

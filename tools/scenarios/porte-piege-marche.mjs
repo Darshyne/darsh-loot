@@ -49,8 +49,7 @@ export default {
       const user = game.users.find(u => u.name === "claude player");
       if ( !user ) return { missing: true };
       const TEST = { "darsh-loot": { test: true } };
-      const advanced = game.settings.get("darsh-loot", "advancedTraps"), paused = game.paused, previous = canvas.scene?.id ?? null;
-      await game.settings.set("darsh-loot", "advancedTraps", false);
+      const paused = game.paused, previous = canvas.scene?.id ?? null;
       if ( paused ) await game.togglePause(false, { broadcast: true });
       const scene = await Scene.create({ name: "DAS Loot — walk through a trapped door (test)", width: 1500, height: 1000, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
         tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
@@ -63,11 +62,10 @@ export default {
       const [wall] = await scene.createEmbeddedDocuments("Wall", [{ c: [500, 400, 500, 500], door: 1 }]);
       const trapActor = await Actor.create({ name: "DAS dart trap", type: "npc", flags: TEST, items: [args.DART] });
       await new Promise(r => setTimeout(r, 1000));
-      return { advanced, paused, previous, scene: scene.id, hero: hero.id, token: token.id, door: wall.id, trapActor: trapActor.uuid };`, { DART }, ""));
+      return { paused, previous, scene: scene.id, hero: hero.id, token: token.id, door: wall.id, trapActor: trapActor.uuid };`, { DART }, ""));
     if ( s.missing ) { ctx.log("no user « claude player »: not applicable"); return; }
     if ( !ctx.expect(!!s.door, `the test scene is ready (${JSON.stringify(s)})`) ) return;
     ctx.restore(() => gm(`
-      await game.settings.set("darsh-loot", "advancedTraps", args.advanced);
       if ( args.previous ) await game.scenes.get(args.previous)?.view();
       await scene.delete();
       await Actor.deleteDocuments([args.hero, args.trapActor.split(".")[1]].filter(id => game.actors.has(id)));

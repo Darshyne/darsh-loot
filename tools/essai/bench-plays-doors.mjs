@@ -54,19 +54,20 @@ async function trapped({ gm, player, set, say, id, put, fr, pause, shoot }) {
   const mark = await gm("return game.messages.size;"); r = await click("away"); await set("dnd5e-combat", "doorReach", true);
   const gmTold = await gm("return [...document.querySelectorAll('#notifications .notification')].map(n => n.textContent.trim()).concat(game.messages.contents.slice(args.mark).map(m => m.content));", { mark });
   say(12, (r.ds === 0) && (!fr || gmTold.some(t => t.includes(part("TrappedTrap.Door.SetOffFromAfar")))), { ...r, gmTold });
-  await set("darsh-loot", "advancedTraps", true); await put("hero", 13, 8); 
-  // the trap acts at 20: the hero before it, so that its window has to be waited for
-  const first = bonus => gm("await token(args.id).actor.update({ 'system.attributes.init.bonus': args.bonus }); return true;", { id: id("token", "hero"), bonus });
-  await first("30"); r = await click("pause");
-  const state = await gm(`const open = () => windows().some(a => (game.i18n.lang === "fr") ? a.title === args.title : /Trap/.test(a.title)), fight = () => game.combats.find(c => c.started && (c.scene?.id === canvas.scene.id));
-    await until(fight, 8000); await until(open, 2500); const c = fight(), order = c?.turns.map(t => [t.name, t.initiative]); let turns = 0;
-    for ( ; c && !open() && (turns < c.turns.length); turns++ ) { await c.nextTurn(); await until(open, 2500); }
-    return { fight: !!c, trap: open(), turns, order };`, { title: word("TrapWindow.Title", { name: "Fléchette" }) }); await first(""); say(13, (r.ds === 0) && state.fight && state.trap && (state.turns > 0), { ...r, ...state }); await shoot("etape-13");
+  // A trap that goes off in a running combat: the GM's window at once, the turn order untouched.
+  await put("hero", 13, 8);
+  const order = "game.combats.find(c => c.started && (c.scene?.id === canvas.scene.id))?.turns.map(t => t.name) ?? []";
+  const turns = await gm(`const c = await Combat.implementation.create({ scene: canvas.scene.id, active: true });
+    await c.createEmbeddedDocuments("Combatant", [{ tokenId: args.id, sceneId: canvas.scene.id, initiative: 10 }]); await c.startCombat(); return ${order};`, { id: id("token", "hero") });
+  r = await click("pause");
+  const state = await gm(`const open = () => windows().some(a => (game.i18n.lang === "fr") ? a.title === args.title : /Trap/.test(a.title));
+    await until(open, 8000); return { trap: open(), after: ${order} };`, { title: word("TrapWindow.Title", { name: "Fléchette" }) });
+  say(13, (r.ds === 0) && state.trap && (turns.length === 1) && (String(state.after) === String(turns)), { ...r, ...state, turns }); await shoot("etape-13");
   r = await gm(`const d0 = new Set(windows().map(a => a.id)); const r = await door(args.id, 1200); const d = windows().filter(a => !d0.has(a.id)).at(-1);
     const seen = { title: d?.title, buttons: [...(d?.element.querySelectorAll("button[data-action]") ?? [])].map(b => b.textContent.trim()) };
     [...(d?.element.querySelectorAll("button") ?? [])].find(b => /quand même|anyway/i.test(b.textContent))?.click(); await wait(1500); return { before: r.ds, ...seen, ds: canvas.scene.walls.get(args.id).ds };`, { id: id("wall", "pause") });
   say(14, (r.before === 0) && (r.ds === 1) && (!fr || (r.title === word("TrappedTrap.ReleaseTitle"))), r);
-  await gm("for ( const c of game.combats.filter(c => c.scene?.id === canvas.scene.id) ) await c.delete(); await closeAll(); if ( game.paused ) await game.togglePause(false, { broadcast: true }); return true;"); await set("darsh-loot", "advancedTraps", false);
+  await gm("for ( const c of game.combats.filter(c => c.scene?.id === canvas.scene.id) ) await c.delete(); await closeAll(); return true;");
 }
 
 async function searching({ gm, player, set, say, id, put, fr, pause, shoot }) {

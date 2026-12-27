@@ -1,16 +1,16 @@
 /**
  * TRP-113, the review of 2026-12-22: nothing gets into a chest while its trap is being played, whatever the path. A real player client
  * and the GM's, whose window with a token in hand stands for a second player's:
- *  1. trap on « pick » and « open », out of combat: a failed pick sets it off and it waits for its turn; the next pick succeeds: unlocked,
+ *  1. trap on « pick » and « open », a combat running: a failed pick sets it off and the GM's window waits; the next pick succeeds: unlocked,
  *     closed; a direct take, share or deposit is refused; the GM is asked, « Open anyway » opens it for everyone, the GMs are told once,
- *     and it stays open to all when the trap's turn comes;
+ *     and it stays open to all while that window is still open;
  *  2. two unlocks at once: both find it closed, then it opens;
  *  3. a content window open on another client closes when the trap goes off;
  *  4. an activity that never ends: the GM's right-click entry frees the chest;
  *     (4b) the trap taken out of play meanwhile frees it too; (4c) the GMs' own requests are refused to a player;
  *  5. rearming at once: the GM's reset ends the pass; set off twice at the same world time, by two openers: the first one's window closes;
  *  6. free mode, an unlinked token of the assigned character: it takes the trap, the chest stays closed, a take is refused;
- *  7. the GM's page reloaded while the trap waits: the chest opens.
+ *  7. the GM's page reloaded while the trap's window is open: the chest opens.
  * Everything is found by id. Restored: the settings, the viewed scene, the player's character; the test documents are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -38,8 +38,6 @@ const SETUP = `
   const user = game.users.find(u => u.name === "claude player");
   if ( !user ) return { missing: true };
   const TEST = { "darsh-loot": { test: true } };
-  const advanced = game.settings.get("darsh-loot", "advancedTraps");
-  await game.settings.set("darsh-loot", "advancedTraps", false);
   const previous = canvas.scene?.id ?? null;
   const scene = await Scene.create({ name: args.title, width: 1500, height: 1000, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
     tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
@@ -51,10 +49,9 @@ const SETUP = `
   const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "Test chest", shapes: [{ type: "rectangle", x: 500, y: 400, width: 100, height: 100 }],
     behaviors: [{ type: "darsh-loot.container", name: "Test chest", system: { label: "Test chest" } }] }]);
   await new Promise(r => setTimeout(r, 1000));
-  return { advanced, previous, scene: scene.id, user: user.id, hero: hero.id, token: token.id, chest: region.behaviors.contents[0].uuid };`;
+  return { previous, scene: scene.id, user: user.id, hero: hero.id, token: token.id, chest: region.behaviors.contents[0].uuid };`;
 
 const CLEAN = `
-  await game.settings.set("darsh-loot", "advancedTraps", args.advanced);
   for ( const a of [...foundry.applications.instances.values()].filter(a => a.element?.classList.contains("dlo-trap-editor")) ) { a.created = false; await a.close(); }
   for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
   await closeAll();
@@ -116,7 +113,10 @@ export default {
       if ( game.paused ) await game.togglePause(false, { broadcast: true });
       await wait(500); return true;`, { changes, locked });
     const play = how => gm(PLAY, { play: how });
-    const advanced = on => gm(`await game.settings.set("darsh-loot", "advancedTraps", args.on); return true;`, { on });
+    /** A combat on this scene, the second opener alone in it: a trap that goes off then waits for the GM's window. */
+    const fight = () => gm(`const c = await Combat.implementation.create({ scene: scene.id });
+      await c.createEmbeddedDocuments("Combatant", [{ tokenId: args.second, sceneId: scene.id, initiative: 10 }]);
+      await c.activate(); await c.startCombat(); await wait(500); return true;`);
     const ASK = `const ask = async (name, payload) => { try { return { ok: await game.users.activeGM.query("darsh-loot." + name, { source: { kind: "container", uuid: args.chest },
         looter: scene.tokens.get(args.token)?.uuid ?? null, ...payload }, { timeout: 15000 }) }; } catch(err) { return { refused: err.message }; } };
       const still = game.i18n.localize("DLO.TrappedTrap.StillPlaying").split("{name}")[1];
@@ -130,9 +130,9 @@ export default {
       await closeAll(); return r;`);
     const shut = r => !!r && r.done && !r.shown;
 
-    // 1. A failed pick, then a good one, while the trap waits for its turn.
-    await advanced(true);
-    await reset({ trigger: "both", initiative: 1 }, true);
+    // 1. A failed pick, then a good one, while the GM's window is open.
+    await reset({ trigger: "both" }, true);
+    await fight();
     const picks = await player(ASK + `
       await openSource(source(), scene.tokens.get(args.token)); await wait(500);
       const before = opened();
@@ -158,12 +158,11 @@ export default {
     ctx.expect(forced?.told === 1, `the GMs are told once that it was opened anyway (${tell(forced)})`);
     ctx.expect(freed?.shown, `once a GM opened it anyway, the player opens it too (${tell(freed)})`);
     const WINDOW = `const judge = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.classList.contains("dlo-trap-window"));`;
-    const itsTurn = await gm(WINDOW + `const c = game.combats.find(c => c.started && (c.scene?.id === scene.id)); const early = !!judge();
-      for ( let i = 0; i < 4 && !(await until(judge, 2000)); i++ ) await c.nextTurn(); return { early, window: !!judge(), round: c.round };`);
+    const waits = await gm(WINDOW + `const c = game.combats.find(c => c.started && (c.scene?.id === scene.id)); return { window: !!judge(), combatants: c.combatants.size, round: c.round, turn: c.turn };`);
     const during = await open();
-    await gm(WINDOW + `judge()?.element.querySelector('button[data-action="cancel"]')?.click(); await wait(800); return true;`);
-    ctx.expect(itsTurn && !itsTurn.early && itsTurn.window && during?.shown, `the trap's turn comes, the GM's window is open: the player still opens it (${tell([itsTurn, during])})`);
-    await advanced(false);
+    await gm(WINDOW + `judge()?.element.querySelector('button[data-action="cancel"]')?.click(); await wait(800);
+      for ( const c of game.combats.filter(c => c.scene?.id === scene.id) ) await c.delete(); return true;`);
+    ctx.expect(waits?.window && waits.combatants === 1 && waits.round === 1 && waits.turn === 0 && during?.shown, `the GM's window still open, the turn order untouched: the player still opens it (${tell([waits, during])})`);
 
     // 2. Two unlocks at once.
     await play("slow");
@@ -240,9 +239,9 @@ export default {
     await play("real");
     await gm(`await scene.unsetFlag("darsh-loot", "freeMode"); await scene.tokens.get(args.token).update({ actorLink: true }); await wait(500); return true;`);
 
-    // 7. The GM's page reloaded while the trap waits for its turn.
-    await advanced(true);
+    // 7. The GM's page reloaded while the trap's window is open.
     await reset();
+    await fight();
     const waiting = [await open(), await open()];
     const before = await ctx.engine("status");
     await ctx.engine("reload").catch(() => {});
@@ -254,6 +253,6 @@ export default {
     }
     await new Promise(r => setTimeout(r, 3000));
     const reloaded = await open();
-    ctx.expect(waiting.every(shut) && back && reloaded?.shown, `the GM's page reloaded while the trap waits: the chest is not locked out (${tell([waiting, !!back, reloaded])})`);
+    ctx.expect(waiting.every(shut) && back && reloaded?.shown, `the GM's page reloaded while its window is open: the chest is not locked out (${tell([waiting, !!back, reloaded])})`);
   }
 };

@@ -40,7 +40,7 @@ export default {
     Object.assign(s, await gm(`
       const user = game.users.find(u => u.name === "claude player");
       if ( !user ) return { missing: true };
-      const KEYS = ["searchDuration", "searchCooldown", "searchMerge", "searchRadius", "advancedTraps"];
+      const KEYS = ["searchDuration", "searchCooldown", "searchMerge", "searchRadius"];
       const settings = Object.fromEntries(KEYS.map(k => [k, game.settings.get("darsh-loot", k)]));
       const set = (k, v) => game.settings.set("darsh-loot", k, v);
       await set("searchDuration", 0); await set("searchCooldown", 0); await set("searchMerge", false); await set("searchRadius", 15);

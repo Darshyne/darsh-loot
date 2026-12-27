@@ -22,7 +22,7 @@
  *     is refused (review, point 1).
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/mode-libre.mjs"` (on the
  * bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<that path>"`). Without the bench's player client: not
- * applicable. Restored: active scene, the player's assigned character, the settings `advancedTraps`, `freeModeDefault`, `playerDeposit`, both
+ * applicable. Restored: active scene, the player's assigned character, the settings `freeModeDefault`, `playerDeposit`, both
  * scenes with their stores, the merchant, the test items.
  */
 const pause = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -42,11 +42,10 @@ export default {
       if ( !player || !actor ) return { missing: true };
       const TEST = { "darsh-loot": { test: true } };
       const previous = { active: game.scenes.active?.id ?? null, viewed: canvas.scene?.id ?? null, paused: game.paused,
-        character: player.character?.id ?? null, advancedTraps: game.settings.get("darsh-loot", "advancedTraps"),
+        character: player.character?.id ?? null,
         freeModeDefault: game.settings.get("darsh-loot", "freeModeDefault"), playerDeposit: game.settings.get("darsh-loot", "playerDeposit"),
         gold: actor.system.currency.gp ?? 0 };
       await player.update({ character: actor.id });
-      await game.settings.set("darsh-loot", "advancedTraps", false);
       await game.settings.set("darsh-loot", "freeModeDefault", "auto");
       await game.settings.set("darsh-loot", "playerDeposit", "all");
       const base = { width: 2000, height: 2000, padding: 0, tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, flags: TEST };
@@ -109,7 +108,6 @@ export default {
       if ( left.length ) await actor.deleteEmbeddedDocuments("Item", left);
       await actor?.update({ "system.currency.gp": args.previous.gold });
       await game.users.get(args.player)?.update({ character: args.previous.character });
-      await game.settings.set("darsh-loot", "advancedTraps", args.previous.advancedTraps);
       await game.settings.set("darsh-loot", "freeModeDefault", args.previous.freeModeDefault);
       await game.settings.set("darsh-loot", "playerDeposit", args.previous.playerDeposit);
       if ( args.previous.paused && !game.paused ) game.togglePause(true, { broadcast: true });

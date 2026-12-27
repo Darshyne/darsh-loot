@@ -3,7 +3,7 @@
  * in the net was offered a Perception check to free itself — the Core read the first roll link of the trap's text, which is the
  * detection link, the escape being written in plain words.
  *
- * A trap zone with the DMG's falling net (simple mode, `advancedTraps` off for the scenario), a creature that cannot make the
+ * A trap zone with the DMG's falling net, a creature that cannot make the
  * saving throw standing in it:
  *  1. the zone reads its detection from the trap's text: Perception DC 11 (the opposite case: detection keeps its roll);
  *  2. the trap goes off with its level 1–4 activity: the creature is Restrained; the Core's « Escape » offers Athletics DC 10, and
@@ -56,8 +56,7 @@ export default {
     const setup = await gm(`
       const pack = game.packs.find(p => (p.documentName === "Actor") && p.index.has(args.net));
       if ( !pack ) return { skipped: "no DMG 2024 compendium" };
-      const previous = { scene: canvas.scene?.id ?? null, advanced: game.settings.get("darsh-loot", "advancedTraps") };
-      await game.settings.set("darsh-loot", "advancedTraps", false);
+      const previous = { scene: canvas.scene?.id ?? null };
       const TEST = { "darsh-loot": { test: true } };
       const data = game.actors.fromCompendium(await pack.getDocument(args.net));
       delete data._id;
@@ -87,7 +86,6 @@ export default {
     if ( setup?.skipped ) { ctx.log(`skipped: ${setup.skipped}`); return; }
     if ( !ctx.expect(setup?.zone, `scene with a trap zone and the DMG's falling net (${JSON.stringify(setup)})`) ) return;
     ctx.restore(() => gm(`
-      await game.settings.set("darsh-loot", "advancedTraps", args.previous.advanced);
       if ( args.previous.scene ) await game.scenes.get(args.previous.scene)?.view();
       await game.scenes.get(args.scene)?.delete();
       for ( const id of args.actors ) await game.actors.get(id)?.delete();

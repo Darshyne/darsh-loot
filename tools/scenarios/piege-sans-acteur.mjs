@@ -11,7 +11,7 @@
  *  4. an empty compendium actor set off three times: no copy; two different ones at once: one folder;
  *  5. a hazard with nothing to launch: its card all the same, no damage claimed;  6. a trap out of play by the GM's own choice stays out;
  *  7. a zone trap with no actor holding back a tile and a core behavior: the player's token is stopped once, both are released, a second
- *     crossing is free;  8. in advanced mode it pauses, starts the combat and opens the GM's window at its turn.
+ *     crossing is free;  8. in a running combat it opens the GM's window at once, with no pause and nothing in the tracker.
  * Everything is found by id. Restored: the setting, the viewed scene; the test scene, actors, stores and combats are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -39,8 +39,6 @@ const SETUP = `
   const user = game.users.find(u => u.name === "claude player");
   if ( !user ) return { missing: true };
   const TEST = { "darsh-loot": { test: true } };
-  const advanced = game.settings.get("darsh-loot", "advancedTraps");
-  await game.settings.set("darsh-loot", "advancedTraps", false);
   const previous = canvas.scene?.id ?? null;
   const scene = await Scene.create({ name: args.title, width: 1500, height: 1000, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
     tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
@@ -52,10 +50,9 @@ const SETUP = `
   const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "Test chest", shapes: [{ type: "rectangle", x: 500, y: 400, width: 100, height: 100 }],
     behaviors: [{ type: "darsh-loot.container", name: "Test chest", system: { label: "Test chest" } }] }]);
   await new Promise(r => setTimeout(r, 1000));
-  return { advanced, previous, scene: scene.id, user: user.id, hero: hero.id, token: token.id, chest: region.behaviors.contents[0].uuid };`;
+  return { previous, scene: scene.id, user: user.id, hero: hero.id, token: token.id, chest: region.behaviors.contents[0].uuid };`;
 
 const CLEAN = `
-  await game.settings.set("darsh-loot", "advancedTraps", args.advanced);
   for ( const a of [...foundry.applications.instances.values()].filter(a => a.element?.classList.contains("dlo-trap-editor")) ) { a.created = false; await a.close(); }
   for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
   await closeAll();
@@ -282,22 +279,20 @@ export default {
     ctx.expect(stopped === 600 && !pitAfter?.tile && !pitAfter?.core && !pitAfter?.armed && pitAfter?.found, `the token stopped on it, the tile and the behavior released, the trap spent (${JSON.stringify([stopped, pitAfter])})`);
     ctx.expect(through === 900, `a second crossing is not stopped (${through})`);
 
-    // 8. Advanced mode: the pause, the combat, the GM's window.
+    // 8. A combat running: the GM's window at once.
     const narrated = await gm(PIT + `
       const { resetTrap, fireTrap } = await import(S + "runtime/traps.mjs");
-      await game.settings.set("darsh-loot", "advancedTraps", true);
-      const pause = game.settings.get("darsh-loot", "trapPause"); await game.settings.set("darsh-loot", "trapPause", true);
-      await zone().update({ "system.initiative": 40 });
       await resetTrap(zone());
-      await scene.tokens.get(args.token).update({ x: 600, y: 200 }, { animate: false, teleport: true }); await wait(1000);
-      if ( zone().system.armed ) await fireTrap(zone(), scene.tokens.get(args.token));
-      const dialog = () => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.classList.contains("dlo-trap-window"));
-      const combat = await until(() => game.combats.find(c => c.started && (c.scene?.id === scene.id)), 8000), paused = game.paused;
-      await game.settings.set("darsh-loot", "trapPause", pause);
-      for ( let i = 0; i < 4 && !(await until(dialog, 2000)); i++ ) await combat?.nextTurn();
-      const d = dialog(); d?.element.querySelector('button[data-action="fire"]')?.click();
+      const combat = await Combat.implementation.create({ scene: scene.id });
+      await combat.createEmbeddedDocuments("Combatant", [{ tokenId: args.token, sceneId: scene.id, initiative: 10 }]);
+      await combat.activate(); await combat.startCombat(); await wait(500);
+      await fireTrap(zone(), scene.tokens.get(args.token));
+      const d = await until(() => [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.classList.contains("dlo-trap-window")), 8000);
+      d?.element.querySelector('button[data-action="fire"]')?.click();
       await wait(1000);
-      return { paused, combat: !!combat, window: !!d, armed: zone().system.armed };`);
-    ctx.expect(narrated?.paused && narrated.combat && narrated.window && !narrated.armed, `advanced mode, nothing to launch: the pause, the combat, the GM's window (${JSON.stringify(narrated)})`);
+      const r = { paused: game.paused, window: !!d, armed: zone().system.armed, combatants: combat.combatants.size, turn: combat.turn };
+      await combat.delete(); return r;`);
+    ctx.expect(narrated?.window && !narrated.paused && narrated.combatants === 1 && narrated.turn === 0 && !narrated.armed, `in combat, nothing to launch: the GM's window, no pause, no line in the tracker (${JSON.stringify(narrated)})`);
+
   }
 };
