@@ -11,7 +11,7 @@
  *     GM told, the next try opens; a lever pulled far from the door sets the trap off; a door already open keeps its state;
  *  6. a trap with nothing to launch: closed that time, open the next;
  *  7. a write that passes the hooks: the trap goes off, the door closes again;
- *  8. a revealed secret door; the GM's page reloaded while the trap's window is open, in a combat: the door opens.
+ *  8. a revealed secret door; the GM's page reloaded while the trap is being played: the door opens.
  * Everything is found by id. Restored: the settings, the viewed scene; the test documents are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -284,14 +284,12 @@ export default {
     const relocked = await gm(`await door().update({ ds: 1 }, { noHook: true }); await wait(2500); return { ds: door().ds, armed: trap().armed };`);
     ctx.expect(relocked?.ds === LOCKED && relocked.armed === false, `the same on a locked door: locked again (${tell(relocked)})`);
 
-    // 8. A secret door; the GM's page reloaded while the trap's window is open (a combat running).
+    // 8. A secret door; the GM's page reloaded while the trap is being played.
     await reset(CLOSED, {}, { door: 2 });
     const secret = await gm("return [await click(), await click()];");
     ctx.expect(held(secret?.[0]) && secret[1].ds === OPEN, `a secret door opened by the GM: the same (${tell(secret)})`);
     await reset(CLOSED);
-    await gm(`const c = await Combat.implementation.create({ scene: scene.id });
-      await c.createEmbeddedDocuments("Combatant", [{ tokenId: args.token, sceneId: scene.id, initiative: 10 }]);
-      await c.activate(); await c.startCombat(); await wait(500); return true;`);
+    await play("stuck");
     const waiting = [await click(), await click()];
     const before = await ctx.engine("status");
     await ctx.engine("reload").catch(() => {});
@@ -304,6 +302,6 @@ export default {
     await new Promise(r => setTimeout(r, 3000));
     await gm(`if ( game.paused ) await game.togglePause(false, { broadcast: true }); return true;`);
     const reloaded = await click();
-    ctx.expect(waiting.every(r => r?.ds === CLOSED) && back && reloaded?.ds === OPEN, `the GM's page reloaded while its window is open: the door is not locked out (${tell([waiting, !!back, reloaded])})`);
+    ctx.expect(waiting.every(r => r?.ds === CLOSED) && back && reloaded?.ds === OPEN, `the GM's page reloaded while the trap is being played: the door is not locked out (${tell([waiting, !!back, reloaded])})`);
   }
 };

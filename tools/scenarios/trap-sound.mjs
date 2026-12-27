@@ -38,7 +38,7 @@ const TOOLS = `
     const hook = Hooks.on("darsh-loot.trapFired", p => payloads.push({ sound: p.sound, animation: p.animation }));
     try {
       await resetTrap(behavior);
-      await fireTrap(behavior, null, { gm: true });
+      await fireTrap(behavior);
       await new Promise(r => setTimeout(r, 2500));
     } finally {
       Audio.play = play;

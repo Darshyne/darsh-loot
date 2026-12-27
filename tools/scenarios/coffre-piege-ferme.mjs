@@ -5,7 +5,8 @@
  *  3. out of play, disarmed: it opens at once;
  *  4. locked: the lock gives way, the trap goes off, the chest is unlocked but its window closes; the next try opens it;
  *  5. the trap fails while it is played: the chest is not locked out, the next try opens it;
- *  6. a combat running: still closed while the GM's window is open, opens once it is answered;
+ *  6. a combat running (TRP-166): struck at once, no window, the next try opens; set off by hand by the GM: closed while the GM's window is
+ *     open, opens once it is answered;
  *  7. no combat (TRP-151): the trap strikes at once, with no combat, no pause and no window; the next try opens it;
  *  8. a GM with no token in hand opens it, nothing goes off.
  * Everything is found by id. Restored: the viewed scene; the test scene, actors, stores and combats are deleted.
@@ -151,12 +152,16 @@ export default {
       await combat.activate(); await combat.startCombat(); return true;`);
     await reset();
     a = await open(); b = await open();
+    ctx.expect(shut(a) && a.fired && a.lost > 0 && b?.shown, `in combat: struck at once, closed, the next try opens it (${tell([a, b])})`);
+    await reset();
+    await gm(`const { gmFire } = await import(S + "runtime/traps.mjs"); await gmFire(chest()); await wait(1500); return true;`);
+    b = await open();
     const answered = await gm(`
       const d = [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.querySelector('button[data-action="fire"]') && a.element.querySelector('button[data-action="cancel"]'));
       d?.element.querySelector('button[data-action="cancel"]').click(); await wait(800); return !!d;`);
     const after = await open();
-    ctx.expect(shut(a) && shut(b) && answered, `in combat: closed, and still closed while the GM's window is open (${tell([a, b, answered])})`);
-    ctx.expect(after?.shown, `in combat: the GM answered, it opens (${tell(after)})`);
+    ctx.expect(shut(b) && !b.lost && answered, `set off by hand: closed while the GM's window is open (${tell([b, answered])})`);
+    ctx.expect(after?.shown, `the GM answered, it opens (${tell(after)})`);
 
     // 7. No combat: the trap strikes at once.
     await gm(`for ( const c of game.combats.filter(c => c.scene?.id === scene.id) ) await c.delete();

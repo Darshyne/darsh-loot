@@ -33,7 +33,7 @@ const TOOLS = `
     await clear(actor);
     await behavior.update({ "system.activity": activity });
     await resetTrap(behavior);
-    await fireTrap(behavior, null, { gm: true });
+    await fireTrap(behavior);
     return !!(await until(() => actor.statuses.has("restrained"), 8000));
   };
   /** Plays the Core's « Escape » for this token and records the check it rolls. */

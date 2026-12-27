@@ -187,13 +187,13 @@ export default {
       await api.addEvent({ combat, name: "DAS test turn", initiative: 15, key: "das-test", data: { trap: args.uuids.plain, triggerer: null, surprised: [] } });
       const b = await convertToken(token("plain")); await wait(500);
       await combat.startCombat();
-      const d = await until(() => dialogs().find(d => d.element.textContent.includes(args.names.plain)), 6000);
-      const out = { opened: !!d };
-      await d?.close();
+      // Nothing to launch on this trap: played, it tells the GM so (TRP-111), which is what shows that its turn found the zone trap.
+      const told = await until(() => [...document.querySelectorAll("#notifications .notification")].some(n => n.textContent.includes(args.names.plain)), 6000);
+      const out = { played: !!told, window: dialogs().some(d => d.element.textContent.includes(args.names.plain)) };
       await wait(800);
       if ( game.combats.get(combat.id) ) await combat.delete();
       return { ...out, id: b.id, region: b.parent.id };`, setup);
-    ctx.expect(turn?.opened, `its turn in the initiative opens the zone trap's window (${JSON.stringify(turn)})`);
+    ctx.expect(turn?.played && !turn.window, `its turn in the initiative plays the zone trap at once, no window (${JSON.stringify(turn)})`);
 
     // 7. Switched off outside the module, then its region deleted.
     const off = await gm(`

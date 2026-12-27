@@ -1,9 +1,10 @@
 /**
- * TRP-151, TRP-32: a trap set off by a real PLAYER client, whose own token walks into its square.
+ * TRP-151, TRP-166, TRP-32: a trap set off by a real PLAYER client, whose own token walks into its square.
  *  1. out of combat: it strikes at once. No combat, no pause, no GM's window, nobody Surprised; the damage is applied; what the player's
  *     chat and notices show is recorded;
- *  2. in a running combat: the GM's window opens at once; the turn order is untouched, the player is not hurt and has no window;
- *     « Launch the trap » strikes, and the trap still has no line in the tracker.
+ *  2. in a running combat: the same, struck at once, no window; the turn order untouched, no line for the trap in the tracker;
+ *  3. in that combat, the GM's own « Set off the trap » (the menu's entry): the GM's window, nothing struck and no window at the player's
+ *     until « Launch the trap ».
  * Restored: the viewed scene, the pause; the test documents are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -40,7 +41,7 @@ const WALK = `
     opened: [...foundry.applications.instances].filter(([id, a]) => !windows.has(id) && a.rendered).map(([, a]) => a.constructor.name + ": " + a.title) };`;
 
 export default {
-  name: "loot — TRP-151: a trap set off by a player strikes at once out of combat, waits for the GM's window in a combat",
+  name: "loot — TRP-151: TRP-166: a trap set off by a player strikes at once, in a combat too; only the GM's « Set off » opens the GM's window",
   players: true,
 
   async run(ctx) {
@@ -102,15 +103,25 @@ export default {
       const c = await Combat.implementation.create({ scene: scene.id });
       await c.createEmbeddedDocuments("Combatant", [{ tokenId: args.token, sceneId: scene.id, initiative: 10 }]);
       await c.activate(); await c.startCombat(); await wait(1000); return true;`);
-    const held = await player(WALK);
-    const asked = await gm(`await until(windowed, 5000); return world();`);
-    ctx.log(`in combat, the window open: ${show({ held, asked })}`);
-    ctx.expect(asked.window && asked.hp === 200, `in combat: the GM's window at once, nothing struck yet (${show(asked)})`);
+    const seen2 = await player(WALK);
+    const fight = await gm(`await until(() => hp() < 200, 5000); await wait(1000); return world();`);
+    ctx.log(`in combat: ${show({ seen2, fight })}`);
+    const untouched = w => (w.combats === 1) && (w.order?.join() === "DAS trap walker") && (w.round === 1) && (w.turn === 0) && !w.paused && !w.surprised;
+    ctx.expect(fight.hp === 195 && !fight.window, `in combat: the damage at once, no GM's window (${show(fight)})`);
+    ctx.expect(untouched(fight) && untouched(seen2), "the turn order untouched, no line for the trap, no pause, not Surprised (GM and player)");
+    ctx.expect(seen2.hp === 195 && seen2.chat.length > 0 && !seen2.opened.length, `the player reads it in the chat, no window (${show([seen2.chat, seen2.opened])})`);
+
+    // 3. The GM's own « Set off », the walker still standing in the square.
+    const asked = await gm(`
+      const { gmTrapEntries } = await import("/modules/darsh-loot/scripts/runtime/traps.mjs");
+      const entry = gmTrapEntries(fromUuidSync(args.trap)).find(e => e.label === game.i18n.localize("DLO.TrapMenu.Fire"));
+      await entry?.run(new Event("click")); await until(windowed, 5000); await wait(1500); return { entry: !!entry, ...world() };`);
+    const meanwhile = await player(`return { ...world(), dialogs: [...foundry.applications.instances.values()].filter(a => a.rendered && (a instanceof foundry.applications.api.DialogV2)).map(a => a.title) };`);
+    ctx.expect(asked.entry && asked.window && asked.hp === 195 && untouched(asked), `« Set off »: the GM's window, nothing struck yet (${show(asked)})`);
+    ctx.expect(meanwhile.hp === 195 && !meanwhile.window && !meanwhile.dialogs.length, `the player meanwhile: not hurt, no window (${show(meanwhile)})`);
     if ( !asked.window ) return;
-    ctx.expect(asked.order?.length === 1 && asked.round === 1 && asked.turn === 0 && !asked.paused && !asked.surprised, "the turn order untouched, no pause, not Surprised");
-    ctx.expect(held.hp === 200 && !held.opened.length, `the player: not hurt, no window (${show([held.notices, held.chat, held.opened])})`);
-    const struck = await gm(`windowed()?.element.querySelector('button[data-action="fire"]')?.click();
-      await until(() => hp() < 200, 15000); await wait(1000); return world();`);
-    ctx.expect(struck.hp === 195 && !struck.window && struck.combats === 1 && struck.order.length === 1 && struck.turn === 0, `launched: struck, still no line in the tracker (${show(struck)})`);
+    const struck = await gm(`windowed().element.querySelector('button[data-action="fire"]')?.click();
+      await until(() => hp() < 195, 15000); await wait(1000); return world();`);
+    ctx.expect(struck.hp === 190 && !struck.window && untouched(struck), `launched: struck, still no line in the tracker (${show(struck)})`);
   }
 };
