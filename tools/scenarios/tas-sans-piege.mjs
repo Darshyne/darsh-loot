@@ -1,7 +1,7 @@
 /**
  * OBJ-50: no trap is created on a ground pile, by any path; a pile already trapped in an older world keeps its trap. On a temporary
  * viewed scene (GM side; the ground menu is the Core's):
- *  1. a plain pile: the menu offers neither « Trap this chest » nor « Create a trap here »; the gesture, even forced, is refused by a
+ *  1. a plain pile: the menu offers no « Trap this chest »; the gesture, even forced, is refused by a
  *     window that only gives the reason; `createTrap` is refused; the pile is unchanged;
  *  2. the pile trapped as in an older world: the menu offers that trap's settings and its deletion, its window opens and a save is
  *     kept; deleted, no trap can be created again;
@@ -26,7 +26,7 @@ const TOOLS = `
   const raw = () => JSON.stringify(pile()._source.system.trap);
   const menu = () => { canvas.tokens.releaseAll();
     const labels = game.modules.get("dnd5e-combat").api.ui.groundMenu({ x: args.x, y: args.y }).map(e => e.label);
-    return { chest: labels.includes(L("PlaceMenu.TrapChest")), floor: labels.includes(L("PlaceMenu.CreateTrap")),
+    return { chest: labels.includes(L("PlaceMenu.TrapChest")),
       settings: labels.includes(L("TrapMenu.Configure")), labels }; };
   const dialog = () => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered && a.element.textContent.includes(L("TrapGesture.Title")));
   const attempt = async force => {
@@ -52,10 +52,7 @@ export default {
       const item = await Item.create({ name: "DAS test rope", type: "loot", flags: { "darsh-loot": { test: true } } });
       return { previous, scene: scene.id, itemId: item.id, itemUuid: item.uuid };`, ""));
     if ( !ctx.expect(!!s.scene, `the test scene is ready (${JSON.stringify(s)})`) ) return;
-    // The square menu's creation entries show only while the Core's « Create on canvas » button is on.
-    const wasOn = await gm("const b = game.modules.get('dnd5e-combat').api.createOnCanvas; const was = b?.active() ?? null; await b?.set(true); return was;");
-    ctx.restore(() => gm(`await game.modules.get("dnd5e-combat").api.createOnCanvas?.set(${wasOn === true});
-      await dialog()?.close();
+    ctx.restore(() => gm(`await dialog()?.close();
       for ( const app of [...TrapEditor.open.values()] ) { app.created = false; await app.close(); }
       const stores = game.actors.filter(a => (a.getFlag("darsh-loot", "containerOf") ?? "").startsWith(scene.uuid + ".")).map(a => a.id);
       if ( args.previous ) await game.scenes.get(args.previous)?.view();
@@ -74,7 +71,7 @@ export default {
       const before = raw(); const out = { menu: menu(), gesture: await attempt(false), forced: await attempt(true) };
       out.api = await api.createTrap({ carrier: pile() }); out.same = raw() === before; out.enabled = pile().system.trap.enabled;
       out.editors = TrapEditor.open.size; return out;`;
-    const refused = r => r && !r.menu.chest && !r.menu.floor && !r.menu.settings && r.gesture.made === null && r.forced.made === null
+    const refused = r => r && !r.menu.chest && !r.menu.settings && r.gesture.made === null && r.forced.made === null
       && r.gesture.reason && r.forced.reason && (r.gesture.buttons?.join() === "cancel") && r.api === null && r.same && !r.enabled && !r.editors;
 
     const plain = await gm(none);

@@ -115,7 +115,7 @@ Hooks.once("init", () => {
   registerNecromancyInit();
   registerDropInit();
   registerTrapItemMark();   // lot 5a: « Mark as trap (DAS) » in the items sidebar (its hook runs before ready)
-  registerTrapToolInit();   // lot 5b: « Create a trap » among the regions tools
+  registerTrapToolInit();   // TRP-137: « Create a hazard » among the regions tools
   registerTradeInit();
   registerShopInit((source, looter) => openSource(source, looter));
 });

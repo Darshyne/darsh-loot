@@ -1,12 +1,12 @@
 /**
- * Lot 5 (TRP-42, TRP-45 to TRP-47, TRP-99): the base of every gesture that makes a trap — drop a trap actor or item, the regions tool
- * button, « Create a trap here » in the GM's cell menu, « Trap this chest / door ». At the GM's: checks first (nothing written before),
+ * Lot 5 (TRP-42, TRP-45, TRP-99): the base of every gesture that makes a trap or a hazard — drop a trap actor or item, « Trap this
+ * chest / door », the hazard's regions tool button. At the GM's: checks first (nothing written before),
  * then `createTrap` (runtime/trap-create.mjs), then the trap's window opens with what was just made, so that « Cancel » or the cross
  * removes exactly that (`undoCreate`) and « Save » keeps it, even unchanged.
  * The trap is born out of play (TRP-42, owner's choice A of 2026-12-21): nothing fires and players see nothing while its window is open;
  * « Save » puts it in play (`putInPlay`), unless the GM ticked « out of play » in that window. A reload before « Save » leaves it out
  * of play, marked as such for the GM, reopened through the usual menu (no undo any more).
- * TRP-137: `hazard: true` makes a hazard by the same road (« Create a hazard », its own tool and menu entry), with its own words.
+ * TRP-137: `hazard: true` makes a hazard by the same road (« Create a hazard », its own tool), with its own words.
  * Feedback: a notification to the GM. No sound, no animation: a GM's gesture the players do not see (a new trap is born hidden).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";

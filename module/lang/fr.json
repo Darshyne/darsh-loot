@@ -2470,22 +2470,15 @@
       "Unmarked": "L'acteur « {name} » n’est plus marqué comme piège : glissé sur la scène, il tombe au sol comme butin."
     },
     "TrapTool": {
-      "Title": "Créer un piège (DAS)",
       "TitleHazard": "Créer un danger (DAS)",
-      "Prompt": "Cliquez une case pour y créer un piège (clic droit ou Échap : renoncer).",
       "PromptHazard": "Cliquez une case pour y créer un danger (clic droit ou Échap : renoncer)."
     },
     "PointTargets": {
       "Trap": "Piège"
     },
     "PlaceMenu": {
-      "CreateTrap": "Créer un piège ici",
-      "CreateHazard": "Créer un danger ici",
-      "CreateChest": "Créer un coffre ici",
       "TrapChest": "Piéger ce coffre",
-      "TrapDoor": "Piéger cette porte",
-      "ChestName": "Coffre",
-      "ChestCreated": "Coffre créé : sa fenêtre est ouverte."
+      "TrapDoor": "Piéger cette porte"
     },
     "HazardEditor": {
       "Title": "Danger — {name}",
