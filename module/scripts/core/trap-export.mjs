@@ -36,7 +36,7 @@ export const FORMAT = "darsh-loot.trap";
 export const VERSION = 1;
 
 /** Draft paths that are state or scene ids, or that travel apart: never in `settings`. */
-const NOT_EXPORTED = new Set(["armed", "disarmed", "triggeredAt", "triggerRegion", "source.uuid", "effectRegion", "enabled", "actor",
+const NOT_EXPORTED = new Set(["armed", "disarmed", "triggeredAt", "triggerRegion", "source.uuid", "effectRegion", "enabled", "actor", "effectOn",
   "handout"]);
 const HIDDEN_KEYS = ["enabled", "skill", "dc", "passive", "radius", "text"];   // `found` is state
 

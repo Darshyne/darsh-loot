@@ -33,7 +33,8 @@ export async function placeTrapToken({ actor: uuid, point, snap=true, force=fals
     const token = await actor.getTokenDocument({
       hidden: true, actorLink: false, displayName: CONST.TOKEN_DISPLAY_MODES.OWNER_HOVER, displayBars: CONST.TOKEN_DISPLAY_MODES.NONE,
       // A thing on the ground, under whoever stands there now or steps on it: on top, it would take their hover, click and drag.
-      sort: Math.min(0, ...scene.tokens.map(t => t.sort ?? 0)) - 1
+      sort: Math.min(0, ...scene.tokens.map(t => t.sort ?? 0)) - 1,
+      locked: true   // TRP-160: neither dragged nor taken by the selection rectangle; its menu unlocks it
     }, { parent: scene });
     token.updateSource({ [`flags.${MODULE_ID}.trap`]: bornTrap(actor.prototypeToken?.flags?.[MODULE_ID]?.trap) });
     token.updateSource(CONFIG.Token.objectClass._getDropActorPosition(token, point, { snap }));

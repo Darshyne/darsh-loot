@@ -19,6 +19,7 @@
 import { normalizeTrap } from "./traps.mjs";
 import { normalizeHidden } from "./hidden.mjs";
 import { disarmCheckOf } from "./trap-disarm.mjs";
+import { effectOnOf } from "./trap-token.mjs";
 import { normalizeFx, FX_MODES } from "./trap-fx.mjs";
 
 export { normalizeFx };
@@ -50,7 +51,7 @@ const BY_KIND = {
   zone: ["label", "actor", "triggerRegion", "activation", "minSize", "height", "source.uuid", "handout", ...STATE],
   container: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "effectMode", ...STATE],
   door: ["enabled", "label", "actor", "trigger", "source.uuid", "effectRegion", "effectMode", "handout", ...STATE],
-  token: ["enabled", "triggerRegion", "minSize", "height", "source.uuid", "effectRegion", "handout", ...STATE],
+  token: ["enabled", "triggerRegion", "minSize", "height", "source.uuid", "effectRegion", "effectOn", "handout", ...STATE],
   prototype: ["enabled", "minSize", "height"]
 };
 /**
@@ -119,6 +120,7 @@ export function toDraft(kind, raw={}, { handout=null, enabled=false }={}) {
     source: { uuid: t.source.uuid, likeTrigger: likeTrigger(kind, raw, t), hidden: normalizeHidden({ enabled: true, ...(t.source.hidden ?? {}) }) },
     effectRegion: t.effectRegion,
     effectMode: t.effectMode,   // lot 4b (TRP-82)
+    effectOn: t.effectOn,   // TRP-143: a trap token's effect without a region; null for any other trap
     armed: t.armed,
     rearm: t.rearm,
     delay: t.delay,
@@ -229,6 +231,7 @@ export function setDraftValue(draft, path, value) {
   else if ( UUIDS.has(path) ) v = (typeof value === "string" && value.trim()) ? value.trim() : null;
   else if ( path === "disarmCheck" ) v = disarmCheckOf({ disarmCheck: value });
   else if ( path === "effectMode" ) v = (value === "openerAround") ? "openerAround" : "opener";
+  else if ( path === "effectOn" ) v = effectOnOf({ effectOn: value });
   else if ( FX_PATHS.has(path) && path.endsWith(".mode") ) v = FX_MODES.includes(value) ? value : "auto";
   else v = (value === null || value === undefined) ? "" : String(value);
   const next = structuredClone(draft);

@@ -41,14 +41,17 @@ export function areaEntry(area) {
 export function importArea(fileArea, draft, info) {
   if ( !areaFits(fileArea) ) return { status: "refused", draft };
   const { id } = fileArea;
-  const rule = layoutRule(id);
+  const rule = info?.layouts.find(l => l.id === id)?.rule ?? layoutRule(id);   // a trap token: « the square alone » writes no region
   if ( !info || !info.layouts.some(l => l.id === id) || (info.blocked && (rule === "region")) ) return { status: "notCarried", draft };
   const rotation = info.rotations.includes(fileArea.rotation) ? fileArea.rotation : info.rotations[0];
   const area = { id, rotation, length: LAYOUT_LENGTHS[id] ? clampLength(id, fileArea.length) : null };
   // As a thumbnail clicked (apps/trap-editor-area.mjs `chooseLayout`): an opener layout sets the effect mode and clears the effect
   // area; a region layout on a container or a door strikes the area, not the opener.
   let next = draft;
-  if ( rule !== "region" ) next = setDraftValue(setDraftValue(next, "effectMode", id), "effectRegion", null);
+  if ( info.carrier === "trapToken" ) {
+    if ( rule !== "region" ) next = setDraftValue(setDraftValue(next, "effectOn", rule), "effectRegion", null);
+  }
+  else if ( rule !== "region" ) next = setDraftValue(setDraftValue(next, "effectMode", id), "effectRegion", null);
   else if ( (info.carrier === "container") || (info.carrier === "door") ) next = setDraftValue(next, "effectMode", "opener");
   return { status: "set", area, draft: next };
 }

@@ -1,0 +1,104 @@
+/**
+ * The two ways a GM gives a trap token its zones (TRP-146, TRP-156): the menu's choices, and the window's layouts for the trigger and
+ * for the effect area.
+ */
+import { describe, it, expect, vi } from "vitest";
+import { partChoice, partChoices } from "../module/scripts/core/trap-token.mjs";
+import { layoutsFor } from "../module/scripts/core/trap-layouts.mjs";
+import { toDraft, draftChanges, setDraftValue } from "../module/scripts/core/trap-draft.mjs";
+import { importArea } from "../module/scripts/core/trap-export-area.mjs";
+
+vi.mock("../module/scripts/shared.mjs", () => ({ loc: k => k, MODULE_ID: "darsh-loot" }));
+const { initArea, areaChanged, chooseLayout, rotateLayout } = await import("../module/scripts/apps/trap-editor-area.mjs");
+
+const FLAG = "flags.darsh-loot.trap.";
+
+describe("the menu's choices", () => {
+  it("say what each part is now", () => {
+    expect([partChoice("trigger", "opener", false), partChoice("trigger", "cells", true)]).toEqual(["cells", "zone"]);
+    expect([partChoice("effect", "opener", false), partChoice("effect", "cells", false), partChoice("effect", "opener", true)])
+      .toEqual(["opener", "cells", "zone"]);
+    expect([partChoices("trigger"), partChoices("effect")]).toEqual([["cells", "draw"], ["opener", "cells", "draw"]]);
+  });
+});
+
+describe("the layouts offered for a trap token", () => {
+  it("every zone layout for both parts; « its squares » and « whoever sets it off » write no region", () => {
+    const zone = layoutsFor("zone", 1).map(l => l.id);
+    expect(layoutsFor("trapToken", 1, "trigger").map(l => l.id)).toEqual(zone);
+    const effect = layoutsFor("trapToken", 1);
+    expect(effect.map(l => l.id)).toEqual(["opener", ...zone]);
+    expect(effect.filter(l => l.rule !== "region").map(l => [l.id, l.rule])).toEqual([["opener", "opener"], ["single", "cells"], ["custom", "custom"]]);
+  });
+  it("a gridless scene keeps the choices without a layout", () => {
+    expect(layoutsFor("trapToken", 0).map(l => l.id)).toEqual(["opener", "single", "custom"]);
+    expect(layoutsFor("trapToken", 0, "trigger").map(l => l.id)).toEqual(["single", "custom"]);
+  });
+  it("a trap token of 0.17 keeps the former block", () => {
+    expect(layoutsFor("token", 1)).toEqual(layoutsFor("zone", 1));
+  });
+});
+
+/** A window on a trap token whose regions are `regions` (part → uuid). */
+function windowOn(regions={}) {
+  const shown = [], drawn = [];
+  const start = toDraft("token", { enabled: true, effectOn: "opener", triggerRegion: regions.trigger ?? null, effectRegion: regions.effect ?? null });
+  const app = { draft: start, render: () => {}, changeTab: tab => shown.push(tab), rendered: true, minimize: async () => {}, maximize: async () => {},
+    drawnParts: new Set(), element: { querySelector: () => null }, actions: {
+      areaInfo: (part="effect") => ({ carrier: "trapToken", layouts: layoutsFor("trapToken", 1, part), rotations: [0, 1, 2, 3], blocked: null,
+        current: regions[part] ? null : { id: (part === "effect") ? "opener" : "single", rotation: 0, length: null }, region: regions[part] ?? null }),
+      preview: (draft, area, trigger) => shown.push([area?.id ?? null, trigger?.id ?? null]),
+      drawZone: async part => { drawn.push(part); regions[part] = "R.drawn"; return "R.drawn"; }
+    } };
+  initArea(app);
+  return { app, start, shown, drawn, writes: () => draftChanges("token", start, app.draft) };
+}
+
+describe("the window's two blocks", () => {
+  it("each part has its own choice: nothing to save before one is clicked", () => {
+    const { app, shown, writes } = windowOn();
+    expect([areaChanged(app), areaChanged(app, "trigger")]).toEqual([null, null]);
+    chooseLayout(app, "line", "trigger");
+    rotateLayout(app, "trigger");
+    expect(areaChanged(app)).toBeNull();
+    expect(areaChanged(app, "trigger")).toMatchObject({ id: "line", rotation: 1 });
+    expect(shown.at(-1)).toEqual([null, "line"]);
+    chooseLayout(app, "single", "trigger");
+    expect(areaChanged(app, "trigger")).toBeNull();
+    expect(writes()).toEqual({});
+  });
+  it("« its squares »: the effect is written, its region unlinked; another layout takes that back", () => {
+    const { app, writes } = windowOn({ effect: "R.hall" });
+    chooseLayout(app, "single");
+    expect(writes()).toEqual({ [`${FLAG}effectOn`]: "cells", [`${FLAG}effectRegion`]: null });
+    chooseLayout(app, "area3");
+    expect(writes()).toEqual({ [`${FLAG}effectOn`]: "cells" });
+    expect(areaChanged(app)).toMatchObject({ id: "area3" });
+  });
+  it("« draw »: with no zone yet, one is drawn, and « Cancel » can take it back; with one, the advanced view", async () => {
+    const { app, shown, drawn, writes } = windowOn();
+    await chooseLayout(app, "custom", "trigger");
+    expect(drawn).toEqual(["trigger"]);
+    expect([...app.drawnParts]).toEqual(["trigger"]);
+    expect(writes()).toEqual({ [`${FLAG}triggerRegion`]: "R.drawn" });
+    chooseLayout(app, "custom", "trigger");
+    expect(drawn.length).toBe(1);
+    expect(shown).toContain("advanced");
+  });
+});
+
+describe("the draft and the trap file", () => {
+  it("the effect without a region is a setting of a trap token alone, only ever one of its choices", () => {
+    const draft = toDraft("token", { effectOn: "opener" });
+    expect(setDraftValue(draft, "effectOn", "cells").effectOn).toBe("cells");
+    expect(setDraftValue(draft, "effectOn", "nowhere").effectOn).toBeNull();
+    expect(toDraft("token", {}).effectOn).toBeNull();
+    expect(draftChanges("zone", toDraft("zone", {}), { ...toDraft("zone", {}), effectOn: "cells" })).toEqual({});
+  });
+  it("a file's « the square alone » is the token's own squares", () => {
+    const info = { carrier: "trapToken", layouts: layoutsFor("trapToken", 1), rotations: [0, 1, 2, 3], blocked: null };
+    const draft = { ...toDraft("token", { effectOn: "opener" }), effectRegion: "R.hall" };
+    expect(importArea({ id: "single", rotation: 0, length: null }, draft, info)).toMatchObject({ status: "set", draft: { effectOn: "cells", effectRegion: null } });
+    expect(importArea({ id: "area3", rotation: 0, length: null }, draft, info)).toMatchObject({ status: "set", draft: { effectOn: "opener", effectRegion: "R.hall" } });
+  });
+});

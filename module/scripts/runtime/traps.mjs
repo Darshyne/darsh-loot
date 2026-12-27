@@ -35,6 +35,7 @@ import { markTrapCombat, endTrapCombatIfDone } from "./trap-combat.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
 import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
 import { trapGroupEntries } from "./trap-mask.mjs";
+import { trapTokenEntries } from "./trap-token-menu.mjs";
 import { isHazard, disarmRefused, hazardStrike, refuseHazardDisarm, disarmableHandle } from "./hazards.mjs";
 import { askTrapResolution } from "../apps/trap-window.mjs";
 import { trapConfigClass } from "../apps/trap-config.mjs";
@@ -623,13 +624,17 @@ export function knownTrapPlaces(scene) {
 export function gmTrapEntries(target) {
   const h = asHandle(target);
   if ( !h || !game.user.isGM ) return [];
+  const inMenu = list => list.map(entry => ({ ...entry, group: "trap" }));   // TRP-115: the menu's categories
+  if ( (h.kind === "token") && h.trap.effectOn ) {   // TRP-146
+    return inMenu(trapTokenEntries(h, { fire: gmFire, reset: resetTrap, disarm: gmDisarm, settings: t => openTrapEditor(t.doc) }));
+  }
   const entries = [
     ...releaseEntries(h),   // TRP-113: its chest is held closed
     { icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), run: () => gmFire(h) },
     { icon: "fa-solid fa-rotate-left", label: loc("TrapMenu.Reset"), run: () => resetTrap(h) }
   ];
   if ( !h.trap.disarmed ) entries.push({ icon: "fa-solid fa-screwdriver-wrench", label: loc("TrapMenu.GmDisarm"),
-    run: async () => { await h.update({ disarmed: true, armed: false }); ui.notifications.info(loc("TrapZone.Disarmed")); } });
+    run: () => gmDisarm(h) });
   entries.push(anyKnown(h)
     ? { icon: "fa-solid fa-eye-slash", label: loc("TrapMenu.Conceal"), run: () => h.update({ "hidden.found": false, "source.hidden.found": false }) }
     : { icon: "fa-solid fa-eye", label: loc("TrapMenu.Reveal"), run: () => h.update({ "hidden.found": true, "source.hidden.found": true }) });
@@ -637,7 +642,13 @@ export function gmTrapEntries(target) {
   const idle = trapMasked(h) && !h.trap.actor;
   entries.push({ icon: "fa-solid fa-gear", label: loc(idle ? "TrapMenu.ConfigureNoTrap" : "TrapMenu.Configure"), run: () => openTrapEditor(h.doc) });   // lot 4: the single trap window
   entries.push(...trapGroupEntries(h));   // lot 3a: mask the group, delete the whole trap (runtime/trap-mask.mjs)
-  return entries.map(entry => ({ ...entry, group: "trap" }));   // TRP-115: the menu's categories
+  return inMenu(entries);
+}
+
+/** The GM disarms it, without a roll. */
+async function gmDisarm(h) {
+  await h.update({ disarmed: true, armed: false });
+  ui.notifications.info(loc("TrapZone.Disarmed"));
 }
 
 /**

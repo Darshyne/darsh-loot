@@ -45,6 +45,8 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     this.which = (!this.draft.actor || isDmgActor(this.draft.actor)) ? "dmg" : "own";
     /** What each element edited on the scene was before (UUID → `toObject()`): « Cancel » writes it back (TRP-42). */
     this.sceneSnapshots = new Map();
+    /** TRP-156: the parts of a trap token whose zone was drawn from this window, not saved yet. */
+    this.drawnParts = new Set();
     initArea(this);   // lot 4b: the « Area hit » block
   }
 
@@ -123,7 +125,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( event.target.dataset?.simple ) return onSimpleChange(this, event.target);   // TRP-117: beside the draft
     const now = event.target.closest?.("[data-apply]");
     if ( now ) return applyNow(this, now);   // lot 4c: written at once, not in the draft
-    if ( event.target.dataset?.area === "length" ) return setLayoutLength(this, event.target.value);
+    if ( event.target.dataset?.area === "length" ) return setLayoutLength(this, event.target.value, event.target.dataset.part);
     const el = event.target.closest?.("[data-draft]");
     if ( !el ) return;
     const path = el.dataset.draft;
@@ -190,6 +192,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     followActor(this, null);
     this.actions.stopSceneEdit?.(this);
     this.actions.clearPreview?.();
+    if ( this.drawnParts.size ) this.actions.undoDraw?.([...this.drawnParts], this.initial);
     const reverted = this.sceneSnapshots.size ? this.actions.revert?.(new Map(this.sceneSnapshots)) : null;
     // Lot 5 (TRP-42): a creation closed without « Save » leaves nothing, once what was edited on the scene is put back.
     if ( this.created ) Promise.resolve(reverted).then(() => this.actions.undoCreate?.());
@@ -197,7 +200,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Does the window hold something « Save » has not written yet (a field, the area, an element edited on the scene)? */
   get unsaved() {
-    return (JSON.stringify(this.draft) !== JSON.stringify(this.initial)) || !!areaChanged(this) || (this.sceneSnapshots.size > 0) || simpleUnsaved(this)
+    return (JSON.stringify(this.draft) !== JSON.stringify(this.initial)) || !!areaChanged(this) || !!areaChanged(this, "trigger") || (this.sceneSnapshots.size > 0) || simpleUnsaved(this)
       || !!this.element?.querySelector(".dlo-invalid");
   }
 
@@ -231,8 +234,8 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   /** Lot 4b: a layout of the « Area hit » block, « Rotate » (apps/trap-editor-area.mjs). */
-  static #onAreaLayout(event, target) { chooseLayout(this, target.dataset.layout); }
-  static #onAreaRotate() { rotateLayout(this); }
+  static #onAreaLayout(event, target) { chooseLayout(this, target.dataset.layout, target.dataset.part); }
+  static #onAreaRotate(event, target) { rotateLayout(this, target.dataset.part); }
 
   /** « Export » (lot 4d, TRP-43): the trap as the window shows it now, saved or not. */
   static async #onExport() {
@@ -272,7 +275,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
     let saved = false;
     try {
       saved = await this.actions.saveDraft(this.initial, this.draft,
-        { area: areaChanged(this), imported: this.imported ?? [], simple });
+        { area: areaChanged(this), trigger: areaChanged(this, "trigger"), imported: this.imported ?? [], simple });
     }
     catch(err) { log.warn("trap editor: save failed:", err.message); }
     finally { this.saving = false; }
@@ -286,7 +289,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       }
       catch(err) { log.warn("trap editor: in or out of play failed:", err.message); saved = false; }
     }
-    if ( saved ) { this.imported = []; this.sceneSnapshots.clear(); this.created = false; return this.close(); }
+    if ( saved ) { this.imported = []; this.sceneSnapshots.clear(); this.drawnParts.clear(); this.created = false; return this.close(); }
     ui.notifications.warn(word(this.draft, "saveFailed"));
   }
 }

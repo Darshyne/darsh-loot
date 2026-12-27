@@ -22,6 +22,8 @@ import { layoutsFor, layoutShapes, layoutCells, layoutRule, doorRotations, doorA
 import { autoRegionOf, trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { trapsOfElement, outsideUsers } from "../adapter/trap-group.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
+import { partRegion, ownZone, disposable } from "./trap-zones.mjs";
+import { partField } from "../core/trap-token.mjs";
 import { pieceCss, FORMER_AREA_COLORS, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 
 /** The colour of an effect area made here: the effect area's, orange (TRP-122). */
@@ -39,6 +41,7 @@ const coneAngle = () => Number(CONFIG.MeasuredTemplate?.defaults?.angle) || CONE
 /** The layouts' carrier: a hazard has the zone's layouts; a prototype token has none (no scene). */
 function layoutCarrier(carrier) {
   if ( carrier.kind === "zone" ) return (carrier.draft.variant === "hazard") ? "hazard" : "zone";
+  if ( carrier.draft.effectOn ) return "trapToken";   // TRP-156: layouts for its trigger and its effect area
   return carrier.kind;
 }
 
@@ -113,7 +116,7 @@ function sharedRegion(region, own=null) {
  *   reshapes — the trap's alone (review of lot 4b, point 3), else none and a region of its own is made; `blocked`: why no layout can
  *   be written
  */
-function placeOf(carrier, draft, rotation) {
+function placeOf(carrier, draft, rotation, part="effect") {
   const { kind, doc, scene } = carrier;
   if ( !scene || (canvas.scene !== scene) ) return { anchor: null, target: null, blocked: "scene" };
   const grid = scene.grid;
@@ -124,6 +127,11 @@ function placeOf(carrier, draft, rotation) {
     // A zone's area is its own region: never reshaped when another trap or element lives on it too.
     if ( sharedRegion(doc.region, doc) ) return { anchor: null, target: null, blocked: "shared" };
     return { anchor: hazard ? hazardFootprint(doc.region, scene) : footprintFrom(trigger, grid), target: doc.region, blocked: null };
+  }
+  if ( layoutCarrier(carrier) === "trapToken" ) {
+    // What the part has on the scene now, whatever the draft says: « its squares » clicked then another layout reshapes the same region.
+    const h = trapHandle(doc), region = h && partRegion(h, part);
+    return { anchor: footprintFrom(doc, grid), target: (region && ownZone(region, h, part)) ? region : null, blocked: null };
   }
   const effect = uuidDoc(draft.effectRegion);
   const own = (effect?.documentName === "Region") && (effect.parent === scene) && (effect !== doc.region)
@@ -146,23 +154,26 @@ function gridOf(scene, anchor) {
  * made by a layout and still has that shape; « only the opener » or « the opener and their neighbours » for a container or a door).
  * @returns {{ carrier: string, layouts: object[], rotations: number[], blocked: string|null, current: {id, rotation, length}|null }}
  */
-export function areaInfo(carrier) {
+export function areaInfo(carrier, part="effect") {
   if ( carrier.kind === "prototype" || !carrier.scene ) return null;
   const lc = layoutCarrier(carrier);
   const rotations = (carrier.kind === "door") ? doorRotations(carrier.doc.c) : [0, 1, 2, 3];
-  const layouts = layoutsFor(lc, carrier.scene.grid.type);
-  const place = placeOf(carrier, carrier.draft, rotations[0]);
+  const layouts = layoutsFor(lc, carrier.scene.grid.type, part);
+  const place = placeOf(carrier, carrier.draft, rotations[0], part);
   let current = null;
   const flag = place.target?.getFlag(MODULE_ID, "layout");
   if ( flag?.id ) {
-    const at = placeOf(carrier, carrier.draft, flag.rotation);
+    const at = placeOf(carrier, carrier.draft, flag.rotation, part);
     const shapes = layoutShapes(flag.id, { carrier: lc, rotation: flag.rotation, length: flag.length }, gridOf(carrier.scene, at.anchor));
     if ( shapes && sameShapes(shapes, place.target.toObject().shapes) ) current = { id: flag.id, rotation: flag.rotation, length: flag.length };
   }
   if ( !current && !place.blocked && ["container", "door"].includes(carrier.kind) && !place.target ) {
     current = { id: (carrier.draft.effectMode === "openerAround") ? "openerAround" : "opener", rotation: rotations[0], length: null };
   }
-  return { carrier: lc, layouts, rotations, blocked: place.blocked, current };
+  if ( lc !== "trapToken" ) return { carrier: lc, layouts, rotations, blocked: place.blocked, current };
+  const h = trapHandle(carrier.doc), region = h && partRegion(h, part);
+  if ( h && !region ) current = { id: ((part === "effect") && (h.trap.effectOn === "opener")) ? "opener" : "single", rotation: rotations[0], length: null };
+  return { carrier: lc, layouts, rotations, blocked: place.blocked, current, region: region?.uuid ?? null };
 }
 
 /* -------------------------------------------- */
@@ -187,9 +198,9 @@ export function clearAreaPreview() {
   erase();
 }
 
-/** The layout the window shows on the scene, for the GM alone. Nothing is written. */
-export function drawAreaPreview(carrier, draft, area) {
-  shown = area?.id ? { carrier, draft, area } : null;
+/** The layout the window shows on the scene, for the GM alone (`trigger`: a trap token's trigger, TRP-156). Nothing is written. */
+export function drawAreaPreview(carrier, draft, area, trigger=null) {
+  shown = (area?.id || trigger?.id) ? { carrier, draft, area, trigger } : null;
   refreshAreaPreview();
 }
 
@@ -206,26 +217,38 @@ export const areaPreviewState = () => (drawn ? { ...drawn } : null);
 export function refreshAreaPreview() {
   erase();
   if ( !shown || !canvas.ready ) return;
-  const { carrier, draft, area } = shown;
-  if ( canvas.scene !== carrier.scene ) return;
-  const lc = layoutCarrier(carrier);
-  const place = placeOf(carrier, draft, area.rotation);
-  if ( !place.anchor ) return;
+  if ( canvas.scene !== shown.carrier.scene ) return;
+  const g = new PIXI.Graphics();
+  const effect = shown.area ? drawLayout(g, shown, shown.area, "effect") : null;
+  const trigger = shown.trigger ? drawLayout(g, shown, shown.trigger, "trigger") : null;
+  if ( !effect && !trigger ) { g.destroy(); return; }
+  g.eventMode = "none";
+  canvas.interface.addChild(g);
+  preview = g;
+  drawn = { ...(effect ?? { cells: 0, anchor: trigger.anchor }), ...(trigger ? { trigger: trigger.cells } : {}) };
+}
+
+/** One layout drawn on `g`: `{ cells, anchor }`, or null when there is nothing to show for it. */
+function drawLayout(g, { carrier, draft }, area, part) {
+  const lc = layoutCarrier(carrier), token = lc === "trapToken";
+  if ( token && ["opener", "single"].includes(area.id) ) return null;   // no region: nothing would appear on the scene
+  const place = placeOf(carrier, draft, area.rotation, part);
+  if ( !place.anchor ) return null;
   const options = { carrier: lc, rotation: area.rotation, length: area.length };
   if ( place.target ) {
     const shapes = layoutShapes(area.id, options, gridOf(carrier.scene, place.anchor));
-    if ( shapes && sameShapes(shapes, place.target.toObject().shapes) ) return;
+    if ( shapes && sameShapes(shapes, place.target.toObject().shapes) ) return null;
   }
   const cells = layoutCells(area.id, { ...options, angle: coneAngle() }, place.anchor);
-  if ( !cells ) return;
-  const AREA = TRAP_PIECE_COLORS.area, TRIGGER = TRAP_PIECE_COLORS.trigger;
-  const g = new PIXI.Graphics();
+  if ( !cells ) return null;
+  const TRIGGER = TRAP_PIECE_COLORS.trigger, AREA = (part === "trigger") ? TRIGGER : TRAP_PIECE_COLORS.area;
   const poly = (offset, fill, alpha, line) => {
     const pts = canvas.grid.getVertices(offset).flatMap(p => [p.x, p.y]);
     g.lineStyle(line ? 3 : 1, line ?? AREA, 0.9).beginFill(fill, alpha).drawPolygon(pts).endFill();
   };
   for ( const c of cells.hit ) poly(c, AREA, 0.3);
-  for ( const c of [...(cells.trigger ?? []), ...(cells.object ?? [])] ) poly(c, 0x000000, 0, TRIGGER);
+  // A trap token's own squares are not its trigger here: the token itself shows where the layout starts.
+  if ( !token ) for ( const c of [...(cells.trigger ?? []), ...(cells.object ?? [])] ) poly(c, 0x000000, 0, TRIGGER);
   if ( cells.opener ) poly(cells.opener, 0x000000, 0, 0x2563eb);
   if ( (area.id === "cone") || (area.id === "frontCone") ) {
     const [s] = layoutShapes(area.id, options, gridOf(carrier.scene, place.anchor)) ?? [];
@@ -234,10 +257,7 @@ export function refreshAreaPreview() {
       g.lineStyle(2, AREA, 0.9).moveTo(s.x, s.y).arc(s.x, s.y, s.radius, a0, a1).lineTo(s.x, s.y);
     }
   }
-  g.eventMode = "none";
-  canvas.interface.addChild(g);
-  preview = g;
-  drawn = { cells: cells.hit.length, anchor: { i: place.anchor.i, j: place.anchor.j } };
+  return { cells: cells.hit.length, anchor: { i: place.anchor.i, j: place.anchor.j } };
 }
 
 /* -------------------------------------------- */
@@ -258,13 +278,15 @@ function levelsOf(carrier) {
  * @param {object} draft     the window's draft, as it is saved
  * @param {{ id: string, rotation: number, length: number|null }} area
  * @param {object} op  adapter/ledger.mjs operation (`op.did(label, undo)`)
+ * @param {"trigger"|"effect"} [part]  a trap token's trigger (TRP-156), else the effect area
  * @returns {Promise<{ changes: object, wrote: boolean }>}  the carrier's extra writes `{ path: value }`, and whether a region was written
  */
-export async function writeArea(carrier, draft, area, op) {
-  const lc = layoutCarrier(carrier);
+export async function writeArea(carrier, draft, area, op, part="effect") {
+  const lc = layoutCarrier(carrier), token = lc === "trapToken";
   const rule = layoutRule(area.id);
-  const place = placeOf(carrier, draft, area.rotation);
+  const place = placeOf(carrier, draft, area.rotation, part);
   const label = loc("TrapArea.Undo");
+  if ( token && ["opener", "single"].includes(area.id) ) return dropTokenZone(trapHandle(carrier.doc), part, op, label);
   if ( rule !== "region" ) return dropMadeArea(uuidDoc(carrier.draft.effectRegion), op, label);
   if ( place.blocked || !place.anchor ) return NOTHING;
   const length = clampLength(area.id, area.length);
@@ -279,16 +301,29 @@ export async function writeArea(carrier, draft, area, op) {
     log.info(`trap area: ${area.id} written on ${place.target.uuid}`);
     return { changes: {}, wrote: true };
   }
-  const name = loc("TrapArea.RegionName", { name: draft.label || carrier.doc.name || loc("TrapEditor.TitleBare") });
+  const named = { name: draft.label || carrier.doc.name || loc("TrapEditor.TitleBare") };
+  const name = token ? loc((part === "trigger") ? "TrapToken.TriggerName" : "TrapToken.EffectName", named) : loc("TrapArea.RegionName", named);
   // A masked trap's new area is hidden too, or it would show the trap to the players (review of lot 4b, point 5). This reads the SAVED
   // state: the window does not edit « masked » today. Lot 4c (« Disabled (out of play) » in the same window) must read its draft
   // value here too, or a mask changed in the same « Save » is missed — `draft.masked` is read already, should it come.
   const hidden = (draft.masked === true) || trapMasked(trapHandle(carrier.doc));
-  const [region] = await carrier.scene.createEmbeddedDocuments("Region", [{ name, color: AREA_COLOR, shapes, levels: levelsOf(carrier),
+  const [region] = await carrier.scene.createEmbeddedDocuments("Region", [{ name, color: (part === "trigger") ? pieceCss("trigger") : AREA_COLOR, shapes, levels: levelsOf(carrier),
     hidden, flags: { [MODULE_ID]: { layout } } }], { ...OUT_OF_HISTORY });
   op.did(label, () => region.delete({ dloTrapAsk: false, ...OUT_OF_HISTORY }));
   log.info(`trap area: ${area.id} made as ${region.uuid}`);
-  return { changes: { [`${PREFIX[carrier.kind]}effectRegion`]: region.uuid }, wrote: true };
+  return { changes: { [`${PREFIX[carrier.kind]}${partField(part)}`]: region.uuid }, wrote: true };
+}
+
+/** TRP-156: a trap token's part back to no region: the zone made for it goes (put back on undo); the link goes with the window's own writes. */
+async function dropTokenZone(h, part, op, label) {
+  const region = h && partRegion(h, part);
+  if ( !region ) return NOTHING;
+  const changes = { [`${PREFIX.token}${partField(part)}`]: null };
+  if ( !disposable(region, h, part) ) return { changes, wrote: false };
+  const data = region.toObject(), scene = region.parent;
+  await region.delete({ dloTrapAsk: false, ...OUT_OF_HISTORY });
+  op.did(label, () => scene.createEmbeddedDocuments("Region", [data], { keepId: true, ...OUT_OF_HISTORY }));
+  return { changes, wrote: true };
 }
 
 /** Back to « only the opener » (or « and their neighbours »): an effect area this window made is removed (put back on undo). */

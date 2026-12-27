@@ -75,14 +75,14 @@ export async function resolveImport(file) {
  * @param {object} carrier
  * @param {object} initial   the draft read when the window opened
  * @param {object} draft     the draft to save
- * @param {{ area?: object|null, imported?: string[] }} options  `area`: lot 4b's area, when it changed; `imported`: the DC fields an
+ * @param {{ area?: object|null, imported?: string[] }} options  `area`: lot 4b's area, when it changed; `trigger`: a trap token's trigger layout, likewise (TRP-156); `imported`: the DC fields an
  *   import set
  * @param {(changes: object, extra: { draft: object, area: object|null }) => Promise<boolean>} save
  * @returns {Promise<boolean>} saved (true also when nothing changed). A trap whose origin is still a tile the module made is written even
  *   unchanged: « Save » gives it its source region (TRP-130)
  */
-export async function saveDraft(carrier, initial, draft, { area=null, imported=[] }={}, save) {
+export async function saveDraft(carrier, initial, draft, { area=null, trigger=null, imported=[] }={}, save) {
   const changes = keepChecks(carrier.kind, draftChanges(carrier.kind, initial, draft), draft, { imported });
-  if ( !Object.keys(changes).length && !area && !sourceToConvert(carrier, draft) ) return true;
-  return save(changes, { draft, area });
+  if ( !Object.keys(changes).length && !area && !trigger && !sourceToConvert(carrier, draft) ) return true;
+  return save(changes, { draft, area, trigger });
 }

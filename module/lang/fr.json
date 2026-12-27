@@ -2401,6 +2401,27 @@
       }
     },
     "TrapToken": {
+      "Choice": {
+        "cells": "ses propres cases",
+        "opener": "celui qui déclenche",
+        "zone": "zone sur la scène",
+        "draw": "tracer une zone sur la scène"
+      },
+      "Part": {
+        "trigger": "Déclencheur",
+        "effect": "Zone d’effet"
+      },
+      "MenuTrigger": "Déclencheur : {choice}…",
+      "MenuEffect": "Zone d’effet : {choice}…",
+      "Now": "Actuellement : {choice}.",
+      "TriggerHint": "L’endroit où marcher fait partir le piège : les cases de son token, ou une zone de la scène.",
+      "EffectHint": "Les créatures touchées : celle qui déclenche le piège, celles qui sont sur les cases de son token, ou celles d’une zone de la scène.",
+      "KeyToken": "token du piège",
+      "RegionsTip": "Déclencheur et zone d’effet sur la scène, à déplacer ou à redessiner.",
+      "Show": "Montrer aux joueurs",
+      "Hide": "Cacher aux joueurs",
+      "Lock": "Verrouiller sur place",
+      "Unlock": "Déverrouiller (pour le déplacer)",
       "NoRight": "Vous ne pouvez pas créer de tokens : le piège ne peut pas être posé.",
       "NoActor": "Acteur du piège introuvable : aucun piège posé.",
       "Placed": "Piège posé : {name}, caché aux joueurs. Ses options sont dans son menu (clic droit).",

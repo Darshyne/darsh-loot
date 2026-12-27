@@ -4,8 +4,10 @@
   <div class="dlo-trap-chain">
     <a class="dlo-part-trigger" data-action="goCard" data-card="trigger"><i class="fa-solid fa-shoe-prints" inert></i> {{localize "DLO.TrapEditor.Card.Trigger"}}</a>
     <span class="dlo-trap-link-word">{{localize "DLO.TrapEditor.Card.Sets"}}</span>
+    {{#if is.origin}}
     <a class="dlo-part-origin" data-action="goCard" data-card="origin"><i class="fa-solid fa-crosshairs" inert></i> {{localize "DLO.TrapEditor.Card.Origin"}}</a>
     <span class="dlo-trap-link-word">{{localize "DLO.TrapEditor.Card.Strikes"}}</span>
+    {{/if}}
     <a class="dlo-part-area" data-action="goCard" data-card="area"><i class="fa-solid fa-bullseye" inert></i> {{localize "DLO.TrapEditor.Card.Area"}}</a>
   </div>
   {{/unless}}

@@ -31,12 +31,17 @@ export function partRegion(h, part) {
   return (region && (region !== h.region)) ? region : null;
 }
 
-/** May this region go with the choice that made it: made for a trap, and nothing else lives on it or names it? */
-function disposable(region, h, part) {
-  if ( !region.getFlag(MODULE_ID, ZONE_FLAG) && !region.getFlag(MODULE_ID, "layout") ) return false;
+/** Is this region one the trap window may reshape or remove for this part: nothing else lives on it or names it? */
+export function ownZone(region, h, part) {
   if ( partRegion(h, (part === "trigger") ? "effect" : "trigger") === region ) return false;
-  if ( region.behaviors.some(b => b.type !== TRAP_RELAY) ) return false;
+  if ( region.behaviors.some(b => String(b.type).startsWith(`${MODULE_ID}.`) && (b.type !== TRAP_RELAY)) ) return false;
   return !trapsOfElement(region).some(t => t.uuid !== h.uuid) && !outsideUsers(region.parent).get(region.uuid)?.length;
+}
+
+/** May this region go with the choice that made it: made for a trap, and nothing else lives on it or names it? */
+export function disposable(region, h, part) {
+  if ( !region.getFlag(MODULE_ID, ZONE_FLAG) && !region.getFlag(MODULE_ID, "layout") ) return false;
+  return !region.behaviors.some(b => b.type !== TRAP_RELAY) && ownZone(region, h, part);
 }
 
 async function dropRegion(region, h, part) {

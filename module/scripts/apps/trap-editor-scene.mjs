@@ -42,7 +42,7 @@ function refusal(docs, none) {
 
 /**
  * The two scene buttons of the row, or null for a prototype (a model: nothing of it is on a scene). A hazard has no image of its own
- * (TRP-138): its button is there only for one converted from a trap that had one.
+ * (TRP-138), a trap token is its own image (TRP-156): its button is there only for one converted from a trap that had one.
  * @returns {{ regions: { locked: boolean, tip: string }, image: { locked: boolean, tip: string }|null }|null}
  */
 export function sceneToolsContext(app) {
@@ -50,8 +50,8 @@ export function sceneToolsContext(app) {
   const { regions, image } = sceneElements(app);
   const button = (reason, tip) => ({ locked: !!reason, tip: reason ? loc(reason) : tip });
   return {
-    regions: button(refusal(regions.map(r => r.doc), "TrapEditor.SceneEdit.NoRegion"), word(app.draft, "regionsTip")),
-    image: (!image && (app.draft.variant === "hazard")) ? null
+    regions: button(refusal(regions.map(r => r.doc), "TrapEditor.SceneEdit.NoRegion"), app.draft.effectOn ? loc("TrapToken.RegionsTip") : word(app.draft, "regionsTip")),
+    image: (!image && ((app.draft.variant === "hazard") || app.draft.effectOn)) ? null
       : button(refusal(image ? [image] : [], "TrapEditor.SceneEdit.NoImage"), loc("TrapEditor.SceneEdit.ImageTip"))
   };
 }
@@ -59,10 +59,10 @@ export function sceneToolsContext(app) {
 /** The core's gestures, then « Done »; what the trap's elements were is kept for « Cancel » (TRP-95). */
 async function edit(app, elements) {
   const keep = before => { for ( const [key, data] of before ) if ( !app.sceneSnapshots.has(key) ) app.sceneSnapshots.set(key, data); };
-  const shapes = () => JSON.stringify(sceneElements(app).regions.find(r => r.roles.includes("area"))?.doc.toObject().shapes ?? null);
-  const before = shapes();
+  const shapes = role => JSON.stringify(sceneElements(app).regions.find(r => r.roles.includes(role))?.doc.toObject().shapes ?? null);
+  const before = { area: shapes("area"), trigger: shapes("trigger") };
   const edited = await app.actions.editOnScene?.(elements, app, keep);
-  resyncArea(app, { areaEdited: shapes() !== before });   // a hand edit ends the layout the area was made with (TRP-140)
+  resyncArea(app, { areaEdited: shapes("area") !== before.area, triggerEdited: shapes("trigger") !== before.trigger });   // a hand edit ends the layout the area was made with (TRP-140)
   if ( edited ) app.render();
 }
 

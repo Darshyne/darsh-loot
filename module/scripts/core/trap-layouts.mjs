@@ -38,6 +38,17 @@ const ROTATING = new Set(["line", "corridor", "cone", "front", "frontCone", "sid
 /** Layouts kept on a hex grid (decision 6 of the lot 4 study); a gridless scene keeps only "custom" and "opener". */
 const HEX_LAYOUTS = new Set(["single", "area3", "area5", "opener", "around3", "around5", "custom"]);
 
+/**
+ * TRP-156: a trap token has the zone layouts for its trigger and for its effect area. « The square alone » is the token's own squares and
+ * writes no region (rule `cells`); the effect can also be whoever sets it off (rule `opener`), first.
+ */
+function trapTokenLayouts(gridType, part) {
+  const list = layoutsFor("token", gridType).map(l => ((l.id === "single") ? { ...l, rule: "cells" } : l));
+  const noRegion = (id, rule) => ({ id, rotates: false, length: null, rule });
+  if ( !list.some(l => l.id === "single") ) list.unshift(noRegion("single", "cells"));   // a gridless scene
+  return (part === "trigger") ? list : [noRegion("opener", "opener"), ...list];
+}
+
 /** Carriers whose area starts from the opener. */
 const OPENER_CARRIERS = new Set(["container", "door"]);
 
@@ -60,11 +71,13 @@ export function layoutRule(id) {
 
 /**
  * The layouts offered for a carrier on a grid, in display order.
- * @param {"zone"|"token"|"hazard"|"container"|"door"} carrier
+ * @param {"zone"|"token"|"trapToken"|"hazard"|"container"|"door"} carrier
  * @param {number} gridType  `scene.grid.type`
+ * @param {"trigger"|"effect"} [part]  a trap token's (`trapToken`, TRP-156) only: the others have layouts for their effect area
  * @returns {{ id: string, rotates: boolean, length: {min: number, max: number, default: number}|null, rule: string }[]}
  */
-export function layoutsFor(carrier, gridType) {
+export function layoutsFor(carrier, gridType, part="effect") {
+  if ( carrier === "trapToken" ) return trapTokenLayouts(gridType, part);
   const opener = OPENER_CARRIERS.has(carrier);
   let ids = opener ? OPENER_LAYOUTS.slice() : ZONE_LAYOUTS.slice();
   if ( carrier === "door" ) ids.splice(ids.indexOf("around3"), 0, "sides");

@@ -39,3 +39,18 @@ export function turnBy(before, after) {
   const angle = ((((Number(after) || 0) - (Number(before) || 0)) % 360) + 360) % 360;
   return (angle > 180) ? angle - 360 : angle;
 }
+
+/**
+ * What a part of the trap token is now.
+ * @param {"trigger"|"effect"} part
+ * @param {string|null} effectOn
+ * @param {boolean} zone  has it a region of its own?
+ * @returns {"zone"|"cells"|"opener"}
+ */
+export function partChoice(part, effectOn, zone) {
+  if ( zone ) return "zone";
+  return ((part === "effect") && (effectOn === "opener")) ? "opener" : "cells";
+}
+
+/** The choices the token's menu offers for a part, in order; the effect's list is where the attack's own area comes in (TRP-157). */
+export const partChoices = part => ((part === "trigger") ? ["cells", "draw"] : ["opener", "cells", "draw"]);

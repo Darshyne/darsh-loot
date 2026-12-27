@@ -3,10 +3,14 @@
  * legend, « Rotate » and « Length ». The window's side only: the choice lives on the window (`app.area`), the scene side (where a
  * layout starts, the local preview, the writes on « Save ») comes in through `app.actions` (runtime/trap-area.mjs). Kept apart so that
  * apps/trap-editor.mjs stays small.
+ *
+ * TRP-156: a trap token has the same block twice, for its trigger and for its effect area. The effect's choice lives on the window, the
+ * trigger's on `app.triggerZone`, with the same three fields; every function takes the part (« effect » by default).
  */
 import { loc } from "../shared.mjs";
 import { layoutThumb, layoutRule, clampLength, LAYOUT_LENGTHS, gridKind } from "../core/trap-layouts.mjs";
 import { setDraftValue } from "../core/trap-draft.mjs";
+import { partField } from "../core/trap-token.mjs";
 
 /** Label key of each layout (written out, for the translation tests); a hex grid has its own words for the sizes. */
 const LABELS = {
@@ -18,49 +22,72 @@ const LABELS = {
 };
 const HEX_LABELS = { single: "TrapArea.Hex.single", area3: "TrapArea.Hex.area3", area5: "TrapArea.Hex.area5",
   around3: "TrapArea.Hex.around3", around5: "TrapArea.Hex.around5" };
+/** TRP-156: a trap token's own words: its squares, whoever sets it off, a zone drawn. */
+const TOKEN_LABELS = { single: "TrapToken.Choice.cells", opener: "TrapToken.Choice.opener", custom: "TrapToken.Choice.draw" };
+/** What stands for a layout with no squares to draw. */
+const TOKEN_ICONS = { opener: "fa-solid fa-person-falling-burst", custom: "fa-solid fa-pen-ruler" };
 const UNITS = { line: "TrapArea.Length.line", corridor: "TrapArea.Length.corridor", cone: "TrapArea.Length.cone",
   front: "TrapArea.Length.front", frontCone: "TrapArea.Length.frontCone" };
 const OBJECTS = { container: { front: "TrapArea.Object.container.front", around: "TrapArea.Object.container.around" },
   door: { front: "TrapArea.Object.door.front", around: "TrapArea.Object.door.around" } };
 const BLOCKED = { trigger: "TrapArea.Blocked.trigger", scene: "TrapArea.Blocked.scene", shared: "TrapArea.Blocked.shared" };
 
-/** Reads, once, what the block may show; the layout the trap has now is the starting choice. */
+/** Where a part's choice lives: `{ areaInfo, area, areaStart }`. */
+const zoneOf = (app, part) => ((part === "trigger") ? (app.triggerZone ?? {}) : app);
+/** What a layout writes for this carrier (a trap token's « square alone » writes no region). */
+const ruleOf = (info, id) => info.layouts.find(l => l.id === id)?.rule ?? layoutRule(id);
+
+/** Reads what the block may show; the layout the trap has now is the starting choice. */
+function readZone(app, part) {
+  const zone = zoneOf(app, part);
+  zone.areaInfo = app.actions.areaInfo?.(part) ?? null;
+  zone.area = zone.areaInfo?.current ? { ...zone.areaInfo.current } : null;
+  zone.areaStart = JSON.stringify(zone.area);
+}
+
 export function initArea(app) {
-  app.areaInfo = app.actions.areaInfo?.() ?? null;
-  app.area = app.areaInfo?.current ? { ...app.areaInfo.current } : null;
-  app.areaStart = JSON.stringify(app.area);
+  readZone(app, "effect");
+  app.triggerZone = {};
+  if ( app.areaInfo?.carrier === "trapToken" ) readZone(app, "trigger");
 }
 
 /** The layout chosen, if it differs from the one the trap had when the window opened (what « Save » writes). */
-export function areaChanged(app) {
-  return (app.area && (JSON.stringify(app.area) !== app.areaStart)) ? { ...app.area } : null;
+export function areaChanged(app, part="effect") {
+  const zone = zoneOf(app, part);
+  return (zone.area && (JSON.stringify(zone.area) !== zone.areaStart)) ? { ...zone.area } : null;
 }
 
 /** One thumbnail: its label (with its length and the object's name), its small grid, chosen or not. */
-function thumbContext(app, layout) {
-  const info = app.areaInfo;
-  const chosen = app.area?.id === layout.id;
-  const length = chosen ? app.area.length : layout.length?.default;
-  const rotation = chosen ? app.area.rotation : info.rotations[0];
+function thumbContext(app, layout, zone) {
+  const info = zone.areaInfo;
+  const chosen = zone.area?.id === layout.id;
+  const length = chosen ? zone.area.length : layout.length?.default;
+  const rotation = chosen ? zone.area.rotation : info.rotations[0];
   const objects = OBJECTS[info.carrier];
   const obj = objects ? loc(layout.id.startsWith("around") ? objects.around : objects.front) : "";
-  const key = ((gridKind(app.carrier.scene?.grid.type) === "hex") && HEX_LABELS[layout.id]) || LABELS[layout.id];
+  const token = (info.carrier === "trapToken") ? TOKEN_LABELS[layout.id] : null;
+  const key = token || ((gridKind(app.carrier.scene?.grid.type) === "hex") && HEX_LABELS[layout.id]) || LABELS[layout.id];
+  const icon = TOKEN_ICONS[layout.id];
   const thumb = layoutThumb(layout.id, { carrier: info.carrier, rotation, length });
   const size = thumb ? Math.max(5, Math.min(11, Math.floor(70 / Math.max(thumb.cols, thumb.cells.length / thumb.cols)))) : 0;
-  return { id: layout.id, chosen, disabled: !!info.blocked && (layout.rule === "region"), label: loc(key, { n: length ?? "", obj }), thumb, size, custom: layout.id === "custom" };
+  return { id: layout.id, chosen, disabled: !!info.blocked && (layout.rule === "region"), label: loc(key, { n: length ?? "", obj }), thumb, size, icon: thumb ? "" : icon };
 }
 
 /** The block's context, or null when the carrier has none (a prototype token: no scene). */
-export function areaContext(app) {
-  const info = app.areaInfo;
+export function areaContext(app, part="effect") {
+  const zone = zoneOf(app, part), info = zone.areaInfo;
   if ( !info ) return null;
-  const id = app.area?.id;
+  const id = zone.area?.id;
+  const token = info.carrier === "trapToken";
   const chosen = info.layouts.find(l => l.id === id);
   return {
+    part, token,
+    legend: loc((part === "trigger") ? "TrapToken.Part.trigger" : "TrapArea.Legend"),
+    hint: token ? loc((part === "trigger") ? "TrapToken.TriggerHint" : "TrapToken.EffectHint") : "",
     blocked: info.blocked ? loc(BLOCKED[info.blocked]) : "",
-    layouts: info.layouts.map(l => thumbContext(app, l)),
+    layouts: info.layouts.map(l => thumbContext(app, l, zone)),
     canRotate: !!chosen?.rotates && (info.rotations.length > 1),
-    length: chosen?.length ? { value: app.area.length, min: chosen.length.min, max: chosen.length.max, unit: loc(UNITS[id]) } : null,
+    length: chosen?.length ? { value: zone.area.length, min: chosen.length.min, max: chosen.length.max, unit: loc(UNITS[id]) } : null,
     aroundHint: id === "openerAround",
     // A region counts a creature by its centre; « the opener and their neighbours » counts the squares stood on (its own hint).
     centreHint: chosen?.rule === "region",
@@ -80,7 +107,7 @@ export function exportedArea(app) {
  * the window opened, or with none chosen, nothing is drawn.
  */
 function showChoice(app) {
-  app.actions.preview?.(app.draft, areaChanged(app));
+  app.actions.preview?.(app.draft, areaChanged(app), areaChanged(app, "trigger"));
 }
 
 /** Lot 4d, option A: a file's layout (already checked against this window) taken as if its thumbnail was clicked; « Save » draws it. */
@@ -101,9 +128,10 @@ function refresh(app) {
  * of it and « Save » writes nothing of it. A layout chosen in this window and not saved yet stays, its preview following the trigger —
  * unless the effect area itself was edited by hand: the hand edit wins.
  */
-export function resyncArea(app, { areaEdited=false }={}) {
-  if ( !app.areaInfo || (areaChanged(app) && !areaEdited) ) return;
-  initArea(app);
+export function resyncArea(app, { areaEdited=false, triggerEdited=false }={}) {
+  if ( !app.areaInfo ) return;
+  if ( app.triggerZone.areaInfo && (triggerEdited || !areaChanged(app, "trigger")) ) readZone(app, "trigger");
+  if ( areaEdited || !areaChanged(app) ) readZone(app, "effect");
   showChoice(app);
 }
 
@@ -111,9 +139,10 @@ export function resyncArea(app, { areaEdited=false }={}) {
  * A thumbnail clicked. « Other shape » opens the advanced view on the effect area card; « only the opener » and « the opener and
  * their neighbours » set the draft's effect mode and clear its effect area (TRP-82); any other layout is shown, written on « Save ».
  */
-export function chooseLayout(app, id) {
-  const info = app.areaInfo;
-  if ( !info || (info.blocked && (layoutRule(id) === "region")) ) return;
+export function chooseLayout(app, id, part="effect") {
+  const zone = zoneOf(app, part), info = zone.areaInfo;
+  if ( !info || (info.blocked && (layoutRule(id) === "region") && (ruleOf(info, id) === "region")) ) return;
+  if ( info.carrier === "trapToken" ) return chooseTokenLayout(app, id, part);
   if ( layoutRule(id) === "custom" ) {
     app.changeTab("advanced", "view");
     app.element.querySelector('fieldset[data-card="area"]')?.scrollIntoView({ behavior: "smooth", block: "start" });
@@ -126,18 +155,54 @@ export function chooseLayout(app, id) {
   refresh(app);
 }
 
+/**
+ * TRP-156, a trap token's two parts: « its squares » and « whoever sets it off » take the part's region off the draft; any other layout
+ * is written on « Save », on the region the part has or on a new one. « Draw on the scene » asks for the zone at once; a part that has
+ * one already is edited from the advanced view.
+ */
+function chooseTokenLayout(app, id, part) {
+  const zone = zoneOf(app, part), info = zone.areaInfo, rule = ruleOf(info, id), field = partField(part);
+  if ( rule === "custom" ) {
+    if ( !app.actions.areaInfo?.(part)?.region ) return drawPart(app, part);
+    app.changeTab("advanced", "view");
+    app.element.querySelector(`fieldset[data-card="${(part === "trigger") ? "trigger" : "area"}"]`)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    return;
+  }
+  const keep = zone.area?.id === id;
+  zone.area = { id, rotation: keep ? zone.area.rotation : info.rotations[0], length: keep ? zone.area.length : (LAYOUT_LENGTHS[id]?.default ?? null) };
+  // The region the part has now is the one reshaped: a « no region » clicked before is taken back.
+  app.draft = setDraftValue(app.draft, field, (rule === "region") ? (app.actions.areaInfo?.(part)?.region ?? null) : null);
+  if ( (part === "effect") && (rule !== "region") ) app.draft = setDraftValue(app.draft, "effectOn", rule);
+  refresh(app);
+}
+
+/** The zone drawn is on the scene at once, like any edit made there; « Cancel » takes it back (`actions.undoDraw`). */
+async function drawPart(app, part) {
+  await app.minimize();
+  const uuid = await app.actions.drawZone?.(part);
+  if ( !app.rendered ) return;
+  await app.maximize();
+  if ( !uuid ) return;
+  app.drawnParts.add(part);
+  app.draft = setDraftValue(app.draft, partField(part), uuid);
+  readZone(app, part);
+  showChoice(app);
+  app.render();
+}
+
 /** « Rotate »: a quarter turn clockwise, among the rotations this carrier has (a door: across its wall only). */
-export function rotateLayout(app) {
-  const rotations = app.areaInfo?.rotations ?? [];
-  if ( !app.area || (rotations.length < 2) ) return;
-  const k = rotations.indexOf(app.area.rotation);
-  app.area = { ...app.area, rotation: rotations[(k + 1) % rotations.length] };
+export function rotateLayout(app, part="effect") {
+  const zone = zoneOf(app, part), rotations = zone.areaInfo?.rotations ?? [];
+  if ( !zone.area || (rotations.length < 2) ) return;
+  const k = rotations.indexOf(zone.area.rotation);
+  zone.area = { ...zone.area, rotation: rotations[(k + 1) % rotations.length] };
   refresh(app);
 }
 
 /** « Length » typed: kept inside the layout's bounds (TRP-80), the field shows the value kept. */
-export function setLayoutLength(app, value) {
-  if ( !app.area ) return;
-  app.area = { ...app.area, length: clampLength(app.area.id, value) };
+export function setLayoutLength(app, value, part="effect") {
+  const zone = zoneOf(app, part);
+  if ( !zone.area ) return;
+  zone.area = { ...zone.area, length: clampLength(zone.area.id, value) };
   refresh(app);
 }

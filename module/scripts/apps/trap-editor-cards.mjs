@@ -61,7 +61,8 @@ export function cardsContext(app) {
 
   let area;
   if ( kind === "zone" ) area = card(null, ownRegion());
-  else area = card(d.effectRegion, itself("fa-solid fa-user", ["container", "door"].includes(kind) ? "TrapEditor.Element.Opener" : "TrapEditor.Element.TokenCells"));
+  else area = card(d.effectRegion, itself("fa-solid fa-user", ["container", "door"].includes(kind) ? "TrapEditor.Element.Opener"
+    : (d.effectOn === "opener") ? "TrapToken.Choice.opener" : "TrapEditor.Element.TokenCells"));
 
   return { trigger, origin, area, state: stateContext(d) };
 }

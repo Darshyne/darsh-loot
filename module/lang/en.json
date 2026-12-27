@@ -2401,6 +2401,27 @@
       }
     },
     "TrapToken": {
+      "Choice": {
+        "cells": "its own squares",
+        "opener": "whoever sets it off",
+        "zone": "a zone on the scene",
+        "draw": "draw a zone on the scene"
+      },
+      "Part": {
+        "trigger": "Trigger",
+        "effect": "Effect area"
+      },
+      "MenuTrigger": "Trigger: {choice}…",
+      "MenuEffect": "Effect area: {choice}…",
+      "Now": "Now: {choice}.",
+      "TriggerHint": "Where a step sets the trap off: its token's squares, or a zone on the scene.",
+      "EffectHint": "Who is hit: whoever sets the trap off, the creatures on its token's squares, or those in a zone on the scene.",
+      "KeyToken": "the trap's token",
+      "RegionsTip": "The trigger and the effect area on the scene, to move or reshape.",
+      "Show": "Show to the players",
+      "Hide": "Hide from the players",
+      "Lock": "Lock in place",
+      "Unlock": "Unlock (to move it)",
       "NoRight": "You cannot create tokens: the trap cannot be placed.",
       "NoActor": "The trap's actor was not found: no trap placed.",
       "Placed": "Trap placed: {name}, hidden from the players. Its options are in its menu (right-click).",

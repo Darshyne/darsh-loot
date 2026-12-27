@@ -43,7 +43,7 @@ export function groupContext(app) {
     masked: app.created ? (app.createdMasked === true) : (!!h && trapMasked(h)),
     noTrap: noTrapChosen(app),   // TRP-111: the window says so, and why the trap is out of play
     // Lot 5d (TRP-109): a trap token can be replaced with a zone trap; not one just created, whose « Cancel » removes it.
-    convertible: !!h && (kind === "token") && !app.created,
+    convertible: !!h && (kind === "token") && !app.created && !app.draft.effectOn,   // TRP-154: a token of 0.17 only
     disarmable: hazard && (doc.system?.disarmable === true)
   };
 }
