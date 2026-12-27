@@ -33,7 +33,7 @@ export default {
     if ( !set ) return;
     const { s, player } = set, show = v => JSON.stringify(v), gm = (code, extra) => set.gm(WINDOW + code, extra);
     const made = await gm(`
-      const { token } = await drop("Actor", args.darts, 1250, 750);
+      const { token } = await drop("Actor", args.darts, 1250, 850);
       const rect = (x, y) => [{ type: "rectangle", x, y, width: 100, height: 100 }];
       const spotted = { enabled: true, found: true };
       const list = await scene.createEmbeddedDocuments("Region", [

@@ -84,6 +84,17 @@ export default {
     ctx.expect(theirs.title === words.trap && theirs.sender?.includes(words.trap), `its title is « ${words.trap} » (${theirs.title}, ${theirs.sender})`);
     ctx.expect(theirs.buttons.length > 0 && !/13/.test(theirs.text), `the save asked is there, without its DC (${show(theirs.buttons)})`);
 
+    // The save rolled by the player: its result is a message of its own, made from the card.
+    const result = await player(`
+      const known = new Set(game.messages.keys()); let button = null;
+      for ( let i = 0; i < 50 && !button; i++ ) { button = document.querySelector('.roll-configuration [data-action="normal"], dialog [data-action="normal"]'); await wait2(100); }
+      button?.click(); let made = null;
+      for ( let i = 0; i < 80 && !made; i++ ) { made = game.messages.find(m => !known.has(m.id) && m.rolls?.length && (m.rolls[0].dice?.[0]?.faces === 20)); await wait2(100); }
+      return { asked: !!button, id: made?.id ?? null, page: made ? await page(made.id, args.secrets) : null };`, { secrets: SECRETS });
+    ctx.log(`save rolled: ${show(result)}`);
+    ctx.expect(result?.asked && result.id, "the player rolls the save asked");
+    ctx.expect(result?.page && !result.page.leaks.length, `its result does not name the trap (${show(result?.page?.leaks)})`);
+
     // 2. A trapped chest, an attack.
     const attack = await fire("chest");
     ctx.log(`attack: ${show(attack)}`);
