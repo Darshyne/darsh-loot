@@ -5,7 +5,7 @@
  * 2 × 2 squares, read at the GM (colours by piece off: the players' outline) and on the real client of « claude player »:
  *  1. hidden: the player's client draws nothing, the image is hidden;
  *  2. the trigger found (the origin with it): the trigger is drawn 200 × 200, the effect area 300 × 300, each along its own shape; the
- *     origin along its image, inside one square; the GM's client, by piece, draws the same sizes;
+ *     origin along its region, one square (TRP-139); the GM's client, by piece, draws the same sizes;
  *  3. a hazard (one area, its own image inside): drawn along its 300 × 300 area for the player.
  * Everything is found by id. Restored: the viewed and the active scene, the test scene and the test actor deleted.
  *
@@ -91,8 +91,8 @@ export default {
     ctx.expect(seen?.image, "found: the origin's image shows to the player");
     ctx.expect(seen?.trigger?.shape === "own" && is(seen.trigger, 200, 200), `the player: the trigger is drawn over its 2 × 2 squares (${JSON.stringify(seen?.trigger)})`);
     ctx.expect(seen?.area?.shape === "own" && seen.area.style === "effect" && is(seen.area, 300, 300), `the player: the effect area is drawn over its 3 × 3 squares (${JSON.stringify(seen?.area)})`);
-    ctx.expect(seen?.origin?.shape === "image" && !!seen.origin.size && seen.origin.size[0] <= 102 && seen.origin.size[1] <= 102,
-      `the player: the origin is drawn along its image, inside one square (${JSON.stringify(seen?.origin)})`);
+    ctx.expect(seen?.origin?.shape === "own" && is(seen.origin, 100, 100),
+      `the player: the origin is drawn along its region, one square (TRP-139) (${JSON.stringify(seen?.origin)})`);
     const gmSide = await gm(`
       const { setting } = await import(S + "shared.mjs");
       ${READ}
