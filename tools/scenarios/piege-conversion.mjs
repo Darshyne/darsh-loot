@@ -59,6 +59,8 @@ export default {
     };
 
     const setup = await gm(`
+      // A window already on screen (« New modules detected », after a load) would be taken for one of the trap's.
+      for ( const d of dialogs() ) await d.close();
       const previous = { active: game.scenes.active?.id ?? null, viewed: canvas.scene?.id ?? null, level: canvas.level?.id ?? null,
         paused: game.paused };
       const TEST = { "darsh-loot": { test: true } };
