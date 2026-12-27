@@ -32,7 +32,7 @@ const HAZARD_TEXTS = { title: "TrapGesture.TitleHazard", created: "TrapGesture.C
   onContainer: "TrapGesture.OccupiedHazard.container" };
 
 /** A warning window: the reason, and what can be done instead. `buttons`: `{ action, label, icon }`; resolves to the action, or null. */
-async function ask(text, buttons, texts=TRAP_TEXTS) {
+export async function ask(text, buttons, texts=TRAP_TEXTS) {
   const escape = foundry.utils.escapeHTML;
   return foundry.applications.api.DialogV2.wait({
     classes: ["dlo-loot", "dnd5e2", "das-themed"],

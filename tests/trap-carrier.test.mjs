@@ -2,7 +2,7 @@
  * Lot 3c review: a new trap on a container or door is born clean, and a trap already there is not overwritten (core/trap-carrier.mjs).
  */
 import { describe, it, expect } from "vitest";
-import { carriesTrap, newTrapRefusal, carrierTrapFields, CARRIER_TRAP_MARKS } from "../module/scripts/core/trap-carrier.mjs";
+import { carriesTrap, newTrapRefusal, carrierTrapFields, CARRIER_TRAP_MARKS, doorAt } from "../module/scripts/core/trap-carrier.mjs";
 
 describe("does the object already carry a trap? (TRP-110)", () => {
   it.each([
@@ -40,5 +40,32 @@ describe("the new trap's fields", () => {
   });
   it("an earlier trap's failed searches are cleared", () => {
     expect(CARRIER_TRAP_MARKS).toEqual(["trapTried", "sourceTried", "noTrapOut"]);
+  });
+});
+
+describe("a trap dropped on a door (TRP-150)", () => {
+  const door = (id, ax, ay, bx, by) => ({ id, ends: [{ x: ax, y: ay }, { x: bx, y: by }] });
+  const doors = [door("near", 100, 0, 100, 100), door("far", 160, 0, 160, 100)];
+  it("the nearest door within reach", () => {
+    expect(doorAt({ x: 110, y: 50 }, doors, 35)?.id).toBe("near");
+    expect(doorAt({ x: 131, y: 50 }, doors, 35)?.id).toBe("far");
+  });
+  it("the middle of the next square is not the door; nor is what lies past its end", () => {
+    expect(doorAt({ x: 50, y: 50 }, doors, 35)).toBe(null);
+    expect(doorAt({ x: 100, y: 140 }, doors, 35)).toBe(null);
+    expect(doorAt({ x: 100, y: 50 }, [], 35)).toBe(null);
+  });
+});
+
+describe("the DCs of its kind (TRP-150, TRP-168)", () => {
+  it("an object takes the DCs of its trap's prototype token, never its state or its zones", () => {
+    const kind = { enabled: true, disarmDc: 12, failure: "nothing", hidden: { enabled: false, found: true, skill: "inv", dc: 13 }, armed: false, effectRegion: "R" };
+    const fields = carrierTrapFields("Actor.a", kind);
+    expect(fields).toMatchObject({ actor: "Actor.a", disarmDc: 12, failure: "nothing", armed: true, effectRegion: null,
+      hidden: { enabled: true, found: false, skill: "inv", dc: 13 } });
+  });
+  it("a kind that says nothing leaves the object's own", () => {
+    expect(Object.keys(carrierTrapFields("Actor.a"))).not.toContain("disarmDc");
+    expect(carrierTrapFields("Actor.a", null).hidden).toEqual({ enabled: true, found: false });
   });
 });

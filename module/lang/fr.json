@@ -2454,6 +2454,13 @@
     "PointTargets": {
       "Trap": "Piège"
     },
+    "TrapOnto": {
+      "container": "Le conteneur « {name} » se trouve ici. Piégé, il porte lui-même son piège, sans token sur la scène : le piège part à l'ouverture.",
+      "door": "Une porte se trouve ici. Piégée, elle porte elle-même son piège, sans token sur la scène : le piège part à l'ouverture.",
+      "containerTrapped": "Le conteneur « {name} » se trouve ici. Il porte déjà un piège et n'a de place que pour un seul.",
+      "doorTrapped": "Une porte se trouve ici. Elle porte déjà un piège et n'a de place que pour un seul.",
+      "OnScene": "Poser le piège sur la scène"
+    },
     "PlaceMenu": {
       "TrapChest": "Piéger ce coffre",
       "TrapDoor": "Piéger cette porte"

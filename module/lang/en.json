@@ -2454,6 +2454,13 @@
     "PointTargets": {
       "Trap": "Trap"
     },
+    "TrapOnto": {
+      "container": "The container « {name} » is here. Trapped, it carries its trap itself, with no token on the scene: the trap goes off when it is opened.",
+      "door": "A door is here. Trapped, it carries its trap itself, with no token on the scene: the trap goes off when it is opened.",
+      "containerTrapped": "The container « {name} » is here. It already carries a trap, and has room for one only.",
+      "doorTrapped": "A door is here. It already carries a trap, and has room for one only.",
+      "OnScene": "Place the trap on the scene"
+    },
     "PlaceMenu": {
       "TrapChest": "Trap this chest",
       "TrapDoor": "Trap this door"
