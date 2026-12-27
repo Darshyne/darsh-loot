@@ -15,6 +15,18 @@ export function sheetPlayed(uuid, copyOf) {
   return { copy, uuid: copy ? null : (uuid || null) };
 }
 
+/**
+ * Is an actor imported by hand still the trap of its source? Another adventure builds its own traps from a premium one: the source stays, the
+ * trap is another, under another name. Unknown names (its compendium is gone) prove nothing.
+ * @param {(string|null|undefined)[]} mine      the actor's names: as shown, before translation
+ * @param {(string|null|undefined)[]} original  the source's
+ */
+export function sameTrap(mine, original) {
+  const known = list => list.filter(Boolean).map(n => n.trim().toLowerCase());
+  const names = known(original);
+  return !names.length || known(mine).some(n => names.includes(n));
+}
+
 /** Never compared: what a copy, a translation or a use changes without changing the trap. `null`, empty text and empty lists are nothing. */
 const IGNORED = new Set(["_id", "_stats", "flags", "sort", "folder", "ownership", "name", "img", "description", "chatFlavor", "spent", "origin", "recovery"]);
 

@@ -8,7 +8,7 @@
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { isDuplicate } from "../core/simple-trap-model.mjs";
-import { playsAlike, sheetPlayed } from "../core/trap-played-sheet.mjs";
+import { playsAlike, sameTrap, sheetPlayed } from "../core/trap-played-sheet.mjs";
 import { sourcesOf } from "../core/trap-export-link.mjs";
 
 /** Is this item marked « trap » (a world item only)? */
@@ -61,12 +61,15 @@ async function findOrMake(item) {
 export const canPlay = actor => !!actor?.items.some(i => i.system.activities?.size);
 
 /**
- * The world actor already made from this compendium entry, or null: matched on its source, never on its name. One able to play first,
- * our own copy before one imported by hand; else our own copy even with nothing left to play — a second one is never made. Never a
+ * The world actor already made from this compendium entry, or null: matched on its source. One able to play first,
+ * our own copy, whatever its name, before one imported by hand, which must still bear the trap's name (`sameTrap`); else our own copy even with nothing left to play — a second one is never made. Never a
  * duplicate the GM made of it: that one is a trap of its own (TRP-168).
  */
 export function worldCopyOf(uuid) {
-  const copies = game.actors.filter(a => (a._stats?.compendiumSource === uuid) && !isDuplicate(a));
+  const names = a => [a?.name, a?.originalName, a?.flags?.babele?.originalName];
+  const entry = globalThis.fromUuidSync?.(uuid, { strict: false });
+  const copies = game.actors.filter(a => (a._stats?.compendiumSource === uuid) && !isDuplicate(a)
+    && (a.getFlag(MODULE_ID, "trapCopy") || sameTrap(names(a), names(entry))));
   const ours = list => list.find(a => a.getFlag(MODULE_ID, "trapCopy"));
   const able = copies.filter(canPlay);
   return ours(able) ?? able[0] ?? ours(copies) ?? null;

@@ -1,6 +1,6 @@
 /** TRP-180: the sheet a trap plays, and when the window says it is no longer the original's. */
 import { describe, expect, it } from "vitest";
-import { playsAlike, sheetPlayed } from "../module/scripts/core/trap-played-sheet.mjs";
+import { playsAlike, sameTrap, sheetPlayed } from "../module/scripts/core/trap-played-sheet.mjs";
 
 const SOURCE = "Compendium.some-book.traps.Actor.lances";
 const sheet = (dc="15", more={}) => ({ _id: "a", name: "Lances", system: { details: { cr: 2 }, abilities: { dex: { value: 10 } }, attributes: { ac: { override: 15 }, hp: { max: 10, value: 10 } }, traits: { di: { value: [] } } },
@@ -13,6 +13,15 @@ describe("the sheet played", () => {
     expect(sheetPlayed(SOURCE, () => null)).toEqual({ copy: null, uuid: SOURCE });
     expect(sheetPlayed("Actor.mine", () => { throw new Error("never asked"); })).toEqual({ copy: null, uuid: "Actor.mine" });
     expect(sheetPlayed(null, () => copy)).toEqual({ copy: null, uuid: null });
+  });
+});
+
+describe("an actor imported by hand", () => {
+  it("is the trap of its source under its name, translated or not; under another name it is another trap", () => {
+    expect(sameTrap(["Poisoned Darts"], ["Poisoned Darts"])).toBe(true);
+    expect(sameTrap(["Poisoned Darts"], ["Fléchettes empoisonnées", "Poisoned Darts"])).toBe(true);
+    expect(sameTrap(["Central Spears", undefined], ["Poisoned Darts", null])).toBe(false);
+    expect(sameTrap(["Central Spears"], [undefined])).toBe(true);   // its compendium is gone
   });
 });
 
