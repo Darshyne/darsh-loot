@@ -201,6 +201,7 @@ export function registerTrapZones() {
   route("preCreateRegion", "trap token: the zone drawn for it", onPreCreateRegion);
   route("createRegion", "trap token: the zone drawn for it", onCreateRegion);
   route("canvasTearDown", "trap token: drawing given up", () => awaited?.finish(null));
+  route("deleteToken", "trap token: drawing given up", token => { if ( awaited?.token === token ) awaited.finish(null); });
   route("preUpdateToken", "trap token: its zones turn", noteTurn);
   route("updateToken", "trap token: its zones turn", followTurn);
 }

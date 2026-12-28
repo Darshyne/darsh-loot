@@ -88,7 +88,7 @@ async function releaseWithTrap(carrier) {
 async function trash(carrier) {
   const h = handleOf(carrier);
   if ( !h ) return false;
-  try { return await askAndDelete(h.scene, { whole: [h.uuid] }); }
+  try { return await askAndDelete(h.scene, { whole: [h.uuid] }, h.uuid); }
   catch(err) { return refused("delete", err); }
 }
 
