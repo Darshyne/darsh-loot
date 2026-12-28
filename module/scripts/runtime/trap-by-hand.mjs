@@ -11,7 +11,6 @@ import { strikesWithArea } from "../core/trap-attack-area.mjs";
 import { isHazard } from "../core/hazards.mjs";
 import { tokenArea } from "../adapter/trap-attack-area.mjs";
 import { isTrapToken, ownTrapName, publicTrapName, spottedBefore } from "../adapter/trapped.mjs";
-import { usageMessageMode } from "../adapter/trap-card.mjs";
 import { engineObjectToken } from "../adapter/engine.mjs";
 import { pickCreature } from "./pick.mjs";
 
@@ -48,13 +47,16 @@ export function publicOwnName(h) {
   return (name === loc("TrapZone.ThisTrap")) ? null : name;
 }
 
-/** It went off on nobody: one line under the name the players may read, seen by whoever would have seen the trap's card. */
+/**
+ * It went off on nobody: one line under the name the players may read. Always public, whatever this GM's chat mode (TRP-197): a trap that
+ * goes off in front of the players is an event of the table.
+ */
 export function tellNobody(h) {
   return ChatMessage.implementation.create({
     speaker: { alias: publicTitle(h) },
     content: `<p><i class="fa-solid fa-burst"></i> ${foundry.utils.escapeHTML(loc("TrapByHand.Nobody"))}</p>`,
     flags: { [MODULE_ID]: { trapNobody: h.uuid } }
-  }, { messageMode: usageMessageMode() });
+  }, { messageMode: "public" });
 }
 
 /** What the players may call this trap at the head of a card: « Trap » while it has no name of its own to show. */

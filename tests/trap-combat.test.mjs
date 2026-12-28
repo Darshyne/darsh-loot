@@ -107,12 +107,20 @@ describe("TRP-197 — going off on nobody, whatever set it off: the chat says so
     expect(playsOnNobody("summon", true)).toBe(false);
   });
 
-  it("the line has the message mode of the card it replaces: a GM who rolls in private tells the players nothing", async () => {
-    const own = CONFIG.Dice.BasicRoll.getMessageMode;
-    CONFIG.Dice.BasicRoll.getMessageMode = () => "gm";
-    try { await fireTrap(elsewhere("token"), hero); }
-    finally { CONFIG.Dice.BasicRoll.getMessageMode = own; }
-    expect(chat.modes).toEqual(["gm"]);
+  for ( const mode of ["gm", "blind", "self"] ) it(`the GM's chat mode is « ${mode} »: the line is public all the same, whatever set the trap off`, async () => {
+    const roll = CONFIG.Dice.BasicRoll, own = roll.getMessageMode, get = game.settings.get;
+    roll.getMessageMode = () => mode;
+    game.settings.get = (scope, key) => ((key === "messageMode") ? mode : get(scope, key));
+    try {
+      for ( const kind of ["zone", "container", "door", "token"] ) await fireTrap(elsewhere(kind), hero);
+      await fireTrap(handle("zone"), null);                       // a lever pulled with no token
+      await fireTrap(elsewhere("token"), null, { gm: true });     // the GM's own « Set off »
+    } finally {
+      roll.getMessageMode = own;
+      game.settings.get = get;
+    }
+    expect(chat.modes).toEqual(Array(6).fill("public"));
+    for ( const m of chat ) expect([m.whisper, m.blind]).toEqual([undefined, undefined]);
   });
 });
 

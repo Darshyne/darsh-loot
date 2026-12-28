@@ -5,8 +5,8 @@
  *  2. « those on its squares »: whoever stands there — nobody when the square is empty, never the character beside it;
  *  3. a drawn zone: whoever is in it, the character who failed only when they stand in it.
  * TRP-197 (owner, 2026-12-28): going off on nobody, the chat says so once, on both pages and with no roll for no one; somebody hit, it never
- * says it. Then a creature steps on the trap, its effect area elsewhere: a trap the players never spotted is « Trap » on that line, and a GM
- * whose messages are private tells the players nothing.
+ * says it. Then a creature steps on the trap, its effect area elsewhere: a trap the players never spotted is « Trap » on that line. The line
+ * is public whatever the GM's own chat mode (owner, 2026-12-28: « toujours publique »): private, blind or self, the player's page shows it.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
  */
@@ -32,6 +32,10 @@ export default {
     const saidToPlayer = ids => player(`return args.ids.map(id => document.querySelector('[data-message-id="' + id + '"]')?.textContent.replace(/\\s+/g, " ").trim()).filter(t => t?.includes(text("TrapByHand.Nobody")));`, { ids: ids ?? [] });
     const quiet = r => !r.said.length && !r.heard.length && r.cards === 1;
     const told = r => r.said.length === 1 && r.heard.length === 1 && r.cards === 0 && r.heard[0].includes("DAS test darts") && !/40/.test(r.heard[0]);
+
+    const setMode = mode => gm(`await game.settings.set("core", "messageMode", args.mode); return true;`, { mode });
+    const keptMode = await gm(`return game.settings.get("core", "messageMode");`);
+    ctx.restore(() => setMode(keptMode));
 
     /** One failed disarm: `effectOn`, a drawn zone or none, the witness on the trap's square or away. */
     const fail = async ({ effectOn="opener", zone=null, witness }) => {
@@ -84,14 +88,20 @@ export default {
         try { await scene.tokens.get(args.walker).move({ x: 400, y: 400, action: "walk" }); await wait(4000); }
         finally { await game.settings.set("core", "messageMode", kept); }
         const made = game.messages.filter(m => !known.has(m.id)), lines = made.filter(m => m.getFlag(L, "trapNobody"));
-        return { ids: made.map(m => m.id), lines: lines.length, whispered: lines.every(m => m.whisper.length > 0), cards: made.filter(m => m.getFlag(L, "trapCard")).length, armed: settings().armed };`, { mode });
+        return { ids: made.map(m => m.id), lines: lines.length, open: lines.every(m => !m.whisper.length && !m.blind), cards: made.filter(m => m.getFlag(L, "trapCard")).length, armed: settings().armed };`, { mode });
       return { ...out, heard: await saidToPlayer(out?.ids) };
     };
     const walked = await step("public");
     ctx.expect(walked.lines === 1 && walked.cards === 0 && walked.armed === false && walked.heard.length === 1 && !walked.heard[0].includes("DAS test darts"),
       `a creature steps on it, the effect area empty: said to the player too, without the name of a trap never spotted (${show(walked)})`);
-    const alone = await step("gm");
-    ctx.expect(alone.lines === 1 && alone.whispered && alone.heard.length === 0, `a GM whose messages are private: the GM alone reads it (${show(alone)})`);
+    for ( const mode of ["gm", "blind", "self"] ) {
+      const r = await step(mode);
+      ctx.expect(r.lines === 1 && r.open && r.cards === 0 && r.heard.length === 1 && !r.heard[0].includes("DAS test darts"), `the GM's chat mode « ${mode} »: the player reads the line all the same (${show(r)})`);
+    }
+    await setMode("blind");
+    const blind = await fail({ effectOn: "cells", witness: false });
+    await setMode(keptMode);
+    ctx.expect(blind.went && told(blind), `a failed disarm, the GM's chat mode « blind »: said once on each page (${show([blind.said, blind.heard, blind.cards])})`);
 
     const inside = await fail({ zone: [500, 400, 200, 100], witness: true });
     ctx.expect(inside.went && inside.hit === "hero" && inside.lost.hero > 0 && inside.lost.witness === 0, "a drawn zone where the character stands: hit, for being in it");
