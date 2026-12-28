@@ -22,6 +22,15 @@ export function favourOf(event) {
  */
 export const asksWho = ({ hazard, zone, area, around }) => !hazard && !zone && !area && !around;
 
+/** The activities that act on creatures alone: with nobody to strike, their card would only show a roll for no one. */
+const ON_CREATURES = new Set(["attack", "check", "damage", "heal", "save"]);
+
+/**
+ * TRP-197: a trap that goes off on nobody. Is its activity still played, beside the line that says nobody is hit? Set off by a creature
+ * or a mechanism, one that can do something without a target (a summoning, a spell, an alarm) is; by the GM's hand, never (TRP-172).
+ */
+export const playsOnNobody = (activityType, gm) => !gm && !ON_CREATURES.has(activityType);
+
 /**
  * The mode each target carries for the engine, so that the trap's attack roll gets this favour: a target's mode is that of its own
  * roll, and the engine inverts it on the attack made against it. A save is asked with no favour: the keys are the attack's.

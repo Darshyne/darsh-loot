@@ -4,14 +4,16 @@
  *  1. « whoever sets it off »: the character who failed;
  *  2. « those on its squares »: whoever stands there — nobody when the square is empty, never the character beside it;
  *  3. a drawn zone: whoever is in it, the character who failed only when they stand in it.
- * Written for the owner's question of 2026-12-27: it holds what the trap does today, and logs what each page's chat says.
+ * TRP-197 (owner, 2026-12-28): going off on nobody, the chat says so once, on both pages and with no roll for no one; somebody hit, it never
+ * says it. Then a creature steps on the trap, its effect area elsewhere: a trap the players never spotted is « Trap » on that line, and a GM
+ * whose messages are private tells the players nothing.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
  */
 import { trapTokenScene } from "../lib/trap-token-scene.mjs";
 
 export default {
-  name: "loot — TRP-36/29: a failed disarm from the next square, who is hit for each answer of « Hits »",
+  name: "loot — TRP-36/29/197: a failed disarm from the next square, who is hit for each answer of « Hits »; nobody: the chat says so",
   players: true,
 
   async run(ctx) {
@@ -25,6 +27,11 @@ export default {
       return { hp: { value, temp }, duration };`);
     ctx.restore(() => gm(`await game.settings.set(L, "disarmDuration", args.duration); await scene?.tokens.get(args.hero)?.actor.update({ "system.attributes.hp": args.hp }); return true;`, kept)
       .catch(err => ctx.log(`cleanup: ${err.message}`)));
+
+    /** The lines « nobody is hit » the player's page shows among these messages, sender included, in its own language. */
+    const saidToPlayer = ids => player(`return args.ids.map(id => document.querySelector('[data-message-id="' + id + '"]')?.textContent.replace(/\\s+/g, " ").trim()).filter(t => t?.includes(text("TrapByHand.Nobody")));`, { ids: ids ?? [] });
+    const quiet = r => !r.said.length && !r.heard.length && r.cards === 1;
+    const told = r => r.said.length === 1 && r.heard.length === 1 && r.cards === 0 && r.heard[0].includes("DAS test darts") && !/40/.test(r.heard[0]);
 
     /** One failed disarm: `effectOn`, a drawn zone or none, the witness on the trap's square or away. */
     const fail = async ({ effectOn="opener", zone=null, witness }) => {
@@ -44,23 +51,50 @@ export default {
         const known = new Set(args.known), made = game.messages.filter(m => !known.has(m.id));
         const read = m => document.querySelector('[data-message-id="' + m.id + '"]')?.textContent.replace(/\\s+/g, " ").trim() ?? null;
         const names = { [args.hero]: "hero", [args.walker]: "witness" };
-        return { fired: globalThis.dloFired.map(l => l.map(id => names[id] ?? id)), lost: { hero: lost(args.hero), witness: lost(args.walker) }, armed: settings().armed, ids: made.map(m => m.id), gm: made.map(read) };`);
+        return { fired: globalThis.dloFired.map(l => l.map(id => names[id] ?? id)), lost: { hero: lost(args.hero), witness: lost(args.walker) }, armed: settings().armed, ids: made.map(m => m.id), gm: made.map(read),
+          said: made.map(read).filter(t => t?.includes(text("TrapByHand.Nobody"))), cards: made.filter(m => m.getFlag(L, "trapCard")).length };`);
       const seen = await player(`return args.ids.map(id => document.querySelector('[data-message-id="' + id + '"]')?.textContent.replace(/\\s+/g, " ").trim() ?? null);`, { ids: out?.ids ?? [] });
       ctx.log(`${effectOn}${zone ? ` zone ${zone}` : ""}${witness ? ", witness on the trap" : ""}: ${show({ result, fired: out?.fired, lost: out?.lost, armed: out?.armed })}`);
       ctx.log(`  GM's chat: ${show(out?.gm)}`);
       ctx.log(`  player's chat: ${show(seen)}`);
-      return { ...out, hit: out?.fired?.[0]?.join() ?? null, went: result?.ok === false && result.fired === true && out?.fired?.length === 1 };
+      const heard = await saidToPlayer(out?.ids);
+      return { ...out, heard, hit: out?.fired?.[0]?.join() ?? null, went: result?.ok === false && result.fired === true && out?.fired?.length === 1 };
     };
 
     const opener = await fail({ effectOn: "opener", witness: true });
     ctx.expect(opener.went && opener.hit === "hero" && opener.lost.hero > 0 && opener.lost.witness === 0, "« whoever sets it off »: the character who failed, alone");
+    ctx.expect(quiet(opener), `somebody hit: the trap's card, no « nobody is hit » on either page (${show([opener.said, opener.heard, opener.cards])})`);
     const empty = await fail({ effectOn: "cells", witness: false });
     ctx.expect(empty.went && empty.hit === "" && empty.lost.hero === 0, "« those on its squares », nobody there: it goes off on nobody, the character beside is not hit");
+    ctx.expect(told(empty), `nobody hit: said once on each page, under the spotted trap's name, no card (${show([empty.said, empty.heard, empty.cards])})`);
     const cells = await fail({ effectOn: "cells", witness: true });
     ctx.expect(cells.went && cells.hit === "witness" && cells.lost.hero === 0 && cells.lost.witness > 0, "« those on its squares »: who stands there, not the character who failed");
     const away = await fail({ zone: [700, 400, 200, 100], witness: true });
     ctx.expect(away.went && away.hit === "" && away.lost.hero === 0 && away.lost.witness === 0, "a drawn zone elsewhere: nobody");
+    ctx.expect(told(away), `said once on each page too (${show([away.said, away.heard, away.cards])})`);
     const inside = await fail({ zone: [500, 400, 200, 100], witness: true });
     ctx.expect(inside.went && inside.hit === "hero" && inside.lost.hero > 0 && inside.lost.witness === 0, "a drawn zone where the character stands: hit, for being in it");
+    ctx.expect(quiet(inside), `no « nobody is hit » on either page (${show([inside.said, inside.heard, inside.cards])})`);
+
+    /** The witness steps on the trap, never spotted, whose effect area is the empty zone of `away`; `mode`: the GM's own message mode. */
+    const step = async mode => {
+      const out = await gm(`const [zone] = scene.regions.filter(r => r.name === "Test zone"), kept = game.settings.get("core", "messageMode");
+        await trapHandle(trap()).update({ armed: false }); await wait(300);
+        await zone.update({ shapes: [{ type: "rectangle", x: 700, y: 400, width: 200, height: 100 }] });
+        await scene.tokens.get(args.walker).update({ x: 100, y: 1300 }, { teleport: true }); await wait(600);
+        await trapHandle(trap()).update({ armed: true, disarmed: false, triggeredAt: null, "hidden.found": false, "source.hidden.found": false }); await wait(800);
+        const known = new Set(game.messages.keys());
+        await game.settings.set("core", "messageMode", args.mode);
+        try { await scene.tokens.get(args.walker).update({ x: 400, y: 400 }, { teleport: true }); await wait(3000); }
+        finally { await game.settings.set("core", "messageMode", kept); }
+        const made = game.messages.filter(m => !known.has(m.id)), lines = made.filter(m => m.getFlag(L, "trapNobody"));
+        return { ids: made.map(m => m.id), lines: lines.length, whispered: lines.every(m => m.whisper.length > 0), cards: made.filter(m => m.getFlag(L, "trapCard")).length, armed: settings().armed };`, { mode });
+      return { ...out, heard: await saidToPlayer(out?.ids) };
+    };
+    const walked = await step("public");
+    ctx.expect(walked.lines === 1 && walked.cards === 0 && walked.armed === false && walked.heard.length === 1 && !walked.heard[0].includes("DAS test darts"),
+      `a creature steps on it, the effect area empty: said to the player too, without the name of a trap never spotted (${show(walked)})`);
+    const alone = await step("gm");
+    ctx.expect(alone.lines === 1 && alone.whispered && alone.heard.length === 0, `a GM whose messages are private: the GM alone reads it (${show(alone)})`);
   }
 };

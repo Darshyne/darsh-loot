@@ -28,6 +28,9 @@ export function markTrapCard(message, activity, name) {
   return { ...message, data: { ...message.data, flags: { ...flags, [MODULE_ID]: { ...flags[MODULE_ID], [FLAG]: { name, own } } } } };
 }
 
+/** Who reads a trap's card: dnd5e gives a usage message this client's message mode. The line of a trap that hits nobody takes the same. */
+export const usageMessageMode = () => CONFIG.Dice.BasicRoll.getMessageMode();
+
 /** The mark of a trap's card, or of a roll made from one (its attack, its damage); null for any other message. */
 export const trapCardOf = message => message.getFlag(MODULE_ID, FLAG) ?? message.getOriginatingMessage?.()?.getFlag?.(MODULE_ID, FLAG) ?? null;
 

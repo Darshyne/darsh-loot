@@ -206,6 +206,7 @@ export function installFakeFoundry() {
   documents.clear();
   faults.clear();
   chat.length = 0;
+  chat.modes = [];   // the message mode of each, null when none is given
   const stored = {};
   const hooks = {};
   const users = Object.assign([], { get(id) { return this.find(u => u.id === id); }, activeGM: null });
@@ -220,10 +221,10 @@ export function installFakeFoundry() {
     },
     canvas: {},
     ui: { notifications: { info() {}, warn() {}, error() {}, update() {}, has: () => false } },
-    CONFIG: { queries: {}, Item: { documentClass: FakeItem5e }, DND5E: { currencies: { gp: { conversion: 1 } } } },
+    CONFIG: { queries: {}, Dice: { BasicRoll: { getMessageMode: () => "public" } }, Item: { documentClass: FakeItem5e }, DND5E: { currencies: { gp: { conversion: 1 } } } },
     CONST: { TOKEN_DISPLAY_MODES: {}, REGION_EVENTS: {}, DOCUMENT_OWNERSHIP_LEVELS: {}, WALL_DOOR_STATES: {},
       TOKEN_DISPOSITIONS: {}, REGION_VISIBILITY: { LAYER: 0, LAYER_UNLOCKED: 1, GAMEMASTER: 2, OBSERVER: 3, ALWAYS: 4 } },
-    ChatMessage: { implementation: { create(data) { chat.push(data); return Promise.resolve(data); }, getSpeaker: () => ({}) } },
+    ChatMessage: { implementation: { create(data, options={}) { chat.push(data); chat.modes.push(options.messageMode ?? null); return Promise.resolve(data); }, getSpeaker: () => ({}) } },
     fromUuidSync: uuid => documents.get(uuid) ?? null,
     fromUuid: async uuid => documents.get(uuid) ?? null,
     game: {

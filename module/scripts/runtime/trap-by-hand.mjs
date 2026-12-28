@@ -2,7 +2,7 @@
  * TRP-172: what a GM's own « Set off » needs before and after the trap goes off (runtime/traps.mjs `gmFire`), in a combat or out of one:
  * - a trap that hits « whoever sets it off » strikes the creatures the GM targets already, else the one the GM clicks; given up (right
  *   click, Escape, another scene), nothing happened and the trap stays armed;
- * - with nobody to strike, the chat says it went off all the same.
+ * - with nobody to strike, the chat says it went off all the same, as for a trap set off by anything else (TRP-197).
  * The rules are pure: core/trap-by-hand.mjs. Free mode (runtime/free-trap.mjs) goes the same way: its opener has no token.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
@@ -11,6 +11,7 @@ import { strikesWithArea } from "../core/trap-attack-area.mjs";
 import { isHazard } from "../core/hazards.mjs";
 import { tokenArea } from "../adapter/trap-attack-area.mjs";
 import { isTrapToken, ownTrapName, publicTrapName, spottedBefore } from "../adapter/trapped.mjs";
+import { usageMessageMode } from "../adapter/trap-card.mjs";
 import { engineObjectToken } from "../adapter/engine.mjs";
 import { pickCreature } from "./pick.mjs";
 
@@ -47,13 +48,13 @@ export function publicOwnName(h) {
   return (name === loc("TrapZone.ThisTrap")) ? null : name;
 }
 
-/** It went off on nobody: one line for everyone, under the name the players may read. */
+/** It went off on nobody: one line under the name the players may read, seen by whoever would have seen the trap's card. */
 export function tellNobody(h) {
   return ChatMessage.implementation.create({
     speaker: { alias: publicTitle(h) },
     content: `<p><i class="fa-solid fa-burst"></i> ${foundry.utils.escapeHTML(loc("TrapByHand.Nobody"))}</p>`,
     flags: { [MODULE_ID]: { trapNobody: h.uuid } }
-  });
+  }, { messageMode: usageMessageMode() });
 }
 
 /** What the players may call this trap at the head of a card: « Trap » while it has no name of its own to show. */

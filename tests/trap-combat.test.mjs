@@ -12,7 +12,7 @@ const pick = vi.fn();
 vi.mock("../module/scripts/runtime/pick.mjs", async original => ({ ...(await original()), pickCreature: pick }));
 installFakeFoundry();
 const { fireTrap, gmFire } = await import("../module/scripts/runtime/traps.mjs");
-const { asksWho, favourOf, targetModes } = await import("../module/scripts/core/trap-by-hand.mjs");
+const { asksWho, favourOf, playsOnNobody, targetModes } = await import("../module/scripts/core/trap-by-hand.mjs");
 
 const used = vi.fn(async () => null), create = vi.fn(), pause = vi.fn(), surprised = vi.fn();
 const activity = { id: "a", name: "Dart", type: "damage", use: used };
@@ -29,7 +29,7 @@ const running = () => ({ id: "c", started: true, round: 2, turn: 0, scene, nextT
 beforeEach(() => {
   for ( const fn of [pick, used, create, pause, surprised] ) fn.mockReset();
   activity.type = "damage";
-  chat.length = 0;
+  chat.length = chat.modes.length = 0;
   globalThis.fromUuid = async uuid => ((uuid === "Actor.trap") ? activity.actor : null);
   scene = { id: "s", tokens: [], regions: [], grid: { isGridless: true } };
   hero = { id: "t", uuid: "Scene.s.Token.t", name: "Ann", parent: scene, actor: { uuid: "Actor.ann", type: "character", hasPlayerOwner: true, statuses: new Set(), toggleStatusEffect: surprised, system: { traits: { size: "med" } } },
@@ -67,11 +67,52 @@ describe("TRP-166 — in a running combat too", () => {
     for ( const fn of [pick, create, pause, surprised, combat.nextTurn, combat.createEmbeddedDocuments] ) expect(fn).not.toHaveBeenCalled();
   });
 
-  it("set off by nobody in particular (a lever pulled with no token): not by hand, struck at once", async () => {
+  it("set off by nobody in particular (a lever pulled with no token): not by hand, at once, on nobody — the chat says so (TRP-197)", async () => {
     game.combats = [running()];
     expect(await fireTrap(handle("zone"), null)).toBe(true);
-    expect(used).toHaveBeenCalledTimes(1);
+    expect(used).not.toHaveBeenCalled();
+    expect(chat).toHaveLength(1);
     expect(pick).not.toHaveBeenCalled();
+  });
+});
+
+describe("TRP-197 — going off on nobody, whatever set it off: the chat says so", () => {
+  /** A trap whose effect area is empty: whoever set it off stands elsewhere. */
+  const elsewhere = kind => {
+    scene.grid.size = 100;
+    return { ...handle(kind), effectRegion: { parent: scene, polygonTree: { testPoint: () => false } } };
+  };
+
+  for ( const kind of ["zone", "container", "door", "token"] ) it(`${kind}: set off by a creature standing elsewhere: one line, no roll for no one`, async () => {
+    const h = elsewhere(kind);
+    expect(await fireTrap(h, hero)).toBe(true);
+    expect(h.updates[0]).toMatchObject({ armed: false, "hidden.found": true });
+    expect(used).not.toHaveBeenCalled();
+    expect(chat.map(m => m.content.includes("DLO.TrapByHand.Nobody"))).toEqual([true]);
+  });
+
+  it("somebody hit: the card, never the line", async () => {
+    expect(await fireTrap(handle("token"), hero)).toBe(true);
+    expect(used).toHaveBeenCalledTimes(1);
+    expect(chat).toHaveLength(0);
+  });
+
+  it("a trap that does something without a target still does it; by the GM's hand, the line alone", async () => {
+    activity.type = "summon";
+    expect(await fireTrap(elsewhere("token"), hero)).toBe(true);
+    expect(used).toHaveBeenCalledTimes(1);
+    expect(chat).toHaveLength(1);
+    expect(["attack", "check", "damage", "heal", "save"].some(type => playsOnNobody(type, false))).toBe(false);
+    expect(["cast", "summon", "utility"].map(type => playsOnNobody(type, false))).toEqual([true, true, true]);
+    expect(playsOnNobody("summon", true)).toBe(false);
+  });
+
+  it("the line has the message mode of the card it replaces: a GM who rolls in private tells the players nothing", async () => {
+    const own = CONFIG.Dice.BasicRoll.getMessageMode;
+    CONFIG.Dice.BasicRoll.getMessageMode = () => "gm";
+    try { await fireTrap(elsewhere("token"), hero); }
+    finally { CONFIG.Dice.BasicRoll.getMessageMode = own; }
+    expect(chat.modes).toEqual(["gm"]);
   });
 });
 

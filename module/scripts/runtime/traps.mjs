@@ -25,7 +25,7 @@ import { askGM } from "./take.mjs";
 import { settled, flashAttackArea, withoutAttacker } from "./trap-attack-area.mjs";
 import { aimTrap } from "./trap-aim.mjs";
 import { layAttackArea } from "../adapter/trap-attack-area.mjs";
-import { favourOf, targetModes } from "../core/trap-by-hand.mjs";
+import { favourOf, playsOnNobody, targetModes } from "../core/trap-by-hand.mjs";
 import { victimsByHand, tellNobody, publicOwnName } from "./trap-by-hand.mjs";
 import { markTrapCard } from "../adapter/trap-card.mjs";
 import { channel, feedbackCard, SOUNDS } from "./feedback.mjs";
@@ -153,7 +153,7 @@ export async function fireTrap(target, triggerer=null, { gm=false, choice=null, 
  * @param {object} [choice]
  * @param {TokenDocument[]} [choice.targets]   who is struck; absent: whoever the trap says (its zone, its attack's area, the opener…)
  * @param {"advantage"|"disadvantage"|null} [choice.favour]   on the trap's attack roll (TRP-172)
- * @param {boolean} [choice.gm]   set off by hand: with nobody to strike, the chat says so and no card is made
+ * @param {boolean} [choice.gm]   set off by hand: with nobody to strike, the chat's line is all there is (TRP-172)
  */
 export async function resolveTrap(h, triggerer, { targets: chosen=null, favour=null, gm=false }={}) {
   const scene = h.scene;
@@ -170,8 +170,8 @@ export async function resolveTrap(h, triggerer, { targets: chosen=null, favour=n
   Hooks.callAll(TRAP_FIRED_HOOK, { behavior: h.wall ? null : h.doc, region: h.triggerRegion ?? h.region, effectRegion: effectRegionOf(h),
     source: h.source.doc,
     actor: activity.actor, activity, triggerer, targets, kind: h.kind, wall: h.wall, token: h.token ?? null, ...trapFx(h) });
-  if ( gm && !targets.length ) await tellNobody(h);   // TRP-172
-  else await useOnTargets(activity, scene, targets, targetModes(favour, activity.type, targets.map(t => t.uuid)), h);
+  if ( !targets.length ) await tellNobody(h);   // TRP-172, TRP-197: whatever set it off
+  if ( targets.length || playsOnNobody(activity.type, gm) ) await useOnTargets(activity, scene, targets, targetModes(favour, activity.type, targets.map(t => t.uuid)), h);
   return true;
 }
 
