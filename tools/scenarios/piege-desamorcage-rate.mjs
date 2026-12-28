@@ -72,20 +72,16 @@ export default {
     const away = await fail({ zone: [700, 400, 200, 100], witness: true });
     ctx.expect(away.went && away.hit === "" && away.lost.hero === 0 && away.lost.witness === 0, "a drawn zone elsewhere: nobody");
     ctx.expect(told(away), `said once on each page too (${show([away.said, away.heard, away.cards])})`);
-    const inside = await fail({ zone: [500, 400, 200, 100], witness: true });
-    ctx.expect(inside.went && inside.hit === "hero" && inside.lost.hero > 0 && inside.lost.witness === 0, "a drawn zone where the character stands: hit, for being in it");
-    ctx.expect(quiet(inside), `no « nobody is hit » on either page (${show([inside.said, inside.heard, inside.cards])})`);
 
     /** The witness steps on the trap, never spotted, whose effect area is the empty zone of `away`; `mode`: the GM's own message mode. */
     const step = async mode => {
-      const out = await gm(`const [zone] = scene.regions.filter(r => r.name === "Test zone"), kept = game.settings.get("core", "messageMode");
+      const out = await gm(`const kept = game.settings.get("core", "messageMode");
         await trapHandle(trap()).update({ armed: false }); await wait(300);
-        await zone.update({ shapes: [{ type: "rectangle", x: 700, y: 400, width: 200, height: 100 }] });
-        await scene.tokens.get(args.walker).update({ x: 100, y: 1300 }, { teleport: true }); await wait(600);
+        await scene.tokens.get(args.walker).update({ x: 300, y: 400 }, { teleport: true }); await wait(600);
         await trapHandle(trap()).update({ armed: true, disarmed: false, triggeredAt: null, "hidden.found": false, "source.hidden.found": false }); await wait(800);
         const known = new Set(game.messages.keys());
         await game.settings.set("core", "messageMode", args.mode);
-        try { await scene.tokens.get(args.walker).update({ x: 400, y: 400 }, { teleport: true }); await wait(3000); }
+        try { await scene.tokens.get(args.walker).move({ x: 400, y: 400, action: "walk" }); await wait(4000); }
         finally { await game.settings.set("core", "messageMode", kept); }
         const made = game.messages.filter(m => !known.has(m.id)), lines = made.filter(m => m.getFlag(L, "trapNobody"));
         return { ids: made.map(m => m.id), lines: lines.length, whispered: lines.every(m => m.whisper.length > 0), cards: made.filter(m => m.getFlag(L, "trapCard")).length, armed: settings().armed };`, { mode });
@@ -96,5 +92,9 @@ export default {
       `a creature steps on it, the effect area empty: said to the player too, without the name of a trap never spotted (${show(walked)})`);
     const alone = await step("gm");
     ctx.expect(alone.lines === 1 && alone.whispered && alone.heard.length === 0, `a GM whose messages are private: the GM alone reads it (${show(alone)})`);
+
+    const inside = await fail({ zone: [500, 400, 200, 100], witness: true });
+    ctx.expect(inside.went && inside.hit === "hero" && inside.lost.hero > 0 && inside.lost.witness === 0, "a drawn zone where the character stands: hit, for being in it");
+    ctx.expect(quiet(inside), `no « nobody is hit » on either page (${show([inside.said, inside.heard, inside.cards])})`);
   }
 };
