@@ -1,7 +1,7 @@
 /**
- * Le compendium « Outils du MJ » de darsh-loot (pack `outils`, SPEC §3.11) : les macros d'initialisation d'un monde. Les fichiers
- * `.js` de ce dossier en sont la source ; `npm run packs` construit le compendium, `npm run dist` l'archive pour la Forge. Toute
- * macro de ce dossier doit figurer ici (`tests/macros.test.mjs`).
+ * The darsh-loot « Outils du MJ » compendium (pack `outils`, SPEC §3.11): the macros that initialise a world. The `.js`
+ * files of this folder are its source; `npm run packs` builds the compendium, `npm run dist` the archive for the Forge. Every
+ * macro of this folder must be listed here (`tests/macros.test.mjs`).
  */
 export const MACROS = [
   { file: "reprendre-marchands-item-piles.js", name: "Import Item Piles merchants",

@@ -1,15 +1,15 @@
 #!/usr/bin/env node
 /**
- * Passe de test de bout en bout des pièges et du butin (2026-10-28), jouée chez le MJ par le connecteur MCP : chaque partie
- * (`api.mcp.selftest`, module/scripts/runtime/selftest.mjs) pose ses documents d'essai sur un coin libre de l'arène, vérifie, et
- * retire tout.
+ * End-to-end test pass of traps and loot (2026-10-28), played on the GM side by the MCP connector: each part
+ * (`api.mcp.selftest`, module/scripts/runtime/selftest.mjs) places its test documents on a free corner of the arena, checks, and
+ * removes everything.
  *
- *   node tools/selftest.mjs                    toutes les parties
- *   node tools/selftest.mjs piege-zone butin   celles-là
+ *   node tools/selftest.mjs                    all the parts
+ *   node tools/selftest.mjs piege-zone butin   those ones
  *
- * Prérequis : serveur du connecteur lancé, monde `dnd-6` ouvert chez le MJ (« Outils de test » du connecteur activé), F5 du client
- * du MJ après un changement du module (`node tools/reload.mjs` dans le dépôt du moteur). Le client de connexion est celui du moteur,
- * cloné à côté de ce dépôt. Code de sortie 1 si une vérification manque.
+ * Prerequisites: connector server running, `dnd-6` world open on the GM side (the connector's « Outils de test » enabled), F5 of the GM
+ * client after a module change (`node tools/reload.mjs` in the engine's repo). The connection client is the engine's,
+ * cloned next to this repo. Exit code 1 if a check is missing.
  */
 import { connect } from "../../Foundry dnd5e moteur de combat/tools/lib/connector.mjs";
 
