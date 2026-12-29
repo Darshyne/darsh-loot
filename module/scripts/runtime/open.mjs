@@ -1,5 +1,5 @@
 /**
- * Ouvrir une source de butin (cadavre ou conteneur) et tenir les fenêtres ouvertes à jour.
+ * Open a loot source (corpse or container) and keep the open windows up to date.
  */
 import { route } from "./router.mjs";
 import { requestTake } from "./take.mjs";
@@ -31,12 +31,12 @@ const HANDLERS = { onTake: acting(requestTake), onUnlock: requestUnlock, onShare
   canDeposit: source => acceptsDeposit(source), onDeposit: depositDropped };
 
 /**
- * Ouvre la fenêtre d'une source pour le token qui agit : fouille (cadavre, conteneur, après le tirage la première fois),
- * vol à la tire (poches d'un PNJ vivant) ou boutique (marchand).
+ * Opens a source's window for the acting token: search (corpse, container, after the roll the first time),
+ * pickpocketing (a living NPC's pockets) or shop (merchant).
  */
 export async function openSource(source, looter=actingToken()) {
   if ( !source?.exists() ) {
-    // Un marchand mort ou à 0 PV : le dire au lieu de ne rien faire (Discord, 2026-11-19).
+    // A dead merchant or at 0 HP: say so instead of doing nothing (Discord, 2026-11-19).
     if ( (source?.kind === "merchant") && source.actor ) ui.notifications.warn(loc("Shop.NotAlive", { name: source.name }));
     return null;
   }
@@ -56,8 +56,8 @@ export async function openSource(source, looter=actingToken()) {
 }
 
 /**
- * Y aller, puis ouvrir (menu « Commercer », §3.7) : hors de portée, le personnage marche d'abord par le chemin du moteur
- * (§3.9) ; la fenêtre s'ouvre de toute façon — elle dit « trop loin » s'il n'a pas pu arriver.
+ * Go there, then open (« Commercer » menu, §3.7): out of reach, the character first walks along the engine's path
+ * (§3.9); the window opens anyway — it says « trop loin » if they could not get there.
  */
 export async function visitSource(source, looter=actingToken()) {
   const free = !game.user.isGM && freeSource(source, game.user);   // lot 6: no walk in free mode
@@ -65,11 +65,11 @@ export async function visitSource(source, looter=actingToken()) {
   return openSource(source, looter);
 }
 
-/* ---- fenêtres ouvertes ---- */
+/* ---- open windows ---- */
 
 const openWindows = () => [...LootWindow.open.values(), ...StealWindow.open.values(), ...NpcStealWindow.open.values(), ...ShopWindow.open.values()];
 const looterOf = app => app.looter ?? app.thief;
-/** Le personnage d'une fenêtre : celui de son token, ou l'acteur lui-même (boutique sans token, §3.7). */
+/** A window's character: that of its token, or the actor itself (shop without a token, §3.7). */
 const looterActor = app => { const l = looterOf(app); return (l instanceof Actor) ? l : (l?.actor ?? null); };
 
 function refreshForActor(actor) {
@@ -90,7 +90,7 @@ export function registerWindows() {
     route(hook, "search windows", item => { if ( item.parent ) refreshForActor(item.parent); });
   }
   route("updateActor", "search windows", actor => refreshForActor(actor));
-  // L'état « mort » posé ou retiré (un soin, une résurrection) : fermer la fenêtre.
+  // The « mort » status set or removed (a heal, a resurrection): close the window.
   for ( const hook of ["createActiveEffect", "deleteActiveEffect"] ) {
     route(hook, "search windows", effect => { if ( effect.parent instanceof Actor ) refreshForActor(effect.parent); });
   }
@@ -102,11 +102,11 @@ export function registerWindows() {
     refreshForDoc(doc);
   });
   route("deleteRegionBehavior", "search windows", doc => refreshForDoc(doc));
-  // Une région supprimée (un tas vidé) ne tire que son propre hook : fermer les fenêtres de ses conteneurs.
+  // A deleted region (an emptied pile) only fires its own hook: close its containers' windows.
   route("deleteRegion", "search windows", region => {
     for ( const app of openWindows() ) if ( app.source.doc?.parent === region ) app.refresh();
   });
-  // Un combat qui commence ferme la porte au vol à la tire.
+  // A starting combat shuts the door on pickpocketing.
   for ( const hook of ["updateCombat", "deleteCombat"] ) {
     route(hook, "pickpocket windows", () => { for ( const app of [...StealWindow.open.values(), ...NpcStealWindow.open.values()] ) app.refresh(); });
   }

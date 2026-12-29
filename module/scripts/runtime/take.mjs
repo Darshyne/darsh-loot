@@ -1,7 +1,7 @@
 /**
- * Prendre dans une source de butin (cadavre ou conteneur, SPEC §3.1–3.2) : le joueur demande, le MJ actif vérifie
- * et exécute (le joueur n'a aucun droit sur la source). Requête du cœur V14 : `User#query`, le gestionnaire reçoit
- * l'utilisateur qui demande (documents/collections/users.mjs:230).
+ * Taking from a loot source (corpse or container, SPEC §3.1–3.2): the player asks, the active GM checks
+ * and executes (the player has no rights on the source). V14 core query: `User#query`, the handler receives
+ * the asking user (documents/collections/users.mjs:230).
  */
 import { MODULE_ID, loc, setting, sceneSetting, log } from "../shared.mjs";
 import { transferNow } from "../adapter/dnd5e.mjs";
@@ -23,15 +23,15 @@ import { refuseWhilePlaying } from "./trap-playing.mjs";
 
 const TAKE_QUERY = `${MODULE_ID}.take`;
 
-/** Les sources où l'on prend (SPEC §3.1–3.2). */
+/** The sources one takes from (SPEC §3.1–3.2). */
 export const TAKE_KINDS = ["corpse", "container"];
 
-/** Ce qui voyage dans une requête pour désigner une source. */
+/** What travels in a query to designate a source. */
 export const sourceRef = source => ({ kind: source.kind, uuid: source.uuid });
 
 /**
- * Envoie une requête au MJ actif (ou l'exécute si l'on est lui). Un refus devient un avertissement, jamais une erreur. `timeout` :
- * pour une requête qui attend exprès (la fouille, qui conclut à la fin de sa durée).
+ * Sends a query to the active GM (or runs it if one is them). A refusal becomes a warning, never an error. `timeout`:
+ * for a query that waits on purpose (searching, which concludes at the end of its duration).
  * `onRefusal(err)` (lot 1): called with a refusal before it is shown; returning `true` means the caller deals with it (a refusal
  * the player may force, runtime/force.mjs) and nothing is notified here.
  */
@@ -73,7 +73,7 @@ function refused(name, err, onRefusal=null) {
 }
 
 /**
- * Les contrôles communs chez le MJ : la source et le personnage existent, le joueur le possède, il est à portée.
+ * The common checks on the GM side: the source and the character exist, the player owns it, it is within reach.
  * Lot 1 — `canForce`: for a gesture whose « too far » and « a wall is in the way » may be overridden by the player (suite rule).
  * The refusal then carries the mark of core/force.mjs; sent again with `force: true`, the gesture goes on and `forced` gives
  * the reason that was overridden, for the caller to tell the GM. Ownership, a hidden container and « GM only » are never forced.
@@ -134,7 +134,7 @@ export function freeReceiverFor(source, user, gone="Refus.Introuvable") {
 }
 
 /**
- * Demande au MJ actif de déplacer des objets de la source vers le personnage du token qui agit.
+ * Asks the active GM to move objects from the source to the character of the acting token.
  * @param {object} source
  * @param {TokenDocument} looter
  * @param {{ itemIds?: string[], coins?: boolean, quantities?: Record<string, number> }} what
@@ -147,11 +147,11 @@ export function requestTake(source, looter, what) {
       ...(what.quantities ? { quantities: what.quantities } : {}) });
 }
 
-/** Chez le MJ : contrôle puis transfert. Une erreur levée ici revient au joueur comme refus. */
+/** On the GM side: check then transfer. An error thrown here comes back to the player as a refusal. */
 async function handleTake(payload, { user }) {
   const { source, looter } = checkAccess(payload, user, { free: true });
-  // Prendre ne vaut que pour un cadavre ou un conteneur : un marchand se paie (`shopDeal`), des poches se volent (`steal`)
-  // (journal, 2026-11-18 ; refus non forçable).
+  // Taking only applies to a corpse or a container: a merchant is paid (`shopDeal`), pockets are stolen from (`steal`)
+  // (journal, 2026-11-18; refusal cannot be forced).
   if ( !user.isGM && !TAKE_KINDS.includes(source.kind) ) throw new Error(loc("Refus.Introuvable"));
   if ( source.locked() ) throw new Error(loc("Lock.Locked"));
   refuseWhilePlaying(source, user);   // TRP-113
@@ -163,20 +163,20 @@ async function handleTake(payload, { user }) {
   const owner = (source.kind === "container") ? source.doc.system.owner : "";
   const stolen = owner ? stolenFlag({ from: owner, fromUuid: source.uuid, place: source.doc.parent?.parent?.name,
     time: game.time.worldTime }) : null;
-  // Deux prises à la même source (deux joueurs sur « Tout prendre ») passent l'une après l'autre : la seconde ne voit que
-  // ce que la première a laissé.
+  // Two takes from the same source (two players on « Tout prendre ») go one after the other: the second only sees
+  // what the first has left.
   const taken = await inTurn([source.actor, looterActor(looter)], async () => {
-    // Le tour venu, la source a pu disparaître : un tas vidé par la prise d'avant est parti avec sa région.
+    // When its turn comes, the source may have disappeared: a pile emptied by the previous take went with its region.
     if ( !source.exists() ) throw new Error(loc("Refus.Introuvable"));
     const quantities = (payload.quantities && (typeof payload.quantities === "object")) ? payload.quantities : null;
     const moved = await transferNow(source.actor, looterActor(looter), { itemIds: payload.itemIds, coins: payload.coins, stolen, quantities });
-    if ( source.kind === "container" ) await clearIfEmpty(source.doc.parent);   // un tas au sol vidé disparaît (§3.8)
+    if ( source.kind === "container" ) await clearIfEmpty(source.doc.parent);   // an emptied ground pile disappears (§3.8)
     return moved;
   });
   if ( cost.spend && (taken.names.length || taken.coins.length) ) await payAction(cost, looter);
   if ( cost.forced && (taken.names.length || taken.coins.length) ) tellForced(user, loc("CombatLoot.ForcedWhat", { name: looter.name, source: source.name }), cost.forced);
   announce(looter, source, taken, !!stolen);
-  if ( taken.names.length || taken.coins.length ) playForAll(SOUNDS.coins, 0.6);   // 2026-10-28 : prendre s'entend (les pièces)
+  if ( taken.names.length || taken.coins.length ) playForAll(SOUNDS.coins, 0.6);   // 2026-10-28: taking is heard (the coins)
   return taken;
 }
 
@@ -231,7 +231,7 @@ export function takenText(taken) {
   return [...taken.names, ...coins].join(", ");
 }
 
-/** Message de ce qui a été pris, au MJ seulement ou à tous (réglage `announce`). Le vrai nom de la source, côté MJ. */
+/** Message of what was taken, to the GM only or to everyone (`announce` setting). The source's real name, on the GM side. */
 export function announce(looter, source, taken, stolen=false) {
   const mode = setting("announce");
   if ( (mode === "none") || (!taken.names.length && !taken.coins.length) ) return;

@@ -1,11 +1,11 @@
 /**
- * Échange entre joueurs (SPEC §3.6, étape 7) : « Échanger » dans le menu contextuel du token d'un autre PJ (le menu du
- * moteur de combat, son hook public `dnd5e-combat.tokenMenu`) — à n'importe quelle distance (décisions utilisateur
- * 2026-09-30) — ouvre une fenêtre d'échange, vide, chez les deux joueurs. Chacun y glisse ce qu'il donne et valide ;
- * quand les deux ont validé la même chose, le MJ actif fait l'échange.
+ * Trade between players (SPEC §3.6, step 7): « Échanger » in the context menu of another PC's token (the combat
+ * engine's menu, its public hook `dnd5e-combat.tokenMenu`) — at any distance (user decisions
+ * 2026-09-30) — opens a trade window, empty, for both players. Each drags into it what they give and validates;
+ * when both have validated the same thing, the active GM does the trade.
  *
- * L'état vit chez le MJ actif (un joueur ne peut pas écrire chez l'autre) : les joueurs lui envoient leurs gestes
- * (requêtes `darsh-loot.trade*`), il relaie l'état aux deux (`darsh-loot.tradeState`).
+ * The state lives with the active GM (a player cannot write on the other's side): the players send them their gestures
+ * (queries `darsh-loot.trade*`), they relay the state to both (`darsh-loot.tradeState`).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { askGM } from "./take.mjs";
@@ -40,32 +40,32 @@ const Q = {
  */
 const trades = new Map();
 
-/** Les échanges que le MJ est en train d'exécuter (objets et pièces en route) : plus aucun geste n'y est reçu. */
+/** The trades the GM is executing (objects and coins on the way): no gesture is received for them any more. */
 const executing = new Set();
 
 /* -------------------------------------------- */
-/*  Côté joueur                                 */
+/*  Player side                                 */
 /* -------------------------------------------- */
 
-/** Peut-on proposer un échange de ce personnage à cet autre ? Un autre PJ, que je ne tiens pas. */
+/** Can a trade from this character to that other one be offered? Another PC, that I do not hold. */
 export function canTrade(fromActor, toActor) {
   return !!fromActor && !!toActor && (fromActor !== toActor) && fromActor.isOwner && !toActor.isOwner
     && (toActor.type === "character");
 }
 
-/** Ouvrir un échange (fenêtre vide) entre mon personnage et un autre PJ. */
+/** Open a trade (empty window) between my character and another PC. */
 export function startTrade(fromActor, toActor) {
   if ( !canTrade(fromActor, toActor) ) return ui.notifications.warn(loc("Trade.Impossible"));
   return askGM(Q.open, handleOpen, { from: fromActor.uuid, to: toActor.uuid });
 }
 
-/** « Échanger » dans le menu contextuel du token d'un autre PJ (menu du moteur). */
+/** « Échanger » in the context menu of another PC's token (the engine's menu). */
 function onTokenMenu(entries, { token, target }) {
   if ( !canTrade(token?.actor, target?.actor) ) return;
   entries.push({ icon: "fa-solid fa-right-left", label: loc("Trade.Menu"), run: () => startTrade(token.actor, target.actor) });
 }
 
-/** Mettre à jour mon offre, valider, retirer ma validation, annuler — depuis la fenêtre. */
+/** Update my offer, validate, withdraw my validation, cancel — from the window. */
 export const tradeActions = {
   update: async (id, offer) => {
     const answer = await askGM(Q.update, handleUpdate, { id, offer });
@@ -77,12 +77,12 @@ export const tradeActions = {
   cancel: id => askGM(Q.cancel, handleCancel, { id })
 };
 
-/** Chez chacun des deux : l'état arrive, la fenêtre s'ouvre ou se redessine. */
+/** On each of the two sides: the state arrives, the window opens or is redrawn. */
 function handleState(trade) {
   try {
     TradeWindow.show(trade, tradeActions);
   } catch(err) {
-    // Sans ceci, l'erreur ne remontait qu'au MJ, en simple avertissement : rien ne s'ouvrait, sans rien dire.
+    // Without this, the error only reached the GM, as a simple warning: nothing opened, without saying anything.
     log.error("trade window", err);
     ui.notifications.error(loc("Trade.WindowFailed", { reason: err.message }));
     throw err;
@@ -105,7 +105,7 @@ function handleReset(_payload, { user }={}) {
 }
 
 /* -------------------------------------------- */
-/*  Chez le MJ                                  */
+/*  On the GM side                              */
 /* -------------------------------------------- */
 
 /** Active GM, at load: tell the connected players that no trade survived (see `trades`). */
@@ -137,9 +137,9 @@ function keep(trade) {
 }
 
 /**
- * Le joueur qui tient ce personnage face à `requester` : un joueur connecté qui le **possède** (son joueur attitré
- * d'abord), jamais celui qui propose l'échange — sinon le MJ. (Vu en jeu : un joueur dont le personnage attitré est ce
- * PJ sans le posséder se retrouvait des deux côtés.)
+ * The player holding this character against `requester`: a connected player who **owns** it (their assigned player
+ * first), never the one proposing the trade — otherwise the GM. (Seen in game: a player whose assigned character is this
+ * PC without owning it ended up on both sides.)
  */
 function holderOf(actor, requester) {
   const owners = game.users.filter(u => u.active && !u.isGM && (u.id !== requester.id)
@@ -147,7 +147,7 @@ function holderOf(actor, requester) {
   return owners.find(u => u.character === actor) ?? owners[0] ?? game.users.activeGM;
 }
 
-/** L'état tel qu'on l'envoie : chaque objet avec son nom et son image (l'autre joueur ne voit pas forcément la fiche). */
+/** The state as sent: each object with its name and image (the other player does not necessarily see the sheet). */
 function publicState(trade) {
   const withInfo = side => {
     const actor = fromUuidSync(trade[side].actor, { strict: false });
@@ -162,7 +162,7 @@ function publicState(trade) {
   return { ...trade, a: withInfo("a"), b: withInfo("b") };
 }
 
-/** Envoie l'état aux deux joueurs (ou au MJ lui-même s'il tient un côté). */
+/** Sends the state to both players (or to the GM themselves if they hold a side). */
 async function broadcast(trade) {
   const state = publicState(trade);
   const users = new Set([trade.a.user, trade.b.user]);
@@ -174,7 +174,7 @@ async function broadcast(trade) {
   }
 }
 
-/** Le côté que tient cet utilisateur dans cet échange (le MJ peut tenir l'un ou l'autre), ou null. */
+/** The side this user holds in this trade (the GM can hold either one), or null. */
 function sideOf(trade, user) {
   if ( trade.a.user === user.id ) return "a";
   if ( trade.b.user === user.id ) return "b";
@@ -238,7 +238,7 @@ async function handleUpdate({ id, offer }, { user }) {
 }
 
 async function handleAccept({ id, value, rev }, { user }) {
-  // Un second « valider » pendant l'exécution (double clic) : déjà pris en compte, l'échange ne se refait pas.
+  // A second « valider » during execution (double click): already taken into account, the trade is not redone.
   if ( executing.has(id) ) return true;
   let trade = findTrade(id);
   const side = sideOf(trade, user);
@@ -252,7 +252,7 @@ async function handleAccept({ id, value, rev }, { user }) {
   }
   trade = keep(value ? accept(trade, side) : unaccept(trade, side));
   if ( ready(trade) ) {
-    // Noté avant la première attente : l'échange accepté des deux côtés reste dans `trades` tant qu'il s'exécute.
+    // Noted before the first await: the trade accepted on both sides stays in `trades` as long as it executes.
     executing.add(id);
     try { trade = await execute(trade); }
     catch(err) {
@@ -272,7 +272,7 @@ async function handleAccept({ id, value, rev }, { user }) {
 
 async function handleCancel({ id }, { user }) {
   const trade = trades.get(id);
-  if ( !trade || executing.has(id) ) return true;   // en cours d'exécution : trop tard pour annuler
+  if ( !trade || executing.has(id) ) return true;   // being executed: too late to cancel
   if ( !sideOf(trade, user) && !user.isGM ) throw new Error(loc("Refus.PasAToi"));
   const next = { ...trade, cancelled: true, cancelledBy: user.name };
   trades.delete(id);
@@ -281,10 +281,10 @@ async function handleCancel({ id }, { user }) {
 }
 
 /**
- * L'échange lui-même : chaque offre est confrontée à ce que le personnage possède encore — si elle a changé (un objet
- * vendu entre-temps), les validations tombent et rien ne bouge — puis les objets et les pièces passent d'un côté à l'autre.
- * Le tout dans un même tour sur les deux personnages (adapter/ledger.mjs) : rien d'autre n'écrit sur leurs fiches entre la
- * confrontation et la dernière écriture.
+ * The trade itself: each offer is checked against what the character still owns — if it has changed (an object
+ * sold in the meantime), the validations drop and nothing moves — then the objects and coins go from one side to the other.
+ * The whole in a single turn on both characters (adapter/ledger.mjs): nothing else writes on their sheets between the
+ * check and the last write.
  */
 async function execute(trade) {
   const actors = { a: fromUuidSync(trade.a.actor, { strict: false }), b: fromUuidSync(trade.b.actor, { strict: false }) };

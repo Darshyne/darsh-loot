@@ -1,8 +1,8 @@
 /**
- * Passe de test de bout en bout (2026-10-28) : jouée chez le MJ par le connecteur (`api.mcp.selftest`, `tools/selftest.mjs`), sur un
- * coin libre de la scène affichée. Chaque partie pose ses propres documents d'essai (acteurs, tokens, régions, murs marqués
- * `flags.darsh-loot.test`), vérifie la cohérence de ce qui se passe — pas des valeurs de dés : trouvé ⇔ passive ≥ DD, désamorcé ou
- * parti, etc. — et retire tout ce qu'elle a créé, même en cas d'échec. Rien ici ne sert au jeu.
+ * End-to-end test pass (2026-10-28): played on the GM side by the connector (`api.mcp.selftest`, `tools/selftest.mjs`), in a
+ * free corner of the viewed scene. Each part places its own test documents (actors, tokens, regions, walls marked
+ * `flags.darsh-loot.test`), checks the consistency of what happens — not dice values: found ⇔ passive ≥ DC, disarmed or
+ * gone off, etc. — and removes everything it created, even on failure. Nothing here is used for play.
  */
 import { MODULE_ID, setting, loc } from "../shared.mjs";
 import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
@@ -36,7 +36,7 @@ import { openerNeighboursCheck } from "./selftest-opener.mjs";
 const TEST = { [MODULE_ID]: { test: true } };
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-/** Attendre qu'une condition soit vraie (au plus `ms`). */
+/** Wait until a condition is true (at most `ms`). */
 async function until(test, ms=8000, step=200) {
   const end = Date.now() + ms;
   for ( ;; ) {
@@ -48,7 +48,7 @@ async function until(test, ms=8000, step=200) {
   }
 }
 
-/** Le banc d'une partie : où poser, ce qui a été créé, les vérifications. */
+/** The bench of a part: where to place, what was created, the checks. */
 function bench(scene, origin) {
   const G = scene.grid.size;
   const created = { Token: [], Region: [], Wall: [], actors: [], combats: [] };
@@ -83,7 +83,7 @@ function bench(scene, origin) {
       await sleep(200);
       return w;
     },
-    /** Poser un token sur une case, sans animation (un déplacement du cœur : les régions l'entendent). */
+    /** Place a token on a square, without animation (a core movement: the regions hear it). */
     async moveTo(token, i, j) {
       await token.update(b.pt(i, j), { animate: false });
       await sleep(700);
@@ -93,18 +93,18 @@ function bench(scene, origin) {
   return b;
 }
 
-/** Tout retirer : combats, tokens, régions (et les régions posées sous les tokens pièges), murs, acteurs d'essai. */
+/** Remove everything: combats, tokens, regions (and the regions placed under trap tokens), walls, test actors. */
 async function cleanup(b) {
   const { scene, created } = b;
   for ( const id of created.combats ) await game.combats.get(id)?.delete().catch(() => {});
   const tokens = created.Token.filter(id => scene.tokens.has(id));
   if ( tokens.length ) await scene.deleteEmbeddedDocuments("Token", tokens, { dloTrapDelete: true }).catch(() => {});
-  // La région posée sous un token piège part avec lui (le module la retire) : on ne retire que celles qui restent ensuite.
+  // The region placed under a trap token goes with it (the module removes it): only those remaining afterwards are removed.
   await sleep(1000);
   const auto = scene.regions.filter(r => created.Token.includes(r.getFlag(MODULE_ID, "trapToken"))).map(r => r.id);
   const regions = [...new Set([...created.Region, ...auto])].filter(id => scene.regions.has(id));
   if ( regions.length ) await scene.deleteEmbeddedDocuments("Region", regions, { dloTrapDelete: true }).catch(() => {});
-  // Coffres créés pour les régions d'essai.
+  // Chests created for the test regions.
   const stores = game.actors.filter(a => a.getFlag(MODULE_ID, "containerOf") && !fromUuidSync(a.getFlag(MODULE_ID, "containerOf"), { strict: false }));
   const walls = created.Wall.filter(id => scene.walls.has(id));
   if ( walls.length ) await scene.deleteEmbeddedDocuments("Wall", walls, { dloTrapDelete: true }).catch(() => {});
@@ -112,7 +112,7 @@ async function cleanup(b) {
   if ( actors.length ) await Actor.implementation.deleteDocuments(actors).catch(() => {});
 }
 
-/** Un coin de la scène sans token, région ni mur sur `w` × `h` cases (cases entières, dans le rectangle de la carte). */
+/** A corner of the scene without token, region or wall over `w` × `h` squares (whole squares, within the map rectangle). */
 function freeArea(scene, w, h) {
   const G = scene.grid.size;
   const r = scene.dimensions.sceneRect;
@@ -130,7 +130,7 @@ function freeArea(scene, w, h) {
   throw new Error(`no free ${w}×${h} area on ${scene.name}`);
 }
 
-/** Un personnage de joueur d'essai (Sagesse 20 : Perception passive 15), possédé par un joueur. */
+/** A test player character (Wisdom 20: passive Perception 15), owned by a player. */
 async function testCharacter(b, name="Essai fouilleur") {
   const player = game.users.find(u => !u.isGM);
   return b.actor({ name, type: "character", img: "icons/svg/mystery-man.svg",
@@ -139,14 +139,14 @@ async function testCharacter(b, name="Essai fouilleur") {
     prototypeToken: { actorLink: true, disposition: CONST.TOKEN_DISPOSITIONS.FRIENDLY } });
 }
 
-/** Une créature d'essai (PNJ, 999 PV) ; `size` : taille dnd5e. */
+/** A test creature (NPC, 999 HP); `size`: dnd5e size. */
 function testCreature(b, name="Essai cible", size="med") {
   return b.actor({ name, type: "npc", img: "icons/svg/mystery-man.svg",
     system: { attributes: { hp: { value: 999, max: 999 } }, traits: { size }, details: { type: { value: "humanoid" } } },
     prototypeToken: { disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE } });
 }
 
-/** Les fléchettes empoisonnées du DMG 2024, importées en acteur d'essai (null si le compendium manque). */
+/** The DMG 2024 poisoned darts, imported as a test actor (null if the compendium is missing). */
 async function trapActor(b, name="Essai piège") {
   const pack = game.packs.find(p => (p.documentName === "Actor") && p.index.has("dmgPoisonedDarts"));
   if ( !pack ) return null;
@@ -161,7 +161,7 @@ async function trapActor(b, name="Essai piège") {
 const messagesAfter = (since, test=() => true) => game.messages.contents.filter(m => (m.timestamp >= since) && test(m));
 const feedbackAfter = since => messagesAfter(since, m => !!m.getFlag(MODULE_ID, "feedback"));
 
-/** Fermer les fenêtres ouvertes depuis `before` (ids d'applications). */
+/** Close the windows opened since `before` (application ids). */
 async function closeNew(before) {
   for ( const app of foundry.applications.instances.values() ) {
     if ( !before.has(app.id) && app.rendered ) await app.close().catch(() => {});
@@ -169,26 +169,26 @@ async function closeNew(before) {
 }
 
 /* -------------------------------------------- */
-/*  Parties                                     */
+/*  Parts                                       */
 /* -------------------------------------------- */
 
-/** Portes secrètes : détection passive en passant (retour vu et entendu), pas au-dessus du DD, fouille active. */
+/** Secret doors: passive detection in passing (feedback seen and heard), not above the DC, active search. */
 async function secretDoors(b) {
   const pc = await testCharacter(b);
   const searcher = await b.token(pc, 0, 0);
   const passive = pc.system.skills.prc.passive;
   b.note(`Perception passive du fouilleur : ${passive}`);
-  // Deux portes secrètes verticales : une facile (DD 10) à 5 cases, une impossible (DD 30) à 7 cases.
+  // Two vertical secret doors: an easy one (DC 10) 5 squares away, an impossible one (DC 30) 7 squares away.
   const easy = await b.wall({ c: [b.pt(5, 0).x, b.pt(5, 0).y, b.pt(5, 2).x, b.pt(5, 2).y], door: CONST.WALL_DOOR_TYPES.SECRET,
     flags: { [MODULE_ID]: { hidden: { enabled: true, dc: 10, passive: 10 } } } });
   const hard = await b.wall({ c: [b.pt(7, 0).x, b.pt(7, 0).y, b.pt(7, 2).x, b.pt(7, 2).y], door: CONST.WALL_DOOR_TYPES.SECRET,
     flags: { [MODULE_ID]: { hidden: { enabled: true, dc: 30, passive: 10 } } } });
 
-  // Trop loin (passive 10 ft ; bord du token à 15 ft du mur) : rien.
+  // Too far (passive 10 ft; token edge 15 ft from the wall): nothing.
   await b.moveTo(searcher, 1, 0);
   b.expect(!easy.getFlag(MODULE_ID, "hidden")?.found, "à 15 ft, la porte facile n'est pas trouvée (détection passive à 10 ft)");
 
-  // À côté : trouvée, devient une porte ordinaire, retour à la table (carte publique « remarque quelque chose » + texte flottant).
+  // Next to it: found, becomes an ordinary door, feedback to the table (public card « remarque quelque chose » + floating text).
   const since = Date.now();
   await b.moveTo(searcher, 4, 0);
   const found = await until(() => easy.getFlag(MODULE_ID, "hidden")?.found === true);
@@ -206,7 +206,7 @@ async function secretDoors(b) {
   await b.moveTo(searcher, 6, 0);
   b.expect(!hard.getFlag(MODULE_ID, "hidden")?.found, "porte DD 30 jamais trouvée par la passive (passive < 30)");
 
-  // Fouille active : le jet décide ; la carte dit « remarque quelque chose » ou « rien ».
+  // Active search: the roll decides; the card says « remarque quelque chose » or « rien ».
   const before = Date.now();
   const r = await requestSearch(searcher);
   const fb = await until(() => feedbackAfter(before).length && feedbackAfter(before));
@@ -214,7 +214,7 @@ async function secretDoors(b) {
   b.expect(!!hard.getFlag(MODULE_ID, "hidden")?.found === ((r?.found ?? 0) > 0), "fouille : porte DD 30 trouvée ⇔ la fouille a trouvé quelque chose");
 }
 
-/** Piège de zone : caché, repéré, menus, évitement, tir, réinitialisation, taille minimale, désamorçage. */
+/** Area trap: hidden, spotted, menus, avoidance, firing, reset, minimum size, disarming. */
 async function zoneTrap(b) {
   const actor = await trapActor(b);
   if ( !actor ) { b.note("compendium du DMG 2024 absent : partie sautée"); return; }
@@ -242,13 +242,13 @@ async function zoneTrap(b) {
   const ground = await engineTestApi()?.mcp?.placeMenu?.({ tokenId: looter.id, ...b.center(3, 2) });
   b.expect(ground?.labels?.some(l => /désamorcer|disarm/i.test(l)), `menu de la case : ${ground?.labels?.join(" | ") ?? "pas de moteur"}`);
 
-  // Une créature Très petite y passe sans le déclencher.
+  // A Tiny creature passes through without triggering it.
   await b.moveTo(tiny, 3, 2);
   await sleep(800);
   b.expect(h().trap.armed && !h().trap.triggeredAt, "une créature Très petite ne le déclenche pas (taille minimale Petite)");
   await b.moveTo(tiny, 6, 0);
 
-  // Une créature moyenne entre : il part (le moteur lance l'activité).
+  // A Medium creature enters: it goes off (the engine casts the activity).
   const since = Date.now();
   await b.moveTo(target, 3, 3);
   const fired = await until(() => !h().trap.armed && h().trap.triggeredAt !== null, 10000);
@@ -256,12 +256,12 @@ async function zoneTrap(b) {
   const used = await until(() => messagesAfter(since, m => m.speaker?.actor === actor.id).length, 15000);
   b.expect(used, `l'activité du piège est lancée (${used || 0} message(s) du piège)`);
 
-  // Réinitialiser (MJ) : armé, recaché.
+  // Reset (GM): armed, hidden again.
   await resetTrap(h());
   await sleep(500);
   b.expect(h().trap.armed && !h().trap.disarmed && !anyKnown(h()), "réinitialisé : armé, pas désamorcé, de nouveau caché");
 
-  // Désamorcer au contact (jet réel) : désamorcé, ou raté (et parti s'il le doit) — retour à la table dans les deux cas.
+  // Disarm at contact (real roll): disarmed, or failed (and gone off if it must) — feedback to the table in both cases.
   await behavior.update({ "system.hidden.found": true });
   await b.moveTo(target, 6, 3);
   await b.moveTo(looter, 2, 2);
@@ -321,7 +321,7 @@ async function strikesAtOnce(b) {
   }
 }
 
-/** Piège porté par un acteur : un token posé est le piège ; ni bloquant, ni entendu, ni « Voler » ; part quand on marche dessus. */
+/** Trap carried by an actor: a placed token is the trap; neither blocking, nor heard, nor « Voler »; goes off when stepped on. */
 async function tokenTrap(b) {
   const actor = await trapActor(b, "Essai piège token");
   if ( !actor ) { b.note("compendium du DMG 2024 absent : partie sautée"); return; }
@@ -331,7 +331,7 @@ async function tokenTrap(b) {
   b.expect(isTrapToken(trap), "un PNJ de type « Trap » posé est un piège");
   b.expect(await until(() => autoRegionOf(trap)), "une région est posée sous lui (déclencheur et zone d'effet)");
   b.expect(!livingNPC(trap), "pas de « Voler » sur un piège");
-  // 2026-10-28 : immunités d'objet (poison, psychique, états), sur l'acteur du token.
+  // 2026-10-28: object immunities (poison, psychic, conditions), on the token's actor.
   const imm = await until(() => trap.actor?.system.traits.di.value.has?.("psychic") && trap.actor.system.traits.ci.value.has?.("charmed"));
   b.expect(imm && trap.actor.system.traits.di.value.has("poison") && !trap.actor.system.traits.ci.value.has("invisible"),
     `immunités d'objet : ${[...trap.actor.system.traits.di.value].join(", ")} / ${[...trap.actor.system.traits.ci.value].length} états`);
@@ -339,7 +339,7 @@ async function tokenTrap(b) {
   const hp0 = trap.actor.system.attributes.hp.value;
   await trap.actor.applyDamage([{ value: 5, type: "psychic" }, { value: 5, type: "poison" }]);
   b.expect(trap.actor.system.attributes.hp.value === hp0, `5 psychiques + 5 poison : PV inchangés (${hp0} → ${trap.actor.system.attributes.hp.value})`);
-  // 2026-10-28 : dessiné au plus à `objectSize` % de sa case.
+  // 2026-10-28: drawn at most at `objectSize`% of its square.
   const max = setting("objectSize") / 100;
   const m = trap.object?.mesh;
   if ( m && !trap.object.hasDynamicRing ) b.expect((Math.abs(m.width) <= (max * b.G) + 1) && (Math.abs(m.height) <= (max * b.G) + 1),
@@ -352,20 +352,20 @@ async function tokenTrap(b) {
     b.expect(!menu.labels.some(l => /suivre|follow|voler|pickpocket/i.test(l)), `menu du piège sans « Suivre » ni « Voler » : ${menu.labels.join(" | ")}`);
     b.expect(gmTrapEntries(trapHandle(trap)).length >= 5, "entrées du MJ sur le token piège");
   }
-  // Le chemin du moteur ne le contourne pas et peut finir sur sa case (intangible).
+  // The engine's path does not go around it and can end on its square (intangible).
   const plan = await engine?.mcp?.plan?.({ tokenId: walker.id, point: b.center(5, 1), maxCost: 999 });
   if ( plan ) {
     const ends = plan.waypoints?.at(-1);
     const via = (plan.waypoints ?? []).some(w => (Math.abs(w.x - b.pt(3, 1).x) < 2) && (Math.abs(w.y - b.pt(3, 1).y) < 2));
     b.expect(!!ends, `chemin trouvé à travers le piège (${plan.waypoints?.length ?? 0} points${via ? ", par sa case" : ""})`);
   }
-  // On marche dessus : il part.
+  // One steps on it: it goes off.
   const h = () => trapHandle(trap);
   await b.moveTo(walker, 3, 1);
   b.expect(await until(() => !h().trap.armed && h().trap.triggeredAt !== null, 10000), "marcher sur sa case le déclenche");
 }
 
-/** Coffre et porte piégés : ouvrir les fait partir une fois ; désamorcer. */
+/** Trapped chest and door: opening them sets them off once; disarm. */
 async function trappedThings(b) {
   const actor = await trapActor(b, "Essai piège coffre");
   if ( !actor ) { b.note("compendium du DMG 2024 absent : partie sautée"); return; }
@@ -391,7 +391,7 @@ async function trappedThings(b) {
   b.expect(t && (t.disarmed || t.armed || t.triggeredAt), `porte : ${t?.disarmed ? "désamorcée" : (t?.armed ? "raté, toujours armée" : "ratée, partie")}`);
 }
 
-/** Butin : un cadavre fouillé (trésor tiré une fois, objet pris), un objet posé au sol. */
+/** Loot: a searched corpse (treasure rolled once, object taken), an object put on the ground. */
 async function loot(b) {
   const looter = await b.token(await testCharacter(b), 0, 0);
   const victim = await b.actor({ name: "Essai cadavre", type: "npc", img: "icons/svg/skull.svg",
@@ -418,7 +418,7 @@ async function loot(b) {
   }
   b.expect(b.scene.tokens.has(corpse.id), "le token du mort reste sur la scène (abri pour le moteur)");
 
-  // Un objet posé au sol (MJ) : un tas, tuile + conteneur.
+  // An object put on the ground (GM): a pile, tile + container.
   const pack = game.packs.get("dnd5e.items");
   const torch = pack?.index.find(e => /^torch$/i.test(e.name));
   if ( torch ) {
@@ -429,14 +429,14 @@ async function loot(b) {
   } else b.note("torche du SRD introuvable : dépôt au sol non testé");
 }
 
-/** Sons (2026-10-28) : coffre ouvert (son de porte choisi, bois par défaut), serrure, fouille d'un cadavre, objet pris, tas au sol muet. */
+/** Sounds (2026-10-28): opened chest (chosen door sound, wood by default), lock, corpse search, taken object, silent ground pile. */
 async function sounds(b) {
   const looter = await b.token(await testCharacter(b), 0, 0);
   const played = since => b.sounds.slice(since).filter(s => s.broadcast).map(s => s.src);
   const wood = CONFIG.Wall.doorSounds.woodBasic;
   const windows = new Set(foundry.applications.instances.keys());
   try {
-    // Un coffre neuf : son « porte en bois » par défaut ; ouvert, il grince ; on y prend une pièce, les pièces sonnent.
+    // A new chest: its default « porte en bois » sound; opened, it creaks; one takes a coin from it, the coins sound.
     const region = await b.region({ name: "Essai coffre sonore", shapes: [b.rect(1, 0, 1, 1)],
       behaviors: [{ type: `${MODULE_ID}.container`, name: "Essai coffre sonore", system: { rolled: true } }] });
     const chest = region.behaviors.contents[0];
@@ -453,7 +453,7 @@ async function sounds(b) {
       await sleep(400);
       b.expect(played(n).some(s => /drop-coins/.test(s)), `prendre : bruit de pièces (${played(n).join(", ") || "aucun"})`);
     } else b.note("coffre sans contenu : prendre non testé");
-    // Un autre jeu de sons, et une serrure : le crochetage dit « déverrouillé » ou « résiste » avec ses sons.
+    // Another sound set, and a lock: lockpicking says « déverrouillé » or « résiste » with its sounds.
     await chest.update({ "system.sound": "metal", "system.locked": true, "system.dc": 10 });
     await sleep(300);
     n = b.sounds.length;
@@ -468,7 +468,7 @@ async function sounds(b) {
     await sleep(400);
     b.expect(!played(n).some(s => s.startsWith("sounds/doors/")), "son « Aucun » : le coffre s'ouvre en silence");
 
-    // Fouiller un cadavre : le bruissement.
+    // Searching a corpse: the rustle.
     const corpse = await b.token(await b.actor({ name: "Essai cadavre sonore", type: "npc", img: "icons/svg/skull.svg",
       system: { attributes: { hp: { value: 10, max: 10 } }, details: { type: { value: "humanoid" }, cr: 1 } } }), 3, 0);
     await corpse.actor.toggleStatusEffect("dead", { active: true, overlay: true });
@@ -478,7 +478,7 @@ async function sounds(b) {
     await sleep(400);
     b.expect(played(n).some(s => /drop-soft/.test(s)), `fouiller un cadavre : bruissement (${played(n).join(", ") || "aucun"})`);
 
-    // Un tas posé au sol n'a pas de son de coffre.
+    // A pile put on the ground has no chest sound.
     const torch = game.packs.get("dnd5e.items")?.index.find(e => /^torch$/i.test(e.name));
     if ( torch ) {
       const { region: uuid } = await requestGroundDrop(torch.uuid, b.center(5, 0));
@@ -497,14 +497,14 @@ async function search(b) {
   const seconds = Number(setting("searchDuration")) || 0;
   // The engine's roll (« One Search »), or the « ??? » card, which holds none (OBJ-56).
   const rollsOf = since => messagesAfter(since, m => (m.rolls?.length || m.getFlag(MODULE_ID, "searchRoll")) && (m.speaker?.actor === searcher.actor.id));
-  // Rien de caché autour : un jet quand même, et le verdict à la fin de la durée.
+  // Nothing hidden around: a roll all the same, and the verdict at the end of the duration.
   let since = Date.now();
   let r = await requestSearch(searcher);
   let took = (Date.now() - since) / 1000;
   b.expect(rollsOf(since).length >= 1, `rien à trouver : un jet quand même (${rollsOf(since).length})`);
   b.expect(r && !r.found, "rien à trouver : « rien de spécial »");
   b.expect((took >= seconds) && (took < seconds + 9.5), `verdict une fois la durée écoulée : ${took.toFixed(1)} s pour ${seconds} s`);
-  // Une cachette DD 1 à portée : trouvée, dans le même temps.
+  // A DC 1 hiding place within reach: found, in the same time.
   await searcher.actor.unsetFlag(MODULE_ID, "lastSearch");
   const region = await b.region({ name: "Essai cachette", shapes: [b.rect(3, 1, 1, 1)],
     behaviors: [{ type: `${MODULE_ID}.container`, name: "Essai cachette", system: { rolled: true, sound: "", hidden: { enabled: true, dc: 1, passive: 0 } } }] });
@@ -517,7 +517,7 @@ async function search(b) {
   await searcher.actor.unsetFlag(MODULE_ID, "lastSearch");
 }
 
-/** Un token d'acteur Groupe converti en conteneur par le MJ (2026-10-28) : menu, tuile, région, contenu copié, token retiré. */
+/** A Group actor token converted into a container by the GM (2026-10-28): menu, tile, region, copied contents, token removed. */
 async function groupContainer(b) {
   const looter = await b.token(await testCharacter(b), 0, 0);
   const group = await b.actor({ name: "Essai coffre groupe", type: "group", img: "icons/containers/chest/chest-worn-oak-tan.webp",
@@ -528,7 +528,7 @@ async function groupContainer(b) {
   const menu = await engine?.mcp?.menu?.({ tokenId: looter.id, targetId: token.id });
   if ( menu ) b.expect(menu.labels.some(l => /conteneur|container/i.test(l)), `menu du MJ sur le token Groupe : ${menu.labels.join(" | ")}`);
   const tm = token.object?.mesh;
-  // Position dans le repère de la scène (l'écran peut défiler entre deux mesures).
+  // Position in the scene frame (the screen may scroll between two measurements).
   const at = m => canvas.stage.toLocal(m.getGlobalPosition());
   const drawn = tm ? { w: Math.round(tm.width), h: Math.round(tm.height), x: Math.round(at(tm).x), y: Math.round(at(tm).y) } : null;
   const region = await convertGroupToken(token);
@@ -547,11 +547,11 @@ async function groupContainer(b) {
   const mesh = tile?.object?.mesh;
   if ( mesh && drawn ) {
     const now = { w: Math.round(mesh.width), h: Math.round(mesh.height), x: Math.round(at(mesh).x), y: Math.round(at(mesh).y) };
-    // Même image, réduite à `objectSize` % (le token Groupe, lui, n'était pas réduit), même centre.
+    // Same image, reduced to `objectSize`% (the Group token itself was not reduced), same centre.
     const k = setting("objectSize") / 100;
     b.expect((Math.abs(now.w - (drawn.w * k)) <= 1) && (Math.abs(now.h - (drawn.h * k)) <= 1) && (Math.abs(now.x - drawn.x) <= 1) && (Math.abs(now.y - drawn.y) <= 1),
       `même image à ${Math.round(k * 100)} %, même centre : token ${drawn.w}×${drawn.h} en ${drawn.x},${drawn.y} → tuile ${now.w}×${now.h} en ${now.x},${now.y}`);
-    // Le réglage change : la tuile se redessine aussitôt.
+    // The setting changes: the tile is redrawn at once.
     const before = setting("objectSize");
     await game.settings.set(MODULE_ID, "objectSize", 100);
     await sleep(400);
@@ -566,7 +566,7 @@ async function groupContainer(b) {
   b.expect(behavior?.system.rolled, "rien n'est tiré par-dessus (contenu du groupe)");
 }
 
-/** Fouille au clic gauche (2026-10-28) : « jamais » par défaut, « à portée », « y aller » — le curseur dit ce que le clic fera. */
+/** Left-click search (2026-10-28): « jamais » by default, « à portée », « y aller » — the cursor says what the click will do. */
 async function clickLoot(b) {
   const before = setting("clickToLoot");
   b.expect(game.settings.settings.get(`${MODULE_ID}.clickToLoot`)?.default === "off", "par défaut : jamais (clic droit)");
@@ -602,8 +602,8 @@ async function clickLoot(b) {
 }
 
 /**
- * Mécanismes (étape 13, issue darsh-loot#4) : un levier à bascule (porte, lumière, son ; retour à rebours), « une seule fois », une dalle
- * (un rat ne l'enfonce pas), un levier piégé (visible, ne part pas quand on marche dessus, part au clic, le chemin ne l'évite pas).
+ * Mechanisms (step 13, issue darsh-loot#4): a toggle lever (door, light, sound; reverse on return), « une seule fois », a plate
+ * (a rat does not press it), a booby-trapped lever (visible, does not go off when stepped on, goes off on click, the path does not avoid it).
  */
 async function mechanism(b) {
   const lights = [];
@@ -617,7 +617,7 @@ async function mechanism(b) {
       system: { label: "Essai levier", mode: "toggle", actions: [{ type: "door", mode: "open", target: door.uuid }, { type: "light", mode: "on", target: light.uuid },
         { type: "sound", mode: "play", src: SOUNDS.click, volume: 0.3 }] } }] });
     const m = () => lever.behaviors.find(x => x.type === MECHANISM_ZONE);
-    // 2026-11-06 : deux visuels — la tuile posée dans la région est trouvée seule, son image de départ sert d'image au repos.
+    // 2026-11-06: two visuals — the tile placed in the region is found by itself, its starting image serves as rest image.
     const UP = "icons/commodities/tech/lever.webp", DOWN = "icons/commodities/tech/levers-colored.webp";
     const [leverTile] = await b.scene.createEmbeddedDocuments("Tile", [{ ...b.center(1, 0), width: b.G, height: b.G, texture: { src: UP }, flags: TEST }]);
     tiles.push(leverTile.id);
@@ -650,7 +650,7 @@ async function mechanism(b) {
     await sleep(300);
     b.expect(out.did && m().system.used && !again.did, "une seule fois : sert, puis rien ne se passe");
 
-    // Une dalle : un rat ne l'enfonce pas, une créature moyenne oui.
+    // A plate: a rat does not press it, a Medium creature does.
     await door.update({ ds: CONST.WALL_DOOR_STATES.CLOSED });
     await b.region({ name: "Essai dalle", shapes: [b.rect(3, 0, 1, 1)], behaviors: [{ type: MECHANISM_ZONE, name: "Essai dalle",
       system: { label: "Essai dalle", activation: "enter", mode: "always", actions: [{ type: "door", mode: "toggle", target: door.uuid }] } }] });
@@ -662,7 +662,7 @@ async function mechanism(b) {
     await b.moveTo(walker, 3, 0);
     b.expect(await until(() => door.ds === CONST.WALL_DOOR_STATES.OPEN, 6000), "dalle : une créature moyenne l'enfonce (porte ouverte)");
 
-    // Un levier piégé : visible, ne part qu'au clic.
+    // A booby-trapped lever: visible, only goes off on click.
     const actor = await trapActor(b);
     if ( !actor ) { b.note("compendium du DMG 2024 absent : levier piégé sauté"); return; }
     const trapLever = await b.region({ name: "Essai levier piégé", shapes: [b.rect(5, 0, 1, 1)] });
@@ -689,9 +689,9 @@ async function mechanism(b) {
 
 
 /**
- * Vol par un PNJ (0.21.0, issue #5) : entrée du MJ (hors combat, puis en combat avec sa raison), objet porté impossible, échec vu de tous
- * (carte, texte flottant sur les deux tokens, son), un seul essai, réussite secrète (objet marqué volé chez le PNJ, bilan chuchoté au MJ),
- * poignée de la bourse, vrai jet caché, et l'objet repris sur le cadavre du voleur redevient honnête.
+ * Theft by an NPC (0.21.0, issue #5): the GM's entry (outside combat, then in combat with its reason), worn object impossible, failure seen by everyone
+ * (card, floating text on both tokens, sound), a single try, secret success (object marked stolen on the NPC, report whispered to the GM),
+ * handful from the purse, real hidden roll, and the object taken back from the thief's corpse becomes honest again.
  */
 async function npcTheft(b) {
   const pc = await b.token(await b.actor({ name: "Essai volé", type: "character", img: "icons/svg/mystery-man.svg",
@@ -723,7 +723,7 @@ async function npcTheft(b) {
   b.expect(sword && !sword.possible, "un objet porté ne se vole pas");
   b.expect(view.entries.find(e => e.name === "Essai gemme")?.dc >= 10, `DD affiché au MJ (${view.entries.find(e => e.name === "Essai gemme")?.dc})`);
 
-  // Échec : tout le monde le voit et l'entend.
+  // Failure: everyone sees and hears it.
   let since = Date.now() - 1;
   const fail = await npcSteal({ thief, victim: pc, itemId: item("Essai gemme").id, total: 1 });
   await sleep(500);
@@ -735,7 +735,7 @@ async function npcTheft(b) {
   const again = await npcSteal({ thief, victim: pc, itemId: item("Essai gemme").id, total: 99 });
   b.expect(again.ok === null, "un seul essai par objet et par voleur");
 
-  // Réussite : secret, l'objet passe marqué volé.
+  // Success: secret, the object becomes marked stolen.
   since = Date.now() - 1;
   const win = await npcSteal({ thief, victim: pc, itemId: item("Essai fiole").id, total: 99 });
   await sleep(500);
@@ -747,17 +747,17 @@ async function npcTheft(b) {
   b.expect(!feedbackAfter(since).length && after.some(m => m.getFlag(MODULE_ID, "npcStole") && m.whisper.length),
     "réussite : aucune carte publique, bilan chuchoté au MJ");
 
-  // Bourse : une poignée (10 à 40 %).
+  // Purse: a handful (10 to 40%).
   const coins = await npcSteal({ thief, victim: pc, itemId: "coins", total: 99 });
   const left = pc.actor.system.currency.gp;
   b.expect(coins.ok === true && (left >= 60) && (left <= 90), `bourse : une poignée prise (il reste ${left} po sur 100)`);
   b.expect((coins.what ?? []).join() === `${100 - left} ${CONFIG.DND5E.currencies.gp?.abbreviation ?? "gp"}`, `bourse : le bilan dit ce qui est pris (${(coins.what ?? []).join(", ")})`);
 
-  // Un vrai jet caché : le verdict suit le total et le DD.
+  // A real hidden roll: the verdict follows the total and the DC.
   const real = await npcSteal({ thief, victim: pc, itemId: item("Essai bague").id });
   b.expect((real.ok === true) === (real.total >= real.dc), `vrai jet : ${real.total} contre DD ${real.dc} → ${real.ok ? "réussi" : "raté"}`);
 
-  // L'objet repris sur le cadavre du voleur redevient honnête.
+  // The object taken back from the thief's corpse becomes honest again.
   await thief.actor.toggleStatusEffect("dead", { active: true, overlay: true });
   await sleep(500);
   await requestTake(corpseSource(thief), pc, { itemIds: [got.id] });
@@ -1447,7 +1447,7 @@ const PARTS = { "portes-secretes": [ownSearch(secretDoors), 9, 3], "piege-zone":
   "share-coins": [shareCoinsPart, 7, 3], "partial-take": [partialTake, 4, 2],
   "drop-coins": [dropCoinsPart, 8, 3], give: [givePart, 9, 2], "tile-follow": [tileFollow, 6, 4] };
 
-/** Une partie (ou la liste). Rend `{ part, checks, error }`. */
+/** A part (or the list). Returns `{ part, checks, error }`. */
 export async function selftest({ part=null }={}) {
   if ( !game.user.isGM ) throw new Error("GM only");
   if ( !part ) return { parts: Object.keys(PARTS) };
@@ -1457,7 +1457,7 @@ export async function selftest({ part=null }={}) {
   const scene = canvas.scene;
   const b = bench(scene, freeArea(scene, w, h));
   let error = null;
-  // Les sons joués pendant la partie (diffusés ou non), relevés sans les empêcher.
+  // The sounds played during the part (broadcast or not), recorded without preventing them.
   const Audio = foundry.audio.AudioHelper;
   const play = Audio.play;
   Audio.play = function(data, socketOptions) { b.sounds.push({ src: data?.src, broadcast: !!socketOptions }); return play.call(this, data, socketOptions); };

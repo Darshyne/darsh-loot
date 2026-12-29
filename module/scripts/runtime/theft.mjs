@@ -1,11 +1,11 @@
 /**
- * Vol à la tire (SPEC §3.3). Le joueur lance son test d'Escamotage (dés visibles, sans dialogue) ; le MJ calcule le DD
- * (Perception passive de la victime, ou son jet si elle est sur ses gardes, majorée par la valeur et le poids — le DD
- * exact n'est jamais montré), tranche, déplace l'objet marqué volé, ou fait repérer le voleur.
- * Hors combat, au contact (réglage de portée), un seul essai par objet et par voleur.
+ * Pickpocketing (SPEC §3.3). The player rolls their Sleight of Hand check (visible dice, without dialog); the GM computes the DC
+ * (the victim's passive Perception, or their roll if they are on their guard, raised by value and weight — the exact
+ * DC is never shown), decides, moves the object marked stolen, or has the thief spotted.
+ * Outside combat, at contact (reach setting), a single try per object and per thief.
  *
- * 0.21.0 (issue #5) : réglage `pickpocket` (activé / coupé / accord du MJ), entrée visible en combat avec sa raison, et le vol par un
- * PNJ du MJ sur un personnage (`npcSteal`, jet caché, réussite secrète, échec vu et entendu de tous).
+ * 0.21.0 (issue #5): setting `pickpocket` (enabled / disabled / GM consent), entry visible in combat with its reason, and theft by a
+ * GM's NPC from a character (`npcSteal`, hidden roll, secret success, failure seen and heard by everyone).
  */
 import { MODULE_ID, loc, setting, sceneSetting, log } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -26,13 +26,13 @@ import { NpcStealWindow } from "../apps/npc-steal-window.mjs";
 
 const STEAL_QUERY = `${MODULE_ID}.steal`;
 const APPROVAL_QUERY = `${MODULE_ID}.stealApproval`;
-/** Le MJ a une minute pour répondre ; un accord vaut dix minutes pour ce voleur et cette victime. */
+/** The GM has one minute to answer; a consent is valid for ten minutes for this thief and this victim. */
 const APPROVAL_MS = 60000;
 const APPROVAL_VALID_MS = 10 * 60000;
 const escape = s => foundry.utils.escapeHTML(String(s ?? ""));
 const gmIds = () => game.users.filter(u => u.isGM).map(u => u.id);
 
-/** Accords du MJ en cours (chez le MJ actif, en mémoire) : `voleur|victime` → fin de validité. */
+/** Pending GM consents (on the active GM's side, in memory): `thief|victim` → end of validity. */
 const approvals = new Map();
 const approvalKey = (thiefActorId, victimUuid) => `${thiefActorId}|${victimUuid}`;
 function approved(thiefActorId, victimUuid) {
@@ -40,7 +40,7 @@ function approved(thiefActorId, victimUuid) {
   return !!until && (until > Date.now());
 }
 
-/** Un refus du menu : notification et texte flottant au-dessus de son token (chez soi). */
+/** A menu refusal: notification and floating text above one's token (on one's own side). */
 function refuse(token, text) {
   ui.notifications.warn(text);
   engineNotice(token, text, "refused");
@@ -48,12 +48,12 @@ function refuse(token, text) {
 }
 
 /**
- * Tenter de voler un objet (ou la bourse, `"coins"`) dans les poches de la source.
+ * Attempt to steal an object (or the purse, `"coins"`) from the source's pockets.
  * @returns {Promise<{ ok: boolean }|null>}
  */
 export async function requestSteal(source, thief, itemId) {
   if ( game.combat?.started ) return ui.notifications.warn(loc("Steal.InCombat"));
-  // 0.21.0 : coupé, le joueur ne lance même pas son dé (le MJ refuserait de toute façon).
+  // 0.21.0: disabled, the player does not even roll their die (the GM would refuse anyway).
   if ( !game.user.isGM && (pickpocketMode(setting("pickpocket")) === "off") ) return ui.notifications.warn(loc("Steal.Disabled"));
   // Lot 0 (audit of 2026-11-26, defect 8): the GM's agreements live in the memory of the GM client. One lost since the pockets
   // were opened (the GM reloaded, another GM took over, the ten minutes ran out) used to refuse the theft **after** the dice had
@@ -67,10 +67,10 @@ export async function requestSteal(source, thief, itemId) {
   const rolls = await thief.actor.rollSkill({ skill: "slt" }, { configure: false });
   const total = rolls?.[0]?.total;
   if ( total === undefined ) return null;
-  // 0.17.2 (règles DAS du 2026-10-27) : le verdict n'arrive qu'après la fin des dés 3D.
+  // 0.17.2 (DAS rules of 2026-10-27): the verdict only arrives after the 3D dice have ended.
   await waitForDice(newRollMessage(known));
   const result = await askGM(STEAL_QUERY, handleSteal, { source: sourceRef(source), looter: thief.uuid, itemId, total });
-  // Réussi : discret par nature — le voleur seul voit et entend (le MJ a le message de `announce`). Raté : chez tous (`caught`).
+  // Success: discreet by nature — only the thief sees and hears (the GM has the `announce` message). Failure: for everyone (`caught`).
   if ( result?.ok === true ) {
     ui.notifications.info(loc("Steal.SuccessWhat", { what: result.what }));
     engineNotice(thief, loc("Steal.FloatStolen"), "gain");
@@ -94,7 +94,7 @@ async function handleSteal(payload, { user }) {
   const victim = source.doc;
   if ( (source.kind !== "pocket") || !livingNPC(victim) ) throw new Error(loc("Refus.Introuvable"));
   if ( game.combat?.started ) throw new Error(loc("Steal.InCombat"));
-  // 0.21.0 (issue #5) : le réglage se vérifie chez le MJ — un joueur ne passe pas outre par une macro.
+  // 0.21.0 (issue #5): the setting is checked on the GM side — a player cannot get past it with a macro.
   if ( !user.isGM ) {
     const mode = pickpocketMode(setting("pickpocket"));
     if ( mode === "off" ) throw new Error(loc("Steal.Disabled"));
@@ -146,10 +146,10 @@ function whisperStolen(looter, what) {
     speaker: ChatMessage.implementation.getSpeaker({ token: looter }), flags: { [MODULE_ID]: { stolenWhat: true } } });
 }
 
-/** Raté : la victime s'en aperçoit — elle devient méfiante, le MJ est prévenu, et, selon le réglage, elle devient hostile. */
+/** Failure: the victim notices — they become wary, the GM is warned, and, depending on the setting, they become hostile. */
 async function caught(victim, thief, total, dc) {
   await victim.actor.setFlag(MODULE_ID, "alert", true);
-  // 0.17.2 (règles DAS du 2026-10-27) : le vol raté se voit et s'entend chez tous.
+  // 0.17.2 (DAS rules of 2026-10-27): the failed theft is seen and heard by everyone.
   await feedbackCard(thief, loc("Steal.CaughtCard", { thief: thief.name, victim: victim.name }), { kind: "refused", icon: "fa-solid fa-hand",
     sound: SOUNDS.failure, float: loc("Steal.FloatCaught") });
   if ( setting("theftHostile") ) await victim.update({ disposition: CONST.TOKEN_DISPOSITIONS.HOSTILE });
@@ -161,9 +161,9 @@ async function caught(victim, thief, total, dc) {
   });
 }
 
-/* ---- accord du MJ (réglage « Accord du MJ ») ---- */
+/* ---- GM consent (« Accord du MJ » setting) ---- */
 
-/** Chez le MJ : une fenêtre Accepter / Refuser, refusée d'elle-même au bout d'une minute. Rend true si le MJ accepte. */
+/** On the GM side: an Accept / Refuse window, refused by itself after one minute. Returns true if the GM accepts. */
 function askApproval(text) {
   return new Promise(resolve => {
     let done = false;
@@ -197,7 +197,7 @@ async function handleApproval(payload, { user }) {
   return { ok };
 }
 
-/** Les contrôles d'une demande d'accord : un PNJ vivant, un personnage du joueur, le réglage pas coupé (la distance viendra après). */
+/** The checks of a consent request: a living NPC, a character of the player, the setting not disabled (distance comes later). */
 function checkSourceForApproval({ source: ref, looter: looterUuid }, user) {
   const thief = fromUuidSync(looterUuid, { strict: false });
   const victim = fromUuidSync(ref?.uuid, { strict: false });
@@ -209,7 +209,7 @@ function checkSourceForApproval({ source: ref, looter: looterUuid }, user) {
   return pocketSource(victim);
 }
 
-/** Le joueur choisit « Voler » : accord du MJ s'il le faut, puis y aller et ouvrir les poches. */
+/** The player chooses « Voler »: the GM's consent if needed, then go there and open the pockets. */
 async function startPickpocket(target, token, visit) {
   const source = pocketSource(target);
   if ( !game.user.isGM && (pickpocketMode(setting("pickpocket")) === "approval") ) {
@@ -221,14 +221,14 @@ async function startPickpocket(target, token, visit) {
   return visit(source, token);
 }
 
-/** Avant d'ouvrir la fenêtre des poches : le trésor de la victime (pièces, poches) est tiré, comme à sa mort. */
+/** Before opening the pockets window: the victim's treasure (coins, pockets) is rolled, as on their death. */
 export function preparePocket(source) {
   return ensureRolled(source.doc);
 }
 
-/* ---- 0.21.0 (issue #5) : un PNJ vole un personnage ---- */
+/* ---- 0.21.0 (issue #5): an NPC steals from a character ---- */
 
-/** Un refus de `npcSteal` : avertissement (jamais une erreur : les scénarios comptent les erreurs de console). */
+/** A refusal of `npcSteal`: warning (never an error: scenarios count console errors). */
 function npcRefusal(reason) {
   log.warn("npcSteal refused:", reason);
   ui.notifications.warn(reason);
@@ -236,13 +236,13 @@ function npcRefusal(reason) {
 }
 
 /**
- * MJ : un PNJ tente de voler un personnage. Escamotage du PNJ en jet secret (aucun message de jet ; les dés 3D chez le MJ seul), contre la Perception passive du
- * personnage majorée par la valeur et le poids de l'objet (core/theft.mjs). Réussite : l'objet passe au PNJ marqué volé (la bourse : une
- * poignée, 1d4 × 10 % de chaque pièce), le MJ seul est prévenu (le joueur aussi avec le réglage `npcTheftNotice`). Échec : carte, texte
- * flottant au-dessus des deux tokens, ping et son, chez tous. Un seul essai par objet et par voleur ; une arme d'une ligne à la fois.
- * Prévue pour être appelée aussi par un module voisin (une IA de PNJ) : `allowCombat` pour un vol en combat, `total` pour un jet déjà fait.
+ * GM: an NPC tries to steal from a character. NPC Sleight of Hand as a secret roll (no roll message; the 3D dice on the GM side only), against the character's
+ * passive Perception raised by the value and weight of the object (core/theft.mjs). Success: the object goes to the NPC marked stolen (the purse: a
+ * handful, 1d4 × 10% of each coin), only the GM is told (the player too with the `npcTheftNotice` setting). Failure: card, floating
+ * text above both tokens, ping and sound, for everyone. A single try per object and per thief; one line's weapon at a time.
+ * Meant to be called also by a neighbouring module (an NPC AI): `allowCombat` for a theft in combat, `total` for a roll already made.
  * @param {{ thief: TokenDocument, victim: TokenDocument, itemId?: string, allowCombat?: boolean, total?: number, silent?: boolean }} options
- *   itemId : id d'un objet du personnage, "coins" pour la bourse, "random" (défaut) pour un objet possible au hasard.
+ *   itemId: id of an object of the character, "coins" for the purse, "random" (default) for a random possible object.
  * @returns {Promise<{ ok: boolean|null, itemId?: string, dc?: number, total?: number, what?: string[], reason?: string }>}
  */
 export async function npcSteal({ thief, victim, itemId="random", allowCombat=false, total=null }={}) {
@@ -265,7 +265,7 @@ export async function npcSteal({ thief, victim, itemId="random", allowCombat=fal
   if ( itemId === "coins" ) {
     const percent = 10 * (await new Roll("1d4").evaluate({ allowInteractive: false })).total;
     handful = purseHandful(actor.system.currency, percent);
-    // Quelques pièces seulement : la poignée en prend une de la première sorte présente.
+    // Only a few coins: the handful takes one of the first kind present.
     if ( !Object.keys(handful).length ) {
       const first = coinsOf(actor.system.currency)[0];
       if ( first ) handful = { [first.key]: 1 };
@@ -275,11 +275,11 @@ export async function npcSteal({ thief, victim, itemId="random", allowCombat=fal
   if ( dc === null ) return npcRefusal(loc("Steal.Impossible"));
 
   if ( total === null ) {
-    // Jet secret sans message (un jet « MJ seul » se voit quand même chez les joueurs, masqué) : le total va dans le bilan du MJ.
+    // Secret roll without a message (a « MJ seul » roll still shows to players, masked): the total goes into the GM's report.
     const rolls = await thief.actor.rollSkill({ skill: "slt" }, { configure: false }, { create: false });
     total = rolls?.[0]?.total;
     if ( total === undefined ) return { ok: null, reason: "no roll" };
-    // Règle DAS : le verdict attend la fin des dés 3D, qui roulent chez le MJ seul.
+    // DAS rule: the verdict waits for the 3D dice to end, which roll on the GM side only.
     await showDiceLocally(rolls[0]);
   }
   total = Number(total);
@@ -306,7 +306,7 @@ export async function npcSteal({ thief, victim, itemId="random", allowCombat=fal
     what = (await transfer(actor, thief.actor, { itemIds: [itemId], stolen, ...stolenShare(target) })).names;
     await reopenLine(actor, thiefId, target);
   }
-  // Réussi : discret. Le MJ seul entend les pièces et lit le bilan ; le joueur ne l'apprend qu'avec le réglage.
+  // Success: discreet. Only the GM hears the coins and reads the report; the player only learns of it with the setting.
   landingSound("coins");
   ChatMessage.implementation.create({ whisper: gmIds(), speaker, flags: { [MODULE_ID]: { npcStole: true } },
     content: `<p>${escape(loc("Chat.NpcStole", { thief: thief.name, victim: victim.name, what: what.join(", "), total, dc }))}</p>` });
@@ -319,7 +319,7 @@ export async function npcSteal({ thief, victim, itemId="random", allowCombat=fal
   return { ok, itemId, dc, total, what };
 }
 
-/** MJ : y aller avec le PNJ s'il est trop loin, puis ouvrir les poches du personnage (fenêtre du MJ, DD exacts). */
+/** GM: go there with the NPC if it is too far, then open the character's pockets (GM's window, exact DCs). */
 export async function visitVictim(victim, thief) {
   const source = victimSource(victim);
   if ( canApproach() && (source.distance(thief) > sceneSetting("reach", thief.parent)) ) await approachSource(source, thief);
@@ -332,18 +332,18 @@ export function registerTheft() {
 }
 
 /**
- * Le menu contextuel (menu du moteur, hook `tokenMenu`) :
- *  - joueur : « Voler » sur un PNJ vivant qu'on ne possède pas, pour le personnage en main — décision utilisateur du 2026-10-06 : le
- *    vol quitte Alt + clic, Alt étant la touche de surbrillance (§3.12) et celle d'avantage de l'attaque au clic du moteur. `visit` : y
- *    aller d'abord si l'on est trop loin, puis ouvrir les poches (runtime/open.mjs) ;
- *  - MJ (0.21.0) : « Voler à … » sur un personnage, quand le token en main est un PNJ vivant.
- * En combat, l'entrée reste visible avec sa raison (issue #5 : un joueur ne la trouvait pas) ; réglage coupé : pas d'entrée joueur.
+ * The context menu (the engine's menu, `tokenMenu` hook):
+ *  - player: « Voler » on a living NPC one does not own, for the character in hand — user decision of 2026-10-06: the
+ *    theft leaves Alt + click, Alt being the highlight key (§3.12) and the engine's click-attack advantage key. `visit`: go
+ *    there first if too far, then open the pockets (runtime/open.mjs);
+ *  - GM (0.21.0): « Voler à … » on a character, when the token in hand is a living NPC.
+ * In combat, the entry stays visible with its reason (issue #5: a player did not find it); setting disabled: no player entry.
  */
 export function registerTheftMenu(visit) {
   route(TOKEN_MENU_HOOK, "menu: Pickpocket", (entries, { token, target }) => {
     if ( !token?.actor || !target || (target === token) ) return;
     const inCombat = !!game.combat?.started;
-    // MJ : son PNJ vole un personnage.
+    // GM: their NPC steals from a character.
     if ( game.user.isGM && (token.actor.type === "npc") && livingNPC(token) && livingPC(target) ) {
       const label = loc("Steal.MenuNpc", { name: target.name });
       if ( inCombat ) entries.push({ icon: "fa-solid fa-hand", label: loc("Steal.MenuCombat", { label }), run: () => refuse(token, loc("Steal.InCombat")) });
@@ -351,8 +351,8 @@ export function registerTheftMenu(visit) {
       return;
     }
     if ( !livingNPC(target) || target.isOwner ) return;
-    // Jamais une créature invoquée (familier, invocation) : dnd5e la marque de l'item qui l'a appelée (`flags.dnd5e.summon.origin`,
-    // documents/activity/summon.mjs:145) — 0.14.1, retour de séance : « Voler » s'offrait sur le familier d'un joueur.
+    // Never a summoned creature (familiar, summon): dnd5e marks it with the item that called it (`flags.dnd5e.summon.origin`,
+    // documents/activity/summon.mjs:145) — 0.14.1, session feedback: « Voler » was offered on a player's familiar.
     if ( target.actor?.getFlag("dnd5e", "summon.origin") ) return;
     const state = stealMenuState({ mode: setting("pickpocket"), inCombat });
     if ( state === "hidden" ) return;

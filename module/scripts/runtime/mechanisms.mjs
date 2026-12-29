@@ -1,15 +1,15 @@
 /**
- * Mécanismes (étape 13, SPEC §3.13 ; issue darsh-loot#4) : leviers, boutons, dalles.
+ * Mechanisms (step 13, SPEC §3.13; issue darsh-loot#4): levers, buttons, plates.
  *
- * - **Actionner** une région, c'est faire partir d'un même geste ce qu'elle porte : ses « DAS · Mécanisme » réglés pour le clic, et les
- *   « DAS · Piège » dont elle est le déclencheur au clic (un levier piégé). Chez le joueur d'abord : un piège **repéré** demande
- *   « Désamorcer / Actionner quand même / Renoncer » (`trapGate`) ; puis la requête au MJ actif, qui refait les contrôles (personnage à
- *   lui, à portée, zone pas cachée ; en combat, l'action Utiliser décomptée par le moteur), donne le retour à toute la table (son, texte
- *   flottant, carte) et fait les actions.
- * - Une **dalle** (mécanisme réglé pour l'entrée) part quand un token y entre, comme un piège : assez grand, pas en vol au-dessus.
- * - Les **actions** sont faites par le MJ actif, le joueur n'obtient aucun droit de plus : porte (ouvrir, fermer, basculer, verrouiller,
- *   déverrouiller), lumière (allumer, éteindre, basculer), tuile (montrer, cacher, basculer), son (joué pour tous), piège (le faire
- *   partir), macro (chez le MJ, ou chez celui qui actionne). À bascule, le retour inverse chaque action ; un piège ne repart pas.
+ * - **Operating** a region is setting off with a single gesture what it carries: its « DAS · Mécanisme » set for the click, and the
+ *   « DAS · Piège » it is the click trigger of (a booby-trapped lever). On the player's side first: a **spotted** trap asks
+ *   « Désamorcer / Actionner quand même / Renoncer » (`trapGate`); then the query to the active GM, who redoes the checks (their own
+ *   character, within reach, area not hidden; in combat, the Use action counted by the engine), gives feedback to the whole table (sound, floating
+ *   text, card) and performs the actions.
+ * - A **plate** (mechanism set for entry) goes off when a token enters it, like a trap: big enough, not flying above.
+ * - The **actions** are done by the active GM, the player gets no extra rights: door (open, close, toggle, lock,
+ *   unlock), light (light up, put out, toggle), tile (show, hide, toggle), sound (played for all), trap (set it
+ *   off), macro (on the GM side, or on the side of whoever operates). When toggling, the return reverses each action; a trap does not go off again.
  */
 import { MODULE_ID, loc, log, sceneSetting, sentence } from "../shared.mjs";
 import { askGM } from "./take.mjs";
@@ -30,17 +30,17 @@ import { bigEnough } from "../core/traps.mjs";
 
 const ACTUATE_QUERY = `${MODULE_ID}.actuate`;
 const MACRO_QUERY = `${MODULE_ID}.mechanismMacros`;
-/** Émis chez le MJ actif après un actionnement : `{ region, mechanisms, traps, looter, via }`, pour un module d'animation. */
+/** Emitted on the active GM's side after an operation: `{ region, mechanisms, traps, looter, via }`, for an animation module. */
 const ACTUATED_HOOK = `${MODULE_ID}.mechanismActuated`;
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
-/** Les mécanismes actifs de cette région qui partent de cette façon (« click » ou « enter »). */
+/** The active mechanisms of this region that go off this way ("click" or "enter"). */
 export function mechanismsOn(region, how="click") {
   return (region?.behaviors ?? []).filter(b => (b.type === MECHANISM_ZONE) && !b.disabled && activatesOn(b.system.activation, how));
 }
 
-/** La région s'actionne-t-elle d'un clic (un mécanisme réglé pour le clic, ou un levier piégé) ? */
+/** Is the region operated by a click (a mechanism set for the click, or a booby-trapped lever)? */
 export function clickable(region) {
   return !!region && (mechanismsOn(region, "click").length > 0 || clickTrapsOn(region).length > 0);
 }
@@ -58,7 +58,7 @@ export function actuatedName(region, { gm=game.user.isGM }={}) {
   return m?.system.label || (m && !holdsTrap(region) && m.system.displayName) || loc("Mechanism.ThisLever");
 }
 
-/** Les pièges que les mécanismes de cette région feront partir à l'aller (action « piège »). */
+/** The traps that this region's mechanisms will set off on the way out (« piège » action). */
 function targetedTraps(mechanisms) {
   const out = [];
   for ( const b of mechanisms ) {
@@ -74,12 +74,12 @@ function targetedTraps(mechanisms) {
 }
 
 /* -------------------------------------------- */
-/*  Actionner (chez le joueur)                  */
+/*  Operate (on the player's side)              */
 /* -------------------------------------------- */
 
 /**
- * Actionner cette région pour ce personnage (null : le MJ sans token). Un piège repéré demande d'abord ; rend le résultat du MJ, ou
- * null (renoncé, refusé).
+ * Operate this region for this character (null: the GM without a token). A spotted trap asks first; returns the GM's result, or
+ * null (given up, refused).
  * @param {RegionDocument} region
  * @param {TokenDocument|null} looter
  */
@@ -89,7 +89,7 @@ export async function actuate(region, looter=null) {
   const traps = clickTrapsOn(region);
   if ( !mechanisms.length && !traps.length ) return null;
   if ( !looter && !game.user.isGM ) { ui.notifications.warn(loc("Window.NoLooter")); return null; }
-  // Un piège repéré et armé : désamorcer, actionner quand même, ou renoncer. Désamorcé à l'instant, il ne part plus.
+  // A spotted and armed trap: disarm, operate anyway, or give up. Disarmed just now, it no longer goes off.
   if ( looter ) {
     for ( const h of [...traps, ...targetedTraps(mechanisms)] ) {
       if ( !anyKnown(h) || !trapArmed(h) ) continue;
@@ -102,14 +102,14 @@ export async function actuate(region, looter=null) {
 }
 
 /* -------------------------------------------- */
-/*  Chez le MJ                                  */
+/*  On the GM side                              */
 /* -------------------------------------------- */
 
-/** Le token est-il dans le combat en cours ? */
+/** Is the token in the current combat? */
 const fighting = token => (game.combat?.started === true) && game.combat.combatants.some(c => c.tokenId === token?.id);
 
 async function handleActuate({ region: regionUuid, looter: looterUuid }, { user }) {
-  // Une requête ne vient que d'un clic (ou du menu) : l'entrée d'un token est jugée par le MJ lui-même (`onEnter`).
+  // A query only comes from a click (or from the menu): a token's entry is judged by the GM themselves (`onEnter`).
   const via = "click";
   const region = fromUuidSync(regionUuid ?? "", { strict: false });
   if ( region?.documentName !== "Region" ) throw new Error(loc("Refus.Introuvable"));
@@ -124,7 +124,7 @@ async function handleActuate({ region: regionUuid, looter: looterUuid }, { user 
     const needsReach = traps.length || mechanisms.some(b => b.system.reach);
     if ( needsReach && (regionDistance(looter, region) > sceneSetting("reach", looter.parent)) ) throw new Error(loc("Refus.Loin"));
   }
-  // En combat, actionner un levier est l'action Utiliser (PHB 2024) : le moteur dit si elle est possible et la décompte.
+  // In combat, operating a lever is the Use action (PHB 2024): the engine says whether it is possible and counts it.
   const combat = looter && fighting(looter);
   if ( combat ) {
     const issues = engineBudgetIssues(looter.actor, "action");
@@ -136,14 +136,14 @@ async function handleActuate({ region: regionUuid, looter: looterUuid }, { user 
 }
 
 /**
- * Chez le MJ actif : le retour (son, texte flottant, carte) puis les mécanismes et les pièges. Rend `{ did, fired, macros }` — `macros` :
- * celles à lancer chez celui qui actionne.
+ * On the active GM's side: the feedback (sound, floating text, card) then the mechanisms and the traps. Returns `{ did, fired, macros }` — `macros`:
+ * those to run on the side of whoever operates.
  */
 async function actuateHere(region, looter, { mechanisms, traps, via }) {
   const plans = mechanisms.map(b => ({ b, plan: actuation(b.system) }));
   const armed = traps.filter(h => trapArmed(h));
   const did = plans.some(p => p.plan.run) || (armed.length > 0);
-  // Règle DAS : un retour visible et audible de tous, avant ce qui suit.
+  // DAS rule: feedback visible and audible to everyone, before what follows.
   const sound = plans.find(p => p.b.system.sound)?.b.system.sound || (did ? SOUNDS.lever : SOUNDS.nothing);
   const names = { name: looter?.name ?? "", thing: actuatedName(region, { gm: false }) };
   if ( looter ) {
@@ -169,8 +169,8 @@ async function actuateHere(region, looter, { mechanisms, traps, via }) {
 }
 
 /**
- * 2026-11-06 (demande de l'utilisateur : deux visuels pour un levier) : la tuile du mécanisme — celle qui est choisie, sinon celle de
- * l'outil « tuile → zone » (`flags.darsh-loot.tile` de la région), sinon la première tuile posée dans la région.
+ * 2026-11-06 (user request: two visuals for a lever): the mechanism's tile — the one chosen, otherwise the one of
+ * the « tuile → zone » tool (the region's `flags.darsh-loot.tile`), otherwise the first tile placed in the region.
  */
 export function mechanismTile(behavior) {
   const chosen = behavior.system.tile ? fromUuidSync(behavior.system.tile, { strict: false }) : null;
@@ -180,16 +180,16 @@ export function mechanismTile(behavior) {
   return linked ?? (region ? tilesIn(region)[0] : null) ?? null;
 }
 
-/** Les deux images du levier : celles réglées ; sans image au repos, celle que la tuile avait avant le premier actionnement. */
+/** The lever's two images: those set; without a rest image, the one the tile had before the first operation. */
 function leverImages(behavior) {
   return { imageOn: behavior.system.imageOn || "", imageOff: behavior.system.imageOff || behavior.getFlag(MODULE_ID, "imageOff") || "" };
 }
 
-/** Mettre la tuile du levier à l'image de cette position (rien sans image pour elle). */
+/** Set the lever's tile to the image of this position (nothing without an image for it). */
 async function showLever(behavior, active) {
   const tile = mechanismTile(behavior);
   if ( !tile ) return;
-  // Pas d'image au repos réglée : l'image de départ de la tuile est gardée, pour y revenir.
+  // No rest image set: the tile's starting image is kept, to come back to it.
   if ( !behavior.system.imageOff && behavior.system.imageOn && !behavior.getFlag(MODULE_ID, "imageOff") && tile.texture?.src ) {
     await behavior.setFlag(MODULE_ID, "imageOff", tile.texture.src);
   }
@@ -223,8 +223,8 @@ async function tryHeldDoors(plans, looter) {
 }
 
 /**
- * Un mécanisme : son nouvel état, l'image de sa tuile, puis ses actions (à rebours au retour d'une bascule). Rend les macros à lancer
- * chez celui qui actionne. Une action qui échoue (cible supprimée) n'arrête pas les autres.
+ * A mechanism: its new state, its tile's image, then its actions (in reverse on a toggle coming back). Returns the macros to run
+ * on the side of whoever operates. A failing action (deleted target) does not stop the others.
  */
 async function runMechanism(behavior, plan, looter, opened) {
   const system = behavior.system;
@@ -246,14 +246,14 @@ async function runMechanism(behavior, plan, looter, opened) {
   return { macros };
 }
 
-/** Une action, chez le MJ actif. Rend `{ macro }` pour une macro à lancer chez celui qui actionne. */
+/** An action, on the active GM's side. Returns `{ macro }` for a macro to run on the side of whoever operates. */
 async function runAction(action, mode, looter, scope) {
   const target = action.target ? await fromUuid(action.target) : null;
   switch ( action.type ) {
     case "door": {
       if ( (target?.documentName !== "Wall") || !(Number(target.door) > 0) ) throw new Error(`no door ${action.target}`);
       const change = doorChange(mode, target.ds, CONST.WALL_DOOR_STATES);
-      // Une porte sans son du cœur : le cliquetis de la serrure (règle DAS : toute action s'entend).
+      // A door without a core sound: the click of the lock (DAS rule: every action is heard).
       if ( change && !target.doorSound ) playForAll(SOUNDS.use, 0.6);
       if ( change ) await target.update(change, looter ? { [DOOR_FOR]: looter.uuid } : {});
       return (change?.ds === CONST.WALL_DOOR_STATES.OPEN) && (await heldClosed(target)) ? { held: true } : null;
@@ -288,7 +288,7 @@ async function runAction(action, mode, looter, scope) {
   return null;
 }
 
-/** Chez celui qui actionne : les macros réglées « chez celui qui actionne ». */
+/** On the side of whoever operates: the macros set « chez celui qui actionne ». */
 async function runUserMacros(uuids, looter) {
   for ( const uuid of uuids ) {
     const macro = await fromUuid(uuid);
@@ -299,8 +299,8 @@ async function runUserMacros(uuids, looter) {
 }
 
 /**
- * Chez celui qui actionne, à la demande du MJ actif (`onEnter`). Inscrit sur tous les clients : seul un MJ peut le demander
- * (journal, 2026-11-18 ; refus non forçable).
+ * On the side of whoever operates, at the request of the active GM (`onEnter`). Registered on all clients: only a GM can ask for it
+ * (journal, 2026-11-18; refusal cannot be forced).
  */
 function handleMacros({ macros=[], looter: looterUuid=null }={}, { user=null }={}) {
   if ( !user?.isGM ) {
@@ -312,10 +312,10 @@ function handleMacros({ macros=[], looter: looterUuid=null }={}, { user=null }={
 }
 
 /* -------------------------------------------- */
-/*  Dalles : l'entrée d'un token                */
+/*  Plates: a token's entry                     */
 /* -------------------------------------------- */
 
-/** Le sol de la région sous ce token (comme pour un piège) : une créature qui vole au-dessus d'une dalle ne l'enfonce pas. */
+/** The region's floor under this token (as for a trap): a creature flying above a plate does not press it. */
 function grounded(region, token) {
   const bottom = region.elevation?.bottom;
   const floor = Number.isFinite(bottom) ? bottom : (region.parent.levels?.get?.(token._source.level)?.elevation?.base ?? 0);
@@ -324,7 +324,7 @@ function grounded(region, token) {
 
 const entering = new Set();
 
-/** L'évènement du cœur : un token entre dans la région d'un mécanisme. Le MJ actif juge et actionne. */
+/** The core event: a token enters a mechanism's region. The active GM judges and operates. */
 function onEnter(behavior, event) {
   const token = event.data?.token;
   if ( !token || isTrapToken(token) || engineObjectToken(token) ) return;
@@ -333,11 +333,11 @@ function onEnter(behavior, event) {
   if ( !isActiveGM() || entering.has(behavior.uuid) ) return;
   entering.add(behavior.uuid);
   (async () => {
-    // Une dalle cachée qu'on enfonce se trouve.
+    // A hidden plate that is pressed is found.
     if ( behavior.system.hidden?.enabled && !behavior.system.hidden.found ) await behavior.update({ "system.hidden.found": true });
     const outcome = await actuateHere(behavior.region, token, { mechanisms: [behavior], traps: [], via: "enter" });
     const user = event.user;
-    // Les macros « chez celui qui actionne » : chez celui qui a fait entrer le token.
+    // Macros « chez celui qui actionne »: on the side of whoever moved the token in.
     if ( outcome.macros.length && user && !user.isSelf && user.active ) {
       await user.query(MACRO_QUERY, { macros: outcome.macros, looter: token.uuid }, { timeout: 15000 });
     } else if ( outcome.macros.length ) await runUserMacros(outcome.macros, token);
@@ -345,17 +345,17 @@ function onEnter(behavior, event) {
 }
 
 /* -------------------------------------------- */
-/*  Gestes du MJ                                */
+/*  GM gestures                                 */
 /* -------------------------------------------- */
 
-/** Remettre un mécanisme dans sa première position (pas servi, levier relevé, image d'origine), sans faire ses actions. */
+/** Put a mechanism back to its first position (not used, lever up, original image), without doing its actions. */
 export async function resetMechanism(behavior) {
   await behavior.update({ "system.active": false, "system.used": false });
   await showLever(behavior, false);
   ui.notifications.info(sentence(loc("Mechanism.ResetDone", { name: behavior.system.displayName || loc("Mechanism.ThisLever") })));
 }
 
-/** Les entrées du MJ sur les mécanismes d'une région : réinitialiser, réglages. */
+/** The GM's entries on a region's mechanisms: reset, settings. */
 export function gmMechanismEntries(region) {
   if ( !game.user.isGM ) return [];
   const out = [];
@@ -376,6 +376,6 @@ export function registerMechanismsInit() {
   CONFIG.queries[MACRO_QUERY] = handleMacros;
 }
 
-/** Pour les tests (runtime/testing.mjs) : actionner chez le MJ, sans fenêtre ni retour au joueur. */
+/** For the tests (runtime/testing.mjs): operate on the GM side, without a window or feedback to the player. */
 export const testActuate = (region, looter, via="click") => actuateHere(region, looter,
   { mechanisms: mechanismsOn(region, via), traps: (via === "click") ? clickTrapsOn(region) : [], via });

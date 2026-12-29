@@ -1,22 +1,22 @@
 /**
- * Aller fouiller (SPEC §3.9) : un clic sur un cadavre, un coffre, un tas ou des poches hors de portée fait marcher le
- * personnage jusqu'à une case d'où il l'atteint, par le chemin du **moteur de combat** (A*, portes, escaliers, budget,
- * attaques d'opportunité), puis ouvre la fenêtre à l'arrivée. Hors combat seulement (en combat, le clic est au moteur).
- * Tant que le moteur n'expose pas `api.approach` (SPEC §4), rien ne change : curseur « trop loin ».
+ * Going to search (SPEC §3.9): a click on a corpse, a chest, a pile or pockets out of reach makes the
+ * character walk to a square from which they reach it, along the **combat engine's** path (A*, doors, stairs, budget,
+ * opportunity attacks), then opens the window on arrival. Outside combat only (in combat, the click belongs to the engine).
+ * As long as the engine does not expose `api.approach` (SPEC §4), nothing changes: « trop loin » cursor.
  */
 import { sceneSetting, log } from "../shared.mjs";
 import { goalCells } from "../core/approach.mjs";
 import { engineApproach } from "../adapter/engine.mjs";
 
-/** Peut-on aller fouiller en marchant ? */
+/** Can one walk over to search? */
 export function canApproach() {
   return !!engineApproach() && !game.combat?.started;
 }
 
-/** Marcher jusqu'à portée de la source. true : arrivé à portée. */
+/** Walk within reach of the source. true: arrived within reach. */
 export async function approachSource(source, looter) {
   const approach = engineApproach();
-  // Autre scène ou autre niveau : distance infinie, on ne marche pas.
+  // Another scene or level: infinite distance, no walking.
   if ( !approach || !looter || !Number.isFinite(source.distance(looter)) ) return false;
   const scene = looter.parent;
   const size = scene.grid.size;

@@ -1,6 +1,6 @@
 /**
- * Fonctions de test exposées sous `api.mcp` : le connecteur MCP les appelle chez le MJ (`call-module-api`, verrou « Outils
- * de test » du connecteur — jamais dans le monde de production). Rien ici ne sert au jeu.
+ * Test functions exposed under `api.mcp`: the MCP connector calls them on the GM side (`call-module-api`, the connector's « Outils
+ * de test » lock — never in the production world). Nothing here is used for play.
  */
 import { MODULE_ID } from "../shared.mjs";
 import { merchantSource } from "../adapter/sources.mjs";
@@ -34,7 +34,7 @@ function tokenOf(tokenId) {
   return token;
 }
 
-/** Ce qui est chargé : version, requêtes inscrites, réglages. */
+/** What is loaded: version, registered queries, settings. */
 function status() {
   return {
     version: game.modules.get(MODULE_ID)?.version,
@@ -47,7 +47,7 @@ function status() {
   };
 }
 
-/** L'état d'un marchand : sa configuration, son étal (vu du MJ), sa caisse ; avec `looterId`, ce qu'un personnage y voit. */
+/** A merchant's state: their configuration, stall (seen by the GM), till; with `looterId`, what a character sees of it. */
 function shopState({ tokenId, looterId=null }) {
   const token = tokenOf(tokenId);
   const looter = looterId ? tokenOf(looterId) : null;
@@ -61,7 +61,7 @@ function shopState({ tokenId, looterId=null }) {
   };
 }
 
-/** Le devis d'un panier, tel que le MJ le calculerait. */
+/** The quote of a cart, as the GM would compute it. */
 function shopQuote({ tokenId, looterId, buy=[], sell=[] }) {
   const token = tokenOf(tokenId);
   const q = quote(token.actor, token, tokenOf(looterId).actor, { buy, sell });
@@ -73,19 +73,19 @@ const shopRestock = ({ tokenId }) => restock(tokenOf(tokenId).actor);
 const shopMemorize = ({ tokenId }) => memorizeStock(tokenOf(tokenId).actor);
 const shopConvert = async ({ tokenId }) => !!(await convertItemPiles(tokenOf(tokenId).actor));
 
-/** Reprend tous les marchands d'Item Piles du monde ; bilan par marchand, et leur token sur la scène affichée. */
+/** Takes over all the world's Item Piles merchants; report per merchant, and their token on the viewed scene. */
 async function shopConvertAll({ force=false }={}) {
   const report = await convertAllItemPiles({ force });
   return report.map(r => ({ ...r, till: formatPrice(r.till), token: canvas.scene?.tokens.find(t => t.actorId === r.id)?.id ?? null }));
 }
 
-/** Les marchands du monde (les nôtres), avec leur token sur la scène affichée s'ils y sont. */
+/** The world's merchants (ours), with their token on the viewed scene if they are there. */
 function shopList() {
   return game.actors.filter(a => isMerchant(a)).map(a => ({ id: a.id, name: a.name, goods: stockView(a).length,
     token: canvas.scene?.tokens.find(t => t.actorId === a.id)?.id ?? null, itemPiles: !!a.flags?.["item-piles"]?.data?.enabled }));
 }
 
-/** Ouvre chez le MJ la boutique (étal seul, ou au nom de `looterId`) ou les réglages du marchand. */
+/** Opens on the GM side the shop (stall alone, or in the name of `looterId`) or the merchant's settings. */
 async function shopOpen({ tokenId, looterId=null, config=false }) {
   const token = tokenOf(tokenId);
   if ( config ) await configureMerchant(token.actor);
@@ -93,7 +93,7 @@ async function shopOpen({ tokenId, looterId=null, config=false }) {
   return { shops: ShopWindow.open.size, configs: MerchantConfig.open.size };
 }
 
-/** Ferme les fenêtres de boutique et de réglages ouvertes chez le MJ. */
+/** Closes the shop and settings windows open on the GM side. */
 async function shopClose() {
   const apps = [...ShopWindow.open.values(), ...MerchantConfig.open.values()];
   for ( const app of apps ) await app.close();
@@ -109,7 +109,7 @@ function regionOf(regionId) {
   return region;
 }
 
-/** La forme qu'aurait la zone d'une tuile : contour tracé ou rectangle, nombre de points, boîte englobante. */
+/** The shape a tile's area would have: traced outline or rectangle, number of points, bounding box. */
 function zoneShape({ tileId }) {
   const tile = canvas.scene?.tiles.get(tileId);
   if ( !tile ) throw new Error(`tile ${tileId} is not on the viewed scene`);
@@ -119,7 +119,7 @@ function zoneShape({ tileId }) {
     tile: { x: tile.x, y: tile.y, width: tile.width, height: tile.height, anchor: [tile.texture.anchorX, tile.texture.anchorY] } };
 }
 
-/** Crée la zone d'une tuile comme le bouton du HUD, marquée d'essai (`flags.darsh-loot.test`). */
+/** Creates a tile's area like the HUD button, marked as a test (`flags.darsh-loot.test`). */
 async function zoneFromTile({ tileId, kind="container", name="", system={} }) {
   const tile = canvas.scene?.tiles.get(tileId);
   if ( !tile ) throw new Error(`tile ${tileId} is not on the viewed scene`);
@@ -128,7 +128,7 @@ async function zoneFromTile({ tileId, kind="container", name="", system={} }) {
   return zoneState({ regionId: region.id });
 }
 
-/** Une région et ses comportements, tels qu'enregistrés. */
+/** A region and its behaviours, as recorded. */
 function zoneState({ regionId }) {
   const region = regionOf(regionId);
   return {
@@ -139,7 +139,7 @@ function zoneState({ regionId }) {
   };
 }
 
-/** Se servir d'une zone comme par un clic du MJ (pour un token, ou personne) ; rend la scène vue et les fenêtres ouvertes après. */
+/** Use an area as by a click from the GM (for a token, or nobody); returns the viewed scene and the windows open afterwards. */
 async function zoneUse({ regionId, tokenId=null }) {
   const region = regionOf(regionId);
   const behavior = region.behaviors.contents[0];
@@ -149,20 +149,20 @@ async function zoneUse({ regionId, tokenId=null }) {
     windows: [...foundry.applications.instances.values()].filter(a => a.rendered).map(a => a.title) };
 }
 
-/** Ce qui est caché sur la scène affichée, et, pour un token, s'il l'atteint (distance) et sa valeur passive. */
+/** What is hidden on the viewed scene, and, for a token, whether it reaches it (distance) and its passive value. */
 function hiddenState({ tokenId=null }={}) {
   const token = tokenId ? tokenOf(tokenId) : null;
   return [...concealedThings(canvas.scene), ...concealedTraps(canvas.scene)].map(t => ({ kind: t.kind, key: t.key, hidden: t.hidden, tried: t.tried,
     distance: token ? t.distance(token) : null, passive: token ? passiveScore(token.actor, t.hidden.skill) : null }));
 }
 
-/** « Fouiller les environs » pour ce token, comme le bouton (le MJ joue le joueur). */
+/** « Fouiller les environs » for this token, like the button (the GM plays the player). */
 const hiddenSearch = ({ tokenId }) => requestSearch(tokenOf(tokenId));
 
-/** Rejouer la Perception passive de ce token, comme s'il venait de bouger. */
+/** Replay this token's passive Perception, as if it had just moved. */
 const hiddenPassive = async ({ tokenId }) => { await passiveCheck(tokenOf(tokenId), { x: true }); return hiddenState({ tokenId }); };
 
-/** Coche ou décoche « trouvée » sur la première zone DAS d'une région (recacher : `found: false`). */
+/** Checks or unchecks « trouvée » on the first DAS area of a region (hide again: `found: false`). */
 async function hiddenSet({ regionId, found }) {
   const behavior = regionOf(regionId).behaviors.find(b => b.type.startsWith(`${MODULE_ID}.`));
   await behavior.update({ "system.hidden.found": !!found });
@@ -173,21 +173,21 @@ async function hiddenSet({ regionId, found }) {
     tried: behavior.getFlag(MODULE_ID, "tried") ?? null };
 }
 
-/** Le piège d'une région : ses réglages, et l'évitement posé pour le moteur. */
+/** A region's trap: its settings, and the avoidance set for the engine. */
 function trapState({ regionId }) {
   const region = regionOf(regionId);
   const trap = region.behaviors.find(b => b.type === TRAP_ZONE);
   return { system: trap?.system.toObject() ?? null, avoid: engineAvoids(region) };
 }
 
-/** Régler le piège d'une région (`changes` : champs de `system`, ex. { armed: true }). */
+/** Set a region's trap (`changes`: fields of `system`, e.g. { armed: true }). */
 const trapSet = async ({ regionId, changes }) => {
   await regionOf(regionId).behaviors.find(b => b.type === TRAP_ZONE).update({ system: changes });
   await new Promise(resolve => setTimeout(resolve, 400));
   return trapState({ regionId });
 };
 
-/** Relire les DD du piège d'une région dans son acteur (efface la marque « déjà lu »). */
+/** Reread the DCs of a region's trap from its actor (erases the « déjà lu » mark). */
 const trapRecheck = async ({ regionId }) => {
   const trap = regionOf(regionId).behaviors.find(b => b.type === TRAP_ZONE);
   await trap.unsetFlag(MODULE_ID, "checksFrom");
@@ -195,15 +195,15 @@ const trapRecheck = async ({ regionId }) => {
   return trapState({ regionId });
 };
 
-/** Faire partir le piège d'une région (MJ). */
+/** Set off a region's trap (GM). */
 const trapFire = async ({ regionId }) => { await fireTrap(regionOf(regionId).behaviors.find(b => b.type === TRAP_ZONE)); return trapState({ regionId }); };
 
-/** Désamorcer le piège d'une région au nom d'un token (le MJ joue le joueur, jet réel). */
+/** Disarm a region's trap in a token's name (the GM plays the player, real roll). */
 const trapDisarm = async ({ regionId, tokenId }) => requestDisarm(regionOf(regionId).behaviors.find(b => b.type === TRAP_ZONE), tokenOf(tokenId));
 
 /**
- * Le MJ pose un objet du monde ou d'un compendium au sol, sur la scène affichée (le geste « glisser sur la carte »), sans vol. Le tas
- * est marqué `test` (retiré par `removeTestZones`). Rend ce que son coffre contient, avec le contenant de chaque objet.
+ * The GM puts a world or compendium object on the ground, on the viewed scene (the « glisser sur la carte » gesture), without flight. The pile
+ * is marked `test` (removed by `removeTestZones`). Returns what its chest contains, with each object's container.
  */
 async function groundDrop({ itemUuid, x, y }) {
   if ( !game.user.isGM ) throw new Error("GM only");
@@ -218,8 +218,8 @@ async function groundDrop({ itemUuid, x, y }) {
 }
 
 /**
- * Retire les régions d'essai sur toutes les scènes (leur tuile part avec elles, lien zone ↔ tuile) et les coffres créés pour elles :
- * le jeu ne supprime plus un coffre avec sa région (0.15.6), le nettoyage d'un essai le fait, pour ces coffres-là seulement.
+ * Removes the test regions on all scenes (their tile goes with them, area ↔ tile link) and the chests created for them:
+ * play no longer deletes a chest with its region (0.15.6), cleaning up after a test does, for those chests only.
  */
 async function removeTestZones() {
   let regions = 0;
@@ -237,8 +237,8 @@ async function removeTestZones() {
 }
 
 /**
- * Retire ce qu'un essai a créé : les acteurs et les tables du monde marqués `flags.darsh-loot.test` et leurs tokens, sur toutes les
- * scènes. Rien d'autre n'est touché.
+ * Removes what a test created: the world actors and tables marked `flags.darsh-loot.test` and their tokens, on all
+ * scenes. Nothing else is touched.
  */
 async function removeTestActors() {
   const actors = game.actors.filter(a => a.getFlag(MODULE_ID, "test") === true);
@@ -249,16 +249,16 @@ async function removeTestActors() {
   }
   const names = actors.map(a => a.name);
   if ( actors.length ) await Actor.implementation.deleteDocuments(actors.map(a => a.id));
-  // Les tables d'essai, marquées de même.
+  // The test tables, marked likewise.
   const tables = game.tables.filter(t => t.getFlag(MODULE_ID, "test") === true);
   const tableNames = tables.map(t => t.name);
   if ( tables.length ) await RollTable.implementation.deleteDocuments(tables.map(t => t.id));
   return { actors: names, tokens, tables: tableNames };
 }
 
-/* ---- coffres et portes piégés (0.16.0) ---- */
+/* ---- trapped chests and doors (0.16.0) ---- */
 
-/** Un document piégé de la scène affichée : un mur (`wallId`) ou le premier conteneur d'une région (`regionId`). */
+/** A trapped document of the viewed scene: a wall (`wallId`) or the first container of a region (`regionId`). */
 function trappedDoc({ wallId=null, regionId=null }) {
   if ( wallId ) {
     const wall = canvas.scene?.walls.get(wallId);
@@ -268,7 +268,7 @@ function trappedDoc({ wallId=null, regionId=null }) {
   return regionOf(regionId).behaviors.find(b => b.type === `${MODULE_ID}.container`);
 }
 
-/** Le piège d'un coffre ou d'une porte, tel que le lit la poignée (null : pas piégé), et l'état de la porte. */
+/** The trap of a chest or a door, as the handle reads it (null: not trapped), and the door's state. */
 function trappedState(ref) {
   const doc = trappedDoc(ref);
   const h = trapHandle(doc);
@@ -276,7 +276,7 @@ function trappedState(ref) {
     tried: doc.getFlag(MODULE_ID, "trapTried") ?? null, checksFrom: doc.getFlag(MODULE_ID, "trapChecksFrom") ?? null };
 }
 
-/** Régler le piège d'un coffre (`system.trap`) ou d'une porte (`flags.darsh-loot.trap`) : `changes` comme `{ enabled: true, actor }`. */
+/** Set the trap of a chest (`system.trap`) or a door (`flags.darsh-loot.trap`): `changes` like `{ enabled: true, actor }`. */
 async function trappedSet({ changes, ...ref }) {
   const doc = trappedDoc(ref);
   if ( doc.documentName === "Wall" ) await doc.update({ [`flags.${MODULE_ID}.trap`]: changes });
@@ -285,16 +285,16 @@ async function trappedSet({ changes, ...ref }) {
   return trappedState(ref);
 }
 
-/** Ce token ouvre le coffre ou la porte (`moment` open), ou rate sa serrure (`pick`) : le piège part s'il le doit (chez le MJ). */
+/** This token opens the chest or the door (`moment` open), or fails its lock (`pick`): the trap goes off if it must (on the GM side). */
 async function trappedSpring({ tokenId, moment="open", ...ref }) {
   const fired = await springTrap(trappedDoc(ref), tokenOf(tokenId), moment);
   return { fired, ...trappedState(ref) };
 }
 
-/** Désamorcer le piège d'un coffre ou d'une porte au nom d'un token (jet réel, sans confirmation). */
+/** Disarm the trap of a chest or a door in a token's name (real roll, without confirmation). */
 const trappedDisarm = ({ tokenId, ...ref }) => requestDisarm(trappedDoc(ref), tokenOf(tokenId), { confirm: false });
 
-/** Ouvrir (ou fermer) une porte comme le clic du cœur, en tant que MJ : `ds` 1 = ouverte, 0 = fermée, 2 = verrouillée. */
+/** Open (or close) a door like the core's click, as GM: `ds` 1 = open, 0 = closed, 2 = locked. */
 async function doorSet({ wallId, ds }) {
   const wall = trappedDoc({ wallId });
   await wall.update({ ds });
@@ -303,16 +303,16 @@ async function doorSet({ wallId, ds }) {
 }
 
 
-/* ---- 0.21.0 (issue #5) : vol à la tire ---- */
+/* ---- 0.21.0 (issue #5): pickpocketing ---- */
 
-/** Les entrées que darsh-loot ajoute au menu de `targetId` pour le token `tokenId` (sans le moteur : le hook seul), vues de ce client. */
+/** The entries darsh-loot adds to `targetId`'s menu for token `tokenId` (without the engine: the hook alone), seen by this client. */
 function theftMenu({ tokenId, targetId }) {
   const entries = [];
   Hooks.callAll(TOKEN_MENU_HOOK, entries, { token: tokenOf(tokenId), target: tokenOf(targetId), aggressive: false });
   return entries.map(e => e.label);
 }
 
-/** Les poches d'un token : d'un personnage avec les DD (vol par un PNJ), d'un PNJ comme les voit le voleur. */
+/** A token's pockets: a character's with the DCs (theft by an NPC), an NPC's as the thief sees them. */
 function theftState({ victimId, thiefId }) {
   const victim = tokenOf(victimId);
   const thief = tokenOf(thiefId);
@@ -323,8 +323,8 @@ function theftState({ victimId, thiefId }) {
     currency: victim.actor.system.currency };
 }
 
-/** Un vol de PNJ sur un personnage, avec un total imposé (`total`) ou un vrai jet caché. */
-/** Ouvrir la fenêtre du MJ « Voler à … » (le PNJ s'approche s'il est trop loin) ; rend son titre et ses cases. */
+/** An NPC theft from a character, with a forced total (`total`) or a real hidden roll. */
+/** Open the GM's « Voler à … » window (the NPC approaches if too far); returns its title and its entries. */
 async function theftOpen({ thiefId, victimId }) {
   const app = await visitVictim(tokenOf(victimId), tokenOf(thiefId));
   await new Promise(resolve => setTimeout(resolve, 300));

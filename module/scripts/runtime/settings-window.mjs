@@ -1,8 +1,8 @@
 /**
- * La fenêtre de réglages de DAS · Loot & Trade (2026-10-30) : la même que celle de DAS · Core, déclarée par son API publique
- * `api.settings.registerWindow` (moteur ≥ 0.241.0). Quatre onglets ; le bouton « Créer les tables » y devient un outil du MJ. Au
- * `setup`, quand tous les modules ont posé leur API : avec un moteur plus ancien, rien ne change — les réglages restent dans la liste
- * de Foundry, avec le bouton des tables.
+ * The DAS · Loot & Trade settings window (2026-10-30): the same as DAS · Core's, declared through its public API
+ * `api.settings.registerWindow` (engine ≥ 0.241.0). Four tabs; the « Créer les tables » button becomes a GM tool there. At
+ * `setup`, when all modules have set their API: with an older engine, nothing changes — the settings stay in Foundry's
+ * list, with the tables button.
  */
 import { MODULE_ID } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -26,7 +26,7 @@ export function registerSettingsWindow() {
         tools: (t.tools ?? []).map(tool => ({ ...tool, name: `DLO.SettingsWindow.Tool.${tool.id}.Name`,
           hint: `DLO.SettingsWindow.Tool.${tool.id}.Hint`, button: `DLO.SettingsWindow.Tool.${tool.id}.Button`, open: OPEN[tool.id] })) }))
     });
-    // Le bouton des tables passe dans la fenêtre (onglet Conteneurs) : il quitte la liste de Foundry.
+    // The tables button moves into the window (Containers tab): it leaves Foundry's list.
     game.settings.menus.delete(`${MODULE_ID}.createTables`);
     game.settings.menus.delete(`${MODULE_ID}.objectColors`);
   });

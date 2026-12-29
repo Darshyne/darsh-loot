@@ -1,22 +1,22 @@
 /**
- * Pièges « DAS · Piège » (SPEC §3.12).
+ * « DAS · Piège » traps (SPEC §3.12).
  *
- * - **Déclenchement** : un token (n'importe lequel) entre dans la zone de déclenchement, plus bas que sa hauteur. Le client
- *   qui le déplace l'arrête ; le MJ actif arrête tous les déplacements de la scène, puis l'acteur piège utilise son activité
- *   sur les tokens de la **zone d'effet** — la résolution (sauvegarde, dégâts, états) est celle du moteur de combat, qui
- *   sait jouer l'activité d'un acteur sans token (vérifié le 2026-10-06). Le piège se désarme ; il se **réarme** jamais, à la
- *   main (case « armé »), ou après un délai en temps du monde, vérifié à l'entrée suivante.
- * - Un piège déclenché est **repéré** (tout le monde l'a vu partir).
- * - **Repéré** : sa région est marquée « à éviter » pour le moteur (adapter/engine.mjs, son SPEC §103 : son chemin la contourne) et il brille en
- *   rouge en permanence (runtime/highlight.mjs) ; **désamorçable** d'un clic (outils de voleur, DD du piège) — un échec
- *   ne fait rien, ou déclenche le piège, selon son réglage.
- * - La détection (passive, fouille active) est celle de l'option « cachée » (runtime/hidden.mjs).
+ * - **Triggering**: a token (any) enters the trigger area, lower than its height. The client
+ *   moving it stops it; the active GM stops all movements on the scene, then the trap actor uses its activity
+ *   on the tokens of the **effect area** — the resolution (saving throw, damage, conditions) is the combat engine's, which
+ *   knows how to play the activity of an actor without a token (checked on 2026-10-06). The trap disarms; it **rearms** never, by
+ *   hand (« armé » checkbox), or after a delay in world time, checked on the next entry.
+ * - A triggered trap is **spotted** (everyone saw it go off).
+ * - **Spotted**: its region is marked « à éviter » for the engine (adapter/engine.mjs, its SPEC §103: its path goes around it) and it glows in
+ *   red permanently (runtime/highlight.mjs); **disarmable** with a click (thieves' tools, the trap's DC) — a failure
+ *   does nothing, or sets off the trap, according to its setting.
+ * - Detection (passive, active search) is that of the « cachée » option (runtime/hidden.mjs).
  *
- * 0.16.0 : **coffres et portes piégés**. Le même piège (acteur, activité, zone d'effet, réarmement, désamorçage, détection) se
- * pose sur un conteneur (`system.trap`) ou une porte (`flags.darsh-loot.trap`) ; tout passe par la poignée de piège
- * (adapter/trapped.mjs). Il part **à l'ouverture** (le coffre qu'on ouvre, la serrure qui cède ; la porte qui s'ouvre, par le cœur
- * ou le moteur) et / ou **au crochetage raté**. Sans zone d'effet, il ne touche que celui qui ouvre. Repéré, ouvrir demande d'abord :
- * désamorcer, ouvrir quand même ou renoncer.
+ * 0.16.0: **trapped chests and doors**. The same trap (actor, activity, effect area, rearm, disarming, detection) is
+ * set on a container (`system.trap`) or a door (`flags.darsh-loot.trap`); everything goes through the trap handle
+ * (adapter/trapped.mjs). It goes off **on opening** (the chest one opens, the lock that gives; the door that opens, through the core
+ * or the engine) and / or **on a failed lockpick**. Without an effect area, it only affects the one who opens. Spotted, opening asks first:
+ * disarm, open anyway or give up.
  */
 import { MODULE_ID, loc, log, setting, sceneSetting, sentence } from "../shared.mjs";
 import { perScene } from "./coalesce.mjs";
@@ -59,16 +59,16 @@ import { engineUsageConfig, engineGivenTargetsMessage, engineMenuTips, setEngine
 const DISARM_QUERY = `${MODULE_ID}.disarm`;
 const FIRE_QUERY = `${MODULE_ID}.trapFire`;
 const TRIGGER_QUERY = `${MODULE_ID}.trapTrigger`;
-/** Émis chez le MJ actif quand un piège part : `{ behavior, region (déclencheur), effectRegion, source (0.17.0), actor, activity, triggerer, targets, kind, wall }`. */
+/** Emitted on the active GM's side when a trap goes off: `{ behavior, region (trigger), effectRegion, source (0.17.0), actor, activity, triggerer, targets, kind, wall }`. */
 const TRAP_FIRED_HOOK = `${MODULE_ID}.trapFired`;
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
-/** Une poignée de piège (adapter/trapped.mjs), depuis une poignée ou un document (zone, conteneur, mur). */
+/** A trap handle (adapter/trapped.mjs), from a handle or a document (area, container, wall). */
 const asHandle = x => ((x?.kind && x.doc) ? x : trapHandle(x));
 
 /* -------------------------------------------- */
-/*  Réarmement, hauteur, cibles                 */
+/*  Rearm, height, targets                      */
 /* -------------------------------------------- */
 
 /**
@@ -79,31 +79,31 @@ export function armedNow(h) {
   return !!h && !trapMasked(h) && armedAt(h.trap, game.time.worldTime);
 }
 
-/** Le piège (poignée ou document) est-il armé maintenant ? Pour les mécanismes (runtime/mechanisms.mjs). */
+/** Is the trap (handle or document) armed now? For mechanisms (runtime/mechanisms.mjs). */
 export const trapArmed = target => armedNow(asHandle(target));
 
 /**
- * La zone d'effet (adapter/trapped.mjs) : une zone « DAS · Piège », sa région ; un coffre ou une porte, la région désignée ou aucune
- * (le piège ne touche que celui qui ouvre).
+ * The effect area (adapter/trapped.mjs): for a « DAS · Piège » area, its region; for a chest or a door, the designated region or none
+ * (the trap only affects the one who opens).
  */
 const effectRegionOf = h => h.effectRegion ?? null;
 
 /* -------------------------------------------- */
-/*  Déclenchement                               */
+/*  Triggering                                  */
 /* -------------------------------------------- */
 
 /**
- * Le token arrêté en pleine animation reste à cheval sur deux cases (vu le 2026-10-06 : x = 3571 au lieu de 3640) : le MJ
- * le pose sur la case où est son centre — la dalle, où il a mis le pied — par un déplacement instantané (`displace`).
+ * A token stopped mid-animation stays astride two squares (seen on 2026-10-06: x = 3571 instead of 3640): the GM
+ * places it on the square where its centre is — the plate, where it set foot — by an instant movement (`displace`).
  */
 async function snapToCell(token) {
-  await new Promise(resolve => setTimeout(resolve, 400));   // le temps que le client qui déplace ait arrêté
+  await new Promise(resolve => setTimeout(resolve, 400));   // time for the moving client to have stopped
   const grid = token.parent.grid;
   if ( grid.isGridless ) return;
   const size = grid.size;
   const center = { x: token._source.x + (token._source.width * size / 2), y: token._source.y + (token._source.height * size / 2) };
   const cell = grid.getTopLeftPoint(grid.getOffset(center));
-  // Le coin de la case de son centre, moins sa demi-taille au-delà d'une case (un grand token reste centré).
+  // The corner of the square of its centre, minus its half size beyond one square (a large token stays centred).
   const x = cell.x - (Math.floor((token._source.width - 1) / 2) * size);
   const y = cell.y - (Math.floor((token._source.height - 1) / 2) * size);
   if ( (x === token._source.x) && (y === token._source.y) ) return;
@@ -112,8 +112,8 @@ async function snapToCell(token) {
 }
 
 /**
- * Chez le MJ actif : le piège part (zone, coffre ou porte). Il est repéré, désarmé (heure notée pour un réarmement) — et désamorcé
- * s'il ne se réarme jamais (core/traps.mjs `firedUpdate`) —, tout s'arrête.
+ * On the active GM's side: the trap goes off (area, chest or door). It is spotted, disarmed (time noted for a rearm) — and marked disarmed
+ * for good if it never rearms (core/traps.mjs `firedUpdate`) —, everything stops.
  * Then it strikes at once, the same in a combat and out of one, by a creature or by hand: no window, no combat started, no pause, nobody
  * Surprised (TRP-151, TRP-166, TRP-172). True once it has gone off.
  * `gm`: set off by hand by a GM, not by a creature; `choice`: what that GM chose (`{ targets, favour }`, see `resolveTrap`),
@@ -128,7 +128,7 @@ export async function fireTrap(target, triggerer=null, { gm=false, choice=null, 
   if ( !done ) return false;
   try {
     haltScene(h.scene);
-    // Une zone : le déclencheur y a mis le pied, on le recale sur sa case. Un coffre, une porte : il est déjà arrêté devant.
+    // An area: whoever set it off stepped into it, they are put back on their square. A chest, a door: they are already stopped in front.
     // TRP-159: at the trap's own turn nobody has just moved.
     if ( triggerer && !choice?.itsTurn && ["zone", "token"].includes(h.kind) ) snapToCell(triggerer);
     // TRP-159: in a running combat, one that acts each round stays armed whatever its rearm.
@@ -165,8 +165,8 @@ export async function resolveTrap(h, triggerer, { targets: chosen=null, favour=n
   if ( !activity ) { tellNothingToPlay(h, reason); return false; }   // TRP-111: it went off all the same, the GMs know why nothing rolls
   log.info(`trap ${h.name || h.kind}: ${activity.name || activity.item.name} on ${targets.map(t => t.name).join(", ") || "nobody"}`
     + (triggerer ? ` (triggered by ${triggerer.name})` : "") + (favour ? ` — ${favour} on its attack` : ""));
-  // Hook public : un module d'animation peut jouer le piège (BLFX ne joue rien sans token source, et l'acteur piège n'en a
-  // pas). On ne connaît pas qui l'écoute. `behavior` : le comportement (zone ou conteneur), null pour une porte (`wall`).
+  // Public hook: an animation module can play the trap (BLFX plays nothing without a source token, and the trap actor has
+  // none). Who listens is not known. `behavior`: the behaviour (area or container), null for a door (`wall`).
   Hooks.callAll(TRAP_FIRED_HOOK, { behavior: h.wall ? null : h.doc, region: h.triggerRegion ?? h.region, effectRegion: effectRegionOf(h),
     source: h.source.doc,
     actor: activity.actor, activity, triggerer, targets, kind: h.kind, wall: h.wall, token: h.token ?? null, ...trapFx(h) });
@@ -176,8 +176,8 @@ export async function resolveTrap(h, triggerer, { targets: chosen=null, favour=n
 }
 
 /**
- * L'activité utilisée par le MJ sur ces cibles : dnd5e lit les cibles de l'utilisateur au moment de l'utilisation, il faut
- * donc les désigner, sur la scène affichée par le MJ. Ses cibles d'avant lui sont rendues. `given`: each target's mode (core/trap-by-hand.mjs).
+ * The activity used by the GM on these targets: dnd5e reads the user's targets at the time of use, so they must
+ * be designated, on the scene viewed by the GM. Their previous targets are given back. `given`: each target's mode (core/trap-by-hand.mjs).
  */
 async function useOnTargets(activity, scene, targets, given, h) {
   if ( canvas.scene !== scene ) log.warn("trap: the GM is not viewing the trap's scene, the activity goes off without targets");
@@ -185,8 +185,8 @@ async function useOnTargets(activity, scene, targets, given, h) {
   const viewed = canvas.scene === scene;
   if ( viewed ) canvas.tokens.setTargets(targets.map(t => t.id), { mode: "replace" });
   try {
-    // Sans gabarit : la zone d'effet est la nôtre. Un piège du DMG 2024 en déclare un (la Statue au souffle de feu : un cône
-    // de 15 ft) que dnd5e ferait poser à la souris (activity/mixin.mjs:449-451, `create.measuredTemplate`).
+    // Without a template: the effect area is ours. A DMG 2024 trap declares one (the Fire-breathing Statue: a
+    // 15 ft cone) that dnd5e would have placed with the mouse (activity/mixin.mjs:449-451, `create.measuredTemplate`).
     await activity.use({ ...engineUsageConfig(), consume: false, create: { measuredTemplate: false } }, { configure: false },
       markTrapCard(withoutAttacker(engineGivenTargetsMessage(given), activity, h.token), activity, publicOwnName(h)));   // TRP-171
   } finally {
@@ -195,16 +195,16 @@ async function useOnTargets(activity, scene, targets, given, h) {
 }
 
 /**
- * L'évènement du cœur : un token entre dans la zone de déclenchement. Son client l'arrête (seul le client qui déplace le
- * peut, documents/token.mjs:762) ; le MJ actif juge et déclenche.
+ * The core event: a token enters the trigger area. Its client stops it (only the moving client
+ * can, documents/token.mjs:762); the active GM judges and triggers.
  */
 function onEnter(behavior, event) {
-  // 0.17.0 : la région du piège n'est son déclencheur que si aucun autre n'est désigné (sinon c'est le relais qui prévient).
+  // 0.17.0: the trap's region is only its trigger if no other is designated (otherwise it is the relay that informs).
   const h = trapHandle(behavior);
   if ( h && (h.triggerRegion === behavior.region) ) entered(h, event);
 }
 
-/** L'évènement du cœur sur un relais (0.17.0) : un token entre dans le déclencheur désigné d'un piège posé ailleurs. */
+/** The core event on a relay (0.17.0): a token enters the designated trigger of a trap placed elsewhere. */
 function onRelayEnter(relay, event) {
   const h = trapHandle(relay);
   if ( h && ["zone", "token"].includes(h.kind) && (h.triggerRegion === relay.region) ) entered(h, event);
@@ -214,17 +214,17 @@ function entered(h, event) {
   const token = event.data?.token;
   // An object does not set it off; a lever's click-only trap neither (step 13); height and size (adapter/trap-reach.mjs, shared with hazards).
   if ( !setsOff(h, token) || !armedNow(h) ) return;
-  if ( event.user?.isSelf && !isHazard(h.trap) ) { try { token.stopMovement(); } catch(err) { /* déjà arrêté */ } }
+  if ( event.user?.isSelf && !isHazard(h.trap) ) { try { token.stopMovement(); } catch(err) { /* already stopped */ } }
   if ( isActiveGM() ) fireTrap(h, token);
 }
 
 /* -------------------------------------------- */
-/*  Coffres et portes : ouvrir                  */
+/*  Chests and doors: opening                   */
 /* -------------------------------------------- */
 
 /**
- * Chez le MJ actif : un coffre ou une porte piégé vient d'être ouvert (`open`) ou sa serrure vient de résister (`pick`) par ce
- * token. Le piège part s'il est armé et réglé pour ce moment. Rend true s'il est parti.
+ * On the active GM's side: a trapped chest or door has just been opened (`open`) or its lock has just resisted (`pick`) by this
+ * token. The trap goes off if it is armed and set for this moment. Returns true if it went off.
  */
 export async function springTrap(target, looter, moment, { onFired=null }={}) {
   const h = asHandle(target);
@@ -245,7 +245,7 @@ export const fireNow = (target, triggerer, options) => answered(onFired => fireT
 export const wentOff = h => (h?.kind === "container") && Number.isFinite(h.trap.triggeredAt);
 
 /**
- * Demander au MJ de faire partir le piège de ce coffre ou de cette porte, ouvert par ce token.
+ * Ask the GM to set off the trap of this chest or door, opened by this token.
  * @returns {Promise<{ fired: boolean, playing?: boolean }|null>}  `playing`: gone off a moment ago, not played to its end (TRP-113); null: asked, no answer
  */
 export function requestSpring(target, looter, moment) {
@@ -271,13 +271,13 @@ async function handleTrigger({ target, looter: looterUuid, moment }, { user }) {
 }
 
 /**
- * Chez le joueur, avant d'ouvrir un coffre ou une porte dont le piège est **repéré** et armé pour l'un de ces moments : désamorcer,
- * ouvrir quand même, ou renoncer. Rend true s'il peut ouvrir (piège inconnu, désamorcé à l'instant, ou ouvert quand même).
+ * On the player's side, before opening a chest or a door whose trap is **spotted** and armed for one of these moments: disarm,
+ * open anyway, or give up. Returns true if they can open (unknown trap, disarmed just now, or opened anyway).
  */
 export async function trapGate(target, looter, moments=["open"], { use=false }={}) {
   const h = asHandle(target);
   if ( !h || !anyKnown(h) || !armedNow(h) || !moments.some(m => triggersOn(h.trap, m)) ) return true;
-  // Étape 13 : devant un levier piégé, « Actionner quand même » au lieu d'« Ouvrir quand même ».
+  // Step 13: in front of a booby-trapped lever, « Actionner quand même » instead of « Ouvrir quand même ».
   const own = (game.user.isGM || (h.kind === "container")) && h.name;   // TRP-119
   const name = foundry.utils.escapeHTML(own || loc(use ? "TrappedTrap.ThisLever" : h.wall ? "TrappedTrap.ThisDoor" : "TrappedTrap.ThisContainer"));
   const choice = await foundry.applications.api.DialogV2.wait({
@@ -298,14 +298,14 @@ export async function trapGate(target, looter, moments=["open"], { use=false }={
 }
 
 /* -------------------------------------------- */
-/*  Repéré : éviter, désamorcer                 */
+/*  Spotted: avoid, disarm                      */
 /* -------------------------------------------- */
 
 /**
- * Chez le MJ : le déclencheur d'un piège repéré (et pas désamorcé) est à éviter par le chemin du moteur ; sinon, plus. Seulement les
- * zones « DAS · Piège » : un coffre ou une porte piégé ne part pas quand on passe à côté. 0.17.0 : le déclencheur peut être une autre
- * région que celle du piège ; on note sur la région que c'est nous qui l'avons marquée (`avoidByTrap`), pour ne retirer que nos marques
- * (darsh-npc et d'autres posent aussi des régions à éviter).
+ * On the GM side: the trigger of a spotted (and not disarmed) trap is to be avoided by the engine's path; otherwise, no longer. Only the
+ * « DAS · Piège » areas: a trapped chest or door does not go off when one passes by. 0.17.0: the trigger can be another
+ * region than the trap's; it is noted on the region that it was we who marked it (`avoidByTrap`), so as to remove only our marks
+ * (darsh-npc and others also set regions to avoid).
  */
 async function syncAvoid(scene) {
   if ( !scene ) return;
@@ -324,17 +324,17 @@ async function syncAvoid(scene) {
 }
 
 /* -------------------------------------------- */
-/*  Relais et reprise de la 0.16.0              */
+/*  Relays and migration from 0.16.0            */
 /* -------------------------------------------- */
 
 /**
- * Chez le MJ : chaque piège dont le déclencheur est une autre région y a un relais, et un seul ; un relais dont le piège n'existe
- * plus, ou désigne une autre région, est retiré.
+ * On the GM side: each trap whose trigger is another region has a relay there, and only one; a relay whose trap no longer
+ * exists, or designates another region, is removed.
  */
 async function syncRelays(scene) {
   if ( !scene ) return;
-  const wanted = new Map();   // région du déclencheur → UUID des pièges
-  // 0.17.0 (étape 11 bis) : un token piège a toujours son relais, sur son déclencheur ou sur la région posée sous lui.
+  const wanted = new Map();   // trigger region → UUIDs of the traps
+  // 0.17.0 (step 11 bis): a trap token always has its relay, on its trigger or on the region placed under it.
   for ( const h of [...sceneTraps(scene).map(trapHandle).filter(Boolean), ...sceneTrapTokens(scene).map(trapHandle)] ) {
     if ( !h.triggerRegion || ((h.kind === "zone") && (h.triggerRegion === h.region)) ) continue;
     if ( !wanted.has(h.triggerRegion) ) wanted.set(h.triggerRegion, new Set());
@@ -357,9 +357,9 @@ async function syncRelays(scene) {
 }
 
 /**
- * Chez le MJ actif, une fois par monde : les pièges de zone de la 0.16.0 posés sur leur dalle avec une zone d'effet à part sont reposés
- * sur leur zone d'effet, la dalle désignée comme déclencheur (core/traps.mjs `migrateZoneTrap`). Le nouveau comportement est créé
- * avant que l'ancien soit retiré, pour que la dalle reste cachée tout du long. Rend le nombre de pièges repris.
+ * On the active GM's side, once per world: the 0.16.0 area traps placed on their plate with a separate effect area are re-placed
+ * on their effect area, the plate designated as trigger (core/traps.mjs `migrateZoneTrap`). The new behaviour is created
+ * before the old one is removed, so that the plate stays hidden all along. Returns the number of traps migrated.
  */
 export async function migrateTraps() {
   let moved = 0;
@@ -387,7 +387,7 @@ export async function migrateTraps() {
   return moved;
 }
 
-/** Au démarrage, chez le MJ actif : la reprise des pièges, une fois par monde (réglage caché `trapsVersion`). */
+/** On startup, on the active GM's side: the trap migration, once per world (hidden setting `trapsVersion`). */
 async function migrateOnce() {
   if ( !isActiveGM() || (setting("trapsVersion") >= 2) ) return;
   const moved = await migrateTraps();
@@ -397,15 +397,15 @@ async function migrateOnce() {
 }
 
 /**
- * Désamorcer : le joueur lance son test d'outils de voleur (dés visibles, sans dialogue, comme le crochetage), le MJ compare
- * au DD du piège. Échec : rien, ou le piège part, selon son réglage.
+ * Disarm: the player rolls their thieves' tools check (visible dice, without dialog, like lockpicking), the GM compares
+ * with the trap's DC. Failure: nothing, or the trap goes off, according to its setting.
  */
 export async function requestDisarm(target, looter, { confirm=true }={}) {
   const h = asHandle(target);
   if ( !h || refuseHazardDisarm(h) ) return null;
   if ( !looter ) { ui.notifications.warn(loc("Window.NoLooter")); return null; }
-  // 0.14.3 (retour de séance) : confirmer avant le jet — un clic sur le piège ne doit pas lancer les dés par mégarde. Ni le DD ni
-  // l'issue d'un échec ne sont dits. (Déjà demandé par `trapGate` devant un coffre ou une porte.)
+  // 0.14.3 (session feedback): confirm before the roll — a click on the trap must not roll the dice by mistake. Neither the DC nor
+  // the outcome of a failure is told. (Already asked by `trapGate` in front of a chest or a door.)
   if ( confirm ) {
     const ok = await foundry.applications.api.DialogV2.confirm({
       classes: ["dlo-loot", "das-themed"],
@@ -417,8 +417,8 @@ export async function requestDisarm(target, looter, { confirm=true }={}) {
     }).catch(() => false);
     if ( !ok ) return null;
   }
-  // 0.17.1 (règles DAS du 2026-10-27) : le désamorçage prend du temps — annonce publique, barre de progression, ping et bruit
-  // d'outils pendant `disarmDuration` secondes ; bouger l'interrompt. Puis le jet, et rien n'est jugé avant la fin des dés 3D.
+  // 0.17.1 (DAS rules of 2026-10-27): disarming takes time — public announcement, progress bar, ping and tool
+  // noise for `disarmDuration` seconds; moving interrupts it. Then the roll, and nothing is judged before the 3D dice have ended.
   const names = { name: looter.name ?? "", trap: publicTrapName(h) };
   await ChatMessage.implementation.create({
     speaker: ChatMessage.implementation.getSpeaker({ token: looter, actor: looter.actor }),
@@ -443,11 +443,11 @@ async function handleDisarm({ behavior: uuid, looter: looterUuid, total }, { use
   const looter = fromUuidSync(looterUuid, { strict: false });
   if ( !h || !looter?.actor ) throw new Error(loc("Refus.Introuvable"));
   if ( !looter.actor.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
-  // 0.17.0 : il se désamorce de ce qui en est repéré, son déclencheur ou sa source.
+  // 0.17.0: it is disarmed from what is spotted of it, its trigger or its source.
   if ( !user.isGM && (!anyKnown(h) || trapMasked(h)) ) throw new Error(loc("Refus.Introuvable"));
   if ( !user.isGM && (trapDistance(looter, h) > sceneSetting("reach", looter.parent)) ) throw new Error(loc("Refus.Loin"));
   if ( h.trap.disarmed ) return { ok: true };
-  // 0.17.1 : l'issue se voit et s'entend chez tous — carte publique, texte flottant au-dessus du token, son (runtime/feedback.mjs).
+  // 0.17.1: the outcome is seen and heard by everyone — public card, floating text above the token, sound (runtime/feedback.mjs).
   const names = { name: looter.name ?? "", trap: publicTrapName(h) };
   if ( disarmSucceeds(h.trap, total) ) {
     await h.update({ disarmed: true, armed: false });
@@ -465,14 +465,14 @@ async function handleDisarm({ behavior: uuid, looter: looterUuid, total }, { use
 }
 
 /* -------------------------------------------- */
-/*  DD lus dans un piège du DMG                 */
+/*  DCs read from a DMG trap                    */
 /* -------------------------------------------- */
 
 /**
- * Chez le MJ : quand un piège reçoit son acteur (création, ou acteur changé), ses DD de détection et de désamorçage sont lus
- * dans le texte de ses capacités (core/traps.mjs : les liens de jet du DMG 2024). Une seule fois par acteur (marque
- * `checksFrom` sur une zone, `trapChecksFrom` sur un coffre ou une porte) : une retouche à la main n'est pas écrasée. Un acteur
- * sans test (fait main) : rien.
+ * On the GM side: when a trap receives its actor (creation, or changed actor), its detection and disarming DCs are read
+ * from the text of its features (core/traps.mjs: the DMG 2024 roll links). Only once per actor (mark
+ * `checksFrom` on an area, `trapChecksFrom` on a chest or door): a hand edit is not overwritten. An actor
+ * without a check (homemade): nothing.
  */
 export async function applyTrapChecks(target) {
   const h = asHandle(target);
@@ -495,9 +495,9 @@ export async function applyTrapChecks(target) {
 }
 
 /**
- * Les endroits repérés des pièges d'une scène, à désamorcer d'un clic (pour la souris) : `{ h, place }`, où `place` est le déclencheur
- * d'une zone « DAS · Piège » (une région) ou la source d'un piège (une région ou une tuile). Un coffre et une porte se désamorcent
- * aussi par leur menu.
+ * The spotted places of a scene's traps, to disarm with a click (for the mouse): `{ h, place }`, where `place` is the trigger
+ * of a « DAS · Piège » area (a region) or a trap's source (a region or a tile). A chest and a door are also disarmed
+ * through their menu.
  */
 export function knownTrapPlaces(scene) {
   const out = [];
@@ -509,7 +509,7 @@ export function knownTrapPlaces(scene) {
       if ( handleKnown(h) ) for ( const place of disarmPlaces(h) ) out.push({ h, place });
       continue;
     }
-    // 0.17.0 : un token piège repéré se désamorce aussi d'un clic sur lui (ou sur son déclencheur désigné ailleurs).
+    // 0.17.0: a spotted trap token is also disarmed with a click on it (or on its trigger designated elsewhere).
     if ( (h.kind === "token") && handleKnown(h) ) out.push({ h, place: (h.triggerRegion === h.region) ? h.token : h.triggerRegion });
     if ( h.source.doc && sourceKnown(h) ) out.push({ h, place: h.source.doc });
   }
@@ -517,13 +517,13 @@ export function knownTrapPlaces(scene) {
 }
 
 /* -------------------------------------------- */
-/*  Gestes du MJ (menu contextuel, 0.17.0)      */
+/*  GM gestures (context menu, 0.17.0)          */
 /* -------------------------------------------- */
 
 /**
- * Les entrées du MJ sur un piège, au menu contextuel du moteur (token, case, porte, coffre) : le faire partir, le remettre en état (armé,
- * pas désamorcé, déclencheur et source de nouveau cachés), le désamorcer sans jet, le montrer aux joueurs ou le leur cacher, ouvrir ses
- * réglages. Rien chez un joueur.
+ * The GM's entries on a trap, in the engine's context menu (token, square, door, chest): set it off, restore it (armed,
+ * not disarmed, trigger and source hidden again), disarm it without a roll, show it to players or hide it from them, open its
+ * settings. Nothing for a player.
  */
 export function gmTrapEntries(target) {
   const h = asHandle(target);
@@ -585,7 +585,7 @@ async function handleFire({ target, targets=null, favour=null }, { user }) {
   return { fired: await fireNow(h, null, { gm: true, choice: { targets: struck, favour } }) };
 }
 
-/** Remettre un piège en état : armé, pas désamorcé, déclencheur et source de nouveau cachés. */
+/** Restore a trap: armed, not disarmed, trigger and source hidden again. */
 export async function resetTrap(target) {
   const h = asHandle(target);
   if ( !h ) return;
@@ -596,7 +596,7 @@ export async function resetTrap(target) {
   ui.notifications.info(sentence(loc("TrapMenu.ResetDone", { name: h.name || loc("TrapZone.ThisTrap") })));
 }
 
-/** Le menu de la porte du moteur (hook public `doorMenu`) : « Désamorcer le piège » sur une porte au piège repéré, et en jeu. */
+/** The engine's door menu (public hook `doorMenu`): « Désamorcer le piège » on a door with a spotted trap, and in play. */
 function onDoorMenu(entries, { token, wall }={}) {
   const h = trapHandle(wall?.document ?? wall);
   const looter = token?.document ?? token;
@@ -606,7 +606,7 @@ function onDoorMenu(entries, { token, wall }={}) {
 }
 
 /* -------------------------------------------- */
-/*  Inscription                                 */
+/*  Registration                                */
 /* -------------------------------------------- */
 
 export function registerTrapsInit() {
@@ -624,8 +624,8 @@ export function registerTrapsInit() {
 }
 
 export function registerTraps() {
-  // 0.17.0 : relais des déclencheurs posés ailleurs, régions à éviter. Une fois à la fois par scène : les écritures d'un passage
-  // (relais créés) déclenchent les mêmes hooks.
+  // 0.17.0: relays of triggers placed elsewhere, regions to avoid. Once at a time per scene: the writes of one pass
+  // (created relays) fire the same hooks.
   const syncNow = perScene(async scene => {
     try { await syncRelays(scene); await syncAvoid(scene); }
     catch(err) { log.warn("trap sync:", err.message); }
@@ -643,7 +643,7 @@ export function registerTraps() {
   route("deleteRegion", "spotted trap", region => syncScene(region.parent));
   route("updateRegion", "spotted trap", (region, changes) => { if ( "hidden" in changes ) syncScene(region.parent); });   // out of play: no longer avoided
   migrateOnce().catch(err => log.warn("trap migration:", err.message));
-  // 0.16.0 : coffres et portes piégés — DD lus dans l'acteur piège, ouverture, crochetage raté, menu de la porte.
+  // 0.16.0: trapped chests and doors — DCs read from the trap actor, opening, failed lockpick, door menu.
   const syncTrapped = doc => {
     if ( !isActiveGM() || [TRAP_ZONE, TRAP_RELAY].includes(doc.type) || !trapHandle(doc) ) return;
     applyTrapChecks(doc).catch(err => log.warn("trap DCs:", err.message));

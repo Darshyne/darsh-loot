@@ -1,12 +1,12 @@
 /**
- * Cadavres (SPEC §3.1) : ouverture et bouton « Fouiller » du HUD de token pour le MJ. Survol et clic : runtime/pointer.mjs.
+ * Corpses (SPEC §3.1): opening and « Fouiller » button of the token HUD for the GM. Hover and click: runtime/pointer.mjs.
  */
 import { route } from "./router.mjs";
 import { openSource } from "./open.mjs";
 import { searchableCorpse, actingToken } from "../adapter/dnd5e.mjs";
 import { corpseSource } from "../adapter/sources.mjs";
 
-/** Ouvre la fenêtre de fouille de ce cadavre pour le token qui agit. */
+/** Opens this corpse's search window for the acting token. */
 export function openLoot(corpse, looter=actingToken()) {
   if ( !searchableCorpse(corpse) ) return null;
   return openSource(corpseSource(corpse), looter);

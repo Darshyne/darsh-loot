@@ -1,8 +1,8 @@
 /**
- * Ce que fait le clic sur une zone interactive « DAS · … » (SPEC §3.12), chez celui qui clique : lancer une macro,
- * aller sur une scène, ouvrir un document. Repris de `coc7-dialogues` (scripts/macro-behavior.js, scene-behavior.js,
- * document-behavior.js) ; le droit de lecture d'un document passe ici par une requête au MJ actif (`User#query`, comme
- * nos autres écritures) au lieu du socket de `coc7-dialogues`.
+ * What clicking a "DAS · …" interactive area does (SPEC §3.12), on the clicker's side: run a macro,
+ * go to a scene, open a document. Taken from `coc7-dialogues` (scripts/macro-behavior.js, scene-behavior.js,
+ * document-behavior.js); the read permission of a document goes here through a query to the active GM (`User#query`, like
+ * our other writes) instead of the `coc7-dialogues` socket.
  */
 import { MODULE_ID, loc, log, sceneSetting } from "../shared.mjs";
 import { askGM } from "./take.mjs";
@@ -15,7 +15,7 @@ import { behaviorConcealed } from "../adapter/hidden.mjs";
 const GRANT_QUERY = `${MODULE_ID}.grantDocument`;
 
 /**
- * Le clic sur une zone, pour le token qui agit (null : pas de personnage, une zone sans portée exigée).
+ * The click on an area, for the acting token (null: no character, an area with no reach required).
  * @param {RegionBehavior} behavior
  * @param {TokenDocument|null} looter
  */
@@ -33,25 +33,25 @@ export async function runZone(behavior, looter=null) {
 }
 
 /* -------------------------------------------- */
-/*  Macro au clic                               */
+/*  Macro on click                              */
 /* -------------------------------------------- */
 
 /**
- * Lance la macro de la zone **sans exiger de droit dessus** (`Macro#execute` refuse sans le droit Limité) : on refait ce
- * que fait le cœur (client/documents/macro.mjs, `#executeScript` / `#executeChat`). La macro est choisie par le MJ dans
- * la zone ; elle écrit avec les droits du joueur, ce contournement n'en donne aucun de plus.
+ * Runs the area's macro **without requiring rights on it** (`Macro#execute` refuses without Limited permission): what
+ * the core does is redone (client/documents/macro.mjs, `#executeScript` / `#executeChat`). The macro is chosen by the GM in
+ * the area; it writes with the player's rights, this workaround gives no extra ones.
  */
 async function runMacro(behavior, looter) {
   const macro = behavior.system.macro ? await fromUuid(behavior.system.macro) : null;
   if ( macro?.documentName !== "Macro" ) return ui.notifications.warn(loc("Zone.NoMacro"));
-  // Règle DAS (2026-11-05) : toute action a un retour sonore.
+  // DAS rule (2026-11-05): every action has sound feedback.
   playForAll(SOUNDS.use, 0.6);
   return executeMacro(macro, looter, { behavior, region: behavior.region, looter });
 }
 
 /**
- * Exécute une macro chez cet utilisateur, sans exiger de droit dessus (voir plus haut) ; `scope` est passé tel quel. Sert aussi aux
- * mécanismes (runtime/mechanisms.mjs).
+ * Runs a macro on this user's side, without requiring rights on it (see above); `scope` is passed as is. Also used by the
+ * mechanisms (runtime/mechanisms.mjs).
  */
 export async function executeMacro(macro, looter, scope={}) {
   const ChatMessage = foundry.documents.ChatMessage.implementation;
@@ -64,7 +64,7 @@ export async function executeMacro(macro, looter, scope={}) {
 }
 
 /* -------------------------------------------- */
-/*  Vers une scène                              */
+/*  To a scene                                  */
 /* -------------------------------------------- */
 
 async function goToScene(behavior) {
@@ -77,7 +77,7 @@ async function goToScene(behavior) {
 }
 
 /* -------------------------------------------- */
-/*  Ouvrir un document                          */
+/*  Open a document                             */
 /* -------------------------------------------- */
 
 const isJournalTarget = doc => ["JournalEntry", "JournalEntryPage"].includes(doc?.documentName);
@@ -95,7 +95,7 @@ function show(doc) {
   return doc.sheet.render(true);
 }
 
-/** Attendre que le document, tout juste partagé, arrive chez ce client. */
+/** Wait until the document, just shared, arrives on this client. */
 async function waitForDocument(uuid, tries=20) {
   for ( let i = 0; i < tries; i++ ) {
     const doc = await fromUuid(uuid);
@@ -111,7 +111,7 @@ async function openDocument(behavior, looter) {
   let doc = await fromUuid(uuid);
   if ( doc && !isJournalTarget(doc) ) return ui.notifications.warn(loc("Zone.NoDocument"));
   if ( !canRead(doc) ) {
-    // Un joueur ne reçoit même pas un journal sur lequel il n'a aucun droit : le MJ le lui accorde, si la zone le permet.
+    // A player does not even receive a journal they have no rights to: the GM grants it, if the area allows.
     if ( !behavior.system.grant || game.user.isGM ) return ui.notifications.warn(loc("Zone.NoPermission"));
     const ok = await askGM(GRANT_QUERY, handleGrant, { behavior: behavior.uuid, looter: looter?.uuid ?? null });
     if ( !ok ) return null;
@@ -123,8 +123,8 @@ async function openDocument(behavior, looter) {
 }
 
 /**
- * Chez le MJ : accorder Observateur sur le document **de la zone** (jamais un document choisi par le joueur) au joueur
- * qui clique, après les contrôles (zone permise, à portée si elle l'exige). Ne baisse jamais un droit plus haut.
+ * On the GM side: grant Observer on **the area's** document (never a document chosen by the player) to the player
+ * clicking, after the checks (area allowed, within reach if it requires it). Never lowers a higher right.
  */
 async function handleGrant({ behavior: behaviorUuid, looter: looterUuid }, { user }) {
   const behavior = fromUuidSync(behaviorUuid, { strict: false });
@@ -140,7 +140,7 @@ async function handleGrant({ behavior: behaviorUuid, looter: looterUuid }, { use
   const { OBSERVER } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
   const journal = (doc.documentName === "JournalEntryPage") ? doc.parent : doc;
   if ( !journal.testUserPermission(user, "OBSERVER") ) await journal.update({ [`ownership.${user.id}`]: OBSERVER });
-  // Une page hérite du journal, sauf si elle a ses propres droits, plus bas.
+  // A page inherits from the journal, unless it has its own, lower, rights.
   if ( (doc !== journal) && !doc.testUserPermission(user, "OBSERVER") ) await doc.update({ [`ownership.${user.id}`]: OBSERVER });
   return true;
 }

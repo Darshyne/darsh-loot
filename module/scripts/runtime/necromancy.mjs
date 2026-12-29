@@ -1,17 +1,17 @@
 /**
- * Nécromancie (SPEC §3.4) : relever un cadavre d'humanoïde en Squelette ou en Zombi, au service du lanceur.
+ * Necromancy (SPEC §3.4): raise a humanoid corpse as a Skeleton or Zombie, in the caster's service.
  *
- * Chez le MJ :
- *  1. le trésor du mort est tiré s'il ne l'a pas été, puis **ses affaires tombent au sol** : un conteneur (région d'une
- *     case, §3.2) posé à sa place reçoit son équipement et ses pièces ;
- *  2. le token du mort est **remplacé** par le mort-vivant : un acteur du monde créé depuis le Monster Manual (nom
- *     traduit par Babele), « Squelette (Bandit) », token lié, propriété des joueurs du lanceur, même disposition que lui.
- * Seule exception à « le token d'un mort reste sur la scène » (SPEC §2), voulue.
+ * On the GM side:
+ *  1. the dead one's treasure is rolled if it has not been, then **their belongings fall to the ground**: a container (one
+ *     square region, §3.2) placed where they were receives their equipment and coins;
+ *  2. the dead one's token is **replaced** by the undead: a world actor created from the Monster Manual (name
+ *     translated by Babele), « Squelette (Bandit) », linked token, owned by the caster's players, same disposition as the caster.
+ * The only exception to "a dead one's token stays on the scene" (SPEC §2), intended.
  *
- * Deux portes : le bouton « Relever » du HUD (MJ), et le sort lui-même — *Animation des morts* ou la « Relever un zombi » de
- * *Doigt de mort* lancés sur un cadavre relevable : le moteur annonce l'invocation visée (hook `summonOnTargets`, son §118),
- * ce module la reprend chez le joueur qui lance (profil Squelette / Zombi choisi dans la fenêtre de dnd5e) et la fait faire
- * par le MJ actif ; dnd5e ne pose alors pas de créature neuve.
+ * Two doors: the HUD's « Relever » button (GM), and the spell itself — *Animate Dead* or *Finger of Death*'s « Relever un zombi » cast
+ * on a raisable corpse: the engine announces the targeted summon (hook `summonOnTargets`, its §118), this
+ * module takes it over on the casting player's side (Skeleton / Zombie profile chosen in the dnd5e window) and has it done
+ * by the active GM; dnd5e then places no new creature.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -26,7 +26,7 @@ import { UNDEAD, SPELL_RANGE_FT, RAISING_SPELLS, canAnimate, undeadKindOf, feetT
 import { SUMMON_ON_TARGETS_HOOK, engineIdentifier } from "../adapter/engine.mjs";
 
 const ANIMATE_QUERY = `${MODULE_ID}.animate`;
-/** Le Monster Manual 2024 (premium), sinon les créatures du SRD 2024 de dnd5e : mêmes ids (`mmSkeleton000000`, `mmZombie00000000`). */
+/** The Monster Manual 2024 (premium), otherwise the creatures of the dnd5e SRD 2024: same ids (`mmSkeleton000000`, `mmZombie00000000`). */
 const MM_ACTORS = "dnd-monster-manual.actors";
 const SRD_ACTORS = "dnd5e.actors24";
 const FOLDER_FLAG = "undead";
@@ -34,7 +34,7 @@ const FOLDER_FLAG = "undead";
 /** Corpses being raised right now, at the GM (lot 0, audit of 2026-11-26, defect 6): a second request on the same one is refused. */
 const raising = new Set();
 
-/** Ce cadavre peut-il être relevé (par ce sort, identifiant dnd5e, s'il est donné) ? */
+/** Can this corpse be raised (by this spell, dnd5e identifier, if given)? */
 export function raisable(tokenDoc, spell=null) {
   const actor = tokenDoc?.actor;
   if ( !actor || !corpseToken(tokenDoc) ) return false;
@@ -42,10 +42,10 @@ export function raisable(tokenDoc, spell=null) {
 }
 
 /**
- * Relever un cadavre.
+ * Raise a corpse.
  * @param {TokenDocument} corpse
  * @param {{ kind: "skeleton"|"zombie", caster?: TokenDocument|null, spell?: string|null }} options
- *   `spell` : le sort qui relève (identifiant dnd5e, RAISING_SPELLS) — ses règles de portée et de taille ; sans : Animation des morts.
+ *   `spell`: the raising spell (dnd5e identifier, RAISING_SPELLS) — its range and size rules; without: Animate Dead.
  */
 export function requestAnimate(corpse, { kind, caster=null, spell=null }) {
   return askGM(ANIMATE_QUERY, handleAnimate, { corpse: corpse.uuid, caster: caster?.uuid ?? null, kind, spell });
@@ -59,7 +59,7 @@ async function handleAnimate({ corpse: corpseUuid, caster: casterUuid, kind, spe
   if ( !raisable(corpse, spell) || (rules && !rules.kinds.includes(kind)) ) throw new Error(loc("Necro.NotRaisable"));
   if ( !user.isGM ) {
     if ( !caster?.actor?.testUserPermission(user, "OWNER") ) throw new Error(loc("Refus.PasAToi"));
-    // Un sort nommé doit être sur la fiche du lanceur : un joueur ne choisit pas la portée de Doigt de mort sans le connaître.
+    // A named spell must be on the caster's sheet: a player does not pick Finger of Death's range without knowing it.
     if ( spell && !caster.actor.items.some(i => engineIdentifier(i) === spell) ) throw new Error(loc("Refus.PasAToi"));
     const rangeFt = rules ? rules.rangeFt : SPELL_RANGE_FT;
     if ( caster.parent !== corpse.parent ) throw new Error(loc("Refus.Loin"));
@@ -108,8 +108,8 @@ async function raise({ corpse, caster, kind, pack }) {
 }
 
 /**
- * Les affaires du mort au sol : un tas (§3.8) dans le quart haut-gauche de sa case — celui qui y est déjà, sinon un nouveau, visible
- * tout de suite (pas d'effet de lancer) — rempli de son équipement et de ses pièces.
+ * The dead one's belongings on the ground: a pile (§3.8) in the top-left quarter of their square — the one already there, otherwise a new one, visible
+ * right away (no throw effect) — filled with their equipment and coins.
  */
 async function dropBelongings(corpse) {
   await ensureRolled(corpse);
@@ -131,14 +131,14 @@ async function dropBelongings(corpse) {
   return region;
 }
 
-/** Le dossier « Morts-vivants animés », créé au besoin. */
+/** The « Morts-vivants animés » folder, created if needed. */
 async function undeadFolder() {
   const found = game.folders.find(f => (f.type === "Actor") && f.getFlag(MODULE_ID, FOLDER_FLAG));
   return found ?? Folder.implementation.create({ name: loc("Necro.Folder"), type: "Actor", color: "#3f4a3a",
     flags: { [MODULE_ID]: { [FOLDER_FLAG]: true } } });
 }
 
-/** L'acteur du mort-vivant : copie du Monster Manual (ou du SRD 2024), au nom du mort, propriété des joueurs du lanceur. */
+/** The undead's actor: copy from the Monster Manual (or the SRD 2024), with the dead one's name, owned by the caster's players. */
 async function createUndead(pack, kind, corpse, caster) {
   const folder = await undeadFolder();
   const owners = caster?.actor
@@ -146,8 +146,8 @@ async function createUndead(pack, kind, corpse, caster) {
   const ownership = { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE,
     ...Object.fromEntries(owners.map(id => [id, CONST.DOCUMENT_OWNERSHIP_LEVELS.OWNER])) };
   const source = await pack.getDocument(UNDEAD[kind]);
-  // Pas `importFromCompendium` : il efface la propriété (`clearOwnership`), garde le dossier du compendium et bascule
-  // la barre latérale (client/documents/abstract/world-collection.mjs:80).
+  // Not `importFromCompendium`: it erases ownership (`clearOwnership`), keeps the compendium's folder and switches
+  // the sidebar (client/documents/abstract/world-collection.mjs:80).
   const data = game.actors.fromCompendium(source);
   const name = loc("Necro.Name", { undead: source.name, name: corpse.name });
   data.name = name;
@@ -158,7 +158,7 @@ async function createUndead(pack, kind, corpse, caster) {
   return Actor.implementation.create(data);
 }
 
-/* ---- HUD du token (MJ) ---- */
+/* ---- token HUD (GM) ---- */
 
 async function chooseAndAnimate(corpse) {
   const caster = canvas.tokens.controlled.map(t => t.document).find(t => t !== corpse) ?? null;
@@ -193,15 +193,15 @@ export function registerNecromancyInit() {
   CONFIG.queries[ANIMATE_QUERY] = handleAnimate;
 }
 
-/* ---- le sort (moteur, §118) ---- */
+/* ---- the spell (engine, §118) ---- */
 
 /**
- * Le moteur demande qui reprend une invocation lancée sur des cibles, chez le joueur qui lance : un sort qui relève, visant au
- * moins un cadavre relevable — on relève ces cadavres-là (les autres cibles ne donnent rien) ; dnd5e ne pose rien. Un profil
- * qui ne dit pas quel mort-vivant : on rend la main (faux), dnd5e pose son invocation.
+ * The engine asks who takes over a summon cast on targets, on the casting player's side: a raising spell, targeting at
+ * least one raisable corpse — those corpses are raised (the other targets give nothing); dnd5e places nothing. A profile
+ * that does not say which undead: we hand back (false), dnd5e places its summon.
  */
 function onSummonOnTargets(takers, { activity, caster, targets }) {
-  // L'identifiant que le moteur reconnaît, pas `system.identifier` nu : un sort traduit, importé ou lu sur un parchemin compte aussi.
+  // The identifier the engine recognises, not a bare `system.identifier`: a translated, imported or scroll-read spell counts too.
   const spell = engineIdentifier(activity?.item);
   if ( !RAISING_SPELLS[spell] ) return;
   const corpses = (targets ?? []).filter(t => raisable(t, spell));
@@ -209,8 +209,8 @@ function onSummonOnTargets(takers, { activity, caster, targets }) {
   takers.push(async ({ profile }) => {
     const kind = undeadKindOf(spell, profile);
     if ( !kind ) { log.warn(`${activity.item.name}: no undead for profile`, profile?.name); return false; }
-    // Un refus du MJ (portée, pas de MJ) est déjà signalé par askGM ; le sort est pris en charge ici quoi qu'il arrive : pas de
-    // créature neuve posée par dnd5e à la place du cadavre.
+    // A refusal by the GM (range, no GM) is already reported by askGM; the spell is handled here whatever happens: no
+    // new creature placed by dnd5e in place of the corpse.
     for ( const corpse of corpses ) await requestAnimate(corpse, { kind, caster, spell });
     return true;
   });

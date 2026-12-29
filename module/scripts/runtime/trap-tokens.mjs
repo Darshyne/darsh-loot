@@ -15,8 +15,8 @@ import { engineObjectToken, engineObjectFlags, engineAttackable, engineAttackabl
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
 /**
- * À la pose d'un token piège, sur le client qui le pose : un **objet** pour le moteur (ni créature, ni obstacle, ni cible), disposition
- * secrète (ni ami ni ennemi), et caché aux joueurs tant que le piège l'est (`trapShown` retient ce que le module a montré).
+ * When a trap token is placed, on the placing client: an **object** for the engine (neither creature, nor obstacle, nor target), secret
+ * disposition (neither friend nor foe), and hidden from players as long as the trap is (`trapShown` remembers what the module showed).
  */
 function onPreCreateToken(token, data, options) {
   // « Restore the trap » (runtime/trap-delete.mjs) recreates the token as it was, spotted or not.
@@ -28,8 +28,8 @@ function onPreCreateToken(token, data, options) {
 }
 
 /**
- * Chez le MJ actif : un token déjà posé qu'on coche « Piège » devient un objet pour le moteur, de disposition secrète ; décoché, il
- * redevient une créature à la disposition de son prototype (seulement si c'est nous qui l'avions fait objet, `trapObject`).
+ * On the active GM's side: an already placed token that gets « Piège » checked becomes an object for the engine, with secret disposition; unchecked, it
+ * becomes a creature again with its prototype's disposition (only if it was we who had made it an object, `trapObject`).
  */
 async function syncTrapObject(token) {
   const ours = token.getFlag(MODULE_ID, "trapObject") === true;
@@ -44,8 +44,8 @@ async function syncTrapObject(token) {
 }
 
 /**
- * 2026-10-28 : un token piège reçoit les immunités d'un objet (poison, psychique, états — core/traps.mjs `objectImmunities`), sur
- * l'acteur du token (le delta d'un token non lié, l'acteur du monde s'il est lié). Réglage de monde `trapImmunities`.
+ * 2026-10-28: a trap token receives the immunities of an object (poison, psychic, conditions — core/traps.mjs `objectImmunities`), on
+ * the token's actor (the delta of an unlinked token, the world actor if linked). World setting `trapImmunities`.
  */
 async function addObjectImmunities(token) {
   const actor = token.actor;
@@ -56,7 +56,7 @@ async function addObjectImmunities(token) {
   if ( update ) await actor.update(update);
 }
 
-/** Les cases d'un token, en forme de région. */
+/** A token's squares, as a region shape. */
 function cellsShape(token) {
   const grid = token.parent.grid;
   return { type: "rectangle", x: token._source.x, y: token._source.y,
@@ -72,8 +72,8 @@ const TECHNICAL = () => ({ locked: true, visibility: CONST.REGION_VISIBILITY.LAY
 const isTechnical = token => effectOnOf(token.getFlag(MODULE_ID, "trap")) !== null;
 
 /**
- * Chez le MJ actif : la région posée sous un token piège (ses cases, son niveau) — son déclencheur et sa zone d'effet par défaut. Elle
- * suit le token (déplacé, agrandi, changé de niveau) et part avec lui.
+ * On the active GM's side: the region placed under a trap token (its squares, its level) — its default trigger and effect area. It
+ * follows the token (moved, enlarged, level changed) and goes with it.
  */
 async function syncAutoRegion(token) {
   const region = autoRegionOf(token);
@@ -93,9 +93,9 @@ async function syncAutoRegion(token) {
 }
 
 /**
- * Chez le MJ actif : un token piège se montre aux joueurs quand ce qu'il représente est repéré — le déclencheur (le token sur ses
- * cases), ou la source (le token, quand le déclencheur est une dalle ailleurs). On n'écrit que quand cet état change, pour laisser le
- * MJ le montrer ou le cacher à la main entre-temps. Lot 3a-4: out of play, it stays invisible (runtime/trap-mask.mjs owns `hidden`).
+ * On the active GM's side: a trap token shows itself to players when what it represents is spotted — the trigger (the token on its
+ * squares), or the source (the token, when the trigger is a plate elsewhere). Only written when this state changes, to let the
+ * GM show or hide it by hand in the meantime. Lot 3a-4: out of play, it stays invisible (runtime/trap-mask.mjs owns `hidden`).
  */
 async function syncTokenShown(token) {
   const h = trapHandle(token);
@@ -118,7 +118,7 @@ function onRenderRegionTab(app, element) {
  * in runtime/traps.mjs and are passed in, so this file does not import it back.
  */
 export function registerTrapTokens({ syncScene, applyTrapChecks }) {
-  // 0.17.0 (étape 11 bis) : tokens pièges.
+  // 0.17.0 (step 11 bis): trap tokens.
   route("preCreateToken", "trap token", onPreCreateToken);
   route("renderRegionTab", "trap token: its technical region", onRenderRegionTab);
   route("createToken", "trap token", token => {

@@ -1,8 +1,8 @@
 /**
- * Outil « tuile → zone » (SPEC §3.12) : un bouton du HUD de tuile (MJ) crée une région de la forme de l'image de la
- * tuile, portant une zone « DAS · … » (Conteneur, Macro au clic, Vers une scène, Ouvrir un document). Repris de
- * `coc7-dialogues` (scripts/tile-to-region.js). La région épouse la tuile : la tuile « dans la région » d'une zone
- * cachée et le liseré de surbrillance tombent sur la zone cliquable.
+ * « Tuile → zone » tool (SPEC §3.12): a button of the tile HUD (GM) creates a region in the shape of the tile's
+ * image, carrying a "DAS · …" area (Container, Macro on click, To a scene, Open a document). Taken from
+ * `coc7-dialogues` (scripts/tile-to-region.js). The region hugs the tile: the tile « dans la région » of a hidden
+ * area and the highlight edging fall on the clickable zone.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -16,18 +16,18 @@ import { tileBounds } from "../core/shape-follow.mjs";
 import { linkedTileId, noteTileChange, followTile, noteRegionChange, followRegion, noteTokenChange, followGroup } from "./follow.mjs";
 import { promptTileZone } from "../apps/tile-zone-dialog.mjs";
 
-/** Les zones que l'outil sait créer, dans l'ordre de la liste. */
+/** The areas the tool can create, in the order of the list. */
 const TYPES = [
   { kind: "container", id: CONTAINER_TYPE },
   { kind: "macro", id: MACRO_ZONE },
   { kind: "scene", id: SCENE_ZONE },
   { kind: "document", id: DOCUMENT_ZONE },
-  // Étape 13 : un levier, un bouton — la tuile est la sienne, son image de départ est celle de la position « relevé ».
+  // Step 13: a lever, a button — the tile is its own, its starting image is that of the « relevé » position.
   { kind: "mechanism", id: MECHANISM_ZONE }
 ];
 
 /**
- * Crée la zone d'une tuile. `kind` : container | macro | scene | document ; `system` : champs du comportement.
+ * Creates a tile's area. `kind`: container | macro | scene | document; `system`: fields of the behaviour.
  * @param {TileDocument} tile
  * @returns {Promise<RegionDocument|null>}
  */
@@ -46,12 +46,12 @@ export async function tileToZone(tile, { kind="container", name="", system={}, o
   const [region] = await canvas.scene.createEmbeddedDocuments("Region", [{
     name,
     color: "#d6ba80",
-    // Visible du MJ sur la couche des régions seulement : les joueurs ne voient que la tuile.
+    // Visible to the GM on the region layer only: players only see the tile.
     visibility: CONST.REGION_VISIBILITY.LAYER,
     shapes: [{ type: "polygon", points }],
-    // Comportement créé avec sa région : le coffre d'un conteneur naît par le hook `createRegion` (runtime/containers.mjs).
+    // Behaviour created with its region: a container's chest is born through the `createRegion` hook (runtime/containers.mjs).
     behaviors: [{ name: typeName, type: type.id, system: { label: name, ...system } }],
-    // 0.15.5 : la zone et sa tuile vont ensemble — supprimer l'une supprime l'autre.
+    // 0.15.5: the area and its tile go together — deleting one deletes the other.
     flags: { [MODULE_ID]: { tile: tile.id } }
   }]);
   ui.notifications.info(loc(traced ? "TileZone.Traced" : "TileZone.Rectangle", { name, type: typeName }));
@@ -70,7 +70,7 @@ async function promptAndCreate(tile) {
   }
 }
 
-/** Bouton du HUD de tuile (MJ). En V14, `html` est un HTMLElement. */
+/** Button of the tile HUD (GM). In V14, `html` is an HTMLElement. */
 function onRenderTileHUD(hud, html) {
   if ( !game.user.isGM ) return;
   const column = html.querySelector(".col.right");
@@ -90,17 +90,17 @@ function onRenderTileHUD(hud, html) {
 }
 
 /* -------------------------------------------- */
-/*  Zone et tuile liées (0.15.5)                */
+/*  Linked area and tile (0.15.5)               */
 /* -------------------------------------------- */
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
 
-/** Une région qui porte une zone DAS (conteneur, macro, scène, document, piège, objet caché…). */
+/** A region that carries a DAS area (container, macro, scene, document, trap, hidden object…). */
 const hasDasZone = region => region.behaviors.some(b => b.type?.startsWith(`${MODULE_ID}.`));
 
 /**
- * Chez le MJ : une région supprimée emporte sa tuile. Le coffre d'un conteneur suit sa propre règle (runtime/containers.mjs).
+ * On the GM side: a deleted region takes its tile with it. A container's chest follows its own rule (runtime/containers.mjs).
  * Lot 3a: a whole-trap deletion (`dloTrapDelete`, runtime/trap-delete.mjs) already says which tiles go; the cascade carries the option.
  */
 async function onDeleteRegion(region, options) {
@@ -109,7 +109,7 @@ async function onDeleteRegion(region, options) {
   if ( id && region.parent?.tiles.has(id) ) await region.parent.deleteEmbeddedDocuments("Tile", [id], { dloTrapDelete: true });
 }
 
-/** Chez le MJ : une tuile supprimée emporte la zone qui lui est liée. */
+/** On the GM side: a deleted tile takes the area linked to it. */
 async function onDeleteTile(tile, options) {
   if ( !isActiveGM() || options?.dloTrapDelete ) return;
   const ids = tile.parent?.regions.filter(r => linkedTileId(r) === tile.id).map(r => r.id) ?? [];
@@ -122,8 +122,8 @@ async function onDeleteTile(tile, options) {
  */
 
 /**
- * Chez le MJ, au chargement : les zones faites d'une tuile avant la 0.15.5 n'avaient pas de lien. Une région DAS sans lien reçoit
- * celui de la seule tuile dont elle épouse l'image (core/tile-link.mjs `fitsTile`) ; ambigu ou rien : elle reste sans lien.
+ * On the GM side, on load: areas made from a tile before 0.15.5 had no link. A DAS region without a link receives
+ * that of the only tile whose image it hugs (core/tile-link.mjs `fitsTile`); ambiguous or none: it stays without a link.
  */
 async function linkOldZones() {
   for ( const scene of game.scenes ) {

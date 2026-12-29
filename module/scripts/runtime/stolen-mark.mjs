@@ -1,7 +1,7 @@
 /**
- * Marque des objets volés dans les fiches dnd5e (SPEC §3.3) : un masque à côté du nom, « Volé à … » au survol.
- * Les lignes d'inventaire de dnd5e 6 portent `data-item-id` (templates/inventory/inventory.hbs:88). Le hook
- * `renderActorSheetV2` est tiré pour toute fiche d'acteur V2 (hooks de la chaîne de classes d'ApplicationV2).
+ * Mark of stolen objects on dnd5e sheets (SPEC §3.3): a mask next to the name, « Volé à … » on hover.
+ * The inventory lines of dnd5e 6 carry `data-item-id` (templates/inventory/inventory.hbs:88). The hook
+ * `renderActorSheetV2` is fired for every V2 actor sheet (hooks of the ApplicationV2 class chain).
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { route } from "./router.mjs";

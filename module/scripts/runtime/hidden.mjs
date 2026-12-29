@@ -1,15 +1,15 @@
 /**
- * Option « cachée » (SPEC §3.12) : cachettes, leviers et passages secrets, portes secrètes et murs éthérés.
+ * « cachée » option (SPEC §3.12): hiding places, secret levers and passages, secret doors and ethereal walls.
  *
- * - Une zone DAS cachée et pas encore trouvée n'existe pas pour les joueurs (adapter/container-behavior.mjs,
- *   zone-behaviors.mjs, contrôles du MJ) ; sa région cache aussi **ses tuiles** et **désactive ses comportements du cœur**
- *   (une trappe : « Téléporter le token »), et les rend à la découverte. Les valeurs d'origine sont notées sur la
- *   région (`flags.darsh-loot.concealed`) : recacher remet tout.
- * - Un mur caché (réglages sur le mur) est révélé à la découverte : porte secrète → porte ordinaire, mur éthéré → il
- *   cesse de bloquer la vue et la lumière (valeurs d'origine en `flags.darsh-loot.revealed`).
- * - Découverte par la **Perception passive** d'un personnage qui bouge (chez le MJ, jamais montrée) ou par une **fouille
- *   active** (« Fouiller les environs », jets cachés aux joueurs, un essai par objet et par personnage). Elle arrête tous les
- *   déplacements de la scène.
+ * - A hidden DAS area not yet found does not exist for players (adapter/container-behavior.mjs,
+ *   zone-behaviors.mjs, GM checks); its region also hides **its tiles** and **disables its core behaviours**
+ *   (a trapdoor: « Téléporter le token »), and gives them back on discovery. The original values are noted on the
+ *   region (`flags.darsh-loot.concealed`): hiding again restores everything.
+ * - A hidden wall (settings on the wall) is revealed on discovery: secret door → ordinary door, ethereal wall → it
+ *   stops blocking sight and light (original values in `flags.darsh-loot.revealed`).
+ * - Discovery through the **passive Perception** of a moving character (on the GM side, never shown) or through an **active
+ *   search** (« Fouiller les environs », rolls hidden from players, one try per object and per character). It stops all
+ *   movements on the scene.
  */
 import { MODULE_ID, loc, log, setting, sceneSetting } from "../shared.mjs";
 import { feetToSceneUnits } from "../core/units.mjs";
@@ -26,17 +26,17 @@ import { feedbackCard, SOUNDS } from "./feedback.mjs";
 import { markSearch, takeMark } from "./search-marks.mjs";
 import { rollSearch, reportSearch } from "./search-rolls.mjs";
 
-/** Tout ce qui est encore caché sur une scène : zones et murs cachés, et pièges de coffre ou de porte (0.16.0). */
+/** Everything still hidden on a scene: hidden areas and walls, and chest or door traps (0.16.0). */
 const hiddenThings = scene => [...concealedThings(scene), ...concealedTraps(scene)];
 
 const SEARCH_QUERY = `${MODULE_ID}.search`, HALT_QUERY = `${MODULE_ID}.halt`;
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
-/** Une zone DAS change : recachée par le MJ (« trouvée » décoché), ses essais s'effacent ; puis la région suit. */
+/** A DAS area changes: hidden again by the GM (« trouvée » unchecked), its tries are erased; then the region follows. */
 function onUpdateBehavior(behavior, changes) {
   if ( !isActiveGM() || !isDasZone(behavior) ) return;
-  // Un piège (ou un coffre piégé) : sa source recachée efface ses essais ; ses régions et tuiles suivent.
+  // A trap (or a trapped chest): its source hidden again erases its tries; its regions and tiles follow.
   const sourceHidden = foundry.utils.getProperty(changes, "system.source.hidden") ?? foundry.utils.getProperty(changes, "system.trap.source.hidden");
   if ( sourceHidden && ((sourceHidden.found === false) || (sourceHidden.enabled === false)) && behavior.getFlag(MODULE_ID, "sourceTried") ) {
     behavior.unsetFlag(MODULE_ID, "sourceTried");
@@ -44,7 +44,7 @@ function onUpdateBehavior(behavior, changes) {
   if ( foundry.utils.hasProperty(changes, "system.trap") || [`${MODULE_ID}.trap`, `${MODULE_ID}.trapTrigger`].includes(behavior.type) ) {
     syncTrapParts(behavior.parent?.parent);
   }
-  // Le piège d'un coffre recaché : ses essais s'effacent (ceux du coffre lui-même restent).
+  // The trap of a chest hidden again: its tries are erased (those of the chest itself remain).
   const trapHidden = foundry.utils.getProperty(changes, "system.trap.hidden");
   if ( trapHidden && ((trapHidden.found === false) || (trapHidden.enabled === false)) && behavior.getFlag(MODULE_ID, "trapTried") ) {
     behavior.unsetFlag(MODULE_ID, "trapTried");
@@ -58,10 +58,10 @@ function onUpdateBehavior(behavior, changes) {
 }
 
 /* -------------------------------------------- */
-/*  Un mur caché                                */
+/*  A hidden wall                               */
 /* -------------------------------------------- */
 
-/** Chez le MJ : un mur caché trouvé est révélé ; recaché (« trouvé » décoché), il reprend ses valeurs d'origine. */
+/** On the GM side: a hidden wall that is found is revealed; hidden again (« trouvé » unchecked), it takes back its original values. */
 async function syncWall(wall) {
   const h = wallHidden(wall);
   const revealed = wall.getFlag(MODULE_ID, "revealed");
@@ -79,7 +79,7 @@ async function syncWall(wall) {
 
 function onUpdateWall(wall, changes) {
   if ( !isActiveGM() ) return;
-  // Le piège d'une porte recaché : ses essais s'effacent.
+  // The trap of a door hidden again: its tries are erased.
   const trapHidden = foundry.utils.getProperty(changes, `flags.${MODULE_ID}.trap.hidden`);
   if ( trapHidden && ((trapHidden.found === false) || (trapHidden.enabled === false)) && wall.getFlag(MODULE_ID, "trapTried") ) {
     wall.unsetFlag(MODULE_ID, "trapTried");
@@ -94,10 +94,10 @@ function onUpdateWall(wall, changes) {
 }
 
 /* -------------------------------------------- */
-/*  Découverte                                  */
+/*  Discovery                                   */
 /* -------------------------------------------- */
 
-/** Chez le MJ : l'objet est trouvé par ce personnage — révélé, message, et tous les déplacements de la scène s'arrêtent. */
+/** On the GM side: the object is found by this character — revealed, message, and all movements on the scene stop. */
 async function reveal(thing, finder) {
   await thing.markFound();
   const text = thing.hidden.text || loc(`Hidden.Found.${discoveryKey(thing.kind)}`);
@@ -112,7 +112,7 @@ async function reveal(thing, finder) {
   Hooks.callAll(`${MODULE_ID}.found`, thing, finder);   // lot 1b: runtime/discovery-ping.mjs (OBJ-47)
 }
 
-/** Les distances d'un objet caché (détection passive, rayon de fouille), écrites en pieds, dans l'unité de cette scène. */
+/** The distances of a hidden object (passive detection, search radius), written in feet, in this scene's unit. */
 function inSceneUnits(hidden, scene) {
   const h = normalizeHidden(hidden);
   const units = scene?.grid?.units;
@@ -120,34 +120,34 @@ function inSceneUnits(hidden, scene) {
 }
 
 /**
- * Chez le MJ : un personnage de joueur a bougé — sa Perception (ou Investigation) passive trouve-t-elle quelque chose ?
- * Rien n'est montré tant que rien n'est trouvé.
+ * On the GM side: a player character moved — does their passive Perception (or Investigation) find anything?
+ * Nothing is shown as long as nothing is found.
  */
 async function onMoveToken(token, changes) {
   if ( !isActiveGM() || !playerToken(token) ) return;
   if ( !["x", "y", "elevation", "level"].some(k => k in changes) ) return;
   let found = 0;
   for ( const thing of hiddenThings(token.parent) ) {
-    // Distances de l'objet écrites en pieds, comparées dans l'unité de la scène (darsh-loot#1).
+    // The object's distances written in feet, compared in the scene's unit (darsh-loot#1).
     const h = inSceneUnits(thing.hidden, token.parent);
     if ( !passiveFinds(h, thing.distance(token), passiveScore(token.actor, h.skill)) ) continue;
     if ( !reaches(token, thing, h.passive) ) continue;
     await reveal(thing, token);
     found++;
   }
-  // 2026-10-28 (retour de l'utilisateur) : trouvé en passant, la table le voit et l'entend aussi — « remarque quelque chose », comme la
-  // fouille ; ce qui est trouvé reste dit au seul joueur du personnage (`reveal`).
+  // 2026-10-28 (user feedback): found in passing, the table sees and hears it too — « remarque quelque chose », like the
+  // search; what is found is still told only to the character's player (`reveal`).
   if ( found ) await feedbackCard(token, loc("Hidden.FoundCard", { name: token.name }), { kind: "gain", icon: "fa-solid fa-eye",
     sound: SOUNDS.discover, float: loc("Hidden.FloatFound") });
 }
 
 /* -------------------------------------------- */
-/*  Fouille active                              */
+/*  Active search                               */
 /* -------------------------------------------- */
 
 /**
- * « Fouiller les environs » pour ce token : chez le MJ, chaque objet caché à portée (rayon arrêté par les murs) est testé
- * avec sa compétence, jet caché au joueur ; le joueur ne reçoit que « Vous remarquez … » ou « Vous ne remarquez rien de
+ * « Fouiller les environs » for this token: on the GM side, each hidden object within reach (radius stopped by walls) is tested
+ * with its skill, roll hidden from the player; the player only receives « Vous remarquez … » or « Vous ne remarquez rien de
  * spécial ».
  * `die` (OBJ-60): what the engine's window added, already in `perception`.
  * `waited`: announced, and its bar run, before the engine's roll (`waitForSearchBar`).
@@ -159,8 +159,8 @@ export async function requestSearch(token, { perception=null, aim=null, waited=f
   if ( (perception === null) && setting("searchMerge") && engineSearchItem(token.actor) ) {
     return engineUseSearch(engineSearchItem(token.actor), { aim: aim?.uuid ?? null });
   }
-  // 0.14.5 : ce qui refuserait la fouille se dit avant d'attendre (le MJ revérifie tout ensuite) ; puis le chat, le ping autour du
-  // token et, hors combat, la barre de la durée de la fouille — un déplacement l'interrompt.
+  // 0.14.5: what would refuse the search is said before waiting (the GM rechecks everything afterwards); then the chat, the ping around the
+  // token and, outside combat, the bar of the search duration — a movement interrupts it.
   const refusal = (perception === null) ? searchRefusal(token) : null;
   if ( refusal ) { ui.notifications.warn(refusal); return null; }
   if ( !waited ) await announceSearch(token, aim);
@@ -195,13 +195,13 @@ export async function waitForSearchBar(token, aim=null) {
 /** How long the choice of a die may take (the engine's window, then an ally's). */
 const DIE_CHOICE_MS = 90000;
 
-/** La durée d'une fouille, en secondes réelles : le réglage hors combat, rien en combat (l'action suffit). */
+/** The duration of a search, in real seconds: the setting outside combat, nothing in combat (the action is enough). */
 const searchDuration = () => ((game.combat?.started === true) ? 0 : Math.max(0, Number(setting("searchDuration")) || 0));
 
-/** 0.16.1 : les deux horloges du délai de fouille (`searchWait`) : temps du monde et temps réel. */
+/** 0.16.1: the two clocks of the search delay (`searchWait`): world time and real time. */
 const searchClock = () => ({ world: game.time.worldTime, real: Date.now() });
 
-/** Ce qui refuse la fouille de ce token, en clair (même règle que chez le MJ, `handleSearch`), ou null. */
+/** What refuses this token's search, in plain words (same rule as on the GM side, `handleSearch`), or null. */
 function searchRefusal(token) {
   const actor = token.actor;
   if ( !actor ) return loc("Refus.Introuvable");
@@ -212,7 +212,7 @@ function searchRefusal(token) {
   return (wait > 0) ? loc("Notice.Refused", { reason: loc("Hidden.Cooldown", { name: actor.name, minutes: Math.ceil(wait / 60) }) }) : null;
 }
 
-/** Le message public « X fouille les environs », et un ping de la taille du rayon de fouille autour du token (vu de tous). */
+/** The public message « X fouille les environs », and a ping the size of the search radius around the token (seen by everyone). */
 async function announceSearch(token, aim=null) {
   const text = aim ? loc("Hidden.SearchingTraps", { name: token.name, object: aimName(aim) }) : loc("Hidden.Searching", { name: token.name });
   await ChatMessage.implementation.create({
@@ -223,8 +223,8 @@ async function announceSearch(token, aim=null) {
 }
 
 /**
- * Un ping « pulse » autour du token, du diamètre de la fouille. `canvas.ping` le diffuse à tous les clients
- * (client/canvas/board.mjs:1871-1891) ; style et `pull` forcés, pour qu'une touche tenue n'en fasse ni une alerte ni un recentrage.
+ * A "pulse" ping around the token, with the search's diameter. `canvas.ping` broadcasts it to all clients
+ * (client/canvas/board.mjs:1871-1891); style and `pull` forced, so that a held key makes it neither an alert nor a re-centring.
  */
 function pingAround(token) {
   const placeable = token.object;
@@ -235,9 +235,9 @@ function pingAround(token) {
 }
 
 /**
- * Hors combat, la durée de la fouille (réglage `searchDuration`, en secondes réelles) : la minuterie du moteur au-dessus du token, vue de
- * toute la table (repli : une barre de progression chez le joueur, ui.notifications `progress`) et un ping toutes les 2,5 s. Rend false si le
- * token a bougé entre-temps (fouille interrompue). En combat, rien à attendre : l'action Fouille suffit.
+ * Outside combat, the search duration (setting `searchDuration`, in real seconds): the engine's timer above the token, seen by the
+ * whole table (fallback: a progress bar for the player, ui.notifications `progress`) and a ping every 2.5 s. Returns false if the
+ * token moved in the meantime (search interrupted). In combat, nothing to wait for: the Search action is enough.
  */
 async function searchDelay(token) {
   const seconds = searchDuration();
@@ -262,13 +262,13 @@ async function searchDelay(token) {
   }
 }
 
-/** Les personnages dont le MJ mène une fouille en ce moment (UUID de l'acteur). */
+/** The characters whose search the GM is currently running (actor UUID). */
 const searching = new Set();
 
 /**
- * Une fouille à la fois par personnage. Le délai (`lastSearch`) et l'action dépensée ne s'écrivent qu'en cours de route : une
- * seconde demande arrivée pendant la durée de la première (double clic sur le bouton du HUD) passait les mêmes contrôles et
- * lançait une seconde série de jets contre les mêmes objets cachés.
+ * One search at a time per character. The delay (`lastSearch`) and the spent action are only written along the way: a
+ * second request arriving during the duration of the first (double click on the HUD button) passed the same checks and
+ * launched a second series of rolls against the same hidden objects.
  */
 async function handleSearch(payload, { user }) {
   const token = fromUuidSync(payload.token, { strict: false });
@@ -308,11 +308,11 @@ function inReach(token, aim) {
 async function search(token, { delayMs=0, perception=null, aim=null, marked=null, die=null }) {
   const actor = token.actor, scene = token.parent;
   const merged = (setting("searchMerge") === true) && Number.isFinite(perception);   // Core#327: the engine spent the action, rolled Perception
-  // En combat, la fouille est l'action Observation (PHB 2024) : le moteur dit si elle est possible et la décompte.
+  // In combat, the search is the Search action (PHB 2024): the engine says whether it is possible and counts it.
   const issues = merged ? [] : engineBudgetIssues(actor, "action");
   if ( issues.length ) throw new Error(loc(`Hidden.Budget.${issues[0]}`, { name: actor.name }));
-  // 0.14.4 : hors combat, une fouille prend du temps — délai en minutes de temps du monde (réglage `searchCooldown`), par
-  // personnage ; en combat, l'action Fouille suffit.
+  // 0.14.4: outside combat, a search takes time — delay in minutes of world time (setting `searchCooldown`), per
+  // character; in combat, the Search action is enough.
   const inCombat = game.combat?.started === true;
   const wait = (inCombat || merged) ? 0 : searchWait(actor.getFlag(MODULE_ID, "lastSearch"), searchClock(), setting("searchCooldown"));
   if ( wait > 0 ) throw new Error(loc("Hidden.Cooldown", { name: actor.name, minutes: Math.ceil(wait / 60) }));
@@ -347,8 +347,8 @@ async function search(token, { delayMs=0, perception=null, aim=null, marked=null
     if ( outcome === "found" ) { await reveal(thing, token); found++; }
     else if ( outcome === "missed" ) await thing.doc.setFlag(MODULE_ID, thing.triedFlag, withTry(thing.tried, actor.id));
   }
-  // 0.17.2 (règles DAS du 2026-10-27) : l'issue se voit et s'entend chez tous — « remarque quelque chose » ou « rien » ; ce qui est
-  // trouvé reste dit au seul joueur du personnage (`reveal`).
+  // 0.17.2 (DAS rules of 2026-10-27): the outcome is seen and heard by everyone — « remarque quelque chose » or « rien »; what is
+  // found is still told only to the character's player (`reveal`).
   await feedbackCard(token, loc(found ? "Hidden.FoundCard" : "Hidden.NothingCard", { name: token.name }), {
     kind: found ? "gain" : "ended", icon: "fa-solid fa-magnifying-glass", sound: found ? SOUNDS.discover : null,
     float: loc(found ? "Hidden.FloatFound" : "Hidden.FloatNothing") });
@@ -357,12 +357,12 @@ async function search(token, { delayMs=0, perception=null, aim=null, marked=null
 }
 
 /* -------------------------------------------- */
-/*  Tout s'arrête                               */
+/*  Everything stops                            */
 /* -------------------------------------------- */
 
 /**
- * Chez le MJ : tous les déplacements de cette scène s'arrêtent, sur tous les clients. Seul le client qui a lancé un
- * déplacement peut l'arrêter (`TokenDocument#stopMovement`, documents/token.mjs:762) : chacun arrête les siens.
+ * On the GM side: all movements on this scene stop, on all clients. Only the client that launched a
+ * movement can stop it (`TokenDocument#stopMovement`, documents/token.mjs:762): each stops its own.
  */
 export function haltScene(scene) {
   for ( const user of game.users.filter(u => u.active) ) {
@@ -371,9 +371,9 @@ export function haltScene(scene) {
   }
 }
 
-/** Chez chacun : arrêter les marches du moteur et les déplacements qu'on a lancés sur cette scène. */
+/** On each client: stop the engine walks and the movements it launched on this scene. */
 function handleHalt({ scene: uuid }, { user=null }={}) {
-  // Seul un MJ arrête les déplacements des autres (haltScene) ; d'un joueur, la requête tombe.
+  // Only a GM stops others' movements (haltScene); from a player, the query is dropped.
   if ( user && !user.isSelf && !user.isGM ) { log.warn(`halt query from ${user.name} refused: only a GM sends it`); return false; }
   const scene = fromUuidSync(uuid, { strict: false });
   if ( !scene ) return false;
@@ -388,10 +388,10 @@ function handleHalt({ scene: uuid }, { user=null }={}) {
 }
 
 /* -------------------------------------------- */
-/*  Gestes : HUD du token, menu du moteur        */
+/*  Gestures: token HUD, engine menu            */
 /* -------------------------------------------- */
 
-/** Bouton « Fouiller les environs » dans le HUD de son propre token (joueur ou MJ), hors combat comme en combat. */
+/** « Fouiller les environs » button in the HUD of one's own token (player or GM), outside combat as in combat. */
 function onRenderTokenHUD(hud, html) {
   const token = hud.document;
   if ( !token?.isOwner || !token.actor ) return;
@@ -410,7 +410,7 @@ function onRenderTokenHUD(hud, html) {
   column.append(button);
 }
 
-/** Entrée « Fouiller les environs » du menu contextuel du moteur, sur son propre token. */
+/** « Fouiller les environs » entry of the engine's context menu, on one's own token. */
 function onTokenMenu(entries, { token, target }) {
   if ( !token || (target?.document ?? target) !== (token?.document ?? token) ) return;
   if ( setting("searchMenu") === false ) return;
@@ -419,10 +419,10 @@ function onTokenMenu(entries, { token, target }) {
 }
 
 /* -------------------------------------------- */
-/*  Réglages d'un mur caché                     */
+/*  Settings of a hidden wall                   */
 /* -------------------------------------------- */
 
-/** Champs « caché » ajoutés à la fenêtre de configuration d'un mur (porte secrète ou mur éthéré), chez le MJ. */
+/** « caché » fields added to a wall's configuration window (secret door or ethereal wall), on the GM side. */
 function onRenderWallConfig(app, html) {
   if ( !game.user.isGM ) return;
   const root = (html instanceof HTMLElement) ? html : app.element;
@@ -451,7 +451,7 @@ function onRenderWallConfig(app, html) {
 }
 
 /* -------------------------------------------- */
-/*  Inscription                                 */
+/*  Registration                                */
 /* -------------------------------------------- */
 
 export function registerHiddenInit() {
@@ -479,5 +479,5 @@ export function registerHidden() {
   route(TOKEN_MENU_HOOK, "menu: Search the surroundings", onTokenMenu);
 }
 
-/** Pour les fonctions de test (runtime/testing.mjs). */
+/** For the test functions (runtime/testing.mjs). */
 export { reveal, onMoveToken as passiveCheck };
