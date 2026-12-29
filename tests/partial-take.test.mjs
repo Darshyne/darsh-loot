@@ -127,7 +127,7 @@ describe("take N from a stack", () => {
 
       settings.randomScrolls = true;
       await notifyLootScrolls(pc, ids);
-      expect(chat).toMatchObject([{ whisper: [GM.id], flags: { "darsh-loot": { receivedScroll: pc.items.get("generic").uuid } } }]);
+      expect([...chat]).toMatchObject([{ whisper: [GM.id], flags: { "darsh-loot": { receivedScroll: pc.items.get("generic").uuid } } }]);
       expect(controlsOf("generic").map(control => control.action)).toEqual(["dloRollScroll"]);
       expect(renderOldCard("generic")).toEqual([false, true]);
       for (const id of ["specific", "core"]) {
