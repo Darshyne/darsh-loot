@@ -1,6 +1,6 @@
 /**
- * Le curseur de fouille (runtime/pointer.mjs), sur le faux Foundry de tests/fake-foundry.mjs : en combat ou pendant la visée du
- * moteur, il n'y a jamais de curseur — et l'on ne cherche plus ce qui est sous la souris pour le savoir.
+ * The search cursor (runtime/pointer.mjs), on the fake Foundry of tests/fake-foundry.mjs: in combat or during the engine's
+ * targeting, there is never a cursor — and what is under the mouse is no longer looked up to know it.
  */
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from "vitest";
 import { installFakeFoundry, FakeActor, FakeCollection, settings } from "./fake-foundry.mjs";
@@ -9,7 +9,7 @@ installFakeFoundry();
 const VIEW = { name: "la vue du canevas" };
 const listeners = {};
 const hooks = {};
-/** Ce que le balayage coûte : lectures de l'emprise des tokens, conversions de coordonnées. */
+/** What the sweep costs: reads of token footprints, coordinate conversions. */
 const scans = { bounds: 0, coordinates: 0 };
 let engine = { targeting: null };
 

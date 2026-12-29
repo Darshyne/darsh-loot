@@ -1,6 +1,6 @@
 /**
- * Les requêtes au MJ ne font que ce que l'expéditeur a le droit de demander (journal, 2026-11-18) : chaque test l'envoie depuis un
- * joueur. Joués sur le faux Foundry de tests/fake-foundry.mjs.
+ * Queries to the GM only do what the sender has the right to ask (journal, 2026-11-18): each test sends it from a
+ * player. Played on the fake Foundry of tests/fake-foundry.mjs.
  *
  * Lot 0 (audit of 2026-11-26, defects 10–19), second half of this file: the checks the GM client was missing. Every request is
  * sent as a player would send a crafted one; the GM client must refuse what the player's own interface would never have offered.
@@ -36,7 +36,7 @@ beforeAll(() => {
   registerTheft();
   registerTradeInit();
   registerShopInit();
-  try { registerMechanismsInit(); } catch { /* la feuille de réglages n'existe pas ici : seule la requête compte */ }
+  try { registerMechanismsInit(); } catch { /* the settings sheet does not exist here: only the query counts */ }
   try { registerHiddenInit(); } catch { /* idem */ }
 });
 beforeEach(() => {
@@ -50,7 +50,7 @@ beforeEach(() => {
   delete CONFIG.Canvas;
 });
 
-/** Une scène de 5 ft par case, et un token posé dessus pour `actor`. */
+/** A scene of 5 ft per square, and a token placed on it for `actor`. */
 function scene() {
   return { name: "Scène", tokens: new FakeCollection(), regions: new FakeCollection(), grid: { size: 100, distance: 5 } };
 }

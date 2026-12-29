@@ -11,12 +11,12 @@ describe("isCorpse", () => {
 describe("gearEntries", () => {
   const items = [
     { id: "scim", type: "weapon", quantity: 1, properties: ["gear", "fin"] },
-    { id: "bite", type: "weapon", quantity: 1, properties: [] },                  // arme naturelle : pas de gear
+    { id: "bite", type: "weapon", quantity: 1, properties: [] },                  // natural weapon: no gear
     { id: "multi", type: "feat", quantity: undefined, properties: [] },
     { id: "bag", type: "container", quantity: 1, properties: ["gear"] },
     { id: "coin", type: "loot", quantity: 3, properties: ["gear"], container: "bag" },
     { id: "rope", type: "loot", quantity: 1, properties: ["gear"], container: "bag" },
-    { id: "used", type: "consumable", quantity: 0, properties: ["gear"] },       // épuisé
+    { id: "used", type: "consumable", quantity: 0, properties: ["gear"] },       // used up
     { id: "stray", type: "loot", quantity: 1, properties: ["gear"], container: "gone" }
   ];
   const entries = gearEntries(items);

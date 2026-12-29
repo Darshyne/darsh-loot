@@ -1,6 +1,6 @@
 /**
- * Le tas né transparent (runtime/drop.mjs `putOnGround`) et révélé à la fin du vol, sur le faux Foundry de
- * tests/fake-foundry.mjs : une révélation qui échoue ou qui n'a pas eu lieu ne laisse pas un tas invisible.
+ * The pile born transparent (runtime/drop.mjs `putOnGround`) and revealed at the end of the flight, on the fake Foundry of
+ * tests/fake-foundry.mjs: a reveal that fails or did not happen does not leave an invisible pile.
  */
 import { describe, it, expect, beforeAll, vi } from "vitest";
 import { installFakeFoundry, FakeActor, FakeItem, FakeCollection, settings, tick } from "./fake-foundry.mjs";
@@ -9,7 +9,7 @@ installFakeFoundry();
 const { putOnGround } = await import("../module/scripts/runtime/drop.mjs");
 const { realignPiles } = await import("../module/scripts/adapter/drop.mjs");
 
-/** Une scène dont les tuiles et les régions se créent après un délai, comme sur le serveur. */
+/** A scene whose tiles and regions are created after a delay, as on the server. */
 function fakeScene() {
   const cell = v => Math.floor(v / 100) * 100;
   const scene = { id: "s", grid: { size: 100, getTopLeftPoint: p => ({ x: cell(p.x), y: cell(p.y) }) },
@@ -63,7 +63,7 @@ describe("révélation d'un tas", () => {
       const region = await dropped;
       const tile = scene.tiles.contents[0];
       expect(tile.alpha).toBe(0);
-      // Ramassé pendant le vol : la tuile est partie avec la région, le serveur refuse la mise à jour.
+      // Picked up during the flight: the tile went with the region, the server refuses the update.
       tile.update = async () => { throw new Error(`Tile "${tile.id}" does not exist!`); };
       await vi.advanceTimersByTimeAsync(2000);
       expect(region).toBeTruthy();
@@ -82,7 +82,7 @@ describe("révélation d'un tas", () => {
     const tile = scene.tiles.contents[0];
     tile.alpha = 0;
     const sent = [];
-    // Une collection de Foundry se parcourt par ses documents (la Map du faux Foundry, par ses paires).
+    // A Foundry collection is iterated by its documents (the fake Foundry's Map, by its pairs).
     game.scenes = [{ ...scene, regions: scene.regions.contents, updateEmbeddedDocuments: async (...args) => { sent.push(args); } }];
     await realignPiles();
     expect(sent).toEqual([["Tile", [{ _id: tile.id, alpha: 1 }]]]);

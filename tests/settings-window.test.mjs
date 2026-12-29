@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { readFileSync } from "node:fs";
 import { TABS, IMPOSABLE } from "../module/scripts/core/settings-tabs.mjs";
 
-/** Les réglages visibles déclarés (config: true), relevés dans le code. */
+/** The declared visible settings (config: true), collected from the code. */
 function visibleKeys() {
   const src = readFileSync(new URL("../module/scripts/runtime/settings.mjs", import.meta.url), "utf8");
   return [...src.matchAll(/register\(MODULE_ID, "(\w+)", \{[^}]*?config: true/gs)].map(m => m[1]);

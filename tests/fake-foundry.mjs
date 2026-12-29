@@ -1,15 +1,15 @@
 /**
- * Un faux Foundry, juste assez pour jouer sous Node les gestes du MJ (adapter/, runtime/) : des acteurs et des objets
- * en mémoire, dont **chaque écriture n'arrive qu'après un délai**, comme un aller-retour au serveur. C'est ce délai qui
- * fait apparaître les croisements : deux gestes lancés ensemble lisent tous les deux avant que l'un ait écrit.
- * Rien ici ne vérifie de droits : ce n'est pas un modèle du serveur.
+ * A fake Foundry, just enough to play the GM's gestures under Node (adapter/, runtime/): actors and objects
+ * in memory, where **each write only arrives after a delay**, like a round trip to the server. It is this delay that
+ * makes crossings appear: two gestures launched together both read before either has written.
+ * Nothing here checks rights: it is not a model of the server.
  */
 
-/** Durée d'une écriture, en ms. */
+/** Duration of a write, in ms. */
 const LATENCY = 2;
 export const tick = (ms=LATENCY) => new Promise(resolve => setTimeout(resolve, ms));
 
-/** Tout ce que le module nomme sans s'en servir dans ces tests (classes de base des fenêtres, champs de données…). */
+/** Everything the module names without using it in these tests (window base classes, data fields…). */
 const anything = () => new Proxy(function() {}, {
   get(target, key) {
     if ( key === "prototype" ) return target.prototype;
@@ -58,7 +58,7 @@ export const faults = {
 /** Chat messages created by the module, in order. */
 export const chat = [];
 
-/** Une collection de documents : une Map avec les quelques méthodes de tableau dont le module se sert. */
+/** A collection of documents: a Map with the few array methods the module uses. */
 export class FakeCollection extends Map {
   get contents() { return [...this.values()]; }
   map(fn) { return this.contents.map(fn); }
@@ -124,7 +124,7 @@ export class FakeActor {
 
   testUserPermission(user) { return user.isGM || this.owners.includes(user.id); }
 
-  /** Combien d'exemplaires d'un objet de ce nom, toutes piles confondues. */
+  /** How many copies of an object with this name, all stacks together. */
   count(name) { return this.items.filter(i => i.name === name).reduce((sum, i) => sum + (i.system.quantity ?? 1), 0); }
 
   async setFlag(scope, key, value) {
@@ -172,7 +172,7 @@ export class FakeActor {
   }
 }
 
-/** La classe d'objet de dnd5e, réduite aux deux appels du module. `createWithContents` rend des données neuves (nouvel id). */
+/** The dnd5e object class, reduced to the module's two calls. `createWithContents` returns new data (new id). */
 const FakeItem5e = {
   async createWithContents(items) {
     const out = [];
@@ -195,13 +195,13 @@ const FakeItem5e = {
   }
 };
 
-/** Ce que `fromUuidSync` retrouve : les acteurs s'y inscrivent seuls, un test y ajoute ses tokens et ses régions. */
+/** What `fromUuidSync` finds: actors register themselves there, a test adds its tokens and regions. */
 export const documents = new Map();
 
-/** Les réglages du module lus par les gestes joués ici. */
+/** The module settings read by the gestures played here. */
 export const settings = { reach: 5, announce: "none", whoLoots: "all", pickpocket: "on" };
 
-/** Pose les globales de Foundry. À appeler avant d'importer un fichier du module (plusieurs les lisent au chargement). */
+/** Sets the Foundry globals. To be called before importing a module file (several read them on load). */
 export function installFakeFoundry() {
   documents.clear();
   faults.clear();
