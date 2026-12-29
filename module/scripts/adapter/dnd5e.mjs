@@ -1,5 +1,5 @@
 /**
- * Ce qui connaît dnd5e et le canevas : lecture d'un cadavre, distance, transfert d'objets (exécuté par le MJ).
+ * What knows dnd5e and the canvas: reading a corpse, distance, transfer of objects (run by the GM).
  */
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { isCorpse, gearEntries, coinsOf, hasLoot, stackTarget, edgeDistance, addCoins, takenQuantity, COINS } from "../core/loot.mjs";
@@ -8,7 +8,7 @@ import { sizeOfSpan } from "../core/traps.mjs";
 import { nextStolenMark } from "../core/theft.mjs";
 import { inTurn, operation } from "./ledger.mjs";
 
-/** Le token (document) est-il un cadavre fouillable ? */
+/** Is the token (document) a searchable corpse? */
 export function corpseToken(tokenDoc) {
   const actor = tokenDoc?.actor;
   if ( !actor ) return false;
@@ -26,10 +26,10 @@ export function searchableCorpse(tokenDoc) {
   return on && corpseToken(tokenDoc);
 }
 
-/** Sur un PNJ, seul l'équipement (`gear`) se prend ; dans un coffre (acteur Groupe), tout objet physique. */
+/** On an NPC, only the equipment (`gear`) can be taken; in a chest (Group actor), any physical object. */
 const requireGear = actor => actor.type === "npc";
 
-/** Les objets de l'acteur en données simples, pour core/loot.mjs. */
+/** The actor's objects as plain data, for core/loot.mjs. */
 function plainItems(actor) {
   return actor.items.map(i => ({
     id: i.id, type: i.type, name: i.name,
@@ -40,13 +40,13 @@ function plainItems(actor) {
 }
 
 /**
- * Ce qu'on voit en fouillant : objets (nom et image de leur version « équipement ») et pièces.
+ * What is seen when searching: objects (name and image of their « équipement » version) and coins.
  * @returns {{ entries: object[], coins: {key: string, value: number}[], empty: boolean }}
  */
 export function lootView(actor) {
   const entries = gearEntries(plainItems(actor), requireGear(actor)).map(e => {
     const item = actor.items.get(e.id);
-    // Nom affiché comme la fiche PNJ de dnd5e (npc-sheet.mjs:327) : « Cimeterre » plutôt que l'attaque du PNJ.
+    // Name displayed like on dnd5e's NPC sheet (npc-sheet.mjs:327): « Cimeterre » rather than the NPC's attack.
     const shown = item.system.gearPresentationData?.() ?? { name: item.name };
     return { ...e, name: shown.name, img: item.img };
   });
@@ -54,7 +54,7 @@ export function lootView(actor) {
   return { entries, coins, empty: !hasLoot(entries, actor.system.currency) };
 }
 
-/** Le token qui agit : le seul token contrôlé et possédé, sinon celui du personnage du joueur sur la scène. */
+/** The acting token: the only controlled and owned token, otherwise that of the player's character on the scene. */
 export function actingToken() {
   const controlled = canvas.tokens?.controlled ?? [];
   if ( (controlled.length === 1) && controlled[0].document.isOwner ) return controlled[0].document;
@@ -64,7 +64,7 @@ export function actingToken() {
 }
 
 /**
- * Distance de bord à bord entre deux tokens, en unités de la scène (positions de `_source`, pas l'animation).
+ * Edge-to-edge distance between two tokens, in scene units (positions from `_source`, not the animation).
  * Lot 0 (audit of 2026-11-26, defect 17): two tokens on two different V14 levels are out of reach of each other (Infinity),
  * like a token and a region of another level (`regionDistance`) — elevation alone used to count, so a corpse or a merchant on the
  * floor above could be « within reach ». A token without a level (scene without levels) is measured as before.
@@ -80,9 +80,9 @@ export function tokenDistance(a, b) {
 }
 
 /**
- * Distance d'un token à une région (sa boîte englobante), en unités de la scène ; Infinity si la région n'est pas
- * sur la scène ou le niveau du token (V14 : `includedInLevel`, client/documents/abstract/canvas-document.mjs:97).
- * L'élévation compte hors de la tranche de la région.
+ * Distance from a token to a region (its bounding box), in scene units; Infinity if the region is not
+ * on the token's scene or level (V14: `includedInLevel`, client/documents/abstract/canvas-document.mjs:97).
+ * Elevation counts outside the region's range.
  */
 export function regionDistance(token, region) {
   const scene = token.parent;
@@ -102,23 +102,23 @@ export function regionDistance(token, region) {
   return edgeDistance(me, box, scene.grid.distance);
 }
 
-/** La taille dnd5e d'un token (`system.traits.size`), ou, sans acteur, celle que donne sa largeur (core/traps.mjs `sizeOfSpan`). */
+/** A token's dnd5e size (`system.traits.size`), or, without an actor, the one its width gives (core/traps.mjs `sizeOfSpan`). */
 export function creatureSize(token) {
   return token?.actor?.system?.traits?.size ?? sizeOfSpan(token?._source?.width ?? token?.width);
 }
 
-/** Le niveau d'une créature pour un piège : niveau de personnage, ou FP d'un PNJ (core/traps.mjs `targetsLevel`). */
+/** A creature's level for a trap: character level, or an NPC's CR (core/traps.mjs `targetsLevel`). */
 export function trapLevelOf(actor) {
   if ( actor?.type === "character" ) return { character: true, level: Number(actor.system.details?.level) };
   return { character: false, level: Number(actor?.system?.details?.cr) };
 }
 
-/** L'acteur possède-t-il des outils de voleur (objet d'outil de base « thief », CONFIG.DND5E.tools) ? */
+/** Does the actor own thieves' tools (tool object with base "thief", CONFIG.DND5E.tools)? */
 export function hasThievesTools(actor) {
   return actor.items.some(i => (i.type === "tool") && (i.system.type?.baseItem === "thief"));
 }
 
-/** L'objet-clé qui ouvre une serrure : un objet du personnage portant ce nom (sans tenir compte de la casse). */
+/** The key object that opens a lock: an object of the character bearing this name (case-insensitive). */
 export function keyItem(actor, keyName) {
   const wanted = String(keyName ?? "").trim().toLocaleLowerCase();
   if ( !wanted ) return null;
@@ -126,7 +126,7 @@ export function keyItem(actor, keyName) {
 }
 
 /* -------------------------------------------- */
-/*  Transfert (côté MJ)                         */
+/*  Transfer (GM side)                          */
 /* -------------------------------------------- */
 
 /**

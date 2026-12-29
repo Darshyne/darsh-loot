@@ -1,11 +1,11 @@
 /**
- * Marchands (SPEC §3.7) : ce qui lit les fiches dnd5e — qui est un marchand, son étal, ce qu'un personnage peut lui
- * vendre, le devis d'un troc, le réassort. Règles : core/shop.mjs.
+ * Merchants (SPEC §3.7): what reads the dnd5e sheets — who is a merchant, their stall, what a character can sell
+ * them, the quote of a trade, restocking. Rules: core/shop.mjs.
  *
- * Un marchand est un **PNJ** dont le drapeau `flags.darsh-loot.merchant` est activé ; son stock est son inventaire, sa
- * caisse sa bourse. Chaque objet peut porter `flags.darsh-loot.shop` : `hidden` (caché des joueurs), `notForSale`
- * (exposé, pas à vendre), `base` (quantité de référence du stock fixe), `rolled` (tiré sur table), `bought` (racheté à
- * un joueur).
+ * A merchant is an **NPC** whose `flags.darsh-loot.merchant` flag is enabled; their stock is their inventory, their
+ * till their purse. Each object can carry `flags.darsh-loot.shop`: `hidden` (hidden from players), `notForSale`
+ * (displayed, not for sale), `base` (reference quantity of the fixed stock), `rolled` (rolled from a table), `bought` (bought back from
+ * a player).
  */
 import { MODULE_ID } from "../shared.mjs";
 import { COINS, canLeaveOwner, PHYSICAL_TYPES } from "../core/loot.mjs";
@@ -17,17 +17,17 @@ import { drawItems } from "./treasure.mjs";
 import { moveItemNow } from "./drop.mjs";
 import { loc } from "../shared.mjs";
 
-/** La configuration (normalisée) du marchand que serait cet acteur. */
+/** The (normalised) configuration of the merchant this actor would be. */
 export const merchantOf = actor => normalizeMerchant(actor?.getFlag(MODULE_ID, "merchant"));
 
-/** Cet acteur tient-il boutique ? */
+/** Does this actor keep a shop? */
 export function isMerchant(actor) {
   return (actor?.type === "npc") && (actor.getFlag(MODULE_ID, "merchant")?.enabled === true);
 }
 
 /**
- * Un marchand vivant (acteur) : pas l'état « mort », et des PV au-dessus de 0 — sauf s'il n'a pas de PV maximum (PNJ créé sans
- * points de vie : dnd5e lui met 0 PV, il n'est pas mort pour autant ; signalé sur le Discord le 2026-11-19).
+ * A living merchant (actor): no « mort » status, and HP above 0 — unless they have no maximum HP (NPC created without
+ * hit points: dnd5e gives them 0 HP, they are not dead for all that; reported on Discord on 2026-11-19).
  */
 export function merchantAlive(actor) {
   if ( !isMerchant(actor) || actor.statuses.has("dead") ) return false;
@@ -51,15 +51,15 @@ export function shopOpenTo(actor, user) {
   return !!shown && ((Date.now() - (Number(shown.time) || 0)) < SHOWN_VALID_MS) && (shown.users ?? []).includes(user?.id);
 }
 
-/** Un token de marchand vivant, sur sa scène. */
+/** A living merchant token, on its scene. */
 export const merchantToken = tokenDoc => merchantAlive(tokenDoc?.actor);
 
-/** Sous quels noms et UUID ce marchand est connu (pour reconnaître ce qu'on lui a volé, §3.3). */
+/** Under which names and UUIDs this merchant is known (to recognise what was stolen from them, §3.3). */
 export function identityOf(actor, token=null) {
   return { names: [actor.name, token?.name].filter(Boolean), uuids: [actor.uuid, token?.uuid, token?.actor?.uuid].filter(Boolean) };
 }
 
-/** Un montant en pc, écrit « 12 po 5 pa » (abréviations de dnd5e ; « 0 » en pc). */
+/** An amount in cp, written « 12 po 5 pa » (dnd5e abbreviations; « 0 » in cp). */
 export function formatPrice(cp) {
   const abbr = k => game.i18n.localize(CONFIG.DND5E.currencies[k]?.abbreviation ?? k);
   const coins = Object.entries(coinsFor(cp));
@@ -67,14 +67,14 @@ export function formatPrice(cp) {
   return coins.map(([k, n]) => `${n} ${abbr(k)}`).join(" ");
 }
 
-/** La bourse d'un acteur telle qu'on l'affiche : les pièces présentes, des plus précieuses aux moindres. */
+/** An actor's purse as displayed: the coins present, from most to least precious. */
 export function purseView(actor) {
   const currency = actor?.system.currency ?? {};
   return COINS.filter(k => (Number(currency[k]) || 0) > 0)
     .map(k => ({ key: k, value: Number(currency[k]), abbr: game.i18n.localize(CONFIG.DND5E.currencies[k]?.abbreviation ?? k) }));
 }
 
-/** Le prix de base d'un objet en pc ; un contenant vaut aussi ce qu'il contient (sinon son contenu partirait gratis). */
+/** An object's base price in cp; a container is also worth what it holds (otherwise its contents would go for free). */
 function baseCpOf(item, actor) {
   const own = toCp(item.system.price?.value, item.system.price?.denomination);
   if ( item.type !== "container" ) return own;
@@ -91,7 +91,7 @@ function stolenInside(actor, id, seen=new Set()) {
     ...((i.type === "container") ? stolenInside(actor, i.id, seen) : [])]);
 }
 
-/** Les objets d'un acteur en données simples, pour core/shop.mjs. */
+/** An actor's objects as plain data, for core/shop.mjs. */
 function plainItems(actor) {
   return actor.items.map(i => {
     const shop = i.getFlag(MODULE_ID, "shop") ?? {};
@@ -115,10 +115,10 @@ function plainItems(actor) {
 }
 
 /**
- * L'étal tel qu'un personnage le voit : chaque marchandise avec son prix à l'unité pour lui.
- * @param {Actor} actor              Le marchand.
- * @param {Actor|null} buyer         Le personnage qui regarde (sa remise, l'attitude du marchand envers lui).
- * @param {{ gm?: boolean }} [options]  Le MJ voit aussi ce qui est caché, épuisé ou sans prix.
+ * The stall as a character sees it: each good with its unit price for them.
+ * @param {Actor} actor              The merchant.
+ * @param {Actor|null} buyer         The character looking (their discount, the merchant's attitude towards them).
+ * @param {{ gm?: boolean }} [options]  The GM also sees what is hidden, sold out or unpriced.
  */
 export function stockView(actor, buyer=null, { gm=false }={}) {
   const merchant = merchantOf(actor);
@@ -131,8 +131,8 @@ export function stockView(actor, buyer=null, { gm=false }={}) {
 }
 
 /**
- * Ce que le personnage peut proposer à ce marchand, avec ce qu'il en donnerait à l'unité ; un objet volé que le
- * marchand refuse est marqué (`verdict: "refuse"`), un objet racheté par un receleur aussi (`"fence"`).
+ * What the character can offer this merchant, with what they would give per unit; a stolen object that the
+ * merchant refuses is marked (`verdict: "refuse"`), an object bought back by a fence too (`"fence"`).
  */
 export function waresView(seller, actor, token=null) {
   const merchant = merchantOf(actor);
@@ -146,12 +146,12 @@ export function waresView(seller, actor, token=null) {
 }
 
 /**
- * Le devis d'un troc : le panier confronté au stock et à l'inventaire (quantités plafonnées, objets disparus ou refusés
- * retirés), les prix de chaque ligne, le solde et les bourses après. Calculé chez le joueur pour l'affichage, refait
- * chez le MJ avant d'exécuter.
- * @param {Actor} actor                   Le marchand.
- * @param {TokenDocument|null} token      Son token (pour reconnaître ce qu'on lui a volé).
- * @param {Actor} buyer                   Le personnage.
+ * The quote of a trade: the cart checked against the stock and the inventory (quantities capped, vanished or refused objects
+ * removed), the prices of each line, the balance and the purses after. Computed on the player's side for display, redone
+ * on the GM side before executing.
+ * @param {Actor} actor                   The merchant.
+ * @param {TokenDocument|null} token      Their token (to recognise what was stolen from them).
+ * @param {Actor} buyer                   The character.
  * @param {{ buy?: {id, quantity}[], sell?: {id, quantity}[] }} cart
  * @returns {{ buy: object[], sell: object[], buyTotal: number, sellTotal: number, net: number, ok: boolean,
  *   reason?: string, player: object, merchant: object, changed: boolean, empty: boolean }}
@@ -180,11 +180,11 @@ export function quote(actor, token, buyer, cart={}) {
 }
 
 /**
- * Exécute un troc dont le devis est bon — chez le MJ : les objets vendus rejoignent l'étal (empilés, marque de vol
- * ôtée, notés « rachetés »), les objets achetés passent au personnage (le stock infini ne baisse pas), les bourses
- * prennent leur valeur d'après solde. `op` : the operation that undoes it all when a write fails (adapter/ledger.mjs). Le devis donne les bourses d'arrivée : il doit avoir été fait dans le même tour
- * (`inTurn`, adapter/ledger.mjs) que cet appel, sur le marchand et le personnage — sinon une bourse qui a bougé entre
- * les deux serait écrasée.
+ * Executes a trade whose quote is good — on the GM side: the sold objects join the stall (stacked, stolen mark
+ * removed, noted « rachetés »), the bought objects go to the character (infinite stock does not go down), the purses
+ * take their value after the balance. `op`: the operation that undoes it all when a write fails (adapter/ledger.mjs). The quote gives the resulting purses: it must have been made in the same turn
+ * (`inTurn`, adapter/ledger.mjs) as this call, on the merchant and the character — otherwise a purse that moved between
+ * the two would be overwritten.
  */
 export async function executeDeal(actor, buyer, deal, op) {
   const merchant = merchantOf(actor);
@@ -227,12 +227,12 @@ export function unsellable(actor, wanted=[]) {
 }
 
 /* -------------------------------------------- */
-/*  Stock (côté MJ)                             */
+/*  Stock (GM side)                             */
 /* -------------------------------------------- */
 
 /**
- * Note l'état présent comme référence du réassort : la quantité de chaque objet du stock fixe (ni tiré, ni racheté) et
- * la caisse. À appeler chez le MJ.
+ * Records the current state as the restock reference: the quantity of each fixed stock object (neither rolled nor bought back) and
+ * the till. To be called on the GM side.
  */
 export async function memorizeStock(actor) {
   const updates = plainItems(actor).filter(i => !i.rolled && !i.bought && (i.quantity > 0))
@@ -392,9 +392,9 @@ export function clearSalesLog(actor) {
 }
 
 /**
- * Ce qu'un résultat de table devient à l'étal : un **sort** devient son parchemin (les tables de réassort de la
- * campagne tirent des sorts ; `Item5e.createScrollFromSpell`, documents/item.mjs:1346, sans dialogue — le prix est celui
- * que dnd5e donne au parchemin) ; tout autre objet tel quel. null si le parchemin n'a pas pu être fait.
+ * What a table result becomes on the stall: a **spell** becomes its scroll (the campaign's restock tables
+ * roll spells; `Item5e.createScrollFromSpell`, documents/item.mjs:1346, without dialog — the price is the one
+ * dnd5e gives the scroll); any other object as is. null if the scroll could not be made.
  */
 async function asWare(data) {
   if ( data.type !== "spell" ) return data;
@@ -411,7 +411,7 @@ async function asWare(data) {
 /*  Item Piles                                  */
 /* -------------------------------------------- */
 
-/** Cet acteur est-il un marchand d'Item Piles (qu'on peut reprendre) ? */
+/** Is this actor an Item Piles merchant (that can be taken over)? */
 export function itemPilesMerchant(actor) {
   return fromItemPiles(actor?.flags?.["item-piles"]?.data) !== null;
 }
@@ -426,9 +426,9 @@ export function itemPilesPending(actor) {
 }
 
 /**
- * Reprend tous les marchands d'Item Piles du monde — chez le MJ. Un marchand déjà repris (notre drapeau présent) est
- * laissé tel quel, sauf `force`. `dry` : rien n'est écrit, le bilan dit ce qui serait repris (`todo`) d'après les
- * drapeaux d'Item Piles (étal = objets de la fiche).
+ * Takes over all the world's Item Piles merchants — on the GM side. A merchant already taken over (our flag present) is
+ * left as is, unless `force`. `dry`: nothing is written, the report says what would be taken over (`todo`) according to the
+ * Item Piles flags (stall = the sheet's objects).
  * @returns {Promise<Array<{ name: string, id: string, todo: boolean, done: boolean, goods: number, hidden: number, notForSale: number, tables: number, till: number }>>}
  */
 export async function convertAllItemPiles({ force=false, dry=false }={}) {
@@ -456,10 +456,10 @@ export async function convertAllItemPiles({ force=false, dry=false }={}) {
 }
 
 /**
- * Reprend un marchand d'Item Piles — chez le MJ : sa configuration devient la nôtre, les drapeaux de ses objets
- * (`hidden`, `notForSale`) aussi, et son stock présent devient la référence du réassort. Ses drapeaux Item Piles sont
- * laissés en place (rien n'est perdu ; Item Piles désactivé, ils dorment).
- * @returns {Promise<object|null>}  La configuration posée, ou null si ce n'est pas un marchand d'Item Piles.
+ * Takes over one Item Piles merchant — on the GM side: its configuration becomes ours, its objects' flags
+ * (`hidden`, `notForSale`) too, and its present stock becomes the restock reference. Its Item Piles flags are
+ * left in place (nothing is lost; with Item Piles disabled, they lie dormant).
+ * @returns {Promise<object|null>}  The configuration written, or null if it is not an Item Piles merchant.
  */
 export async function convertItemPiles(actor) {
   const flag = fromItemPiles(actor?.flags?.["item-piles"]?.data);

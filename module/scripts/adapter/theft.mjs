@@ -1,6 +1,6 @@
 /**
- * Vol à la tire (SPEC §3.3) : ce que la victime porte, la difficulté de chaque objet, le DD (chez le MJ).
- * Règles : core/theft.mjs.
+ * Pickpocketing (SPEC §3.3): what the victim carries, the difficulty of each object, the DC (on the GM side).
+ * Rules: core/theft.mjs.
  */
 import { MODULE_ID } from "../shared.mjs";
 import { isTrapToken } from "./trapped.mjs";
@@ -11,30 +11,30 @@ import { theftDC, difficultyOf, priceInGp, purseInGp, purseHandful } from "../co
 
 
 /**
- * Un PNJ vivant, qu'on peut voler. Lot 0 (audit of 2026-11-26, defect 18): an NPC without maximum hit points (created without
+ * A living NPC, that can be stolen from. Lot 0 (audit of 2026-11-26, defect 18): an NPC without maximum hit points (created without
  * any: dnd5e gives it 0 HP, it is not dead for all that) is alive — the rule already made for merchants (`merchantAlive`).
  */
 export function livingNPC(tokenDoc) {
   const actor = tokenDoc?.actor;
   if ( !actor || (actor.type !== "npc") ) return false;
   if ( actor.statuses.has("dead") ) return false;
-  // 0.17.0 : un piège (acteur ou token) ou un objet du moteur n'a pas de poches.
+  // 0.17.0: a trap (actor or token) or an engine object has no pockets.
   if ( isTrapToken(tokenDoc) || engineObjectToken(tokenDoc) ) return false;
   const hp = actor.system.attributes?.hp;
   if ( !(Number(hp?.max) > 0) && (hp?.max !== undefined) ) return true;
   return (hp?.value ?? 1) > 0;
 }
 
-/** Une arme naturelle : type « natural », ou l'Attaque à mains nues (identifiant dnd5e). */
+/** A natural weapon: type "natural", or the Unarmed Strike (dnd5e identifier). */
 const naturalWeapon = item => (item.type === "weapon")
   && ((item.system.type?.value === "natural") || (item.system.identifier === "unarmed-strike"));
 
-/** La victime est-elle sur ses gardes (après un vol raté, ou posé par le MJ) ? */
+/** Is the victim on their guard (after a failed theft, or set by the GM)? */
 export function isAlert(actor) {
   return !!actor.getFlag(MODULE_ID, "alert");
 }
 
-/** Les objets déjà tentés par ce voleur sur cette victime (un seul essai par objet). */
+/** The objects already tried by this thief on this victim (a single try per object). */
 export function triedBy(actor, thiefId) {
   return new Set(actor.getFlag(MODULE_ID, `tried.${thiefId}`) ?? []);
 }
@@ -50,10 +50,10 @@ export function theftShare(item) {
   return (item.type === "weapon") ? Math.min(1, all) : all;
 }
 
-/** Poids de ce qu'un vol prend, en lb, quelle que soit l'unité du monde. */
+/** Weight of what a theft takes, in lb, whatever the world's unit. */
 function weightLb(item) {
   const share = theftShare(item), all = item.system.quantity ?? 1;
-  // 0.21.0 : la pile entière, contenu compris pour un sac (dnd5e `totalWeightIn`, nombre pour un objet porté par un acteur).
+  // 0.21.0: the whole stack, contents included for a bag (dnd5e `totalWeightIn`, a number for an object carried by an actor).
   try {
     const total = item.system.totalWeightIn?.("lb");
     // Rounded: twelve daggers of 0.4 kg make 12.000000000000002 lb, and one of them would weigh more than the 1 lb of the first step.
@@ -66,7 +66,7 @@ function weightLb(item) {
   catch { return total; }
 }
 
-/** Valeur de ce qu'un vol prend, en po. */
+/** Value of what a theft takes, in gp. */
 function valueGp(item) {
   const p = item.system.price ?? {};
   const unit = priceInGp(p.value, CONFIG.DND5E.currencies[p.denomination]?.conversion);
@@ -74,16 +74,16 @@ function valueGp(item) {
 }
 
 /**
- * Ce qu'on voit en faisant les poches : les objets (équipement du PNJ, `gear`) avec leur difficulté, ce qui est porté
- * (non volable), ce que ce voleur a déjà tenté ; la bourse comme un objet de plus (`id: "coins"`).
+ * What is seen when picking pockets: the objects (NPC equipment, `gear`) with their difficulty, what is worn
+ * (not stealable), what this thief has already tried; the purse as one more object (`id: "coins"`).
  */
 export function pocketView(actor, thiefId) {
   const tried = triedBy(actor, thiefId);
   const alert = isAlert(actor);
-  // 0.21.0 : une arme naturelle (Attaque à mains nues d'un personnage) n'est pas un objet qu'on porte sur soi.
+  // 0.21.0: a natural weapon (a character's Unarmed Strike) is not an object one carries.
   const plain = actor.items.filter(i => !naturalWeapon(i)).map(i => ({ id: i.id, type: i.type, quantity: i.system.quantity ?? 0,
     properties: Array.from(i.system.properties ?? []), container: i.system.container ?? null }));
-  // 0.21.0 : les poches d'un personnage (vol par un PNJ) montrent tout objet physique ; celles d'un PNJ, son équipement (`gear`).
+  // 0.21.0: a character's pockets (theft by an NPC) show every physical object; an NPC's, its equipment (`gear`).
   const entries = gearEntries(plain, actor.type === "npc").map(e => {
     const item = actor.items.get(e.id);
     const shown = item.system.gearPresentationData?.() ?? { name: item.name };
@@ -102,7 +102,7 @@ export function pocketView(actor, thiefId) {
   return { entries, purse, alert };
 }
 
-/** Chez le MJ : le DD pour voler cet objet (ou la bourse), en lançant la Perception de la victime si elle est sur ses gardes. */
+/** On the GM side: the DC to steal this object (or the purse), rolling the victim's Perception if they are on their guard. */
 export async function stealDC(actor, itemId) {
   const prc = actor.system.skills?.prc ?? {};
   let perception = prc.passive ?? 10;
@@ -115,9 +115,9 @@ export async function stealDC(actor, itemId) {
   return theftDC({ perception, value: valueGp(item), weight: weightLb(item), equipped: !!item.system.equipped });
 }
 
-/* ---- 0.21.0 (issue #5) : vol par un PNJ ---- */
+/* ---- 0.21.0 (issue #5): theft by an NPC ---- */
 
-/** Un personnage joueur vivant (pas mort, pas une invocation), qu'un PNJ peut voler. */
+/** A living player character (not dead, not a summon), that an NPC can steal from. */
 export function livingPC(tokenDoc) {
   const actor = tokenDoc?.actor;
   if ( !actor || (actor.type !== "character") ) return false;
@@ -125,12 +125,12 @@ export function livingPC(tokenDoc) {
   return !isTrapToken(tokenDoc) && !engineObjectToken(tokenDoc);
 }
 
-/** La Perception passive d'une victime (au moins 10 par la règle, core/theft.mjs). */
+/** A victim's passive Perception (at least 10 by the rule, core/theft.mjs). */
 export const passivePerception = actor => Number(actor.system.skills?.prc?.passive) || 10;
 
 /**
- * Ce que le MJ voit des poches d'un personnage : la vue des poches, et pour chaque objet possible le DD exact (Perception passive, valeur,
- * poids) ; la bourse vaut la valeur d'une poignée moyenne (25 %).
+ * What the GM sees of a character's pockets: the pockets view, and for each possible object the exact DC (passive Perception, value,
+ * weight); the purse is worth the value of an average handful (25%).
  */
 export function victimView(actor, thiefId) {
   const view = pocketView(actor, thiefId);
@@ -144,7 +144,7 @@ export function victimView(actor, thiefId) {
   return { entries, purse, perception };
 }
 
-/** Le DD d'un vol de PNJ sur un personnage : `coins` avec la poignée tirée (`handful`), sinon l'objet. null : impossible. */
+/** The DC of an NPC theft from a character: `coins` with the rolled handful (`handful`), otherwise the object. null: impossible. */
 export function victimDC(actor, itemId, handful=null) {
   const perception = passivePerception(actor);
   if ( itemId === "coins" ) return theftDC({ perception, weight: 0, value: purseInGp(handful ?? {}, conversions()) });
@@ -153,12 +153,12 @@ export function victimDC(actor, itemId, handful=null) {
   return theftDC({ perception, value: valueGp(item), weight: weightLb(item), equipped: !!item.system.equipped });
 }
 
-/** Chez le MJ : déplacer des pièces (`{ gp: 3, sp: 10 }`) d'un acteur à l'autre. */
+/** On the GM side: move coins (`{ gp: 3, sp: 10 }`) from one actor to the other. */
 export function moveCoins(from, to, coins) {
   return inTurn([from, to], () => moveCoinsNow(from, to, coins));
 }
 
-/** Les bourses se lisent ici, le tour venu (adapter/ledger.mjs). */
+/** The purses are read here, when the turn comes (adapter/ledger.mjs). */
 async function moveCoinsNow(from, to, coins) {
   const cur = from.system.currency ?? {};
   const out = {};
@@ -172,7 +172,7 @@ async function moveCoinsNow(from, to, coins) {
     moved.push({ key: k, value: v });
   }
   if ( !moved.length ) return [];
-  // `update` ajoute `_id` à l'objet reçu : le bilan se fait avant.
+  // `update` adds `_id` to the received object: the report is made before.
   const before = Object.fromEntries(Object.keys(out).map(k => [k, Number(cur[k.split(".").pop()]) || 0]));
   await from.update(out);
   // Lot 0 (defect 3): coins that left one purse and cannot reach the other go back.

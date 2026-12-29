@@ -1,10 +1,10 @@
 /**
- * Ce que ce client voit de la carte (0.17.0) : un point dans le champ de vision de ses tokens — murs et brouillard compris,
- * le test du cœur (client/canvas/groups/visibility.mjs:843, celui que le cœur fait pour la souris, board.mjs:1254) — et pas
- * sous un toit qu'il voit. Sans quoi un joueur trouvait les coffres en promenant la souris : le curseur de fouille sortait à
- * travers le brouillard, les murs et les toits.
+ * What this client sees of the map (0.17.0): a point within the field of view of its tokens — walls and fog included,
+ * the core's test (client/canvas/groups/visibility.mjs:843, the one the core does for the mouse, board.mjs:1254) — and not
+ * under a roof it sees. Without which a player found the chests by moving the mouse around: the search cursor showed up
+ * through the fog, the walls and the roofs.
  *
- * Le MJ voit tout.
+ * The GM sees everything.
  */
 import { MODULE_ID } from "../shared.mjs";
 
@@ -39,8 +39,8 @@ export function regionFloor(region) {
 }
 
 /**
- * Une tuile au-dessus de ce point le cache-t-elle ? Un toit (tuile plus haute que l'objet, affichée sur ce client, pas estompée
- * parce qu'un token est dessous) dont l'image est opaque à cet endroit.
+ * Does a tile above this point hide it? A roof (tile higher than the object, displayed on this client, not faded
+ * because a token is under it) whose image is opaque at that spot.
  */
 export function roofOver(point, elevation=0) {
   for ( const tile of canvas.tiles?.placeables ?? [] ) {
@@ -53,9 +53,9 @@ export function roofOver(point, elevation=0) {
 }
 
 /**
- * Ce point (à cette altitude) est-il vu par ce client ? Le test du cœur ne compte que si la scène a la vision des tokens : sans
- * elle aucune source de vision n'est active et le cœur répond `game.user.isGM` (visibility.mjs:846), donc « non » à tout joueur
- * (issue #30). Le toit compte dans les deux cas.
+ * Is this point (at this elevation) seen by this client? The core's test only counts if the scene has token vision: without
+ * it no vision source is active and the core answers `game.user.isGM` (visibility.mjs:846), so "no" to every player
+ * (issue #30). The roof counts in both cases.
  */
 export function pointSeen(point, elevation=0) {
   if ( game.user.isGM ) return true;
@@ -64,7 +64,7 @@ export function pointSeen(point, elevation=0) {
   return !roofOver(point, elevation);
 }
 
-/** Au moins une case de cette région est-elle vue par ce client ? (centres de cases, au plus 400 essais) */
+/** Is at least one square of this region seen by this client? (square centres, at most 400 tries) */
 export function regionSeen(region) {
   if ( game.user.isGM ) return true;
   const bounds = region?.object?.bounds ?? region?.bounds;
@@ -80,14 +80,14 @@ export function regionSeen(region) {
       if ( tree.testPoint(point) && pointSeen(point, elevation) ) return true;
     }
   }
-  // Une région plus petite qu'une case : son centre.
+  // A region smaller than a square: its centre.
   const center = { x: bounds.x + (bounds.width / 2), y: bounds.y + (bounds.height / 2) };
   return tree.testPoint(center) && pointSeen(center, elevation);
 }
 
 /**
- * Un endroit de piège (région, tuile, token) est-il vu par ce client ? Un token : sa visibilité du cœur ; une tuile : son
- * centre ou l'un de ses coins (un peu rentrés) ; une région : `regionSeen`.
+ * Is a trap spot (region, tile, token) seen by this client? A token: its core visibility; a tile: its
+ * centre or one of its corners (drawn in a little); a region: `regionSeen`.
  */
 export function placeSeen(doc) {
   if ( game.user.isGM ) return true;
@@ -103,7 +103,7 @@ export function placeSeen(doc) {
   return regionSeen(doc);
 }
 
-/** Une porte est-elle vue par ce client ? Le test de son icône dans le cœur (door-control.mjs:111). */
+/** Is a door seen by this client? The test of its icon in the core (door-control.mjs:111). */
 export function doorSeen(wall) {
   if ( game.user.isGM ) return true;
   const control = wall.object?.doorControl;

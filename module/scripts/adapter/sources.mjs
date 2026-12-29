@@ -1,6 +1,6 @@
 /**
- * Une « source » de butin : ce qu'on fouille. Un cadavre (token d'un PNJ mort), un conteneur (comportement de
- * région), les poches d'un PNJ vivant, la boutique d'un marchand. La fenêtre, la prise et les contrôles du MJ ne connaissent que cette forme commune.
+ * A loot "source": what is searched. A corpse (token of a dead NPC), a container (region
+ * behaviour), the pockets of a living NPC, a merchant's shop. The window, the taking and the GM's checks only know this common shape.
  */
 import { loc } from "../shared.mjs";
 import { searchableCorpse, tokenDistance, regionDistance } from "./dnd5e.mjs";
@@ -12,13 +12,13 @@ import { boxesMeet } from "../core/approach.mjs";
 import { livingNPC, livingPC } from "./theft.mjs";
 import { merchantToken, merchantAlive, isMerchant } from "./shop.mjs";
 
-/** Emprise d'un token, en cases (positions de `_source`). */
+/** A token's footprint, in squares (positions from `_source`). */
 function tokenBox(token) {
   const size = token.parent.grid.size;
   return { col: token._source.x / size, row: token._source.y / size, w: token._source.width, h: token._source.height };
 }
 
-/** Emprise d'une région (sa boîte englobante), en cases : un tas d'une demi-case donne des fractions. */
+/** A region's footprint (its bounding box), in squares: a half-square pile gives fractions. */
 function regionBox(region) {
   const size = region.parent.grid.size;
   const b = region.bounds;
@@ -55,7 +55,7 @@ export function containerSource(behavior) {
     get actor() { return behavior.system.actor ? fromUuidSync(behavior.system.actor, { strict: false }) : null; },
     get name() { return behavior.system.displayName || loc("Window.Container"); },
     get img() { return null; },
-    // La région elle-même encore sur sa scène (un tas vidé est supprimé avec sa région : ses objets locaux restent).
+    // The region itself still on its scene (an emptied pile is deleted with its region: its local objects remain).
     exists: () => !!behavior.parent?.parent?.regions.get(behavior.parent.id)
       && !!behavior.parent.behaviors.get(behavior.id) && !behavior.disabled,
     locked: () => !!behavior.system.locked,
@@ -65,7 +65,7 @@ export function containerSource(behavior) {
 }
 
 /**
- * Une zone interactive « DAS · … » (SPEC §3.12) : rien à fouiller, mais la même portée et la même marche qu'un conteneur.
+ * A "DAS · …" interactive area (SPEC §3.12): nothing to search, but the same reach and the same walk as a container.
  * @param {RegionBehavior} behavior
  */
 export function zoneSource(behavior) {
@@ -86,11 +86,11 @@ export function zoneSource(behavior) {
 }
 
 /**
- * Un piège repéré, à désamorcer (SPEC §3.12) : la même portée et la même marche qu'une zone. 0.17.0 : `place` est l'endroit cliqué,
- * son déclencheur ou sa source (une région ou une tuile) ; sans lui, son déclencheur. `handle`: the trap's handle when the caller has it.
+ * A spotted trap, to disarm (SPEC §3.12): the same reach and the same walk as an area. 0.17.0: `place` is the spot clicked,
+ * its trigger or its source (a region or a tile); without it, its trigger. `handle`: the trap's handle when the caller has it.
  */
 export function trapSource(behavior, place=null, handle=null) {
-  // 0.17.0 (étape 11 bis) : un token piège n'est pas un comportement de région.
+  // 0.17.0 (step 11 bis): a trap token is not a region behaviour.
   const base = (behavior.documentName === "Token") ? tokenTrapBase(behavior)
     : { ...zoneSource(behavior), kind: "trap", key: `trap-${behavior.id}` };
   const h = handle ?? trapHandle(behavior);
@@ -108,8 +108,8 @@ export function trapSource(behavior, place=null, handle=null) {
 }
 
 /**
- * Étape 13 (issue darsh-loot#4) : une région qu'on actionne d'un clic sans « DAS · Mécanisme » — le déclencheur au clic d'un piège (un
- * levier, un bouton piégé). La même portée et la même marche qu'une zone.
+ * Step 13 (issue darsh-loot#4): a region operated by a click without « DAS · Mécanisme » — a trap's click trigger (a
+ * lever, a booby-trapped button). The same reach and the same walk as an area.
  * @param {RegionDocument} region
  */
 export function leverSource(region) {
@@ -129,7 +129,7 @@ export function leverSource(region) {
   };
 }
 
-/** Un token piège, comme source à désamorcer. */
+/** A trap token, as a source to disarm. */
 function tokenTrapBase(token) {
   return {
     kind: "trap",
@@ -151,7 +151,7 @@ function tileBox(tile) {
   return { col: tile.x / size, row: tile.y / size, w: tile.width / size, h: tile.height / size };
 }
 
-/** Les poches d'un PNJ vivant (vol à la tire, SPEC §3.3). @param {TokenDocument} token */
+/** The pockets of a living NPC (pickpocketing, SPEC §3.3). @param {TokenDocument} token */
 export function pocketSource(token) {
   return {
     kind: "pocket",
@@ -171,8 +171,8 @@ export function pocketSource(token) {
 }
 
 /**
- * La boutique d'un marchand vivant (SPEC §3.7) : son token sur une scène, ou — une boutique sans token, que le MJ montre
- * aux joueurs — l'acteur lui-même, qui n'a ni place ni portée.
+ * A living merchant's shop (SPEC §3.7): their token on a scene, or — a shop without a token, which the GM shows
+ * to the players — the actor itself, which has neither a place nor a reach.
  * @param {TokenDocument|Actor} token
  */
 export function merchantSource(token) {
@@ -208,8 +208,8 @@ export function merchantSource(token) {
 }
 
 /**
- * 0.21.0 (issue #5) : les poches d'un personnage, quand un PNJ du MJ le vole. Jouée chez le MJ seul (pas de requête : `resolveSource`
- * ne la connaît pas) ; sert à la fenêtre du MJ et à la marche d'approche du voleur.
+ * 0.21.0 (issue #5): a character's pockets, when a GM's NPC steals from them. Played on the GM side only (no query: `resolveSource`
+ * does not know it); used for the GM's window and for the thief's approach walk.
  * @param {TokenDocument} token
  */
 export function victimSource(token) {
@@ -227,7 +227,7 @@ export function victimSource(token) {
   };
 }
 
-/** Retrouver une source depuis ce qui voyage dans une requête. */
+/** Find a source back from what travels in a query. */
 export function resolveSource({ kind, uuid }) {
   const doc = fromUuidSync(uuid, { strict: false });
   if ( !doc ) return null;

@@ -1,12 +1,12 @@
 /**
- * Comportement de région « Conteneur » (SPEC §3.2) : `darsh-loot.container`, déclaré dans module.json
- * (`documentTypes.RegionBehavior.container`). Il ne réagit à aucun évènement de région : le clic est lu par
- * runtime/pointer.mjs (les comportements de région ne reçoivent pas de clic, et la couche des régions n'est jamais
- * active chez un joueur — même constat que tile-companions).
+ * « Conteneur » region behaviour (SPEC §3.2): `darsh-loot.container`, declared in module.json
+ * (`documentTypes.RegionBehavior.container`). It reacts to no region event: the click is read by
+ * runtime/pointer.mjs (region behaviours receive no click, and the region layer is never active for a player —
+ * same finding as tile-companions).
  *
- * Le contenu vit dans un acteur **Groupe** de dnd5e (inventaire et bourse natifs, le MJ y glisse des objets depuis sa
- * fiche), créé par le MJ à la création du comportement, rangé dans le dossier « Butin — conteneurs », droit « Limité »
- * pour tous : les joueurs reçoivent ainsi ses objets et ses mises à jour.
+ * The contents live in a dnd5e **Group** actor (native inventory and purse, the GM drags objects into it from its
+ * sheet), created by the GM when the behaviour is created, filed in the « Butin — conteneurs » folder, « Limité »
+ * ownership for everyone: players thus receive its objects and its updates.
  */
 import { MODULE_ID } from "../shared.mjs";
 import { hiddenField, behaviorConcealed } from "./hidden.mjs";
@@ -16,11 +16,11 @@ export const CONTAINER_TYPE = `${MODULE_ID}.container`;
 
 const fields = foundry.data.fields;
 
-/** Les jeux de sons des portes du cœur (`CONFIG.Wall.doorSounds`), plus « aucun ». */
+/** The sound sets of the core doors (`CONFIG.Wall.doorSounds`), plus « aucun ». */
 const soundChoices = () => ({ "": "DLO.ContainerBehavior.Sound.None",
   ...Object.fromEntries(Object.entries(CONFIG.Wall.doorSounds ?? {}).map(([k, v]) => [k, v.label])) });
 
-/** Le jeu de sons d'un conteneur (`{ open, close, lock, unlock, test }`), ou null s'il n'en a pas. */
+/** A container's sound set (`{ open, close, lock, unlock, test }`), or null if it has none. */
 export const containerSounds = behavior => CONFIG.Wall.doorSounds?.[behavior?.system?.sound] ?? null;
 
 export class ContainerBehaviorType extends foundry.data.regionBehaviors.RegionBehaviorType {
@@ -43,23 +43,23 @@ export class ContainerBehaviorType extends foundry.data.regionBehaviors.RegionBe
       locked: new fields.BooleanField({ initial: false }),
       dc: new fields.NumberField({ required: true, integer: true, min: 1, max: 40, initial: 15 }),
       key: new fields.StringField({ required: true, blank: true, initial: "" }),
-      // 2026-10-28 (demande de l'utilisateur) : les sons du coffre, pris parmi ceux des portes du cœur (ouvrir, serrure) ; vide : aucun.
+      // 2026-10-28 (user request): the chest's sounds, taken from those of the core doors (open, lock); empty: none.
       sound: new fields.StringField({ required: true, blank: true, initial: "woodBasic", choices: soundChoices }),
-      // Propriétaire du contenu (une personne, une maison) : ce qu'on y prend est marqué volé (SPEC §3.3).
+      // Owner of the contents (a person, a house): what is taken from it is marked stolen (SPEC §3.3).
       owner: new fields.StringField({ required: true, blank: true, initial: "" }),
       // Players' deposit (2026-12-06): players may put their own items and coins in, when the world setting `playerDeposit` is
       // « marked » (core/deposit.mjs) — a stash, a vault.
       deposit: new fields.BooleanField({ initial: false }),
-      // Option « cachée » (SPEC §3.12) : une cachette.
+      // « cachée » option (SPEC §3.12): a hiding place.
       hidden: hiddenField(),
-      // Coffre piégé (0.16.0) : à l'ouverture et / ou au crochetage raté.
+      // Trapped chest (0.16.0): on opening and / or on a failed lockpick.
       trap: trapField()
     };
   }
 
   static events = {};
 
-  /** Nom montré au joueur : le libellé, sinon le nom de la région. */
+  /** Name shown to the player: the label, otherwise the region's name. */
   get displayName() {
     return this.label || this.region?.name || "";
   }
@@ -70,7 +70,7 @@ export function registerContainerBehavior() {
   CONFIG.RegionBehavior.typeIcons[CONTAINER_TYPE] = "fa-solid fa-treasure-chest";
 }
 
-/** Les conteneurs actifs d'une scène, visibles pour l'utilisateur (une cachette pas encore trouvée : MJ seulement). */
+/** The active containers of a scene, visible to the user (a hiding place not found yet: GM only). */
 export function sceneContainers(scene) {
   const out = [];
   if ( !scene ) return out;

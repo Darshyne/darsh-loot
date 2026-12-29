@@ -1,27 +1,27 @@
 /**
- * La forme d'une tuile sur la scène (outil « tuile → zone », SPEC §3.12) : contour de son image, ou son rectangle si
- * l'image ne se lit pas. Repris de `coc7-dialogues` (scripts/tile-to-region.js) ; le calcul pur est dans core/outline.mjs.
+ * A tile's shape on the scene (« tuile → zone » tool, SPEC §3.12): outline of its image, or its rectangle if
+ * the image cannot be read. Taken from `coc7-dialogues` (scripts/tile-to-region.js); the pure computation is in core/outline.mjs.
  */
 import { alphaMask, outlinePolygon, footprint } from "../core/outline.mjs";
 
-const MASK_MAX = 256;        // plus grand côté du masque alpha
-const ALPHA_THRESHOLD = 48;  // 0-255 : au-dessus, le pixel compte
-const SIMPLIFY_EPS = 1.25;   // tolérance de Douglas-Peucker, en pixels du masque
+const MASK_MAX = 256;        // longest side of the alpha mask
+const ALPHA_THRESHOLD = 48;  // 0-255: above, the pixel counts
+const SIMPLIFY_EPS = 1.25;   // Douglas-Peucker tolerance, in mask pixels
 
-/** Le rectangle de la tuile (rotation autour de son point d'ancrage). */
+/** The tile's rectangle (rotation around its anchor point). */
 export function tileFootprint(tile) {
   return footprint({ x: tile.x, y: tile.y, width: tile.width, height: tile.height, rotation: tile.rotation ?? 0,
     anchorX: tile.texture?.anchorX ?? 0, anchorY: tile.texture?.anchorY ?? 0 });
 }
 
 /**
- * Le contour visible de l'image de la tuile, en coordonnées de la scène (`[x, y, …]`), ou null s'il ne se lit pas
- * (vidéo, image d'un autre domaine sans CORS : le canevas est « tainted » et `getImageData` lève).
+ * The visible outline of the tile's image, in scene coordinates (`[x, y, …]`), or null if it cannot be read
+ * (video, image from another domain without CORS: the canvas is "tainted" and `getImageData` throws).
  */
 export function traceTileOutline(tile) {
   const mesh = tile.object?.mesh;
-  // Position, échelle et rotation du mesh sont posées par les drapeaux de rendu, vidés sur le ticker : une tuile tout
-  // juste créée a encore un mesh à l'origine (vu dans coc7-dialogues le 2026-08-22).
+  // The mesh's position, scale and rotation are set by the render flags, flushed on the ticker: a tile just
+  // created still has a mesh at the origin (seen in coc7-dialogues on 2026-08-22).
   tile.object?.applyRenderFlags?.();
   const texture = mesh?.texture;
   const source = texture?.baseTexture?.resource?.source;
@@ -40,8 +40,8 @@ export function traceTileOutline(tile) {
   const points = outlinePolygon(mask, W, H, count, { eps: SIMPLIFY_EPS });
   if ( !points || (points.length < 3) ) return null;
 
-  // Pixel du masque → pixel de la texture → repère du sprite → scène, par la transformation **locale** du mesh : le
-  // groupe primaire est à l'origine, et elle est à jour même sans image rendue (onglet masqué), contrairement à
+  // Mask pixel → texture pixel → sprite frame → scene, through the mesh's **local** transform: the
+  // primary group is at the origin, and it is up to date even without a rendered frame (hidden tab), unlike
   // `worldTransform`.
   const ax = mesh.anchor?.x ?? (tile.texture?.anchorX ?? 0), ay = mesh.anchor?.y ?? (tile.texture?.anchorY ?? 0);
   mesh.transform.updateLocalTransform();
@@ -56,7 +56,7 @@ export function traceTileOutline(tile) {
   return out;
 }
 
-/** La forme de la tuile : son contour, sinon son rectangle. `traced` dit lequel. */
+/** The tile's shape: its outline, otherwise its rectangle. `traced` says which. */
 export function tileShape(tile) {
   let points = null;
   try { points = traceTileOutline(tile); }
