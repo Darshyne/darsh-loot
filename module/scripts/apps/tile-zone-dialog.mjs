@@ -1,7 +1,7 @@
 /**
- * Fenêtre de l'outil « tuile → zone » (SPEC §3.12) : le MJ choisit le type de zone et sa cible. Elle ne crée rien : elle
- * rend le choix, runtime/tile-zone.mjs crée la région. Le reste des réglages se fait ensuite dans la fenêtre de
- * configuration du comportement, ouverte d'elle-même.
+ * Window of the « tuile → zone » tool (SPEC §3.12): the GM chooses the area type and its target. It creates nothing: it
+ * returns the choice, runtime/tile-zone.mjs creates the region. The rest of the settings is then done in the behaviour's
+ * configuration window, opened by itself.
  */
 import { HIDDEN_SKILLS } from "../core/hidden.mjs";
 
@@ -48,7 +48,7 @@ export async function promptTileZone({ types, name }) {
       });
       select.addEventListener("change", sync);
       sync();
-      // Option « cachée » (SPEC §3.12) : compétence et DD seulement si elle est cochée.
+      // « cachée » option (SPEC §3.12): skill and DC only if it is checked.
       const hidden = root.querySelector("input[name=hidden]");
       const syncHidden = () => root.querySelectorAll("[data-hidden]").forEach(el => { el.style.display = hidden.checked ? "" : "none"; });
       hidden.addEventListener("change", syncHidden);

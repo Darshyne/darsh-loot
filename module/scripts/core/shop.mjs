@@ -1,32 +1,32 @@
 /**
- * Marchands (SPEC §3.7, étape 8) — règles pures, testées par tests/shop.test.mjs : prix, monnaie, solde d'un troc,
- * objets volés, réassort, reprise des marchands d'Item Piles.
+ * Merchants (SPEC §3.7, step 8) — pure rules, tested by tests/shop.test.mjs: prices, currency, balance of a trade,
+ * stolen objects, restocking, taking over Item Piles merchants.
  *
- * Tout se compte en **pièces de cuivre** (entiers) : pas d'arrondi flottant sur un prix en po.
- * Vocabulaire : « acheter » et « vendre » sont dits du côté du **joueur** — `buy` : ce que le joueur paie au marchand,
- * `sell` : ce que le marchand lui donne pour un objet.
+ * Everything is counted in **copper pieces** (integers): no floating rounding on a price in gp.
+ * Vocabulary: "buy" and "sell" are said from the **player's** side — `buy`: what the player pays the merchant,
+ * `sell`: what the merchant gives them for an object.
  */
 import { PHYSICAL_TYPES } from "./loot.mjs";
 
-/** Valeur d'une pièce en pc (dnd5e : 1 pp = 10 po, 1 po = 2 pe = 10 pa = 100 pc). */
+/** Value of a coin in cp (dnd5e: 1 pp = 10 gp, 1 gp = 2 ep = 10 sp = 100 cp). */
 export const CP_PER = Object.freeze({ pp: 1000, gp: 100, ep: 50, sp: 10, cp: 1 });
 
-/** Les pièces dans lesquelles on rend la monnaie et on paie une vente : ni platine ni électrum. */
+/** The coins in which change is given and a sale is paid: neither platinum nor electrum. */
 const CHANGE = ["gp", "sp", "cp"];
-/** Ordre de paiement : de la plus grosse pièce à la plus petite. */
+/** Payment order: from the biggest coin to the smallest. */
 const LARGEST_FIRST = ["pp", "gp", "ep", "sp", "cp"];
 
-/** Attitudes d'un marchand (PHB 2024 : amical, indifférent, hostile) et ce qu'elles font aux prix. */
+/** A merchant's attitudes (PHB 2024: friendly, indifferent, hostile) and what they do to prices. */
 export const ATTITUDES = Object.freeze({
   friendly: { buy: 0.9, sell: 1.1 },
   indifferent: { buy: 1, sell: 1 },
   hostile: { buy: 1.2, sell: 0.8 }
 });
 
-/** Ce qu'un marchand fait d'un objet volé : « own » ne refuse que ce qu'on lui a volé, « refuse » tout, « fence » rachète à bas prix. */
+/** What a merchant does with a stolen object: "own" only refuses what was stolen from them, "refuse" everything, "fence" buys at a low price. */
 export const STOLEN_POLICIES = Object.freeze(["own", "refuse", "fence"]);
 
-/** Un marchand par défaut : il vend au prix, rachète à moitié prix (PHB 2024, « Selling Equipment »). */
+/** A default merchant: sells at price, buys back at half price (PHB 2024, "Selling Equipment"). */
 export const DEFAULT_MERCHANT = Object.freeze({
   enabled: false,
   buy: 1,
@@ -50,7 +50,7 @@ const factor = (value, fallback) => {
   return (Number.isFinite(n) && (n >= 0)) ? n : fallback;
 };
 
-/** La configuration complète d'un marchand, d'après son drapeau (valeurs absentes ou fausses → défauts). */
+/** A merchant's complete configuration, from their flag (absent or false values → defaults). */
 export function normalizeMerchant(flag) {
   const f = flag ?? {};
   const pairs = (map, read) => Object.fromEntries(Object.entries(map ?? {}).filter(([, v]) => v && (typeof v === "object")).map(([k, v]) => [k, read(v)]));
@@ -79,17 +79,17 @@ export function normalizeMerchant(flag) {
 }
 
 /* -------------------------------------------- */
-/*  Prix                                        */
+/*  Prices                                      */
 /* -------------------------------------------- */
 
-/** Un prix dnd5e (`value`, `denomination`) en pc — fractions gardées (« Billes : 0,1 pc »). */
+/** A dnd5e price (`value`, `denomination`) in cp — fractions kept (« Billes : 0,1 pc »). */
 export function toCp(value, denomination="gp") {
   return (Number(value) || 0) * (CP_PER[denomination] ?? CP_PER.gp);
 }
 
 /**
- * Les deux coefficients du marchand pour ce type d'objet et ce personnage : marchand × type × attitude × remise.
- * La remise d'un personnage (en %, positive : en sa faveur) baisse ce qu'il paie et monte ce qu'on lui donne.
+ * The merchant's two coefficients for this object type and this character: merchant × type × attitude × discount.
+ * A character's discount (in %, positive: in their favour) lowers what they pay and raises what they are given.
  * @returns {{ buy: number, sell: number }}
  */
 export function modifiersFor(merchant, { type=null, characterId=null, fixed=false }={}) {
@@ -106,15 +106,15 @@ export function modifiersFor(merchant, { type=null, characterId=null, fixed=fals
   };
 }
 
-/** Ce que le joueur paie pour `quantity` exemplaires : arrondi au pc supérieur sur la ligne, jamais moins d'un pc. */
+/** What the player pays for `quantity` copies: rounded up to the next cp on the line, never less than one cp. */
 export function buyPrice(baseCp, quantity, modifiers) {
   const raw = baseCp * quantity * modifiers.buy;
   return (raw > 0) ? Math.max(1, Math.ceil(raw - 1e-9)) : 0;
 }
 
 /**
- * Ce que le marchand donne pour `quantity` exemplaires : arrondi au pc inférieur, jamais plus que son propre prix de
- * vente (on ne gagne rien à lui racheter ce qu'on vient de lui vendre). `rate` : décote d'un receleur.
+ * What the merchant gives for `quantity` copies: rounded down to the cp, never more than their own selling
+ * price (nothing is gained by selling them back what they just sold). `rate`: a fence's discount.
  */
 export function sellPrice(baseCp, quantity, modifiers, rate=1) {
   const raw = baseCp * quantity * modifiers.sell * rate;
@@ -122,12 +122,12 @@ export function sellPrice(baseCp, quantity, modifiers, rate=1) {
 }
 
 /* -------------------------------------------- */
-/*  Marchandises                                */
+/*  Goods                                       */
 /* -------------------------------------------- */
 
 /**
- * Ce qu'un marchand vend : ses objets physiques de premier niveau (un sac part avec son contenu), en stock, qui ont un
- * prix (un objet sans prix n'est pas une marchandise), non cachés — le MJ voit tout.
+ * What a merchant sells: their first-level physical objects (a bag goes with its contents), in stock, that have a
+ * price (an object without a price is not a good), not hidden — the GM sees everything.
  * @param {Array<{ id, type, quantity, baseCp, container?, hidden?, notForSale? }>} items
  * @param {{ gm?: boolean, infiniteStock?: boolean }} [options]
  */
@@ -143,12 +143,12 @@ export function goodsOf(items, { gm=false, infiniteStock=false }={}) {
 }
 
 /**
- * Ce qu'un personnage peut proposer à la vente : ses objets physiques de premier niveau, non équipés, en quantité, qui
- * ont un prix.
+ * What a character can offer for sale: their first-level physical objects, unequipped, in quantity, that
+ * have a price.
  * @param {Array<{ id, type, quantity, baseCp, container?, equipped? }>} items
  */
 export function wares(items) {
-  // Sans prix, pas une marchandise (une attaque à mains nues, un objet de règle posé sur la fiche).
+  // Without a price, not a good (an unarmed strike, a rules object placed on the sheet).
   const physical = items.filter(i => PHYSICAL_TYPES.has(i.type) && (i.quantity > 0) && !i.equipped && (i.baseCp > 0));
   const ids = new Set(items.filter(i => PHYSICAL_TYPES.has(i.type)).map(i => i.id));
   return physical
@@ -157,11 +157,11 @@ export function wares(items) {
 }
 
 /**
- * Le sort d'un objet volé chez ce marchand : « ok » (pas volé, ou il s'en moque), « refuse », « fence » (racheté avec
- * la décote du receleur). Celui à qui l'objet a été volé le refuse toujours, receleur ou non.
- * @param {object} merchant                                   Configuration normalisée.
- * @param {{ from?: string, fromUuid?: string }|null} stolen  Le drapeau de l'objet.
- * @param {{ names?: string[], uuids?: string[] }} identity   Sous quels noms et UUID le marchand est connu.
+ * The fate of a stolen object at this merchant: "ok" (not stolen, or they don't care), "refuse", "fence" (bought back with
+ * the fence's discount). The one the object was stolen from always refuses it, fence or not.
+ * @param {object} merchant                                   Normalised configuration.
+ * @param {{ from?: string, fromUuid?: string }|null} stolen  The object's flag.
+ * @param {{ names?: string[], uuids?: string[] }} identity   Under which names and UUIDs the merchant is known.
  */
 export function stolenVerdict(merchant, stolen, identity={}) {
   if ( !stolen ) return "ok";
@@ -183,17 +183,17 @@ export function worstVerdict(verdicts) {
 }
 
 /* -------------------------------------------- */
-/*  Monnaie                                     */
+/*  Currency                                    */
 /* -------------------------------------------- */
 
 const count = n => Math.max(0, Math.floor(Number(n) || 0));
 
-/** Valeur d'une bourse en pc. */
+/** Value of a purse in cp. */
 export function purseValue(purse={}) {
   return LARGEST_FIRST.reduce((sum, k) => sum + (count(purse[k]) * CP_PER[k]), 0);
 }
 
-/** Un montant en pc, en pièces d'or, d'argent et de cuivre (les plus grosses d'abord). */
+/** An amount in cp, as gold, silver and copper coins (biggest first). */
 export function coinsFor(amountCp) {
   let left = count(amountCp);
   const out = {};
@@ -205,7 +205,7 @@ export function coinsFor(amountCp) {
   return out;
 }
 
-/** La bourse augmentée d'un montant en pc (versé en po, pa, pc). */
+/** The purse increased by an amount in cp (paid in gp, sp, cp). */
 export function receive(purse={}, amountCp) {
   const out = Object.fromEntries(LARGEST_FIRST.map(k => [k, count(purse[k])]));
   for ( const [k, n] of Object.entries(coinsFor(amountCp)) ) out[k] += n;
@@ -213,9 +213,9 @@ export function receive(purse={}, amountCp) {
 }
 
 /**
- * La bourse après avoir payé un montant en pc, ou null si elle ne le couvre pas. On donne d'abord l'appoint avec les
- * plus grosses pièces qui ne dépassent pas le dû ; s'il reste un dû, **une** pièce plus grosse est cassée et la
- * monnaie rendue (en po, pa, pc). Les petites pièces ne sont pas raflées pour payer un prix en or.
+ * The purse after paying an amount in cp, or null if it does not cover it. The exact change is first given with the
+ * biggest coins that do not exceed what is owed; if something is still owed, **one** bigger coin is broken and the
+ * change returned (in gp, sp, cp). The small coins are not swept up to pay a price in gold.
  */
 export function pay(purse={}, amountCp) {
   const amount = count(amountCp);
@@ -228,7 +228,7 @@ export function pay(purse={}, amountCp) {
     due -= n * CP_PER[k];
   }
   if ( due > 0 ) {
-    // Toute pièce restante vaut plus que le dû : la plus petite d'entre elles suffit.
+    // Every remaining coin is worth more than what is owed: the smallest of them is enough.
     const k = [...LARGEST_FIRST].reverse().find(c => out[c] > 0);
     out[k] -= 1;
     return receive(out, CP_PER[k] - due);
@@ -237,12 +237,12 @@ export function pay(purse={}, amountCp) {
 }
 
 /* -------------------------------------------- */
-/*  Troc                                        */
+/*  Trade                                       */
 /* -------------------------------------------- */
 
 /**
- * Le solde d'un troc et les bourses après : le joueur prend pour `buyTotal` (pc), donne pour `sellTotal` (pc) ; l'or
- * comble l'écart. `net` > 0 : le joueur paie ; < 0 : le marchand paie (sa bourse, sauf pièces infinies).
+ * The balance of a trade and the purses after: the player takes for `buyTotal` (cp), gives for `sellTotal` (cp); gold
+ * fills the gap. `net` > 0: the player pays; < 0: the merchant pays (their purse, unless coins are infinite).
  * @returns {{ ok: boolean, reason?: "playerFunds"|"merchantFunds", net: number, player: object, merchant: object }}
  */
 export function settle({ buyTotal=0, sellTotal=0, playerPurse={}, merchantPurse={}, infiniteCoins=false }) {
@@ -262,8 +262,8 @@ export function settle({ buyTotal=0, sellTotal=0, playerPurse={}, merchantPurse=
 }
 
 /**
- * Un panier propre : `{ id, quantity }` fusionnés, quantités entières positives, plafonnées à ce qui est disponible
- * (`available` : `{ [id]: quantité }`, Infinity pour un stock infini ; un objet absent est retiré).
+ * A clean cart: `{ id, quantity }` merged, positive integer quantities, capped at what is available
+ * (`available`: `{ [id]: quantity }`, Infinity for an infinite stock; an absent object is removed).
  */
 export function cleanCart(lines=[], available={}) {
   const merged = new Map();
@@ -276,7 +276,7 @@ export function cleanCart(lines=[], available={}) {
 }
 
 /* -------------------------------------------- */
-/*  Réassort                                    */
+/*  Restocking                                  */
 /* -------------------------------------------- */
 
 /** The three restocks the GM can choose. */
@@ -367,11 +367,11 @@ export function appendLog(log, entry, max=LOG_SIZE) {
 /* -------------------------------------------- */
 
 /**
- * La configuration d'un marchand d'Item Piles (`flags["item-piles"].data`, type « merchant ») dans la nôtre.
- * Leurs coefficients par type d'objet sont relatifs (multipliés) ou absolus (`override`) : un absolu est ramené au
- * coefficient du marchand. Les modificateurs par acteur deviennent une remise sur l'achat.
+ * An Item Piles merchant's configuration (`flags["item-piles"].data`, type "merchant") into ours.
+ * Their coefficients per object type are relative (multiplied) or absolute (`override`): an absolute one is brought back to the
+ * merchant's coefficient. Per-actor modifiers become a discount on the purchase.
  * @param {object} data
- * @returns {object|null}  Un drapeau `merchant` (à normaliser), ou null si ce n'est pas un marchand.
+ * @returns {object|null}  A `merchant` flag (to normalise), or null if it is not a merchant.
  */
 export function fromItemPiles(data) {
   if ( !data || (data.enabled !== true) || (data.type !== "merchant") ) return null;

@@ -1,23 +1,23 @@
 /**
- * Armes de jet (SPEC §3.10, demande utilisateur 2026-09-30) — règles pures, testées par tests/throw.test.mjs.
- * Une arme lancée quitte la main : si elle touche, une fois sur deux elle reste plantée dans la cible (dans son
- * inventaire, récupérable à sa mort), sinon elle tombe à ses pieds ; si elle rate, elle file au-delà de la cible et
- * tombe à quelques cases, arrêtée par les murs.
+ * Thrown weapons (SPEC §3.10, user request 2026-09-30) — pure rules, tested by tests/throw.test.mjs.
+ * A thrown weapon leaves the hand: if it hits, one time in two it stays stuck in the target (in its
+ * inventory, recoverable on its death), otherwise it falls at its feet; if it misses, it flies past the target and
+ * falls a few squares away, stopped by walls.
  */
 
-/** Un touché : l'arme reste-t-elle plantée ? (d2 : 1 = plantée, 50 %). */
+/** On a hit: does the weapon stay stuck? (d2: 1 = stuck, 50%). */
 export function lodges(d2) {
   return d2 === 1;
 }
 
 /**
- * Où tombe une arme ratée : au-delà de la cible, dans l'axe du lancer, de `beyond` cases, décalée de `lateral` cases
- * sur le côté (négatif : à gauche).
- * @param {{x: number, y: number}} from    Centre du lanceur.
- * @param {{x: number, y: number}} target  Centre de la cible.
- * @param {number} beyond   Cases au-delà de la cible (1 à 3).
- * @param {number} lateral  Cases de côté (-1, 0 ou 1).
- * @param {number} size     Taille d'une case en pixels.
+ * Where a missed weapon falls: beyond the target, along the throw axis, `beyond` squares, offset `lateral` squares
+ * to the side (negative: to the left).
+ * @param {{x: number, y: number}} from    Centre of the thrower.
+ * @param {{x: number, y: number}} target  Centre of the target.
+ * @param {number} beyond   Squares beyond the target (1 to 3).
+ * @param {number} lateral  Squares to the side (-1, 0 or 1).
+ * @param {number} size     Size of a square in pixels.
  */
 export function missLanding(from, target, beyond, lateral, size) {
   let dx = target.x - from.x;
@@ -31,7 +31,7 @@ export function missLanding(from, target, beyond, lateral, size) {
   };
 }
 
-/** Un point ramené d'une demi-case en arrière d'un obstacle, vers `origin` (l'arme s'arrête devant le mur). */
+/** A point brought back half a square behind an obstacle, towards `origin` (the weapon stops in front of the wall). */
 export function stopBefore(origin, obstacle, size) {
   const dx = obstacle.x - origin.x;
   const dy = obstacle.y - origin.y;

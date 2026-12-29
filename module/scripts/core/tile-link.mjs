@@ -1,12 +1,12 @@
 /**
- * Lien d'une zone DAS à la tuile qui la montre (0.15.5) : une région faite d'une tuile (outil « tuile → zone », §3.12) épouse son
- * image ; supprimer l'une supprime l'autre. Règles pures ; l'image et la zone qui se suivent : core/shape-follow.mjs.
+ * Link between a DAS area and the tile that shows it (0.15.5): a region made from a tile (« tuile → zone » tool, §3.12) hugs its
+ * image; deleting one deletes the other. Pure rules; the image and the area that follow each other: core/shape-follow.mjs.
  */
 
 /**
- * Une région faite d'une tuile avant le lien (avant la 0.15.5) ? Son contour est tracé dans l'image : il tient dans le rectangle
- * de la tuile, à `tolerance` px près, et en couvre au moins la moitié dans chaque sens — une région dessinée à la main autour
- * d'une tuile décorative est plus grande, une petite région posée sur une grande image plus petite.
+ * A region made from a tile before the link (before 0.15.5)? Its outline is traced in the image: it fits in the
+ * tile's rectangle, within `tolerance` px, and covers at least half of it in each direction — a region drawn by hand around
+ * a decorative tile is bigger, a small region placed on a big image smaller.
  */
 export function fitsTile(bounds, rect, tolerance=2) {
   const inside = (bounds.x >= rect.x - tolerance) && (bounds.y >= rect.y - tolerance)

@@ -1,10 +1,10 @@
 /**
- * Le plan de la fenêtre de réglages de DAS · Loot & Trade (runtime/settings-window.mjs) : onglets, réglages rangés, outils. Pur.
+ * The layout of the DAS · Loot & Trade settings window (runtime/settings-window.mjs): tabs, filed settings, tools. Pure.
  */
 
 import { endLootSwitch } from "./end-loot.mjs";
 
-/** Le plan : chaque onglet, ses réglages (clés de ce module) et ses outils. */
+/** The layout: each tab, its settings (keys of this module) and its tools. */
 export const TABS = Object.freeze([
   { id: "search", icon: "fa-solid fa-magnifying-glass",
     keys: ["clickToLoot", "combatLoot", "reach", "freeModeDefault", "searchMerge", "searchMenu", "searchRadius", "searchDuration", "searchCooldown", "discoveryVisibility"] },

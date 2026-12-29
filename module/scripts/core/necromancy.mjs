@@ -1,30 +1,30 @@
 /**
- * Nécromancie (SPEC §3.4) — règles pures, testées par tests/necromancy.test.mjs.
+ * Necromancy (SPEC §3.4) — pure rules, tested by tests/necromancy.test.mjs.
  *
- * *Animation des morts* (PHB 2024) : « un tas d'ossements ou le cadavre d'un humanoïde de taille Petite ou Moyenne », à
- * 10 ft, devient un Squelette ou un Zombi (Monster Manual 2024) sous le contrôle du lanceur. *Doigt de mort* relève un
- * humanoïde tué en Zombi. Le module fournit l'acte ; le moteur annonce le sort lancé sur sa cible (hook générique
- * `dnd5e-combat.summonOnTargets`, son §118) et ce module relève le cadavre (runtime/necromancy.mjs).
+ * *Animate Dead* (PHB 2024): "a pile of bones or the corpse of a Small or Medium humanoid", within
+ * 10 ft, becomes a Skeleton or a Zombie (Monster Manual 2024) under the caster's control. *Finger of Death* raises a
+ * killed humanoid as a Zombie. The module provides the act; the engine announces the spell cast on its target (generic hook
+ * `dnd5e-combat.summonOnTargets`, its §118) and this module raises the corpse (runtime/necromancy.mjs).
  */
 
-/** Morts-vivants que l'on relève : identifiants du pack `dnd-monster-manual.actors`, les mêmes dans `dnd5e.actors24` (SRD 2024). */
+/** Undead that are raised: identifiers of the `dnd-monster-manual.actors` pack, the same in `dnd5e.actors24` (SRD 2024). */
 export const UNDEAD = {
   skeleton: "mmSkeleton000000",
   zombie: "mmZombie00000000"
 };
 
-/** Portée d'Animation des morts, en pieds. */
+/** Range of Animate Dead, in feet. */
 export const SPELL_RANGE_FT = 10;
 
-/** Tailles admises (CONFIG.DND5E.actorSizes). */
+/** Allowed sizes (CONFIG.DND5E.actorSizes). */
 export const RAISABLE_SIZES = new Set(["sm", "med"]);
 
 /**
- * Les sorts qui relèvent un cadavre, par identifiant dnd5e (PHB 2024, activités « summon ») :
- *  - *Animation des morts* : profils Squelette et Zombi, 10 ft, humanoïde Petit ou Moyen ;
- *  - *Doigt de mort* : activité « Relever un zombi », portée « n'importe laquelle » (le sort a tué la cible), un humanoïde de
- *    toute taille.
- * `rangeFt` null : pas de limite de portée.
+ * The spells that raise a corpse, by dnd5e identifier (PHB 2024, "summon" activities):
+ *  - *Animate Dead*: Skeleton and Zombie profiles, 10 ft, Small or Medium humanoid;
+ *  - *Finger of Death*: « Relever un zombi » activity, range "any" (the spell killed the target), a humanoid of
+ *    any size.
+ * `rangeFt` null: no range limit.
  */
 export const RAISING_SPELLS = Object.freeze({
   "animate-dead": Object.freeze({ kinds: Object.freeze(["skeleton", "zombie"]), rangeFt: SPELL_RANGE_FT, sizes: RAISABLE_SIZES }),
@@ -32,8 +32,8 @@ export const RAISING_SPELLS = Object.freeze({
 });
 
 /**
- * Ce cadavre peut-il être relevé ? Un humanoïde de taille Petite ou Moyenne (Animation des morts, et le bouton du MJ) ; par
- * `spell`, les règles de ce sort.
+ * Can this corpse be raised? A Small or Medium humanoid (Animate Dead, and the GM's button); by
+ * `spell`, that spell's rules.
  */
 export function canAnimate({ type, size }, spell=null) {
   const sizes = spell ? (RAISING_SPELLS[spell]?.sizes ?? null) : RAISABLE_SIZES;
@@ -42,10 +42,10 @@ export function canAnimate({ type, size }, spell=null) {
 }
 
 /**
- * Le mort-vivant qu'un sort relève, d'après le profil d'invocation choisi chez le joueur (fenêtre de dnd5e) : un sort à un seul
- * mort-vivant le donne ; sinon le profil se lit par l'acteur qu'il désigne (`…phbmobSkeleton00`, quelle que soit la langue),
- * puis par son nom. null : aucun.
- * @param {string} spell                                  Identifiant dnd5e du sort.
+ * The undead a spell raises, according to the summon profile chosen by the player (dnd5e window): a spell with a single
+ * undead gives it; otherwise the profile is read from the actor it designates (`…phbmobSkeleton00`, whatever the language),
+ * then from its name. null: none.
+ * @param {string} spell                                  dnd5e identifier of the spell.
  * @param {{uuid?: string, name?: string}|null} profile
  */
 export function undeadKindOf(spell, profile) {
@@ -59,5 +59,5 @@ export function undeadKindOf(spell, profile) {
   return null;
 }
 
-/** Déplacés dans core/units.mjs (0.15.3) ; réexportés pour les appelants existants. */
+/** Moved to core/units.mjs (0.15.3); re-exported for existing callers. */
 export { METRIC_UNITS, feetToSceneUnits } from "./units.mjs";

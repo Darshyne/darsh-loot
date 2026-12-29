@@ -1,8 +1,8 @@
 /**
- * Tables génériques de conteneurs (SPEC §3.2) : données pures, créées dans le monde par `api.createTables()` (le MJ
- * les modifie ensuite à sa guise). `id` : objet du pack `dnd-players-handbook.equipment` (le même id dans `dnd5e.equipment24`, le SRD
- * 2024, sans le PHB) ; sans `id`, la case ne donne
- * rien. Testé par tests/tables.test.mjs (chaque valeur du dé a sa case, identifiants de 16 caractères).
+ * Generic container tables (SPEC §3.2): pure data, created in the world by `api.createTables()` (the GM
+ * then modifies them as they please). `id`: object of the `dnd-players-handbook.equipment` pack (the same id in `dnd5e.equipment24`, the SRD
+ * 2024, without the PHB); without `id`, the entry gives
+ * nothing. Tested by tests/tables.test.mjs (each die value has its entry, 16-character identifiers).
  */
 export const GENERIC_TABLES = [
   { key: "chest", formula: "1d20", img: "icons/containers/chest/chest-reinforced-steel-oak-tan.webp", results: [

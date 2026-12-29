@@ -1,15 +1,15 @@
 /**
- * Mécanismes (étape 13, SPEC §3.13) : leviers, boutons, dalles et leurs actions — règles pures, sans Foundry.
+ * Mechanisms (step 13, SPEC §3.13): levers, buttons, plates and their actions — pure rules, without Foundry.
  *
- * Un « DAS · Mécanisme » se déclenche au clic, à l'entrée d'un token, ou les deux. Il fonctionne **à bascule** (deux positions :
- * chaque fois, les actions s'inversent — la porte ouverte se referme), **une fois** (puis plus rien), ou **à chaque fois** (les
- * mêmes actions). Ses actions : porte, lumière, tuile, son, piège, macro.
+ * A « DAS · Mécanisme » goes off on click, on a token's entry, or both. It works **toggling** (two positions:
+ * each time, the actions are reversed — the open door closes again), **once** (then nothing more), or **every time** (the
+ * same actions). Its actions: door, light, tile, sound, trap, macro.
  */
 
-/** Comment un mécanisme (ou un piège de zone) part : au clic, à l'entrée d'un token, ou les deux. */
+/** How a mechanism (or an area trap) goes off: on click, on a token's entry, or both. */
 export const ACTIVATIONS = Object.freeze(["click", "enter", "both"]);
 
-/** Part-il de cette façon (`how` : « click » ou « enter ») ? Une valeur inconnue vaut « à l'entrée » pour un piège. */
+/** Does it go off that way (`how`: "click" or "enter")? An unknown value counts as "on entry" for a trap. */
 export function activatesOn(activation, how) {
   const a = ACTIVATIONS.includes(activation) ? activation : "enter";
   return (a === "both") || (a === how);
@@ -17,7 +17,7 @@ export function activatesOn(activation, how) {
 
 export const MECHANISM_MODES = Object.freeze(["toggle", "once", "always"]);
 
-/** Les types d'action, et pour chacun ses effets possibles (le premier par défaut). */
+/** The action types, and for each its possible effects (the first by default). */
 export const ACTION_MODES = Object.freeze({
   door: Object.freeze(["open", "close", "toggle", "lock", "unlock"]),
   light: Object.freeze(["on", "off", "toggle"]),
@@ -28,7 +28,7 @@ export const ACTION_MODES = Object.freeze({
 });
 export const ACTION_TYPES = Object.freeze(Object.keys(ACTION_MODES));
 
-/** Les documents qu'une action vise (choisis sur la carte, ou par UUID). Le son vise un fichier. */
+/** The documents an action targets (chosen on the map, or by UUID). Sound targets a file. */
 export const ACTION_TARGETS = Object.freeze({
   door: Object.freeze(["Wall"]),
   light: Object.freeze(["AmbientLight"]),
@@ -38,10 +38,10 @@ export const ACTION_TARGETS = Object.freeze({
   macro: Object.freeze(["Macro"])
 });
 
-/** L'effet contraire, pour une bascule qui revient. « toggle », « play », « fire », les macros : le même. */
+/** The opposite effect, for a toggle coming back. "toggle", "play", "fire", macros: the same. */
 const OPPOSITE = Object.freeze({ open: "close", close: "open", lock: "unlock", unlock: "lock", on: "off", off: "on", show: "hide", hide: "show" });
 
-/** Une action complète, d'après des données brutes (formulaire, document). */
+/** A complete action, from raw data (form, document). */
 export function normalizeAction(raw={}) {
   const type = ACTION_TYPES.includes(raw.type) ? raw.type : "door";
   const modes = ACTION_MODES[type];
@@ -56,14 +56,14 @@ export function normalizeAction(raw={}) {
   };
 }
 
-/** Une action qui a de quoi agir : une cible (un fichier pour un son). */
+/** An action that has something to act with: a target (a file for a sound). */
 export function actionReady(action) {
   return (action.type === "sound") ? !!action.src : !!action.target;
 }
 
 /**
- * Ce que fait l'actionnement d'un mécanisme dans cet état : `{ run, reverse, next }` — `run` : faire ses actions ; `reverse` : à
- * rebours (une bascule qui revient) ; `next` : son nouvel état (`active`, `used`).
+ * What operating a mechanism in this state does: `{ run, reverse, next }` — `run`: do its actions; `reverse`: in
+ * reverse (a toggle coming back); `next`: its new state (`active`, `used`).
  */
 export function actuation({ mode="toggle", active=false, used=false }={}) {
   if ( mode === "once" ) return used ? { run: false, reverse: false, next: {} } : { run: true, reverse: false, next: { used: true, active: true } };
@@ -71,19 +71,19 @@ export function actuation({ mode="toggle", active=false, used=false }={}) {
   return { run: true, reverse: !!active, next: { active: !active } };
 }
 
-/** L'effet d'une action, à l'aller ou au retour d'une bascule. */
+/** The effect of an action, on the way out or back of a toggle. */
 export function actionMode(action, reverse=false) {
   return reverse ? (OPPOSITE[action.mode] ?? action.mode) : action.mode;
 }
 
-/** Au retour d'une bascule, un piège ne repart pas (remettre le levier ne relance pas les fléchettes) ; le reste s'inverse. */
+/** On a toggle's way back, a trap does not go off again (putting the lever back does not relaunch the darts); the rest is reversed. */
 export function runsOnReverse(action) {
   return action.type !== "trap";
 }
 
 /**
- * Le changement d'une porte (`ds` du cœur) pour cet effet, ou null s'il n'y a rien à changer. `states` : `CONST.WALL_DOOR_STATES`
- * (CLOSED 0, OPEN 1, LOCKED 2). Ouvrir une porte verrouillée l'ouvre (le mécanisme fait jouer la serrure) ; verrouiller la ferme.
+ * The change of a door (the core's `ds`) for this effect, or null if there is nothing to change. `states`: `CONST.WALL_DOOR_STATES`
+ * (CLOSED 0, OPEN 1, LOCKED 2). Opening a locked door opens it (the mechanism works the lock); locking closes it.
  */
 export function doorChange(mode, ds, states={ CLOSED: 0, OPEN: 1, LOCKED: 2 }) {
   let next = ds;
@@ -95,7 +95,7 @@ export function doorChange(mode, ds, states={ CLOSED: 0, OPEN: 1, LOCKED: 2 }) {
   return (next === ds) ? null : { ds: next };
 }
 
-/** Le changement d'une lumière ou d'une tuile (`hidden`) pour cet effet, ou null. Allumer / montrer : `hidden` faux. */
+/** The change of a light or a tile (`hidden`) for this effect, or null. Light up / show: `hidden` false. */
 export function visibilityChange(mode, hidden) {
   let next = hidden;
   if ( ["on", "show"].includes(mode) ) next = false;
@@ -104,7 +104,7 @@ export function visibilityChange(mode, hidden) {
   return (next === hidden) ? null : { hidden: next };
 }
 
-/** L'image de la tuile du mécanisme dans cette position, ou null si le MJ n'en a pas donné. */
+/** The image of the mechanism's tile in this position, or null if the GM gave none. */
 export function imageFor(active, { imageOn="", imageOff="" }={}) {
   const src = active ? imageOn : imageOff;
   return src || null;
