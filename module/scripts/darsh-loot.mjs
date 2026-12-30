@@ -80,6 +80,7 @@ import { lazyTestApi } from "./runtime/test-loader.mjs";
 import { lootView, corpseToken } from "./adapter/dnd5e.mjs";
 import { corpseSource, containerSource, pocketSource, merchantSource } from "./adapter/sources.mjs";
 import { createGenericTables } from "./adapter/treasure.mjs";
+import { cursorKinds } from "./core/cursor-kinds.mjs";
 
 const doc = token => token?.document ?? token;
 /** The actor of a token, a token document or an actor. */
@@ -186,6 +187,8 @@ Hooks.once("ready", () => {
   repairConversions().catch(err => log.warn("trap token conversions:", err.message))
     .then(() => repairZoneConversions()).catch(err => log.warn("zone trap conversions:", err.message));
   game.modules.get(MODULE_ID).api = {
+    /** The map cursors and the CSS variable that replaces each: `[{ kind, variable, image, hotspot: [x, y], fallback }]`. */
+    cursorKinds,
     /* ---- marchands (SPEC §3.7) ---- */
     /**
      * Opens a merchant's shop (their token, or the actor for a shop without a token) for a character (token or

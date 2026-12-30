@@ -59,15 +59,16 @@ body.theme-dark .dlo-loot:not(.theme-light), .dlo-loot.theme-dark {
 
 /* ---- cursors (canvas) ----
  * Prefixed with `html`: stronger than the Core's (`body[data-dnd5e-combat-cursor] #board`), which shows « move » over the
- * ground out of combat — a chest or a pile on the ground must show ours. */
-html body[data-darsh-loot-cursor="loot"] #board { cursor: url("../assets/cursors/loot.svg") 4 4, pointer !important; }
-html body[data-darsh-loot-cursor="far"] #board { cursor: url("../assets/cursors/loot-far.svg") 4 4, not-allowed !important; }
-html body[data-darsh-loot-cursor="go"] #board { cursor: url("../assets/cursors/go.svg") 4 4, pointer !important; }
-html body[data-darsh-loot-cursor="steal"] #board { cursor: url("../assets/cursors/steal.svg") 4 4, grab !important; }
-html body[data-darsh-loot-cursor="locked"] #board { cursor: url("../assets/cursors/locked.svg") 4 4, pointer !important; }
-html body[data-darsh-loot-cursor="use"] #board { cursor: url("../assets/cursors/use.svg") 4 4, pointer !important; }
-html body[data-darsh-loot-cursor="disarm"] #board { cursor: url("../assets/cursors/disarm.svg") 4 4, pointer !important; }
-html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors/shop.svg") 4 4, pointer !important; }
+ * ground out of combat — a chest or a pile on the ground must show ours. Each image can be replaced by a variable on the root:
+ * core/cursor-kinds.mjs. */
+html body[data-darsh-loot-cursor="loot"] #board { cursor: var(--darsh-loot-cursor-loot, url("../assets/cursors/loot.svg") 4 4), pointer !important; }
+html body[data-darsh-loot-cursor="far"] #board { cursor: var(--darsh-loot-cursor-far, url("../assets/cursors/loot-far.svg") 4 4), not-allowed !important; }
+html body[data-darsh-loot-cursor="go"] #board { cursor: var(--darsh-loot-cursor-go, url("../assets/cursors/go.svg") 4 4), pointer !important; }
+html body[data-darsh-loot-cursor="steal"] #board { cursor: var(--darsh-loot-cursor-steal, url("../assets/cursors/steal.svg") 4 4), grab !important; }
+html body[data-darsh-loot-cursor="locked"] #board { cursor: var(--darsh-loot-cursor-locked, url("../assets/cursors/locked.svg") 4 4), pointer !important; }
+html body[data-darsh-loot-cursor="use"] #board { cursor: var(--darsh-loot-cursor-use, url("../assets/cursors/use.svg") 4 4), pointer !important; }
+html body[data-darsh-loot-cursor="disarm"] #board { cursor: var(--darsh-loot-cursor-disarm, url("../assets/cursors/disarm.svg") 4 4), pointer !important; }
+html body[data-darsh-loot-cursor="shop"] #board { cursor: var(--darsh-loot-cursor-shop, url("../assets/cursors/shop.svg") 4 4), pointer !important; }
 
 /* ---- every module window ---- */
 .dlo-loot .window-content {

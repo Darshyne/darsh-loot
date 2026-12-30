@@ -49,4 +49,4 @@
 .dlo-trap-editor .dlo-trap-shapes { margin: 8px 0 4px; font-size: var(--font-size-12, 12px); font-weight: bold; }
 
 /* A spotted trap out of reach: the disarming tools crossed out, not a chest's crossed bag (owner, 2026-12-26). */
-html body[data-darsh-loot-cursor="disarm-far"] #board { cursor: url("../assets/cursors/disarm-far.svg") 4 4, not-allowed !important; }
+html body[data-darsh-loot-cursor="disarm-far"] #board { cursor: var(--darsh-loot-cursor-disarm-far, url("../assets/cursors/disarm-far.svg") 4 4), not-allowed !important; }
