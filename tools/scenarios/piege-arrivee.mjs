@@ -1,7 +1,7 @@
 /**
  * TRP-198 to TRP-200: a creature on its way to a trap, and something happens before it is seen arriving. When it strikes on an undisturbed
  * way is `piege-mi-chemin`. A zone trap that never rearms by itself; a player's character walks ten squares into it, dragged by the PLAYER:
- *  1. two creatures enter, the GM's one nearer: the trap goes off once, both end on their squares;
+ *  1. two creatures enter, the GM's one nearer: the trap goes off once, both end on their squares, both struck (both are recorded in it);
  *  2. the player moves off again at once: brought back, struck; 3. the GM moves it off: nothing goes off, it stays where the GM put it;
  *  4. the player moves it off to another level: brought back to the square and the level where it entered;
  *  5. the GM is viewing another scene, another level, 6. leaves for another level mid-way: it goes off without waiting, the creature on its
@@ -20,6 +20,10 @@ const TOOLS = `
   const until = async (test, ms=6000) => { const end = Date.now() + ms; while ( Date.now() < end ) { const r = await test(); if ( r ) return r; await wait(50); } return null; };
   const scene = game.scenes.get(args.scene), hero = () => scene.tokens.get(args.token), second = () => scene.tokens.get(args.second);
   const hp = () => game.actors.get(args.hero).system.attributes.hp.value;
+  /** Where this screen draws the creature when the trap's card appears. */
+  const watch = () => { globalThis.dasCards?.off(); const list = [];
+    const id = Hooks.on("createChatMessage", () => list.push(hero()?.object?.position.x ?? null));
+    globalThis.dasCards = { list, off: () => { Hooks.off("createChatMessage", id); delete globalThis.dasCards; } }; return true; };
   const place = t => ({ x: t._source.x, y: t._source.y, level: t._source.level });
   const go = (t, x, more={}) => t.move([{ x, y: t._source.y, elevation: t._source.elevation, level: t._source.level, action: "walk", snapped: true, explicit: true, checkpoint: true, ...more }], { method: "dragging" });
 `;
@@ -83,6 +87,7 @@ export default {
       await scene.updateEmbeddedDocuments("Token", [{ _id: args.token, x: ${START}, y: ${Y}, ...home }, { _id: args.second, x: 200, y: 500, ...home }], { animate: false, teleport: true });
       await resetTrap(fromUuidSync(args.trap));
       await game.actors.get(args.hero).update({ "system.attributes.hp.value": 500 });
+      await second().actor.update({ "system.attributes.hp.value": 500 });
       const list = [], entered = [];
       const a = Hooks.on("darsh-loot.trapFired", d => list.push({ t: Date.now(), who: d.triggerer?.id ?? null, drawn: hero().object?.position.x ?? null }));
       const b = Hooks.on("moveToken", d => entered.push({ id: d.id, t: Date.now(), x: d._source.x }));
@@ -95,7 +100,7 @@ export default {
     const outcome = () => gm(`
       await until(() => globalThis.dasFired.list.length, 5000); await wait(2500);
       const { list, entered } = globalThis.dasFired, first = entered.find(e => e.id === args.token);
-      return { fired: list.length, who: list[0]?.who ?? null, drawn: list[0]?.drawn ?? null, after: list[0] ? list[0].t - first.t : null, low: globalThis.dasFired.back.low, lost: 500 - hp(), hero: place(hero()), second: place(second()),
+      return { fired: list.length, who: list[0]?.who ?? null, drawn: list[0]?.drawn ?? null, after: list[0] ? list[0].t - first.t : null, low: globalThis.dasFired.back.low, lost: 500 - hp(), lostSecond: 500 - second().actor.system.attributes.hp.value, hero: place(hero()), second: place(second()),
         armed: fromUuidSync(args.trap).system.armed };`);
     const start = () => player(`go(hero(), ${EDGE}).catch(err => console.warn(err.message)); await wait(500); return place(hero());`);
     const onSquare = p => (p.y === Y) && (p.x === EDGE) && (p.level === s.ground);
@@ -116,15 +121,17 @@ export default {
     ctx.log(`two creatures: ${show(r)}`);
     ctx.expect((r.fired === 1) && (r.who === s.second), `two creatures: it goes off once, for the first to arrive (${r.fired}, ${r.who === s.second})`);
     ctx.expect(onSquare(r.hero) && (r.second.x === EDGE) && (r.second.y === 300), `two creatures: both on their squares (${show([r.hero, r.second])})`);
+    ctx.expect((r.lost === 5) && (r.lostSecond === 5), `two creatures: each struck once (${r.lost}, ${r.lostSecond})`);
 
     // 2. The player moves off again at once.
-    await reset(); await start();
+    await reset(); await player("return watch();"); await start();
     const left = await player(`go(hero(), 300).catch(err => console.warn(err.message)); return await until(() => hero()._source.x === 300, 1000);`);
     r = await outcome();
     ctx.expect(left, "the player moves off again: their client did write the second move");
     struck(r, "the player moves off again"); seen(r, "the player moves off again");
-    const there = await player(`return { ...place(hero()), drawn: hero().object.position.x };`);
+    const there = await player(`return { ...place(hero()), drawn: hero().object.position.x, card: globalThis.dasCards.list.at(-1) ?? null, off: globalThis.dasCards.off() };`);
     ctx.expect(onSquare(there) && (Math.abs(there.drawn - EDGE) < 1), `the player moves off again: seen back on the square on the player's screen (${show(there)})`);
+    ctx.expect(there.card >= NEAR, `the player moves off again: on the player's screen too, drawn there when the card appears (${there.card})`);
 
     // 3. The GM moves it off.
     await reset(); await start();

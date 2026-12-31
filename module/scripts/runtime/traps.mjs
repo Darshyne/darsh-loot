@@ -99,10 +99,10 @@ const effectRegionOf = h => h.effectRegion ?? null;
  * Then it strikes at once, the same in a combat and out of one, by a creature or by hand: no window, no combat started, no pause, nobody
  * Surprised (TRP-151, TRP-166, TRP-172). True once it has gone off.
  * `gm`: set off by hand by a GM, not by a creature; `choice`: what that GM chose (`{ targets, favour }`, see `resolveTrap`),
- * or whom the trap strikes at its own turn (`{ targets, itsTurn: true }`, runtime/trap-rounds.mjs).
+ * or whom the trap strikes at its own turn (`{ targets }`, runtime/trap-rounds.mjs).
  * `onFired` (TRP-113): called as soon as it is certain the trap goes off, before it is played.
  */
-export async function fireTrap(target, triggerer=null, { gm=false, choice=null, onFired=null }={}) {
+export async function fireTrap(target, triggerer=null, { gm=false, entered=false, choice=null, onFired=null }={}) {
   const h = asHandle(target);
   if ( !h || (trapMasked(h) && !gm) ) return false;   // Lot 1a: masked, only the GM's own « Fire » sets it off.
   if ( isHazard(h.trap) ) return hazardStrike(h, triggerer, { gm, favour: choice?.favour ?? null });   // Lot 3d: no pause, no combat, only the creature (TRP-55)
@@ -116,7 +116,7 @@ export async function fireTrap(target, triggerer=null, { gm=false, choice=null, 
     if ( h.kind === "container" ) closeLid(h.uuid);   // TRP-113
     givePass(h, triggerer);
     onFired?.();
-    return await resolveTrap(h, triggerer, { ...choice, gm });
+    return await resolveTrap(h, triggerer, { ...choice, gm, entered });
   } catch(err) {
     log.warn("trap:", err.message);
     return false;
@@ -133,11 +133,12 @@ export async function fireTrap(target, triggerer=null, { gm=false, choice=null, 
  * @param {TokenDocument[]} [choice.targets]   who is struck; absent: whoever the trap says (its zone, its attack's area, the opener…)
  * @param {"advantage"|"disadvantage"|null} [choice.favour]   on the trap's attack roll (TRP-172)
  * @param {boolean} [choice.gm]   set off by hand: with nobody to strike, the chat's line is all there is (TRP-172)
+ * @param {boolean} [choice.entered]   the triggerer set it off by stepping on its trigger
  */
-export async function resolveTrap(h, triggerer, { targets: chosen=null, favour=null, gm=false }={}) {
+export async function resolveTrap(h, triggerer, { targets: chosen=null, favour=null, gm=false, entered=false }={}) {
   const scene = h.scene;
   const area = layAttackArea(h, triggerer);
-  const targets = chosen ?? area?.targets ?? trapTargets(h, triggerer);
+  const targets = chosen ?? area?.targets ?? trapTargets(h, triggerer, { entered });
   if ( area ) flashAttackArea(area.region);
   const { activity, reason } = await trapActivity(h, targets);
   if ( !activity ) { tellNothingToPlay(h, reason); return false; }   // TRP-111: it went off all the same, the GMs know why nothing rolls
@@ -194,7 +195,7 @@ function entered(h, event, carrier) {
   if ( !setsOff(h, token) || !armedNow(h) ) return;
   onArrival(event, { stops: !isHazard(h.trap), play: () => {
     const now = trapHandle(carrier);
-    return armedNow(now) ? fireTrap(now, token) : false;   // another creature arrived first, disarmed, out of play
+    return armedNow(now) ? fireTrap(now, token, { entered: true }) : false;   // another creature arrived first, disarmed, out of play
   } });
 }
 

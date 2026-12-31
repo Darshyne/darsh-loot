@@ -35,7 +35,6 @@ const MACRO_QUERY = `${MODULE_ID}.mechanismMacros`;
 /** Emitted on the active GM's side after an operation: `{ region, mechanisms, traps, looter, via }`, for an animation module. */
 const ACTUATED_HOOK = `${MODULE_ID}.mechanismActuated`;
 
-
 /** The active mechanisms of this region that go off this way ("click" or "enter"). */
 export function mechanismsOn(region, how="click") {
   return (region?.behaviors ?? []).filter(b => (b.type === MECHANISM_ZONE) && !b.disabled && activatesOn(b.system.activation, how));
@@ -343,9 +342,16 @@ function onEnter(behavior, event) {
   onArrival(event, { stops: setsTrapOff(behavior), play: () => press(behavior, token, event.user) });
 }
 
-/** At the active GM: the token stands on the plate. One creature at a time; put out of use meanwhile, the plate does nothing. */
+/**
+ * At the active GM: the token stands on the plate. While another creature's press is being played, the plate is already down: whoever steps
+ * on it then presses nothing. Put out of use meanwhile, it does nothing.
+ */
 async function press(behavior, token, user) {
-  if ( behavior.disabled || entering.has(behavior.uuid) ) return;
+  if ( behavior.disabled ) return;
+  if ( entering.has(behavior.uuid) ) {
+    log.info(`mechanism ${behavior.system.displayName || behavior.id}: already pressed, ${token.name} presses nothing`);
+    return;
+  }
   entering.add(behavior.uuid);
   try {
     // A hidden plate that is pressed is found.

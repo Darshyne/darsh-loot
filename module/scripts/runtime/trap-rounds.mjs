@@ -87,7 +87,7 @@ async function actNow(h) {
   if ( !h || !active(h) ) return false;
   const { setter, targets } = roundTargets(h);
   if ( !targets.length ) { log.info(`trap ${h.name}: its turn, nobody in its effect`); return false; }
-  return fireTrap(h, setter, { choice: { targets, itsTurn: true } });
+  return fireTrap(h, setter, { choice: { targets } });
 }
 
 /* -------------------------------------------- */

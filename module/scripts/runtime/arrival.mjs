@@ -9,15 +9,18 @@
  * - `movement.finished`: the whole move is over — completed, stopped by its mover, or its mover disconnected.
  */
 import { log } from "../shared.mjs";
-import { squareAt, takenAway } from "../core/arrival.mjs";
+import { takenAway } from "../core/arrival.mjs";
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
 /** At the active GM: the arrivals waited for, by movement. A creature entering several triggers at once arrives once for all of them. */
 const arrivals = new Map();
 
-/** The movements by which this client puts a creature on its square: they are not entries. */
-const placements = new Set();
+/**
+ * The movements by which this client puts a creature on its square, with the arrival each one ends: not an entry again in the regions of
+ * that arrival. In any other region it is one: the creature does stand on that trigger.
+ */
+const placements = new Map();
 
 /**
  * A creature entered and sets something off: `play` runs at the active GM once it has arrived. It must check again what may have changed
@@ -29,40 +32,52 @@ const placements = new Set();
  */
 export function onArrival(event, { stops, play }) {
   const { token, movement } = event.data;
-  if ( placements.has(movement.id) ) return;
+  if ( placements.get(movement.id)?.regions.has(event.region) ) return;
   // Only the client that moves a creature can stop it (documents/token.mjs `stopMovement`).
   if ( stops && event.user?.isSelf ) token.stopMovement();
   if ( !isActiveGM() ) return;
   let arrival = arrivals.get(movement.id);
   if ( !arrival ) {
-    arrival = { stops: false };
+    arrival = { stops: false, regions: new Set(), played: placements.get(movement.id)?.played ?? Promise.resolve() };
     arrival.done = arrive(token, movement, arrival).finally(() => arrivals.delete(movement.id));
     arrivals.set(movement.id, arrival);
   }
+  arrival.regions.add(event.region);
   arrival.stops ||= stops;   // read after the drawing: every trigger of this entry has spoken by then
-  arrival.done.then(arrived => (arrived ? play() : null)).catch(err => log.error(`arrival of ${token.name}:`, err));
+  // One after the other, in the order entered: an activity is played on the GM's own targets, of which there is one set.
+  arrival.played = Promise.all([arrival.done, arrival.played]).then(([arrived]) => (arrived ? play() : null))
+    .catch(err => log.error(`arrival of ${token.name}:`, err));
 }
 
 /** Resolves once the creature has arrived: false when it is gone, or when a GM moved it again. */
 async function arrive(token, movement, arrival) {
   await game.raceWithWindowHidden(movement.animation.ended);
   if ( arrival.stops ) await movement.finished;
-  if ( (token.parent?.tokens.get(token.id) !== token) || takenAway(movement, token.movement) ) return false;
-  if ( arrival.stops ) await place(token, movement.passed.waypoints.at(-1));
+  if ( token.parent?.tokens.get(token.id) !== token ) return false;
+  if ( takenAway(movement, token.movement) ) {
+    log.info(`arrival: ${token.name} moved again by a GM (${token.movement.user.name}) before it arrived, nothing goes off`);
+    return false;
+  }
+  if ( arrival.stops ) await place(token, movement.passed.waypoints.at(-1), arrival);
   return true;
 }
 
 /**
- * On the square where it entered, wherever it was moved since. At once (`animate: false`): the core draws moves one after the other, and a
- * creature that left again would be seen walking away before it is brought back.
+ * On the square where it entered, wherever it was moved since. The entry was recorded at the edge of the trigger, astride two squares: the
+ * core snaps it, whatever the creature's size. At once (`animate: false`): the core draws moves one after the other, and a creature that
+ * left again would be seen walking away before it is brought back.
  */
-async function place(token, entry) {
+async function place(token, entry, arrival) {
   const { elevation, level } = entry;
-  const to = { ...squareAt(entry, token.parent.grid), elevation, level };
-  if ( Object.entries(to).every(([k, v]) => token._source[k] === v) ) return;
+  const { x, y } = token.getSnappedPosition(entry);
+  const to = { x: Math.round(x), y: Math.round(y), elevation, level };
+  const there = () => Object.entries(to).every(([k, v]) => token._source[k] === v);
+  if ( there() ) return;
   const id = foundry.utils.randomID();
-  placements.add(id);
+  placements.set(id, arrival);
   try { await token.move({ ...to, action: "displace" }, { id, animate: false }); }
-  catch(err) { log.warn(`arrival: ${token.name} not put on its square`, err.message); }
+  catch(err) { log.warn(`arrival: moving ${token.name} failed`, err.message); }
   finally { placements.delete(id); }
+  // A move refused by a `preMoveToken` hook does not throw. That refusal is respected: the effect plays all the same, where the creature is.
+  if ( !there() ) log.warn(`arrival: ${token.name} not put on its square, the move was refused or cut short`);
 }

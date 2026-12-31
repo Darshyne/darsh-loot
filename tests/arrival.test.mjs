@@ -1,24 +1,13 @@
 /** TRP-198 to TRP-200: decided on entry, played on arrival (core/arrival.mjs, runtime/arrival.mjs). */
 import { describe, it, expect, beforeEach, vi } from "vitest";
 import { installFakeFoundry } from "./fake-foundry.mjs";
-import { squareAt, takenAway } from "../module/scripts/core/arrival.mjs";
+import { takenAway } from "../module/scripts/core/arrival.mjs";
 
 installFakeFoundry();
 const { onArrival } = await import("../module/scripts/runtime/arrival.mjs");
 
-const grid = { size: 100, isGridless: false, getOffset: p => ({ i: Math.floor(p.y / 100), j: Math.floor(p.x / 100) }), getTopLeftPoint: o => ({ x: o.j * 100, y: o.i * 100 }) };
 const settle = () => new Promise(r => setTimeout(r, 0));
 const later = () => { let resolve; const promise = new Promise(r => { resolve = r; }); return { promise, resolve }; };
-
-describe("the square of entry", () => {
-  it.each([
-    ["on its square", { x: 1200, y: 200, width: 1, height: 1 }, { x: 1200, y: 200 }],
-    ["astride, mostly on the second", { x: 1160, y: 200, width: 1, height: 1 }, { x: 1200, y: 200 }],
-    ["astride, mostly on the first", { x: 1140, y: 200, width: 1, height: 1 }, { x: 1100, y: 200 }],
-    ["three squares wide stays centred", { x: 1010, y: 110, width: 3, height: 3 }, { x: 1000, y: 100 }]
-  ])("%s", (_, at, square) => expect(squareAt(at, grid)).toEqual(square));
-  it("no grid: where it is", () => expect(squareAt({ x: 1163, y: 207, width: 1, height: 1 }, { isGridless: true })).toEqual({ x: 1163, y: 207 }));
-});
 
 describe("moved again before arriving (TRP-200)", () => {
   const entry = { id: "a" }, gm = { isGM: true }, player = { isGM: false };
@@ -33,16 +22,18 @@ describe("moved again before arriving (TRP-200)", () => {
 
 describe("the arrival", () => {
   let token, drawn, finished, n = 0;
+  const zone = { id: "zone" }, other = { id: "other" };
   const gm = { isSelf: true, isGM: true };
-  const enter = (user=gm) => ({ data: { token, movement: token.movement }, user });
+  const enter = (user=gm, region=zone) => ({ data: { token, movement: token.movement }, user, region });
   beforeEach(() => {
     drawn = later(); finished = later();
     game.users.activeGM = gm;
     game.raceWithWindowHidden = p => p;
     foundry.utils.randomID = () => `placed${++n}`;
     const tokens = new Map();
-    token = { id: "t", name: "Walker", parent: { grid, tokens }, _source: { x: 1160, y: 200, elevation: 0, level: "ground" }, stopMovement: vi.fn(),
-      move: vi.fn(async to => Object.assign(token._source, to)) };
+    token = { id: "t", name: "Walker", parent: { tokens }, _source: { x: 1160, y: 200, elevation: 0, level: "ground" }, stopMovement: vi.fn(),
+      move: vi.fn(async to => Object.assign(token._source, to)),
+      getSnappedPosition: at => ({ x: Math.round(at.x / 100) * 100, y: Math.round(at.y / 100) * 100, elevation: 0 }) };
     token.movement = { id: `entry${n}`, chain: [], user: gm, finished: finished.promise, animation: { ended: drawn.promise },
       passed: { waypoints: [{ x: 1160, y: 200, elevation: 0, level: "ground", width: 1, height: 1 }] } };
     tokens.set("t", token);
@@ -95,9 +86,47 @@ describe("the arrival", () => {
   });
   it("being put on its square is not an entry", async () => {
     const play = vi.fn();
-    token.move.mockImplementation(async (to, { id }) => onArrival({ data: { token, movement: { ...token.movement, id } }, user: gm }, { stops: true, play }));
+    token.move.mockImplementation(async (to, { id }) => { Object.assign(token._source, to); onArrival({ data: { token, movement: { ...token.movement, id } }, user: gm, region: zone }, { stops: true, play }); });
     onArrival(enter(), { stops: true, play });
     drawn.resolve(); finished.resolve(false); await settle();
     expect(play).toHaveBeenCalledOnce();
+  });
+  it("its square lies in another trigger: that one is entered, played once too", async () => {
+    const played = [];
+    token.move.mockImplementation(async (to, { id }) => {
+      Object.assign(token._source, to);
+      token.movement = { ...token.movement, id, passed: { waypoints: [{ ...token._source }] } };
+      for ( const region of [zone, other] ) onArrival(enter(gm, region), { stops: true, play: () => played.push(region.id) });
+    });
+    onArrival(enter(), { stops: true, play: () => played.push("first") });
+    drawn.resolve(); finished.resolve(false); await settle();
+    expect(played.sort()).toEqual(["first", "other"]);
+    expect(token.move).toHaveBeenCalledOnce();
+  });
+  it("two effects of one arrival are played one after the other; a failure does not hold the next", async () => {
+    const order = [], first = later(), failed = vi.spyOn(console, "error").mockImplementation(() => {});
+    onArrival(enter(), { stops: true, play: async () => { order.push("first"); await first.promise; throw new Error("broken"); } });
+    onArrival(enter(gm, other), { stops: true, play: () => order.push("second") });
+    drawn.resolve(); finished.resolve(false); await settle();
+    expect(order).toEqual(["first"]);
+    first.resolve(); await settle();
+    expect(order).toEqual(["first", "second"]);
+    failed.mockRestore();
+  });
+  it("the move to its square is refused: a warning, played all the same", async () => {
+    const play = vi.fn(), warned = vi.spyOn(console, "warn").mockImplementation(() => {});
+    token.move.mockResolvedValue(false);
+    onArrival(enter(), { stops: true, play });
+    drawn.resolve(); finished.resolve(false); await settle();
+    expect([play.mock.calls.length, warned.mock.calls.length]).toEqual([1, 1]);
+    warned.mockRestore();
+  });
+  it("cancelled by a GM's move: the log says so", async () => {
+    const said = vi.spyOn(console, "log").mockImplementation(() => {});
+    onArrival(enter(), { stops: true, play: vi.fn() });
+    token.movement = { id: "again", chain: [], user: gm };
+    drawn.resolve(); finished.resolve(false); await settle();
+    expect(said.mock.calls.flat().join(" ")).toContain("moved again by a GM");
+    said.mockRestore();
   });
 });

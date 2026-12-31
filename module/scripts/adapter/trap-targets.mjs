@@ -94,11 +94,17 @@ const nextToObject = (h, token) => aroundObject(h).includes(token);
  * it off (and their neighbours, as the trap says).
  * @param {object} h                     the trap's handle
  * @param {TokenDocument|null} triggerer
+ * @param {object} [options]
+ * @param {boolean} [options.entered]  the triggerer stepped on the trigger. When the effect is that same area, it is struck even if the centre
+ *   of its square lies outside (a circle covering less than half of the square, TRP-199). An effect area elsewhere keeps its own rule.
  * @returns {TokenDocument[]}
  */
-export function trapTargets(h, triggerer) {
+export function trapTargets(h, triggerer, { entered=false }={}) {
   const region = h.effectRegion ?? null;
-  if ( region ) return tokensIn(region);
+  if ( region ) {
+    const inside = tokensIn(region);
+    return (entered && triggerer && (region === h.triggerRegion) && !inside.includes(triggerer)) ? [triggerer, ...inside] : inside;
+  }
   const attack = layAttackArea(h, triggerer);   // TRP-157
   if ( attack ) return attack.targets;
   if ( (h.trap?.effectMode === "openerAround") && (!triggerer || !nextToObject(h, triggerer)) ) return aroundObject(h);
