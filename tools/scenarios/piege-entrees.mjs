@@ -11,6 +11,10 @@
  *     names it to the player (`measure passive`); in every other case the card must not.
  * Restored: the viewed scene, the pause; the test documents are deleted.
  */
+import { pageScript } from "../lib/page-script.mjs";
+
+/** The creature is put on its square without animation, and the core draws it there at its next frames: 4 to 34 ms measured, in ms. */
+const REDRAW = 100;
 const HOME = 500, SECRET = "DAS secret spikes";
 const TOOLS = `
   const wait = ms => new Promise(r => setTimeout(r, ms));
@@ -18,8 +22,14 @@ const TOOLS = `
   const scene = game.scenes.get(args.scene), hero = () => scene.tokens.get(args.token), second = () => scene.tokens.get(args.second);
   const go = (t, p) => t.move([{ x: p.x, y: p.y, elevation: 0, level: t._source.level, action: "walk", snapped: true, explicit: true, checkpoint: true }], { method: "dragging" });
   const drawn = () => { const o = hero()?.object; return o ? { x: Math.round(o.position.x), y: Math.round(o.position.y) } : null; };
+  /** Each card, and how long after it the creature is drawn where it is written (late; null: not within 1.5 s). */
   const watch = () => { globalThis.dasCards?.off(); const list = [];
-    const id = Hooks.on("createChatMessage", m => list.push({ id: m.id, at: drawn() }));
+    const id = Hooks.on("createChatMessage", m => {
+      const card = { id: m.id, at: drawn(), late: null }, start = performance.now(), { x, y } = hero()._source;
+      const look = () => { const d = drawn(), ms = Math.round(performance.now() - start);
+        if ( d && (Math.abs(d.x - x) < 2) && (Math.abs(d.y - y) < 2) ) card.late = ms; else if ( ms < 1500 ) requestAnimationFrame(look); };
+      list.push(card); look();
+    });
     globalThis.dasCards = { list, off: () => { Hooks.off("createChatMessage", id); delete globalThis.dasCards; } }; return true; };
 `;
 const DART = { name: "Dart", type: "feat", system: { activities: { dasDart000000000: { _id: "dasDart000000000", type: "damage",
@@ -47,11 +57,7 @@ export default {
 
   async run(ctx) {
     const s = {}, show = value => JSON.stringify(value);
-    const gm = async (code, extra) => {
-      const r = await ctx.call("run-script", { code: TOOLS + code, args: { ...s, ...extra }, waitMs: 30000 });
-      if ( r?.result === undefined ) throw new Error(`script: ${show(r).slice(0, 300)}`);
-      return r.result;
-    };
+    const gm = pageScript(ctx, TOOLS, () => s);
     const player = (code, extra) => ctx.asPlayer(TOOLS + code, { ...s, ...extra });
     Object.assign(s, await gm(`
       const user = game.users.find(u => u.active && !u.isGM);
@@ -125,8 +131,8 @@ export default {
       ctx.expect((r.fired.length === times) && (new Set(r.fired.map(f => f.trap)).size === times), `${what}: ${times} trap(s) go off, once each (${show(r.fired.map(f => f.trap))})`);
       ctx.expect(r.lost === 5 * times, `${what}: the creature is struck (${r.lost} lost)`);
       ctx.expect(same(r.hero, c.square), `${what}: on the square it stepped onto (${show(r.hero)}, expected ${show(c.square)})`);
-      ctx.expect([r.cards, cards].every(list => list.length && list.every(card => same(card.at, c.square))),
-        `${what}: drawn there on both screens at every card (GM ${show(r.cards.map(card => card.at))}, player ${show(cards.map(card => card.at))})`);
+      ctx.expect([r.cards, cards].every(list => list.length && list.every(card => (card.late !== null) && (card.late <= REDRAW))),
+        `${what}: drawn there on both screens at every card (GM ${show(r.cards.map(card => card.late))} ms after it, player ${show(cards.map(card => card.late))})`);
     }
 
     // Two creatures reach the plate at once.

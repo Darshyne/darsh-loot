@@ -11,6 +11,8 @@
  *  8. the player's page is reloaded mid-way (their client disconnects): it goes off all the same.
  * Restored: the viewed scene, the pause; the test documents are deleted.
  */
+import { pageScript } from "../lib/page-script.mjs";
+
 const EDGE = 1200, START = 200, Y = 200;
 /** Its centre a quarter of a square before the edge: seen there from then on (as in `piege-mi-chemin`). */
 const NEAR = EDGE - 75;
@@ -38,11 +40,7 @@ export default {
 
   async run(ctx) {
     const s = {}, show = value => JSON.stringify(value), pause = ms => new Promise(r => setTimeout(r, ms));
-    const gm = async (code, extra) => {
-      const r = await ctx.call("run-script", { code: TOOLS + code, args: { ...s, ...extra }, waitMs: 30000 });
-      if ( r?.result === undefined ) throw new Error(`script: ${show(r).slice(0, 300)}`);
-      return r.result;
-    };
+    const gm = pageScript(ctx, TOOLS, () => s);
     const player = (code, extra) => ctx.asPlayer(TOOLS + code, { ...s, ...extra });
     Object.assign(s, await gm(`
       const user = game.users.find(u => u.active && !u.isGM);

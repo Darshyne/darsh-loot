@@ -19,6 +19,8 @@
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
  */
+import { pageScript } from "../lib/page-script.mjs";
+
 const SIZE = 100, EDGE = 1200, FAR = 200;
 /** How far before the edge the creature may still be drawn when it is struck, in squares. */
 const TOLERANCE = 0.25;
@@ -107,13 +109,9 @@ export default {
 
   async run(ctx) {
     const s = {}, show = value => JSON.stringify(value);
-    const gm = async (code, extra) => {
-      const r = await ctx.call("run-script", { code: TOOLS + code, args: { ...s, ...extra }, waitMs: 30000 });
-      if ( r?.result === undefined ) throw new Error(`script: ${show(r).slice(0, 300)}`);
-      return r.result;
-    };
+    const gm = pageScript(ctx, TOOLS, () => s);
     const player = (code, extra) => ctx.asPlayer(TOOLS + code, { ...s, ...extra });
-    Object.assign(s, (await ctx.call("run-script", { code: `
+    Object.assign(s, await gm(`
       const user = game.users.find(u => u.active && !u.isGM);
       if ( !user ) return { missing: true };
       const TEST = { "darsh-loot": { test: true } }, previous = canvas.scene?.id ?? null, paused = game.paused;
@@ -143,7 +141,7 @@ export default {
       await new Promise(r => setTimeout(r, 1500));
       const behavior = name => regions.find(r => r.name === name).behaviors.contents[0].uuid;
       return { previous, paused, scene: scene.id, hero: hero.id, token: made.find(t => t.actorId === hero.id).id,
-        traps: { zone: behavior("DAS trap zone"), token: made.find(t => t.actorId === actor.id).uuid, hazard: behavior("DAS hazard"), save: behavior("DAS gas zone"), own: made.find(t => t.actorId === bolt.id).uuid } };`, args: { DART, SAVE, BOLT }, waitMs: 30000 }))?.result);
+        traps: { zone: behavior("DAS trap zone"), token: made.find(t => t.actorId === actor.id).uuid, hazard: behavior("DAS hazard"), save: behavior("DAS gas zone"), own: made.find(t => t.actorId === bolt.id).uuid } };`, { DART, SAVE, BOLT }));
     if ( s.missing ) { ctx.log("no player connected: not applicable"); return; }
     if ( !ctx.expect(!!s.traps, `the test scene is ready (${show(s)})`) ) return;
     ctx.restore(() => gm(`
