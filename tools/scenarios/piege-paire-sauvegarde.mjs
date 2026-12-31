@@ -23,29 +23,23 @@ export default {
   name: "loot — TRP-199: two traps with a saving throw set off by one arrival, the damage of both counts",
   levels: ["full"],
   kind: "regression",
-  players: true,
 
   async run(ctx) {
     const s = {}, show = value => JSON.stringify(value);
     const gm = pageScript(ctx, TOOLS, () => s);
-    const player = (code, extra) => ctx.asPlayer(TOOLS + code, { ...s, ...extra });
     Object.assign(s, await gm(`
-      const user = game.users.find(u => u.active && !u.isGM);
-      if ( !user ) return { missing: true };
       const TEST = { "darsh-loot": { test: true } }, previous = canvas.scene?.id ?? null, paused = game.paused;
       if ( paused ) await game.togglePause(false, { broadcast: true });
       const made = await Scene.create({ name: "DAS Loot — two saves (test)", width: 2000, height: 800, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
         tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
       const system = { attributes: { hp: { value: 500, max: 500 }, movement: { walk: 120 } } };
-      const pc = await Actor.create({ name: "DAS trap walker", type: "character", flags: TEST, ownership: { default: 0, [user.id]: 3 }, system });
-      const npc = await Actor.create({ name: "DAS second walker", type: "npc", flags: TEST, system });
+      const npc = await Actor.create({ name: "DAS trap walker", type: "npc", flags: TEST, system });
       const first = await Actor.create({ name: "DAS gas A", type: "npc", flags: TEST, items: [args.A] }), next = await Actor.create({ name: "DAS gas B", type: "npc", flags: TEST, items: [args.B] });
-      const tokens = await made.createEmbeddedDocuments("Token", [{ name: pc.name, actorId: pc.id, actorLink: true, disposition: 1, x: 700, y: 600 }, { name: npc.name, actorId: npc.id, x: 600, y: 600 }]);
+      const [token] = await made.createEmbeddedDocuments("Token", [{ name: npc.name, actorId: npc.id, x: 600, y: 600 }]);
       const zone = (name, actor, x) => ({ name, flags: TEST, shapes: [{ type: "rectangle", x, y: 200, width: 1400 - x, height: 200 }],
         behaviors: [{ type: "darsh-loot.trap", name, system: { actor: actor.uuid, rearm: "gm", hidden: { enabled: true, dc: 30, passive: 0 } } }] });
       const regions = await made.createEmbeddedDocuments("Region", [zone("DAS gas A", first, 1200), zone("DAS gas B", next, 1230)]);
-      return { previous, paused, scene: made.id, pc: tokens.find(t => t.actorId === pc.id).id, npc: tokens.find(t => t.actorId === npc.id).id, traps: regions.map(r => r.behaviors.contents[0].uuid) };`, { A: gas("A", 5), B: gas("B", 3) }));
-    if ( s.missing ) { ctx.log("no player connected: not applicable"); return; }
+      return { previous, paused, scene: made.id, npc: token.id, traps: regions.map(r => r.behaviors.contents[0].uuid) };`, { A: gas("A", 5), B: gas("B", 3) }));
     ctx.restore(() => gm(`
       globalThis.dasPair?.off();
       if ( args.previous ) await game.scenes.get(args.previous)?.view();
@@ -55,8 +49,8 @@ export default {
       return true;`));
     const VIEW = `for ( const end = Date.now() + 20000; !game.scenes.has(args.scene) && (Date.now() < end); ) await wait(100);
       await game.scenes.get(args.scene).view();
-      return !!(await until(() => (canvas.scene?.id === args.scene) && canvas.ready && canvas.tokens.get(args.pc), 15000));`;
-    if ( !ctx.expect((await gm(VIEW)) && (await player(VIEW)), "both clients show the scene") ) return;
+      return !!(await until(() => (canvas.scene?.id === args.scene) && canvas.ready && canvas.tokens.get(args.npc), 15000));`;
+    if ( !ctx.expect(await gm(VIEW), "the GM's client shows the scene") ) return;
 
     /** The creature four squares before the traps, unhurt, both armed; what happens is noted on the GM's client. */
     const reset = id => gm(`

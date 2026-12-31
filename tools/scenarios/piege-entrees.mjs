@@ -22,10 +22,10 @@ const TOOLS = `
   const scene = game.scenes.get(args.scene), hero = () => scene.tokens.get(args.token), second = () => scene.tokens.get(args.second);
   const go = (t, p) => t.move([{ x: p.x, y: p.y, elevation: 0, level: t._source.level, action: "walk", snapped: true, explicit: true, checkpoint: true }], { method: "dragging" });
   const drawn = () => { const o = hero()?.object; return o ? { x: Math.round(o.position.x), y: Math.round(o.position.y) } : null; };
-  /** Each card, and how long after it the creature is drawn where it is written (late; null: not within 1.5 s). */
-  const watch = () => { globalThis.dasCards?.off(); const list = [];
+  /** Each card: whether the creature is written on the expected square by then, and how long after it is drawn there (late; null: not within 1.5 s). */
+  const watch = square => { globalThis.dasCards?.off(); const list = [];
     const id = Hooks.on("createChatMessage", m => {
-      const card = { id: m.id, at: drawn(), late: null }, start = performance.now(), { x, y } = hero()._source;
+      const { x, y } = square, now = hero()._source, card = { id: m.id, at: drawn(), written: (now.x === x) && (now.y === y), late: null }, start = performance.now();
       const look = () => { const d = drawn(), ms = Math.round(performance.now() - start);
         if ( d && (Math.abs(d.x - x) < 2) && (Math.abs(d.y - y) < 2) ) card.late = ms; else if ( ms < 1500 ) requestAnimationFrame(look); };
       list.push(card); look();
@@ -90,7 +90,9 @@ export default {
     const setUp = c => gm(`
       const c = args.c, flags = { "darsh-loot": { test: true } };
       globalThis.dasFired?.off();
-      if ( scene.regions.size ) await scene.deleteEmbeddedDocuments("Region", scene.regions.map(r => r.id));
+      // Without the module's « Delete the whole trap? », which would refuse the deletion and wait for an answer.
+      if ( scene.regions.size ) await scene.deleteEmbeddedDocuments("Region", scene.regions.map(r => r.id), { dloTrapAsk: false });
+      if ( scene.regions.size ) throw new Error("the regions of the case before are still there");
       const trap = (shape, more={}) => ({ name: "DAS trap zone", flags, shapes: [shape], behaviors: [{ type: "darsh-loot.trap", name: "DAS trap zone",
         system: { actor: args.dart, rearm: "gm", label: ${JSON.stringify(SECRET)}, hidden: { enabled: true, dc: c.passive ? 1 : 30, passive: c.passive ? 30 : 0 }, ...more } }] });
       if ( c.shape ) await scene.createEmbeddedDocuments("Region", [trap(c.shape), ...(c.beside ? [trap(c.beside)] : [])]);
@@ -108,7 +110,7 @@ export default {
       const a = Hooks.on("darsh-loot.trapFired", d => list.push({ trap: d.region?.id ?? null, who: d.triggerer?.id ?? null, targets: d.targets.map(t => t.id), at: drawn() }));
       const b = Hooks.on("darsh-loot.mechanismActuated", d => presses.push(d.looter?.id ?? null));
       globalThis.dasFired = { list, presses, off: () => { Hooks.off("darsh-loot.trapFired", a); Hooks.off("darsh-loot.mechanismActuated", b); delete globalThis.dasFired; } };
-      await wait(400); return watch();`, { c });
+      await wait(400); return watch(c.square);`, { c });
     const outcome = () => gm(`
       await until(() => globalThis.dasFired.list.length, 6000); await wait(1800);
       const spot = t => ({ x: t._source.x, y: t._source.y });
@@ -118,7 +120,7 @@ export default {
 
     for ( const c of CASES ) for ( const mover of ["GM", "player"] ) {
       const what = `${c.name}, moved by the ${mover}`, times = c.times ?? 1;
-      await setUp(c); await player("return watch();");
+      await setUp(c); await player("return watch(args.square);", { square: c.square });
       await (mover === "GM" ? gm : player)(`go(hero(), args.to).catch(err => console.warn(err.message)); return true;`, { to: c.to });
       const r = await outcome();
       const cards = await player("return globalThis.dasCards.list;");
@@ -131,8 +133,8 @@ export default {
       ctx.expect((r.fired.length === times) && (new Set(r.fired.map(f => f.trap)).size === times), `${what}: ${times} trap(s) go off, once each (${show(r.fired.map(f => f.trap))})`);
       ctx.expect(r.lost === 5 * times, `${what}: the creature is struck (${r.lost} lost)`);
       ctx.expect(same(r.hero, c.square), `${what}: on the square it stepped onto (${show(r.hero)}, expected ${show(c.square)})`);
-      ctx.expect([r.cards, cards].every(list => list.length && list.every(card => (card.late !== null) && (card.late <= REDRAW))),
-        `${what}: drawn there on both screens at every card (GM ${show(r.cards.map(card => card.late))} ms after it, player ${show(cards.map(card => card.late))})`);
+      ctx.expect([r.cards, cards].every(list => list.length && list.every(card => card.written && (card.late !== null) && (card.late <= REDRAW))),
+        `${what}: written and drawn there on both screens at every card (GM ${show(r.cards.map(card => [card.written, card.late]))} ms after it, player ${show(cards.map(card => [card.written, card.late]))})`);
     }
 
     // Two creatures reach the plate at once.
