@@ -101,6 +101,8 @@ const CASES = [
 
 export default {
   name: "loot — TRP-25: a trap strikes when the creature is seen on its trigger, not while it is still drawn on its way",
+  levels: ["full"],
+  kind: "regression",
   players: true,
 
   async run(ctx) {

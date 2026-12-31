@@ -41,6 +41,8 @@ const CASES = [
 
 export default {
   name: "loot — TRP-199: whichever way a creature enters a trap, it stands on the square it stepped onto and is struck",
+  levels: ["full"],
+  kind: "regression",
   players: true,
 
   async run(ctx) {

@@ -19,6 +19,8 @@ const gas = (letter, damage) => ({ name: `Gas ${letter}`, type: "feat", system: 
 
 export default {
   name: "loot — TRP-199: two traps with a saving throw set off by one arrival, the damage of both counts",
+  levels: ["full"],
+  kind: "regression",
   players: true,
 
   async run(ctx) {

@@ -32,6 +32,8 @@ const DART = { name: "Dart", type: "feat", system: { activities: { dasDart000000
 
 export default {
   name: "loot — TRP-198 to TRP-200: a creature disturbed on its way to a trap",
+  levels: ["full"],
+  kind: "regression",
   players: true,
 
   async run(ctx) {
