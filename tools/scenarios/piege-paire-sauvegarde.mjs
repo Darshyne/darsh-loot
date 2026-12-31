@@ -3,8 +3,8 @@
  * than a plain hit: the Hit Points lost must still be the sum, 5 for the first trap and 3 for the second.
  * A GM's creature, whose saves roll by themselves, six times. A player answering the roll windows is not played here.
  *
- * FAILS on this branch (2026-12-31, six out of six: 3 lost): the Core writes the damage after `activity.use()` has resolved, so both are
- * computed from the same Hit Points. Waits for the Core's `fix/damage-applications-serialised`. Holds on 0.29.1, where 400 ms parted the traps.
+ * Needs the Core's §892 (ec6df515, after 0.310.0): before it, 3 lost six times out of six, both damages being computed from the same Hit
+ * Points, since the Core writes them after `activity.use()` has resolved.
  * Each play logs when each trap went off and each write of the Hit Points (`t`, ms after the first trap).
  * Restored: the viewed scene, the pause; the test documents are deleted.
  */
