@@ -100,7 +100,7 @@ describe("the arrival", () => {
     });
     onArrival(enter(), { stops: true, play: () => played.push("first") });
     drawn.resolve(); finished.resolve(false); await settle();
-    expect(played.sort()).toEqual(["first", "other"]);
+    expect(played).toEqual(["first", "other"]);
     expect(token.move).toHaveBeenCalledOnce();
   });
   it("two effects of one arrival are played one after the other; a failure does not hold the next", async () => {
@@ -122,11 +122,12 @@ describe("the arrival", () => {
     warned.mockRestore();
   });
   it("cancelled by a GM's move: the log says so", async () => {
-    const said = vi.spyOn(console, "log").mockImplementation(() => {});
-    onArrival(enter(), { stops: true, play: vi.fn() });
+    const play = vi.fn(), said = vi.spyOn(console, "log").mockImplementation(() => {});
+    onArrival(enter(), { stops: true, play });
     token.movement = { id: "again", chain: [], user: gm };
     drawn.resolve(); finished.resolve(false); await settle();
     expect(said.mock.calls.flat().join(" ")).toContain("moved again by a GM");
+    expect(play).not.toHaveBeenCalled();
     said.mockRestore();
   });
 });

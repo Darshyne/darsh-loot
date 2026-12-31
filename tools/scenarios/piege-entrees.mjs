@@ -97,7 +97,7 @@ export default {
       await game.actors.get(args.hero).update({ "system.attributes.hp.value": 500 });
       await second().actor.update({ "system.attributes.hp.value": 500 });
       const list = [], presses = [];
-      const a = Hooks.on("darsh-loot.trapFired", d => list.push({ who: d.triggerer?.id ?? null, targets: d.targets.map(t => t.id), at: drawn() }));
+      const a = Hooks.on("darsh-loot.trapFired", d => list.push({ trap: d.region?.id ?? null, who: d.triggerer?.id ?? null, targets: d.targets.map(t => t.id), at: drawn() }));
       const b = Hooks.on("darsh-loot.mechanismActuated", d => presses.push(d.looter?.id ?? null));
       globalThis.dasFired = { list, presses, off: () => { Hooks.off("darsh-loot.trapFired", a); Hooks.off("darsh-loot.mechanismActuated", b); delete globalThis.dasFired; } };
       await wait(400); return watch();`, { c });
@@ -120,11 +120,11 @@ export default {
         else ctx.expect(!read.some(m => m.named), `${what}: its card does not name it to the player`);
       }
       ctx.log(`${what}: ${show({ ...r, playerCards: cards })}`);
-      ctx.expect(r.fired.length === times, `${what}: goes off ${times} time(s) (${r.fired.length})`);
+      ctx.expect((r.fired.length === times) && (new Set(r.fired.map(f => f.trap)).size === times), `${what}: ${times} trap(s) go off, once each (${show(r.fired.map(f => f.trap))})`);
       ctx.expect(r.lost === 5 * times, `${what}: the creature is struck (${r.lost} lost)`);
       ctx.expect(same(r.hero, c.square), `${what}: on the square it stepped onto (${show(r.hero)}, expected ${show(c.square)})`);
-      ctx.expect(r.cards.length && same(r.cards.at(-1).at, c.square) && cards.length && same(cards.at(-1).at, c.square),
-        `${what}: drawn there on both screens when the card appears (GM ${show(r.cards.at(-1)?.at)}, player ${show(cards.at(-1)?.at)})`);
+      ctx.expect([r.cards, cards].every(list => list.length && list.every(card => same(card.at, c.square))),
+        `${what}: drawn there on both screens at every card (GM ${show(r.cards.map(card => card.at))}, player ${show(cards.map(card => card.at))})`);
     }
 
     // Two creatures reach the plate at once.
