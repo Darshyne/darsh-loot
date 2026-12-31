@@ -1,9 +1,9 @@
 /**
- * TRP-25, TRP-27: a trap set off by a walk must strike when the creature is SEEN on its trigger, not while it is still drawn on its way.
+ * TRP-198, TRP-199: a trap set off by a walk must strike when the creature is SEEN on its trigger, not while it is still drawn on its way.
  * Owner's observation (2026-12-31): « the trap goes off almost halfway along the path, hits, and the target finishes its move afterwards ».
  *
- * TO FIX — fails on 0.29.1: Foundry sends its « entered » event when the move is WRITTEN, before it is drawn, and nothing waits for the
- * drawing. Each case logs a measurement (`measure …`): for every moment (trap fired, chat card, hit points lost), the time since the
+ * Failed on 0.29.1: Foundry sends its « entered » event when the move is WRITTEN, before it is drawn, and nothing waited for the
+ * drawing (now runtime/arrival.mjs). What happens when the way is disturbed: `piege-arrivee`. Each case logs a measurement (`measure …`): for every moment (trap fired, chat card, hit points lost), the time since the
  * move started and where the creature stood, as drawn and as written, in squares before the trigger's edge (negative: past it).
  *
  * Every case is played by the GM and by a real PLAYER client, and both screens are measured:
@@ -12,8 +12,9 @@
  *  2. the engine's walk (a click to move): into the zone and across it;
  *  3. the long drag and the click in a running combat;
  *  4. the other carriers: a trap token on its squares, a hazard (which strikes on entry but does not stop the creature);
+ *     a trap token striking with its attack's own area, a mechanism's plate that opens a door;
  *  5. a zone whose trap asks for a saving throw: the card is judged; when the save is asked or rolled is only measured (`others`).
- * Held once fixed: on both screens, no card and no damage while the creature is drawn more than a quarter of a square before the edge.
+ * Held: on both screens, no card and no damage while the creature is drawn more than a quarter of a square before the edge.
  * Restored: the viewed scene, the pause; the test documents are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -41,12 +42,13 @@ const TOOLS = `
     on("darsh-loot.trapFired", () => "fired");
     on("createChatMessage", m => "card:" + m.type);
     on("updateActor", (a, c) => (a.id === args.hero) && foundry.utils.hasProperty(c, "system.attributes.hp") && "damage");
+    on("updateWall", (w, c) => ("ds" in c) && "door");
     on("renderApplicationV2", a => "window:" + a.constructor.name);
     let frames = 0, live = true;
     const tick = () => { if ( !live ) return; frames++; const s = spot(), last = path.at(-1); if ( s.drawn !== last.drawn ) path.push(s); requestAnimationFrame(tick); };
     requestAnimationFrame(tick);
     const start = Date.now();
-    globalThis.dasTrace = { path, stop: () => { live = false; for ( const [n, id] of hooks ) Hooks.off(n, id); delete globalThis.dasTrace;
+    globalThis.dasTrace = { path, seen, stop: () => { live = false; for ( const [n, id] of hooks ) Hooks.off(n, id); delete globalThis.dasTrace;
       return { seen, frames, seconds: (Date.now() - start) / 1000, background: document.hidden, from: path[0], last: path.at(-1), hp: hp() }; } };
     return true;
   };
@@ -62,7 +64,7 @@ const TOOLS = `
       moved = hero().move(points.map(p => ({ ...p, elevation: 0, level: hero()._source.level, action: "walk", snapped: true, explicit: true, checkpoint: true })), { method: "dragging" });
     }
     await Promise.race([moved.catch(err => console.warn(err.message)), wait(6000)]);
-    await until(() => (hp() < before) && (Date.now() - globalThis.dasTrace.path.at(-1).t > 700) && (Date.now() - start > 1200), 6000);
+    await until(() => ((hp() < before) || globalThis.dasTrace.seen.some(e => e.k === "door")) && (Date.now() - globalThis.dasTrace.path.at(-1).t > 700) && (Date.now() - start > 1200), 6000);
     return start;
   };`;
 
@@ -73,8 +75,13 @@ const DART = { name: "Dart", type: "feat", system: { activities: { dasDart000000
 const SAVE = { name: "Gas", type: "feat", system: { activities: { dasGas0000000000: { _id: "dasGas0000000000", type: "save",
   save: { ability: ["con"], dc: { calculation: "", formula: "30" } }, damage: { onSave: "none", parts: [{ custom: { enabled: true, formula: "5" }, types: ["poison"] }] } } } } };
 
-/** Rows of the scene: the zone trap, the trap token, the hazard, the zone trap with a save. */
-const ROW = { zone: 200, token: 600, hazard: 1000, save: 1400 };
+/** The same damage in a line from the trap token: the trap's effect is this area (TRP-157). */
+const BOLT = { name: "Bolt", type: "feat", system: { activities: { dasBolt000000000: { _id: "dasBolt000000000", type: "damage",
+  range: { units: "self", override: true }, target: { template: { count: "1", units: "ft", type: "line", size: "60", width: "5" }, affects: {}, override: true, prompt: false },
+  damage: { parts: [{ custom: { enabled: true, formula: "5" }, types: ["lightning"] }] } } } } };
+
+/** Rows of the scene: the zone trap, the trap token, the hazard, the zone trap with a save, the trap token with its own area, the plate. */
+const ROW = { zone: 200, token: 600, hazard: 1000, save: 1400, own: 1800, plate: 2200 };
 const INSIDE = EDGE + SIZE, BEYOND = EDGE + (4 * SIZE);
 const CASES = [
   { name: "drag, long, ends inside", to: [INSIDE] },
@@ -87,7 +94,9 @@ const CASES = [
   { name: "click, in combat", to: [INSIDE], click: true, combat: true },
   { name: "trap token, long drag", to: [EDGE], row: "token" },
   { name: "hazard, long drag across", to: [BEYOND], row: "hazard" },
-  { name: "save, long drag", to: [INSIDE], row: "save", card: true }
+  { name: "save, long drag", to: [INSIDE], row: "save", card: true },
+  { name: "trap token, its own attack area", to: [EDGE], row: "own" },
+  { name: "plate, long drag across", to: [BEYOND], row: "plate", door: true }
 ];
 
 export default {
@@ -107,7 +116,7 @@ export default {
       if ( !user ) return { missing: true };
       const TEST = { "darsh-loot": { test: true } }, previous = canvas.scene?.id ?? null, paused = game.paused;
       if ( paused ) await game.togglePause(false, { broadcast: true });
-      const scene = await Scene.create({ name: "DAS Loot — struck on the way (test)", width: 2200, height: 1700, padding: 0, grid: { size: ${SIZE}, distance: 5, units: "ft" },
+      const scene = await Scene.create({ name: "DAS Loot — struck on the way (test)", width: 2200, height: 2500, padding: 0, grid: { size: ${SIZE}, distance: 5, units: "ft" },
         tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
       await scene.view();
       for ( let i = 0; i < 60 && ((canvas.scene?.id !== scene.id) || !canvas.ready); i++ ) await new Promise(r => setTimeout(r, 250));
@@ -115,18 +124,24 @@ export default {
         system: { attributes: { hp: { value: 500, max: 500 }, movement: { walk: 120 } } } });
       const actor = await Actor.create({ name: "DAS dart trap", type: "npc", flags: TEST, items: [args.DART] });
       const gas = await Actor.create({ name: "DAS gas trap", type: "npc", flags: TEST, items: [args.SAVE] });
+      const bolt = await Actor.create({ name: "DAS bolt trap", type: "npc", flags: TEST, items: [args.BOLT] });
+      const [door] = await scene.createEmbeddedDocuments("Wall", [{ c: [100, 2400, 200, 2400], door: 1, ds: 0 }]);
       const made = await scene.createEmbeddedDocuments("Token", [
+        { name: bolt.name, actorId: bolt.id, x: ${EDGE}, y: ${ROW.own}, flags: { "darsh-loot": { test: true,
+          trap: { enabled: true, effectOn: "attack", rearm: "gm", armed: true, hidden: { enabled: true, dc: 30, passive: 0 } } } } },
         { name: hero.name, actorId: hero.id, actorLink: true, disposition: 1, x: ${FAR}, y: ${ROW.zone} },
         { name: actor.name, actorId: actor.id, x: ${EDGE}, y: ${ROW.token}, flags: { "darsh-loot": { test: true,
           trap: { enabled: true, effectOn: "cells", rearm: "gm", armed: true, hidden: { enabled: true, dc: 30, passive: 0 } } } } }]);
       const zone = (name, y, system) => ({ name, flags: TEST, shapes: [{ type: "rectangle", x: ${EDGE}, y: y - 100, width: 200, height: 300 }],
         behaviors: [{ type: "darsh-loot.trap", name, system: { actor: actor.uuid, rearm: "gm", hidden: { enabled: true, dc: 30, passive: 0 }, ...system } }] });
       const regions = await scene.createEmbeddedDocuments("Region", [zone("DAS trap zone", ${ROW.zone}, {}), zone("DAS hazard", ${ROW.hazard}, { variant: "hazard", hidden: { enabled: false } }),
-        zone("DAS gas zone", ${ROW.save}, { actor: gas.uuid })]);
+        zone("DAS gas zone", ${ROW.save}, { actor: gas.uuid }),
+        { name: "DAS plate", flags: TEST, shapes: [{ type: "rectangle", x: ${EDGE}, y: ${ROW.plate} - 100, width: 200, height: 300 }], behaviors: [{ type: "darsh-loot.mechanism", name: "DAS plate",
+          system: { label: "DAS plate", activation: "enter", mode: "always", actions: [{ type: "door", mode: "toggle", target: door.uuid }] } }] }]);
       await new Promise(r => setTimeout(r, 1500));
       const behavior = name => regions.find(r => r.name === name).behaviors.contents[0].uuid;
       return { previous, paused, scene: scene.id, hero: hero.id, token: made.find(t => t.actorId === hero.id).id,
-        traps: { zone: behavior("DAS trap zone"), token: made.find(t => t.actorId === actor.id).uuid, hazard: behavior("DAS hazard"), save: behavior("DAS gas zone") } };`, args: { DART, SAVE }, waitMs: 30000 }))?.result);
+        traps: { zone: behavior("DAS trap zone"), token: made.find(t => t.actorId === actor.id).uuid, hazard: behavior("DAS hazard"), save: behavior("DAS gas zone"), own: made.find(t => t.actorId === bolt.id).uuid } };`, args: { DART, SAVE, BOLT }, waitMs: 30000 }))?.result);
     if ( s.missing ) { ctx.log("no player connected: not applicable"); return; }
     if ( !ctx.expect(!!s.traps, `the test scene is ready (${show(s)})`) ) return;
     ctx.restore(() => gm(`
@@ -149,7 +164,7 @@ export default {
       const { resetTrap } = await import("/modules/darsh-loot/scripts/runtime/traps.mjs");
       for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
       await hero().update({ x: args.x, y: args.y, elevation: 0 }, { animate: false, teleport: true });
-      if ( args.row !== "hazard" ) await resetTrap(fromUuidSync(args.traps[args.row]));
+      if ( !["hazard", "plate"].includes(args.row) ) await resetTrap(fromUuidSync(args.traps[args.row]));
       await game.actors.get(args.hero).update({ "system.attributes.hp.value": 500 });
       if ( args.combat ) {
         const c = await Combat.implementation.create({ scene: scene.id });
@@ -171,7 +186,7 @@ export default {
       const row = { case: c.name, mover };
       for ( const [screen, r] of Object.entries(screens) ) {
         const at = test => { const e = r.seen.find(test); return e && { ms: e.t - mine.start, drawn: e.drawn, written: e.written }; };
-        row[screen] = { fired: at(e => e.k === "fired"), card: at(e => e.k.startsWith("card:")), damage: at(e => e.k === "damage"),
+        row[screen] = { fired: at(e => e.k === "fired"), card: at(e => e.k.startsWith("card:")), damage: at(e => e.k === (c.door ? "door" : "damage")),
           still: { ms: r.last.t - mine.start, drawn: r.last.drawn }, fps: Math.round(r.frames / r.seconds), background: r.background,
           ...(c.card ? { others: r.seen.filter(e => /^(card|window):/.test(e.k)).map(e => `${e.k}@${e.t - mine.start}(${e.drawn})`).join(" ") } : {}),
           moves: r.seen.filter(e => ["move", "stop"].includes(e.k)).map(e => `${e.k}@${e.t - mine.start}→${e.written}`).join(" ") };

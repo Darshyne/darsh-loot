@@ -15,6 +15,8 @@ import { MODULE_ID, loc, log, sceneSetting, sentence } from "../shared.mjs";
 import { askGM } from "./take.mjs";
 import { feedbackCard, playForAll, SOUNDS } from "./feedback.mjs";
 import { fireTrap, trapGate, trapArmed } from "./traps.mjs";
+import { onArrival } from "./arrival.mjs";
+import { isHazard } from "./hazards.mjs";
 import { DOOR_FOR, heldClosed, doorHolds } from "./trap-door.mjs";
 import { executeMacro } from "./zones.mjs";
 import { pickOnMap } from "./pick.mjs";
@@ -33,7 +35,6 @@ const MACRO_QUERY = `${MODULE_ID}.mechanismMacros`;
 /** Emitted on the active GM's side after an operation: `{ region, mechanisms, traps, looter, via }`, for an animation module. */
 const ACTUATED_HOOK = `${MODULE_ID}.mechanismActuated`;
 
-const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
 /** The active mechanisms of this region that go off this way ("click" or "enter"). */
 export function mechanismsOn(region, how="click") {
@@ -324,24 +325,38 @@ function grounded(region, token) {
 
 const entering = new Set();
 
-/** The core event: a token enters a mechanism's region. The active GM judges and operates. */
+/** Is this plate about to set off an armed trap? The trap then stops the creature, a hazard does not (TRP-199). */
+function setsTrapOff(behavior) {
+  const plan = actuation(behavior.system);
+  return plan.run && actionsOf(behavior, plan).some(a => {
+    const h = (a.type === "trap") ? trapHandle(fromUuidSync(a.target, { strict: false })) : null;
+    return !!h && !isHazard(h.trap) && trapArmed(h);
+  });
+}
+
+/** The core event: a token enters a mechanism's region. Judged now; the active GM operates it once the token has arrived (runtime/arrival.mjs). */
 function onEnter(behavior, event) {
   const token = event.data?.token;
   if ( !token || isTrapToken(token) || engineObjectToken(token) ) return;
   if ( behavior.disabled || !activatesOn(behavior.system.activation, "enter") ) return;
   if ( !bigEnough(creatureSize(token), behavior.system.minSize) || !grounded(behavior.region, token) ) return;
-  if ( !isActiveGM() || entering.has(behavior.uuid) ) return;
+  onArrival(event, { stops: setsTrapOff(behavior), play: () => press(behavior, token, event.user) });
+}
+
+/** At the active GM: the token stands on the plate. One creature at a time; put out of use meanwhile, the plate does nothing. */
+async function press(behavior, token, user) {
+  if ( behavior.disabled || entering.has(behavior.uuid) ) return;
   entering.add(behavior.uuid);
-  (async () => {
+  try {
     // A hidden plate that is pressed is found.
     if ( behavior.system.hidden?.enabled && !behavior.system.hidden.found ) await behavior.update({ "system.hidden.found": true });
     const outcome = await actuateHere(behavior.region, token, { mechanisms: [behavior], traps: [], via: "enter" });
-    const user = event.user;
     // Macros « chez celui qui actionne »: on the side of whoever moved the token in.
     if ( outcome.macros.length && user && !user.isSelf && user.active ) {
       await user.query(MACRO_QUERY, { macros: outcome.macros, looter: token.uuid }, { timeout: 15000 });
     } else if ( outcome.macros.length ) await runUserMacros(outcome.macros, token);
-  })().catch(err => log.warn("mechanism:", err.message)).finally(() => entering.delete(behavior.uuid));
+  } catch(err) { log.warn("mechanism:", err.message); }
+  finally { entering.delete(behavior.uuid); }
 }
 
 /* -------------------------------------------- */

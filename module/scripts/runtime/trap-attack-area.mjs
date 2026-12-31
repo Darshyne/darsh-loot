@@ -2,14 +2,14 @@
  * TRP-157: a trap token that strikes with its attack's own area — what happens around the geometry
  * (adapter/trap-attack-area.mjs):
  * - at the drop, that effect is the default of a trap whose attack has an area;
- * - when it goes off: the creature that set it off is waited for (it is still walking), then the area flashes on the GM's scene. The
+ * - when it goes off: the area flashes on the GM's scene (the creature that set it off has arrived: runtime/arrival.mjs). The
  *   players see nothing drawn: the chat card names who is hit, as for any trap;
  * - in the trap window: whether the choice is offered (the direction of the shot: runtime/trap-shot.mjs);
  * - the trap token is not an attacker like another: standing in a wall, hidden, it gains no Advantage and its targets no cover.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { strikesWithArea, effectAtDrop, isDirectional } from "../core/trap-attack-area.mjs";
+import { effectAtDrop, isDirectional } from "../core/trap-attack-area.mjs";
 import { TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 import { tokenArea, tokenBox } from "../adapter/trap-attack-area.mjs";
 import { isTrapToken } from "../adapter/trapped.mjs";
@@ -29,27 +29,6 @@ function onPreCreateToken(token, data, options) {
 }
 
 /* ---- when it goes off ---- */
-
-/** Still for this long, a creature has stopped (ms); past the second one, the trap does not wait any more. */
-const STILL_MS = 600;
-const WAIT_MS = 2500;
-const place = t => [t._source.x, t._source.y, t._source.elevation].join();
-
-/**
- * Whoever sets a trap off is stopped in mid-walk and put back on their square (runtime/traps.mjs `snapToCell`): a line aimed at them, a
- * sphere centred on them must wait for it. Other effects do not wait.
- */
-export async function settled(h, triggerer) {
-  const token = triggerer?.document ?? triggerer;
-  if ( !h?.token || !token?._source || !strikesWithArea(h.trap) ) return;
-  const end = Date.now() + WAIT_MS;
-  let last = place(token), since = Date.now();
-  while ( (Date.now() - since < STILL_MS) && (Date.now() < end) ) {
-    await new Promise(resolve => setTimeout(resolve, 100));
-    const now = place(token);
-    if ( now !== last ) { last = now; since = Date.now(); }
-  }
-}
 
 const FLASH_MS = 3000;
 let flashed = null;

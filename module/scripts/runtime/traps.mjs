@@ -2,7 +2,7 @@
  * « DAS · Piège » traps (SPEC §3.12).
  *
  * - **Triggering**: a token (any) enters the trigger area, lower than its height. The client
- *   moving it stops it; the active GM stops all movements on the scene, then the trap actor uses its activity
+ *   moving it stops it; once it is seen there (runtime/arrival.mjs), the active GM stops all movements on the scene, then the trap actor uses its activity
  *   on the tokens of the **effect area** — the resolution (saving throw, damage, conditions) is the combat engine's, which
  *   knows how to play the activity of an actor without a token (checked on 2026-10-06). The trap disarms; it **rearms** never, by
  *   hand (« armé » checkbox), or after a delay in world time, checked on the next entry.
@@ -22,7 +22,7 @@ import { MODULE_ID, loc, log, setting, sceneSetting, sentence } from "../shared.
 import { perScene } from "./coalesce.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
-import { settled, flashAttackArea, withoutAttacker } from "./trap-attack-area.mjs";
+import { flashAttackArea, withoutAttacker } from "./trap-attack-area.mjs";
 import { aimTrap } from "./trap-aim.mjs";
 import { layAttackArea } from "../adapter/trap-attack-area.mjs";
 import { favourOf, playsOnNobody, targetModes } from "../core/trap-by-hand.mjs";
@@ -31,6 +31,7 @@ import { markTrapCard } from "../adapter/trap-card.mjs";
 import { channel, feedbackCard, SOUNDS } from "./feedback.mjs";
 import { waitForDice, newRollMessage } from "../adapter/dice.mjs";
 import { haltScene } from "./hidden.mjs";
+import { onArrival } from "./arrival.mjs";
 import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavior, sceneTraps, relaysOf, trapFx } from "../adapter/trap-behavior.mjs";
 import { setsOff } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, disarmOffered, trapDistance, allTraps,
@@ -93,25 +94,6 @@ const effectRegionOf = h => h.effectRegion ?? null;
 /* -------------------------------------------- */
 
 /**
- * A token stopped mid-animation stays astride two squares (seen on 2026-10-06: x = 3571 instead of 3640): the GM
- * places it on the square where its centre is — the plate, where it set foot — by an instant movement (`displace`).
- */
-async function snapToCell(token) {
-  await new Promise(resolve => setTimeout(resolve, 400));   // time for the moving client to have stopped
-  const grid = token.parent.grid;
-  if ( grid.isGridless ) return;
-  const size = grid.size;
-  const center = { x: token._source.x + (token._source.width * size / 2), y: token._source.y + (token._source.height * size / 2) };
-  const cell = grid.getTopLeftPoint(grid.getOffset(center));
-  // The corner of the square of its centre, minus its half size beyond one square (a large token stays centred).
-  const x = cell.x - (Math.floor((token._source.width - 1) / 2) * size);
-  const y = cell.y - (Math.floor((token._source.height - 1) / 2) * size);
-  if ( (x === token._source.x) && (y === token._source.y) ) return;
-  try { await token.move({ x, y, action: "displace" }); }
-  catch(err) { log.warn(`trap: ${token.name} not snapped to its cell`, err.message); }
-}
-
-/**
  * On the active GM's side: the trap goes off (area, chest or door). It is spotted, disarmed (time noted for a rearm) — and marked disarmed
  * for good if it never rearms (core/traps.mjs `firedUpdate`) —, everything stops.
  * Then it strikes at once, the same in a combat and out of one, by a creature or by hand: no window, no combat started, no pause, nobody
@@ -128,9 +110,6 @@ export async function fireTrap(target, triggerer=null, { gm=false, choice=null, 
   if ( !done ) return false;
   try {
     haltScene(h.scene);
-    // An area: whoever set it off stepped into it, they are put back on their square. A chest, a door: they are already stopped in front.
-    // TRP-159: at the trap's own turn nobody has just moved.
-    if ( triggerer && !choice?.itsTurn && ["zone", "token"].includes(h.kind) ) snapToCell(triggerer);
     // TRP-159: in a running combat, one that acts each round stays armed whatever its rearm.
     const stays = actsEachRound(h) && !!combatOn(h.scene);
     await h.update({ ...(stays ? {} : firedUpdate(h.trap, game.time.worldTime)), "hidden.found": true, "source.hidden.found": true });
@@ -157,7 +136,6 @@ export async function fireTrap(target, triggerer=null, { gm=false, choice=null, 
  */
 export async function resolveTrap(h, triggerer, { targets: chosen=null, favour=null, gm=false }={}) {
   const scene = h.scene;
-  await settled(h, triggerer);   // TRP-157
   const area = layAttackArea(h, triggerer);
   const targets = chosen ?? area?.targets ?? trapTargets(h, triggerer);
   if ( area ) flashAttackArea(area.region);
@@ -195,27 +173,29 @@ async function useOnTargets(activity, scene, targets, given, h) {
 }
 
 /**
- * The core event: a token enters the trigger area. Its client stops it (only the moving client
- * can, documents/token.mjs:762); the active GM judges and triggers.
+ * The core event: a token enters the trigger area. Judged now, played once the token has arrived (runtime/arrival.mjs).
  */
 function onEnter(behavior, event) {
   // 0.17.0: the trap's region is only its trigger if no other is designated (otherwise it is the relay that informs).
   const h = trapHandle(behavior);
-  if ( h && (h.triggerRegion === behavior.region) ) entered(h, event);
+  if ( h && (h.triggerRegion === behavior.region) ) entered(h, event, behavior);
 }
 
 /** The core event on a relay (0.17.0): a token enters the designated trigger of a trap placed elsewhere. */
 function onRelayEnter(relay, event) {
   const h = trapHandle(relay);
-  if ( h && ["zone", "token"].includes(h.kind) && (h.triggerRegion === relay.region) ) entered(h, event);
+  if ( h && ["zone", "token"].includes(h.kind) && (h.triggerRegion === relay.region) ) entered(h, event, relay);
 }
 
-function entered(h, event) {
+/** `carrier`: the behavior that heard the entry, from which the trap is read again on arrival (a handle is a snapshot). */
+function entered(h, event, carrier) {
   const token = event.data?.token;
   // An object does not set it off; a lever's click-only trap neither (step 13); height and size (adapter/trap-reach.mjs, shared with hazards).
   if ( !setsOff(h, token) || !armedNow(h) ) return;
-  if ( event.user?.isSelf && !isHazard(h.trap) ) { try { token.stopMovement(); } catch(err) { /* already stopped */ } }
-  if ( isActiveGM() ) fireTrap(h, token);
+  onArrival(event, { stops: !isHazard(h.trap), play: () => {
+    const now = trapHandle(carrier);
+    return armedNow(now) ? fireTrap(now, token) : false;   // another creature arrived first, disarmed, out of play
+  } });
 }
 
 /* -------------------------------------------- */

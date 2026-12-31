@@ -96,7 +96,7 @@ describe("a creature walks into a zone trap", () => {
     let stopped = 0;
     const token = { documentName: "Token", actor: { type: "character", system: { traits: { size: "med" } } }, elevation: 0, _source: { elevation: 0, width: 1, height: 1 }, width: 1, height: 1, flags: {}, getFlag: () => undefined, stopMovement: () => stopped++ };
     game.users.activeGM = { isSelf: false };
-    TrapZoneType.onEnter(behavior, { data: { token }, user: { isSelf: true } });
+    TrapZoneType.onEnter(behavior, { data: { token, movement: { id: "in" } }, user: { isSelf: true } });
     expect([stopped, trapArmed(trapHandle(behavior))]).toEqual([stops, stops === 1]);
   });
 });
