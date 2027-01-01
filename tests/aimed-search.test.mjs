@@ -117,7 +117,13 @@ describe("« One Search »: the aim travels with the use", () => {
   /** The engine's Search item: its `use` keeps the configuration, as the engine does for « do it anyway ». */
   let uses;
   const post = config => call("dnd5e.postUseActivity", { actor: token.actor, item: { flags: { "dnd5e-combat": { basicAction: "search" } } } }, config);
-  const searched = async total => { call("dnd5e-combat.searched", { actor: token.actor, token, total }); await tick(120); };
+  /** The engine's roll is known: waits for the end of the search it starts, as the module tells the engine (`alsoFound`), not for a time
+   * that a busy PC overruns. No search started (the object is gone): a while, for one started by mistake to show. */
+  const searched = async total => {
+    const alsoFound = [];
+    call("dnd5e-combat.searched", { actor: token.actor, token, total, alsoFound });
+    await (alsoFound.length ? Promise.all(alsoFound) : tick(120));
+  };
   beforeEach(() => {
     settings.searchMerge = true;
     game.users.activeGM = game.user;
@@ -196,7 +202,7 @@ describe("« One Search »: the aim travels with the use", () => {
     settings.searchDuration = 0.5;
     setTimeout(() => { token._source.x = 3000; }, 150);
     post({});
-    await searched(5); await tick(500);
+    await searched(5);
     expect([tried(a), tried(arcane)]).toEqual([["pj"], []]);
     expect(token.actor.getFlag("darsh-loot", "lastSearch")).toBeTruthy();
   });

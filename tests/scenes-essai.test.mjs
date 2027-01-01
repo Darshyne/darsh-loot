@@ -66,7 +66,7 @@ describe("test scenes for the owner's eye check", () => {
     }
     expect(copied).toEqual([]);
     expect(protocol() + bundle()).not.toMatch(/\{\{(core:)?[A-Z]\w*[.|]/);
-  });
+  }, 60000);   // every sentence of both modules against every text: about 1.5 s on a quiet PC, more than 5 under load
 
   it("a sentence by its key: blanks filled, a missing key or blank is an error", () => {
     expect(fill("« {{Hidden.SearchingTraps|name=Léa|object=@TrappedTrap.ThisDoor}} »")).toBe(`« ${word("Hidden.SearchingTraps", { name: "Léa", object: word("TrappedTrap.ThisDoor") })} »`);
