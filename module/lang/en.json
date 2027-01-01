@@ -2440,6 +2440,15 @@
       "TriggerDrawn": "{name}: the trap now goes off in the drawn zone.",
       "EffectDrawn": "{name}: the trap now hits the drawn zone.",
       "ZonesNotCopied": "Drawn zones not copied: {names}. The pasted trap uses its own squares, or whoever sets it off; draw new zones in its settings.",
+      "Zones": {
+        "Ask": "{name}: here are its zones. Nothing is placed before « Confirm ».",
+        "AskAgain": "{name}: here are the actor's zones. Nothing changes before « Confirm ».",
+        "NoDirection": "Turning would change nothing: they are the same all around.",
+        "Turn": "Turn",
+        "TurnTip": "A quarter turn of the zones around the token",
+        "Place": "Confirm",
+        "Cancel": "Cancel"
+      },
       "Kept": {
         "Legend": "Zones kept on the actor",
         "CarriesNone": "{name}: no zone yet.",
@@ -2547,6 +2556,7 @@
       "door": "A door is here. Trapped, it carries its trap itself, with no token on the scene: the trap goes off when it is opened.",
       "containerTrapped": "The container « {name} » is here. It already carries a trap, and has room for one only.",
       "doorTrapped": "A door is here. It already carries a trap, and has room for one only.",
+      "NoZones": "On this object, the actor's zones are not laid: only its other settings are used.",
       "OnScene": "Place the trap on the scene"
     },
     "PlaceMenu": {

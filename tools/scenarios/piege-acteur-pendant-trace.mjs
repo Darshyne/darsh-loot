@@ -40,11 +40,11 @@ export default {
       if ( !token ) return null;
       const raw = token.getFlag(L, "trap");
       return { id: token.id, before, own: mine(token.id).length, linked: [raw.triggerRegion, raw.effectRegion].every(u => fromUuidSync(u ?? "", { strict: false })?.getFlag(L, "trapZone") === token.id),
-        first: settings().triggerRegion ?? null, firstOwn: mine(args.trap).length, awaited: awaitedZone()?.token === trap().uuid, dc: [raw.hidden?.dc, raw.disarmDc] };`);
+        first: settings().triggerRegion ?? null, firstOwn: mine(args.trap).length, awaited: awaitedZone()?.token === trap().uuid, tool: ui.controls.tool?.name, dc: [raw.hidden?.dc, raw.disarmDc] };`);
     ctx.log(`laid: ${show(laid)}`);
     if ( !ctx.expect(laid?.id, "dropped during the drawing") ) return;
     ctx.expect(laid.own === 2 && laid.linked, "its two zones are its own");
-    ctx.expect(laid.first === null && laid.firstOwn === 0 && laid.awaited, "the first trap took none of them, its drawing is still waited for");
+    ctx.expect(laid.first === null && laid.firstOwn === 0 && laid.awaited && laid.tool === "rectangle", "the first trap took none of them, its drawing is still waited for, tool in hand");
     ctx.expect(laid.dc.join() === "13,16", `its DCs are read from its actor's text (${show(laid.dc)})`);
 
     // 2. Undone.

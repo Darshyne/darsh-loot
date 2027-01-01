@@ -2440,6 +2440,15 @@
       "TriggerDrawn": "{name} : le piège part désormais dans la zone tracée.",
       "EffectDrawn": "{name} : le piège touche désormais la zone tracée.",
       "ZonesNotCopied": "Zones tracées non copiées : {names}. Le piège collé utilise ses propres cases, ou la créature qui le déclenche ; de nouvelles zones se tracent dans ses réglages.",
+      "Zones": {
+        "Ask": "{name} : voici ses zones. Rien n’est posé avant « Valider ».",
+        "AskAgain": "{name} : voici les zones de l’acteur. Rien ne change avant « Valider ».",
+        "NoDirection": "Tourner n’y changerait rien : elles sont les mêmes dans tous les sens.",
+        "Turn": "Tourner",
+        "TurnTip": "Un quart de tour des zones autour du token",
+        "Place": "Valider",
+        "Cancel": "Annuler"
+      },
       "Kept": {
         "Legend": "Zones gardées dans l’acteur",
         "CarriesNone": "{name} : aucune zone pour l’instant.",
@@ -2547,6 +2556,7 @@
       "door": "Une porte se trouve ici. Piégée, elle porte elle-même son piège, sans token sur la scène : le piège part à l'ouverture.",
       "containerTrapped": "Le conteneur « {name} » se trouve ici. Il porte déjà un piège et n'a de place que pour un seul.",
       "doorTrapped": "Une porte se trouve ici. Elle porte déjà un piège et n'a de place que pour un seul.",
+      "NoZones": "Sur cet objet, les zones de l’acteur ne sont pas posées : seuls ses autres réglages sont repris.",
       "OnScene": "Poser le piège sur la scène"
     },
     "PlaceMenu": {

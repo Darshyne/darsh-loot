@@ -53,6 +53,9 @@ export async function placeableActor(uuid) {
   return made ? actorOf(made.uuid) : null;
 }
 
+/** TRP-204: the actor a drop would place, as it is now: nothing is made, a compendium trap not copied yet is its compendium's. */
+export const actorToPlace = async uuid => ((uuid?.startsWith("Compendium.") ? await worldCopyOf(uuid) : null) ?? actorOf(uuid));
+
 /**
  * The activity this trap plays on these targets, or why there is none.
  * @returns {Promise<{ activity: Activity|null, reason: "none"|"gone"|"empty"|null }>}

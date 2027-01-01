@@ -9,7 +9,8 @@
  *  5. a chest trapped from its own window: the « Trapped » box and « Trap… »;
  *  6. a door: the drop beside it (within reach), the simple trap: a new actor carried by the door, gone with « Cancel », kept with « Save »;
  *     the menus of both sides; the player opens it: hurt or saved, still closed, then open; a drop in the middle of the next square is not
- *     the door's.
+ *     the door's;
+ *  7. an actor that carries zones (TRP-205): on a chest and on a door, the question says in one line that they are not laid; trapped, no zone.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
  */
@@ -185,5 +186,21 @@ export default {
       await until(() => count().tokens > n);
       return { vetoed, tokens: count().tokens - n, asked: !!(await until(() => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered && a.element.classList.contains("dlo-loot")), 500)) };`);
     ctx.expect(middle?.vetoed && middle.tokens === 1 && !middle.asked, `in the middle of the square beside a door: a trap token, nothing asked (${tell(middle)})`);
+
+    // 7. An actor with zones.
+    const zoned = await gm(`
+      const plain = await dropped(args.darts, 350, 850, "cancel");   // the third chest, trapped in 5
+      await fromUuidSync(args.third).update({ "system.trap.enabled": false });
+      const bare = await dropped(args.darts, 350, 850, "cancel");
+      await fromUuidSync(args.darts).update({ "prototypeToken.flags.darsh-loot.trap.zones": { version: 1, pieces: [{ role: "effect", layout: { id: "line", rotation: 0, length: 5 } }] } });
+      const line = text("TrapOnto.NoZones"), regions = scene.regions.size, tokens = scene.tokens.size;
+      const box = await dropped(args.darts, 350, 850, "trap"), app = await editor(fromUuidSync(args.third));
+      if ( app ) await shut(app, "save");
+      const wall = await dropped(args.darts, 1550, 1020, "cancel");
+      return { trapped: plain.offers[0], bare: bare.text.includes(line), chest: box.text.includes(line), door: wall.asked && wall.text.includes(line), saved: state(fromUuidSync(args.third)).enabled, bar: !!zonesBar(),
+        more: [scene.regions.size - regions, scene.tokens.size - tokens] };`);
+    ctx.log(`zones: ${tell(zoned)}`);
+    ctx.expect(zoned && !zoned.bare && zoned.chest && zoned.door, "an actor with zones: the question says they are not laid, on a chest and on a door; not for one without");
+    ctx.expect(zoned?.saved && !zoned.bar && zoned.more.join() === "0,0", "the chest is trapped, no zone is laid or shown");
   }
 };

@@ -12,11 +12,12 @@ export const TOOLS = `
   const scene = game.scenes.get(args.scene);
   const text = key => game.i18n.localize("DLO." + key);
   const count = () => ({ regions: scene.regions.size, tiles: scene.tiles.size, tokens: scene.tokens.size });
-  /** A drop on the canvas, as Foundry announces it: vetoed or not, and the token placed. */
+  const zonesBar = () => document.querySelector(".dlo-zones-bar"), pressBar = what => zonesBar()?.querySelector('[data-zones="' + what + '"]')?.click();
+  /** A drop on the canvas, as Foundry announces it: vetoed or not, and the token placed (zones shown first are confirmed, TRP-204). */
   const drop = async (type, uuid, x, y) => {
     const before = new Set(scene.tokens.map(t => t.id));
     const vetoed = Hooks.call("dropCanvasData", canvas, { type, uuid, x, y }, { shiftKey: false }) === false;
-    const token = vetoed ? await until(() => scene.tokens.find(t => !before.has(t.id))) : null;
+    const token = vetoed ? await until(() => { pressBar("place"); return scene.tokens.find(t => !before.has(t.id)); }) : null;
     if ( token ) await until(() => autoRegionOf(token));
     await wait(800);
     return { vetoed, token };
@@ -107,3 +108,25 @@ export async function trapTokenScene(ctx, label) {
   await gm(`await scene.activate(); await until(() => (canvas.scene?.id === scene.id) && canvas.ready && !canvas.loading, 20000); await wait(1000); return true;`);
   return { s, gm, player };
 }
+
+/** In a GM's code: the zones of TRP-204 shown before they are laid, and what the mouse does on the scene meanwhile. Needs `until` and `wait`. */
+export const PREVIEW = `
+  const { zonesPreviewState } = await import(S + "runtime/trap-zones-preview.mjs");
+  const opened = () => until(() => zonesBar() && zonesPreviewState()?.drawn?.length, 4000);
+  const closed = async () => { await until(() => !zonesBar(), 3000); await wait(500); };
+  /** The places of the zones shown, in squares from the token's corner. */
+  const places = () => zonesPreviewState()?.drawn.map(d => {
+    const xs = d.polygons.flat().filter((v, k) => !(k % 2)), ys = d.polygons.flat().filter((v, k) => k % 2), at = zonesPreviewState().token._source;
+    return [(Math.min(...xs) - at.x) / 100, (Math.min(...ys) - at.y) / 100, (Math.max(...xs) - Math.min(...xs)) / 100, (Math.max(...ys) - Math.min(...ys)) / 100].map(v => Number(v.toFixed(2)) + 0).join();
+  }) ?? null;
+  const look = () => { const turn = zonesBar()?.querySelector('[data-zones="turn"]'); return zonesBar() && { text: zonesBar().textContent, off: turn.disabled, tip: turn.parentElement.dataset.tooltip, bars: document.querySelectorAll(".dlo-zones-bar").length,
+    colors: zonesPreviewState()?.drawn.map(d => d.color.toString(16)), names: zonesPreviewState()?.drawn.map(d => d.label) }; };
+  const mouse = (button, x, y) => {
+    const ev = new PIXI.FederatedPointerEvent(canvas.app.renderer.events), g = canvas.stage.worldTransform.apply(new PIXI.Point(x, y));
+    ev.global.set(g.x, g.y); ev.client.set(g.x, g.y); ev.button = button; ev.target = ev.currentTarget = canvas.stage;
+    ev.nativeEvent = new PointerEvent("pointerdown"); ev.type = "pointerdown"; canvas.stage.emit("pointerdown", ev);
+  };
+  // From the page, as a real key: at the window itself the core would hear it first.
+  const escape = () => document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true }));
+  const announce = (uuid, x, y) => Hooks.call("dropCanvasData", canvas, { type: "Actor", uuid, x, y }, { shiftKey: false }) === false;
+`;

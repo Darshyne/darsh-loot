@@ -31,14 +31,14 @@ const HAZARD_TEXTS = { title: "TrapGesture.TitleHazard", created: "TrapGesture.C
   noRight: "TrapGesture.NoRightHazard", outOfScene: "TrapGesture.OutOfSceneHazard", onTrap: "TrapGesture.OccupiedHazard.trap",
   onContainer: "TrapGesture.OccupiedHazard.container" };
 
-/** A warning window: the reason, and what can be done instead. `buttons`: `{ action, label, icon }`; resolves to the action, or null. */
+/** A warning window: the reason (a text, or one per line), and what can be done instead. `buttons`: `{ action, label, icon }`; resolves to the action, or null. */
 export async function ask(text, buttons, texts=TRAP_TEXTS) {
   const escape = foundry.utils.escapeHTML;
   return foundry.applications.api.DialogV2.wait({
     classes: ["dlo-loot", "dnd5e2", "das-themed"],
     window: { title: loc(texts.title), icon: "fa-solid fa-triangle-exclamation" },
     // `dnd5e2` hides a dialog's title: the reason is said in the content.
-    content: `<p><strong>${escape(loc(texts.title))}</strong></p><p>${escape(text)}</p>`,
+    content: `<p><strong>${escape(loc(texts.title))}</strong></p>${[text].flat().map(line => `<p>${escape(line)}</p>`).join("")}`,
     buttons: [...buttons, { action: "cancel", label: loc("TrapGesture.GiveUp"), icon: "fa-solid fa-xmark", default: true }],
     rejectClose: false
   }).then(choice => ((choice === "cancel") ? null : (choice ?? null)));

@@ -44,6 +44,10 @@
 .dlo-scene-edit-bar button:hover, .dlo-scene-edit-bar button:focus-visible { background: rgb(255 255 255 / 24%); }
 /* TRP-184: what the click does while the shot is oriented; at the height of the Core's own banner, which is not shown then. */
 .dlo-orient-bar { top: 72px; max-width: min(720px, 80vw); pointer-events: none; }
+/* TRP-204: the zones shown before they are laid; clear of a bar already at the top (a zone awaited). */
+.dlo-zones-bar { top: 72px; max-width: min(900px, 90vw); }
+.dlo-zones-bar button { white-space: nowrap; }
+.dlo-zones-bar button:disabled { opacity: 0.5; }
 /* TRP-194: « Group / Ungroup », apart from the regions and from « Done ». */
 .dlo-scene-edit-group { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-inline: 1px solid var(--dlo-edge); white-space: nowrap; }
 .dlo-scene-edit-group[hidden] { display: none; }

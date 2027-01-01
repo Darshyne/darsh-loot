@@ -44,7 +44,8 @@ export function disposable(region, h, part) {
   return !region.behaviors.some(b => b.type !== TRAP_RELAY) && ownZone(region, h, part);
 }
 
-async function dropRegion(region, h, part) {
+/** The region goes if it was made for this trap and nothing else uses it; else it stays as it is. */
+export async function dropRegion(region, h, part) {
   if ( !region || !h.scene.regions.has(region.id) ) return;
   if ( disposable(region, h, part) ) await region.delete({ dloTrapAsk: false, isUndo: true });
 }
@@ -119,6 +120,7 @@ export async function drawTrapZone(h, part) {
   if ( !game.user.isGM || !token ) return null;
   if ( token.parent !== canvas.scene ) { ui.notifications.warn(loc("TrapEditor.Element.OtherScene")); return null; }
   awaited?.finish(null);
+  canvas.regions._cancelPlacement?.();   // zones shown before they are laid (TRP-204): given up, the click is the drawing's now
   const layer = canvas.regions, previous = canvas.activeLayer, template = layer.templateMode;
   layer.releaseAll();   // a selected region would receive the shape instead of a new one being made
   layer.templateMode = false;

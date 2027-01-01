@@ -55,7 +55,7 @@ export async function dropSimpleTrap(model, { point, snap=true, force=false, car
     if ( !made ) await forget();
     return made;
   }
-  const token = await placeTrapToken({ make, point, snap, force, quiet: true });
+  const token = await placeTrapToken({ make, model, point, snap, force, quiet: true });
   if ( !token ) { await forget(); return null; }
   ui.notifications.info(loc("TrapGesture.Created", { name: foundry.utils.escapeHTML(token.name) }));
   openTrapEditor(token, { undo: async () => {

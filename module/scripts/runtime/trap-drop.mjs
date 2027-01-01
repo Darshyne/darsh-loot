@@ -18,6 +18,8 @@ import { isMarkedTrapItem, trapActorForItem } from "../adapter/trap-actor.mjs";
 import { placeTrapToken } from "./trap-token-create.mjs";
 import { createAndOpen } from "./trap-gesture.mjs";
 import { askTrapPlace } from "./trap-onto.mjs";
+import { actorToPlace } from "./trap-ready.mjs";
+import { zonesOfActor } from "./trap-actor-zones.mjs";
 import { modelDropped, dropSimpleTrap } from "./simple-trap-drop.mjs";
 
 /**
@@ -53,7 +55,9 @@ function onDropCanvasData(board, data, event) {
 
 /** The trap of a drop: a marked item first gets (or finds) its carrier actor. On a chest or a door, the GM chooses (TRP-150). */
 async function placeTrap(drop, uuid, point, options) {
-  const place = await askTrapPlace(point);
+  // An item of the GM's own has an actor only once dropped: none is made to answer the question.
+  const actorUuid = (drop.kind === "markedItem") ? null : (drop.actor ?? uuid);
+  const place = await askTrapPlace(point, async () => !!actorUuid && (zonesOfActor(await actorToPlace(actorUuid)).length > 0));
   if ( !place ) return null;
   const model = (drop.kind === "actor") ? modelDropped(uuid) : null;   // « Simple trap »: a new trap of the GM's own (TRP-168)
   if ( model ) return dropSimpleTrap(model, { point, force: place.answered, carrier: place.carrier, ...options });

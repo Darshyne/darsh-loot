@@ -6,7 +6,7 @@
  * the same actor fits any scene. `role`: "trigger", "effect", or "both" for one zone that is the two. `elevation`: above the token's own.
  * No piece for a part: the token's squares, or whoever sets it off (TRP-144).
  */
-import { layoutsFor, layoutShapes, clampLength, cellsToRects, gridKind } from "./trap-layouts.mjs";
+import { layoutsFor, layoutShapes, clampLength, cellsToRects, gridKind, rotationsFor } from "./trap-layouts.mjs";
 
 export const ZONES_VERSION = 1;
 
@@ -127,4 +127,51 @@ export function pieceShapes(piece, { x, y, grid }) {
   }
   if ( gridKind(grid.gridType) !== "square" ) return null;
   return piece.shapes.map(s => convert(s, (v, axis) => round((v * grid.size) + (axis ? y : x), 3), v => round(v * grid.size, 3)));
+}
+
+/* -------------------------------------------- */
+/*  Turned before they are laid (TRP-204)       */
+/* -------------------------------------------- */
+
+/** One shape a quarter turn clockwise around a pivot, both in squares from the token's corner. A level rectangle stays one. */
+function quarterTurn(shape, pivot) {
+  const at = (x, y) => [round(pivot.x - (y - pivot.y), 5), round(pivot.y + (x - pivot.x), 5)];
+  if ( shape.type === "polygon" ) return { ...shape, points: shape.points.flatMap((v, k, all) => ((k % 2) ? [] : at(v, all[k + 1]))) };
+  if ( (shape.type === "rectangle") && !shape.rotation && !shape.anchorX && !shape.anchorY ) {
+    const [x, y] = at(shape.x, shape.y + shape.height);
+    return { ...shape, x, y, width: shape.height, height: shape.width };
+  }
+  const [x, y] = at(shape.x, shape.y);
+  return { ...shape, x, y, ...(("rotation" in shape) ? { rotation: (shape.rotation + 90) % 360 } : {}) };
+}
+
+/**
+ * The pieces after so many quarter turns clockwise around their token: always counted from the pieces as they are carried, so that four
+ * turns give them back.
+ * @param {object[]} pieces
+ * @param {number} turns
+ * @param {{ width: number, height: number }} size  the token's, in squares
+ */
+export function turnPieces(pieces, turns, { width, height }) {
+  const quarters = ((turns % 4) + 4) % 4;
+  // Around the middle of the token; half a square beside it when that middle would put the turned zone astride the squares.
+  const pivot = { x: width / 2, y: (height / 2) - ((((width + height) % 2) === 1) ? 0.5 : 0) };
+  return pieces.map(piece => {
+    if ( !quarters ) return piece;
+    if ( !piece.layout ) {
+      let shapes = piece.shapes;
+      for ( let k = 0; k < quarters; k++ ) shapes = shapes.map(s => quarterTurn(s, pivot));
+      return { ...piece, shapes };
+    }
+    if ( !layoutsFor("trapToken", 1).concat(layoutsFor("trapToken", 1, "trigger")).some(l => (l.id === piece.layout.id) && l.rotates) ) return piece;
+    // « A single tile » has one rotation per square around the token, the others one per quarter turn.
+    const count = rotationsFor(piece.layout.id, [0, 1, 2, 3], { i: 0, j: 0, rows: height, cols: width }).length;
+    return { ...piece, layout: { ...piece.layout, rotation: (piece.layout.rotation + Math.round(count * quarters / 4)) % count } };
+  });
+}
+
+/** Has one of these pieces a direction: does a quarter turn change what it covers? */
+export function haveDirection(pieces, size) {
+  const key = piece => JSON.stringify(piece.layout ?? piece.shapes.map(s => JSON.stringify(s)).sort());
+  return turnPieces(pieces, 1, size).some((turned, k) => key(turned) !== key(pieces[k]));
 }
