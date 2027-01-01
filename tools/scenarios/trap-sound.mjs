@@ -30,7 +30,7 @@ const TOOLS = `
   };
   /** Sets the trap off and records what was played and what the hook carried. */
   const fire = async behavior => {
-    const played = [], payloads = [], { trapSoundsHeard } = await import("/modules/darsh-loot/scripts/runtime/trap-effects.mjs"), before = trapSoundsHeard().length;
+    const played = [], payloads = [], { trapSoundsHeard, trapSoundsCount } = await import("/modules/darsh-loot/scripts/runtime/trap-effects.mjs"), before = trapSoundsCount();
     const Audio = foundry.audio.AudioHelper;
     const play = Audio.play;
     Audio.play = function(data, socketOptions) { played.push({ src: data?.src, broadcast: !!socketOptions }); return play.call(this, data, socketOptions); };
@@ -43,7 +43,7 @@ const TOOLS = `
       Audio.play = play;
       Hooks.off("darsh-loot.trapFired", hook);
     }
-    return { played: played.map(x => x.src), broadcast: played.filter(x => x.broadcast).map(x => x.src), payloads, loot: trapSoundsHeard().slice(before) };
+    return { played: played.map(x => x.src), broadcast: played.filter(x => x.broadcast).map(x => x.src), payloads, loot: trapSoundsHeard(before) };
   };`;
 
 export default {
@@ -112,7 +112,7 @@ export default {
     const p = none?.fire?.payloads?.[0];
     ctx.expect(p?.sound?.mode === "none" && p.animation?.mode === "auto", `the trapFired hook carries the choices (${JSON.stringify(none?.fire?.payloads)})`);
     const fromLoot = f => f?.loot ?? [];   // what Loot & Trade played itself; the rest is DAS · Animations' own
-    ctx.expect(none?.fire && !fromLoot(none.fire).length, "« None »: no sound from Loot & Trade");
+    ctx.expect(none?.fire && !fromLoot(none.fire).length && !none.fire.played.length, `« None »: no sound from Loot & Trade, by any path (${JSON.stringify(none?.fire?.played)})`);
     ctx.expect(old && !fromLoot(old).length,
       `an old trap (« Automatic »), no sound from Loot & Trade (${JSON.stringify(old?.played)})`);
 
@@ -122,7 +122,7 @@ export default {
       await doc.update({ "system.sound": { mode: "pick", src: "sounds/lock.wav" } });
       return await fire(doc);`, setup);
     ctx.log(`pick: ${JSON.stringify(pick)}`);
-    ctx.expect(!pick?.broadcast?.includes("sounds/lock.wav") && (fromLoot(pick).join() === "sounds/lock.wav"),
+    ctx.expect(!pick?.broadcast?.includes("sounds/lock.wav") && (fromLoot(pick).join() === "sounds/lock.wav") && (pick.played.join() === "sounds/lock.wav"),
       `a chosen sound, and only it, is played once by Loot & Trade on this client (${JSON.stringify(pick?.played)})`);
 
     // 4. « Automatic » again: nothing from Loot & Trade.

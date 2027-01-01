@@ -4,7 +4,8 @@
  * « Listen » plays, for the GM only, the sound Loot & Trade would play (core/trap-fx.mjs `lootSoundOf`).
  *
  * « None » silences DAS · Animations, so it is offered only when that module is active and follows the choices (adapter/animations.mjs);
- * elsewhere it would be « Default » under another name. A trap that already stores it keeps it, shown, never rewritten.
+ * elsewhere it would be « Default » under another name. A trap that already stores it keeps it, shown, never rewritten; with a version that
+ * does not follow it, the choice itself says so.
  */
 import { loc, log } from "../shared.mjs";
 import { animationsPlay } from "../adapter/animations.mjs";
@@ -15,9 +16,9 @@ export function fxContext(app) {
   const play = animationsPlay(), none = field => (play === "follows") || (app?.draft?.[field]?.mode === "none");
   return {
     animationsAlways: play === "always", animationsFollow: play === "follows",
-    animationModes: { auto: loc("TrapEditor.Fx.Mode.autoAnimation"), ...(none("animation") ? { none: loc("TrapEditor.Fx.Mode.noneAnimation") } : {}),
+    animationModes: { auto: loc("TrapEditor.Fx.Mode.autoAnimation"), ...(none("animation") ? { none: loc((play === "always") ? "TrapEditor.Fx.Mode.noneAnimationUnheard" : "TrapEditor.Fx.Mode.noneAnimation") } : {}),
       pick: loc("TrapEditor.Fx.Mode.pickAnimation") },
-    soundModes: { auto: loc("TrapEditor.Fx.Mode.autoSound"), ...(none("sound") ? { none: loc("TrapEditor.Fx.Mode.noneSound") } : {}),
+    soundModes: { auto: loc("TrapEditor.Fx.Mode.autoSound"), ...(none("sound") ? { none: loc((play === "always") ? "TrapEditor.Fx.Mode.noneSoundUnheard" : "TrapEditor.Fx.Mode.noneSound") } : {}),
       pick: loc("TrapEditor.Fx.Mode.pickSound") }
   };
 }

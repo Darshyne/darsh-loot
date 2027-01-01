@@ -25,10 +25,10 @@ const SILENT = { zoneVisual: "TrapCreator.Effects.Said.noZoneVisual", zoneSound:
 
 /**
  * Where DAS · Animations plays its own unless told otherwise, in the zone: « Default » or « None », and the button for the other. Null elsewhere,
- * and for the zone's sound when one is chosen on the trap: it is played in place of its own already.
+ * but « None » chosen earlier can be taken back whatever is installed now.
  */
 function fallbackOf(effects, field, what) {
-  if ( !SILENT[field] || (animationsPlay() !== "follows") || ((field === "zoneSound") && effectFile(effects.trapSound)) ) return null;
+  if ( !SILENT[field] || ((animationsPlay() !== "follows") && (effects[field].mode !== "none")) ) return null;
   const none = loc(isSound(field) ? "TrapCreator.Effects.NoSound" : "TrapCreator.Effects.NoVisual"), own = loc("TrapCreator.Effects.Default");
   return (effects[field].mode === "none") ? { now: none, other: loc("TrapCreator.Effects.Restore"), value: "", otherWhat: loc("TrapCreator.Effects.RestoreWhat", { what }) }
     : { now: own, other: loc("TrapCreator.Effects.Silence"), value: SILENCE, otherWhat: loc("TrapCreator.Effects.SilenceWhat", { what }) };
@@ -49,6 +49,7 @@ const zoneWhere = ({ hits, kept }) => (["opener", "single"].includes(hits.id) ? 
 function effectNotes({ effects, zones, spot, trap }) {
   const loops = chosenEffects(effects).filter(field => goesOn(effects, field));
   return [...(loops.length ? loopNotes(loops, { zones, spot, trap }) : []),
+    ...((effectFile(effects.trapSound) && (effects.zoneSound.mode === "auto") && (animationsPlay() === "follows")) ? [loc("TrapCreator.Effects.Note.instead")] : []),
     ...((effectFile(effects.trapVisual) && trap?.noImage) ? [loc("TrapCreator.Effects.Note.noImage")] : []),
     loc("TrapCreator.Effects.Note.object")];   // what a chest or a door takes of it: core/trap-carrier.mjs
 }
@@ -77,7 +78,7 @@ const saidOf = (effects, field) => loc(isVideo(effectFile(effects[field])) ? VID
 
 /** The same in a few words. */
 export function effectsSaid({ effects }) {
-  const chosen = chosenEffects(effects), list = names => game.i18n.getListFormatter({ type: "unit" }).format(names), silent = silentEffects(effects).map(field => loc(SILENT[field]));
+  const chosen = chosenEffects(effects), list = names => game.i18n.getListFormatter({ type: "unit" }).format(names), silent = (animationsPlay() === "always") ? [] : silentEffects(effects).map(field => loc(SILENT[field]));   // an older version plays its own all the same
   if ( !chosen.length ) return silent.length ? list(silent) : loc("TrapCreator.Effects.None");
   const what = list(chosen.map(field => saidOf(effects, field)));
   const said = (effects.loop === null) ? what : loc(effects.loop ? "TrapCreator.Effects.SaidLoop" : "TrapCreator.Effects.SaidOnce", { what });
@@ -103,6 +104,27 @@ export function effectsOnGrid({ effects }, { side, token, hits }) {
   return out;
 }
 
+/** The visuals drawn already, and laid at the same place, are kept when the panel is drawn again: a new one would load again, unseen meanwhile. */
+export function keepEffects(fresh, prior) {
+  const olds = [...prior.querySelectorAll(".dlo-creator-fx > [data-place]")];
+  for ( const el of fresh.querySelectorAll(".dlo-creator-fx > [data-place]") ) {
+    const i = olds.findIndex(old => !old.dataset.failed && (old.getAttribute("src") === el.getAttribute("src")) && (old.dataset.place === el.dataset.place));
+    if ( i >= 0 ) el.replaceWith(...olds.splice(i, 1));
+  }
+}
+
+/** One that cannot be shown: a mark in its place, rather than nothing. */
+function failed(el) {
+  if ( el.dataset.failed ) return;
+  el.dataset.failed = "true";
+  log.warn(`trap creator: cannot show ${el.getAttribute("src")}`);
+  const { side, box } = JSON.parse(el.dataset.place), mark = document.createElement("i"), part = n => `${(n / side) * 100}%`;
+  mark.className = "fa-solid fa-image-slash dlo-creator-lost";
+  mark.dataset.tooltipText = loc("TrapCreator.Effects.ShowFailed");
+  Object.assign(mark.style, { left: part(box.x), top: part(box.y), width: part(box.width), height: part(box.height) });
+  el.after(mark);
+}
+
 /** Lays each once its size is known, as the scene does (core/trap-effects.mjs `layOn`). */
 export function layEffects(root) {
   for ( const el of root.querySelectorAll(".dlo-creator-fx > [data-place]") ) {
@@ -113,7 +135,11 @@ export function layEffects(root) {
       Object.assign(el.style, { left: part(at.x - (at.width / 2)), top: part(at.y - (at.height / 2)), width: part(at.width), height: part(at.height), transform: `rotate(${at.rotation}rad)`, visibility: "visible" });
     };
     el.addEventListener((el.tagName === "VIDEO") ? "loadedmetadata" : "load", lay);
+    el.addEventListener("error", () => failed(el), { once: true });
+    if ( el.error ) failed(el);
     lay();
+    // One kept was stopped as it changed places. Refused: it stays on its picture.
+    if ( (el.tagName === "VIDEO") && el.paused && el.readyState ) el.play().catch(err => log.info(`trap creator: ${el.getAttribute("src")} is not playing:`, err.message));
   }
 }
 

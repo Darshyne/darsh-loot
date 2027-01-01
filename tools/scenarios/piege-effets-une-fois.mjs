@@ -15,9 +15,9 @@ const pick = src => ({ mode: "pick", src });
 
 const FX = `const fx = await import("/modules/darsh-loot/scripts/runtime/trap-effects.mjs");
   /** What was shown, and heard, until \`ms\` have gone by. */
-  const watch = async ms => { const seen = new Map(), before = fx.trapSoundsHeard().length;
+  const watch = async ms => { const seen = new Map(), before = fx.trapSoundsCount();
     for ( const end = Date.now() + ms; Date.now() < end; await wait(60) ) for ( const v of fx.trapEffectsShown() ) seen.set([v.src, v.x, v.y].join(), v);
-    return { seen: [...seen.values()], heard: fx.trapSoundsHeard().slice(before) }; };`;
+    return { seen: [...seen.values()], heard: fx.trapSoundsHeard(before) }; };`;
 
 export default {
   name: "loot — TRP-212: a trap's effects, played once on it and in its zone",

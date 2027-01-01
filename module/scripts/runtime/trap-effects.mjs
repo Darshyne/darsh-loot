@@ -23,10 +23,13 @@ const PICTURE = 1500, FADE = 400, LATE = 1500;
 
 /** What is being shown on this client: `{ src, box }`, box a PIXI container (read by the scenarios). */
 const shown = new Set();
-/** The sounds played on this client, the last ones (scenarios). */
+/** The sounds played on this client, the last ones, each with its number (scenarios). */
 const heard = [];
+let count = 0;
 export const trapEffectsShown = () => [...shown].map(({ src, box, place }) => ({ src, cut: !!place.clip, x: box.x, y: box.y, ...box.look }));
-export const trapSoundsHeard = () => [...heard];
+/** How many so far: given back to `trapSoundsHeard`, those played since. */
+export const trapSoundsCount = () => count;
+export const trapSoundsHeard = (since=0) => heard.filter(({ n }) => n > since).map(({ src }) => src);
 
 /* -------------------------------------------- */
 /*  At the GM who resolves it: what, and where  */
@@ -71,7 +74,7 @@ function play({ scene, levels, sounds=[], visuals=[] }={}, { mine=false }={}) {
   const there = !!canvas?.ready && (!scene || (canvas.scene?.id === scene));
   if ( mine || game.settings.get("core", "noCanvas") || (there && onLevel(levels)) ) for ( const src of sounds ) {
     heard.splice(0, heard.length - 9);
-    heard.push(src);
+    heard.push({ n: ++count, src });
     Promise.resolve(foundry.audio.AudioHelper.play({ src, volume: VOLUME, loop: false }, false)).catch(err => log.warn(`trap sound ${src}:`, err?.message ?? err));
   }
   if ( there ) for ( const { src, gmOnly, ...place } of visuals ) {

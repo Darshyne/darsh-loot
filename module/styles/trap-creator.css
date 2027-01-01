@@ -103,6 +103,7 @@ body.theme-dark .dlo-trap-creator:not(.theme-light), .dlo-trap-creator.theme-dar
 /* What its effects will look like there: laid by apps/trap-creator-effects.mjs once their size is known. */
 .dlo-creator-fx { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
 .dlo-creator-floor .dlo-creator-fx > * { position: absolute; max-width: none; border: none; object-fit: fill; visibility: hidden; }
+.dlo-creator-floor .dlo-creator-fx > .dlo-creator-lost { display: grid; place-items: center; visibility: visible; color: #fff; opacity: 0.6; }
 .dlo-creator-floor > video { position: absolute; object-fit: contain; pointer-events: none; }
 /* The small grid: the floor, the zones in the colours they have on the scene (--dlo-section-*), the trap in the middle. */
 .dlo-creator-grid { flex: none; width: 184px; aspect-ratio: 1; border: 1px solid var(--dlo-edge); border-radius: 4px; }

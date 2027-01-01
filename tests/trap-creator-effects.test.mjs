@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { SILENCE, chosenEffects, readEffects, rebasedEffects, sameEffects, setEffect, silentEffects, trapWithEffects } from "../module/scripts/core/trap-creator-effects.mjs";
 import { chosenTrap, setCreatorValue, startCreator } from "../module/scripts/core/trap-creator.mjs";
 import { effectFiles, loopsAny } from "../module/scripts/core/trap-effects.mjs";
+import { draftChanges, toDraft } from "../module/scripts/core/trap-draft.mjs";
 
 const pick = (src, loop) => ({ mode: "pick", src, ...(loop === undefined ? {} : { loop }) });
 const set = (state, changes) => Object.entries(changes).reduce((s, [k, v]) => setCreatorValue(s, k, v), state);
@@ -83,5 +84,25 @@ describe("« None », where DAS · Animations plays its own (TRP-213)", () => {
   it("a trap is born with it, though no file is chosen", () => {
     const trap = chosenTrap(set(startCreator({ name: "x" }), { zoneSound: SILENCE }));
     expect([trap.sound.mode, trap.animation.mode, loopsAny(trap)]).toEqual(["none", "auto", false]);
+  });
+});
+
+describe("a file chosen in a placed trap's own window (TRP-212)", () => {
+  const change = (raw, key, src) => { const a = toDraft("token", raw); return draftChanges("token", a, { ...a, [key]: { ...a[key], mode: "pick", src } }); };
+  const loop = key => `flags.darsh-loot.trap.${key}.loop`;
+  it("lasts as long as the others, when these agree", () => {
+    const raw = { onTrap: { animation: pick("a.webm", true), sound: pick("a.ogg", true) } };
+    expect([change(raw, "sound", "b.ogg")[loop("sound")], change(raw, "animation", "b.webp")[loop("animation")]]).toEqual([true, true]);
+    expect(change({ sound: pick("a.ogg", true), onTrap: { animation: pick("a.webm", false) } }, "sound", "b.ogg")[loop("sound")]).toBe(false);
+  });
+  it("nothing written when there are none, when they differ, or for another change", () => {
+    const mixed = { animation: pick("z.webm", true), onTrap: { sound: pick("a.ogg", false) } };
+    expect([change({}, "sound", "b.ogg"), change(mixed, "sound", "b.ogg")].some(c => loop("sound") in c)).toBe(false);
+    const a = toDraft("token", { sound: pick("a.ogg"), onTrap: { animation: pick("a.webm", true) } });
+    expect(draftChanges("token", a, { ...a, delay: 7 })).toEqual({ "flags.darsh-loot.trap.delay": 7 });
+  });
+  it("a chest's has nothing that goes on", () => {
+    const a = toDraft("container", { animation: pick("a.webm") });
+    expect(Object.keys(draftChanges("container", a, { ...a, sound: pick("b.ogg") }))).toEqual(["system.trap.sound.mode", "system.trap.sound.src"]);
   });
 });

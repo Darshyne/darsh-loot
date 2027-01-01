@@ -3,7 +3,10 @@
  *  1. the creation window: « Default » there, silenced and restored; nothing of it on the trap itself; made, its settings say « none »;
  *  2. gone off, nothing is shown or played, by either module; « Default » again, DAS · Animations plays its own;
  *  3. a trapped chest: its window shows the image the trap brought, and changes it;
- *  4. an older DAS · Animations (its mark taken away for a moment): « None » is not offered, both windows say that it also plays its own.
+ *  4. an older DAS · Animations (its mark taken away for a moment): « None » is not offered, both windows say that it also plays its own; one
+ *     chosen earlier can be taken back, and neither window says that it silences anything;
+ *  5. a sound chosen on the trap: the zone's own stays offered, a chest takes that one alone; the video on the small grid is not loaded again
+ *     by a button pressed, and one that is missing is said.
  */
 import { trapTokenScene } from "../lib/trap-token-scene.mjs";
 
@@ -40,11 +43,19 @@ export default {
     ctx.expect(one && one.none.places[1].join() === [`${w.noV}|${w.on}`, `${w.noS}|${w.on}`].join() && !one.none.note && one.back === `${w.def}|${w.off}`, "silenced: « None » is shown, and « Restore » takes it back");
     ctx.expect(one?.animation.mode === "none" && one.sound.mode === "none", "made: its settings say « none », twice");
 
+    // 5. Beside a sound and a video on the trap itself.
+    const beside = await gm("beside", `await toEffects({ name: "DAS beside" }); const d = TrapCreator.instance, { setCreatorValue } = await import(S + "core/trap-creator.mjs"); const give = async (k, v) => { d.draft = setCreatorValue(d.draft, k, v); await d.render(); await wait(900); };
+      await give("trapVisual", "toolclips/tools/token-select.webm"); await give("trapSound", "sounds/lock.wav"); const grid = () => el(".dlo-creator-fx > video"), video = grid(), slot = places()[1][1], note = said("instead");
+      await press('[data-field="zoneVisual"][data-value=":none"]'); await wait(300); const kept = (grid() === video) && (getComputedStyle(video).visibility === "visible") && !video.paused;
+      await give("trapVisual", "toolclips/tools/das-absent.webm"); const lost = await until(() => el(".dlo-creator-lost"), 4000); const r = { slot, note, kept, lost: !!lost }; await d.close({ force: true }); return r;`);
+    ctx.expect(beside?.slot === `${w?.def}|${w?.off}` && beside.note, "a sound on the trap: the zone's « Default » and « Silence » stay offered, and what becomes of it is said");
+    ctx.expect(beside?.kept && beside.lost, "on the small grid the same video goes on when a button is pressed; a missing one leaves a mark");
+
     // 2. Gone off.
     const fire = (what, choice) => gm(what, `const { fireTrap } = await import(S + "runtime/traps.mjs"), st = await import(S + "runtime/trap-token-state.mjs"), fx = await import(S + "runtime/trap-effects.mjs");
       const t = trap() ?? (await drop("Actor", args.darts, 650, 650)).token, h = trapHandle(t), c = { mode: args.choice, src: "" }; await t.update({ ["flags." + L + ".trap"]: { animation: c, sound: c } }); await st.setTrapState(st.tokenTrap(t), "spotted"); await wait(300);
-      const seen = [], before = fx.trapSoundsHeard().length; let told = 0; const hooks = [["createSequencerEffect", () => seen.push("image")], ["createSequencerSound", () => seen.push("sound")], [L + ".trapFired", () => { told++; }]].map(([n, f]) => [n, Hooks.on(n, f)]);
-      fireTrap(trapHandle(t), scene.tokens.get(args.walker)); await until(() => told, 4000); await wait(3000); for ( const [n, id] of hooks ) Hooks.off(n, id); return { trap: t.id, told, seen, own: fx.trapSoundsHeard().length - before };`, choice);
+      const seen = [], before = fx.trapSoundsCount(); let told = 0; const hooks = [["createSequencerEffect", () => seen.push("image")], ["createSequencerSound", () => seen.push("sound")], [L + ".trapFired", () => { told++; }]].map(([n, f]) => [n, Hooks.on(n, f)]);
+      fireTrap(trapHandle(t), scene.tokens.get(args.walker)); await until(() => told, 4000); await wait(3000); for ( const [n, id] of hooks ) Hooks.off(n, id); return { trap: t.id, told, seen, own: fx.trapSoundsCount() - before };`, choice);
     const silent = await fire("none", { choice: "none" }), auto = await fire("default", { choice: "auto", trap: silent?.trap });
     ctx.expect(silent?.told === 1 && !silent.seen.length && !silent.own, "« None »: nothing is shown or played, by either module");
     ctx.expect(auto?.told === 1 && auto.seen.includes("image") && auto.seen.includes("sound"), "« Default »: DAS · Animations plays its own");
@@ -60,8 +71,12 @@ export default {
     // 4. An older DAS · Animations.
     const old = await gm("older", `const api = game.modules.get("darsh-animations").api; api.trapChoices = false;
       try { await toEffects({ name: "DAS older pit" }); const r = { places: places(), note: said("animations"), other: said("default") }; await TrapCreator.instance.close({ force: true });
-        const doc = fromUuidSync(args.uuid); await doc.update({ "system.trap.animation": { mode: "auto", src: "" } }); const app = await editor(doc); Object.assign(r, { images: options(app, "animation.mode"), always: hint(app, "AnimationsActive"), follow: hint(app, "AnimationsFollow") }); await app.close({ force: true }); return r; }
+        game.modules.get(L).api.openTrapCreator({ actor: game.actors.getName("DAS silent pit") }); await until(() => el('[data-step="effects"]')); await press('[data-step="effects"]'); r.stored = places()[1]; await press('[data-field="zoneVisual"][data-value=""]'); r.back = places()[1][0];
+        r.step = el('[data-step="effects"]').textContent; r.claims = [text("TrapCreator.Effects.Said.noZoneVisual"), text("TrapCreator.Effects.Said.noZoneSound")].some(s => TrapCreator.instance.element.textContent.includes(s)); await TrapCreator.instance.close({ force: true });
+        const doc = fromUuidSync(args.uuid); await doc.update({ "system.trap.sound": { mode: "none", src: "" } }); const was = await editor(doc), s = was.element.querySelector('[data-draft="sound.mode"]'); r.unheard = s.selectedOptions[0].textContent.trim() === text("TrapEditor.Fx.Mode.noneSoundUnheard"); await was.close({ force: true });
+        await doc.update({ "system.trap.animation": { mode: "auto", src: "" } }); const app = await editor(doc); Object.assign(r, { images: options(app, "animation.mode"), always: hint(app, "AnimationsActive"), follow: hint(app, "AnimationsFollow") }); await app.close({ force: true }); return r; }
       finally { api.trapChoices = true; }`, { uuid: chest?.uuid });
     ctx.expect(old && old.places.flat().every(p => p.endsWith("|")) && old.note && !old.other && old.images === "auto,pick" && old.always && !old.follow, "an older version: no « None », and both windows say that it also plays its own");
+    ctx.expect(old && old.stored.join() === [`${w?.noV}|${w?.on}`, `${w?.noS}|${w?.on}`].join() && old.back === `${w?.noV}|` && !old.claims && old.unheard, "« None » chosen earlier: it can be taken back, and is said to silence nothing");
   }
 };

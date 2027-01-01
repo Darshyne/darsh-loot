@@ -12,7 +12,7 @@ import { readTrap, trapSources } from "../adapter/trap-source.mjs";
 import { followEditor } from "./trap-creator-text.mjs";
 import { trapSheetOf } from "../adapter/trap-sheet.mjs";
 import { effectFile } from "../core/trap-creator-effects.mjs";
-import { Listening, effectStart, isSound, layEffects } from "./trap-creator-effects.mjs";
+import { Listening, effectStart, isSound, keepEffects, layEffects } from "./trap-creator-effects.mjs";
 import { ART } from "./trap-creator-images.mjs";
 import { creatorContext } from "./trap-creator-context.mjs";
 
@@ -111,6 +111,11 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     // Drawn again with its actor, closed when it is deleted.
     if ( this.editing ) this.editing.apps[this.id] = this;
     this.element.addEventListener("input", event => this.#onInput(event.target));
+  }
+
+  _preSyncPartState(partId, newElement, priorElement, state) {
+    super._preSyncPartState(partId, newElement, priorElement, state);
+    if ( partId === "side" ) keepEffects(newElement, priorElement);
   }
 
   async _onRender(context, options) {

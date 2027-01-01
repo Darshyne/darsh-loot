@@ -136,6 +136,7 @@ export function toDraft(kind, raw={}, { handout=null, enabled=false }={}) {
     disarmed: t.disarmed,
     animation: normalizeFx(raw.animation),
     sound: normalizeFx(raw.sound),
+    ...(["token", "prototype"].includes(kind) ? { onTrap: t.onTrap } : {}),   // TRP-212: read only, never written here
     handout: { src: text(handout?.src), caption: text(handout?.caption) }
   };
 }
@@ -181,6 +182,19 @@ export function fromDraft(kind, draft) {
 }
 
 /**
+ * A file just chosen for a trap token's zone lasts as long as its other files do, when these all agree: `{ path: loop }`, nothing when
+ * there are none, or when they differ.
+ */
+function lastsAsOthers(before, after) {
+  const files = { animation: after.animation, sound: after.sound, trapAnimation: after.onTrap.animation, trapSound: after.onTrap.sound };
+  const chosen = fx => (fx.mode === "pick") && !!fx.src, fresh = key => chosen(after[key]) && ((before[key].src !== after[key].src) || !chosen(before[key]));
+  const loops = new Set(Object.entries(files).filter(([key, fx]) => chosen(fx) && !(FX.has(key) && fresh(key))).map(([, fx]) => fx.loop === true));
+  if ( loops.size !== 1 ) return {};
+  const [loop] = loops;
+  return Object.fromEntries([...FX].filter(key => fresh(key) && ((after[key].loop === true) !== loop)).map(key => [`${key}.loop`, loop]));
+}
+
+/**
  * What changed between the draft read at opening and the one to save: only those writes. A field the window did not touch is never
  * written back — the trap going off meanwhile (armed, last time) or the DCs read from a new actor (TRP-16) are not overwritten.
  * A zone's new name is also its behavior's name: the behavior's own sheet is the trap window, which has no other name field.
@@ -188,6 +202,7 @@ export function fromDraft(kind, draft) {
 export function draftChanges(kind, before, after) {
   const a = fromDraft(kind, before), b = fromDraft(kind, after);
   const out = Object.fromEntries(Object.entries(b).filter(([k, v]) => JSON.stringify(v) !== JSON.stringify(a[k])));
+  if ( before.onTrap && after.onTrap ) for ( const [path, loop] of Object.entries(lastsAsOthers(before, after)) ) out[PREFIX[kind] + path] = loop;
   if ( (kind === "zone") && after.label?.trim() && ("system.label" in out) ) out.name = after.label.trim();
   return out;
 }
