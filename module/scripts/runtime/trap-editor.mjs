@@ -12,7 +12,7 @@ import { resetTrap } from "./traps.mjs";
 import { editOnScene, revertScene, stopSceneEdit } from "./trap-scene-edit.mjs";
 import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea, repaintFormerArea, layZone } from "./trap-area.mjs";
 import { drawTrapZone, setTrapPart } from "./trap-zones.mjs";
-import { actorZonesState, keepActorZones } from "./trap-actor-zones.mjs";
+import { actorZonesState, keepActorZones, takeActorZones } from "./trap-actor-zones.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { groupActions } from "./trap-editor-group.mjs";
 import { tokenTrap, tokenState, setTrapState, stateIcon, stateLabel } from "./trap-token-state.mjs";
@@ -87,6 +87,7 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
     layZone: (draft, area, part) => layZone(carrier, draft, area, part),   // TRP-193
     actorZones: () => actorZonesState(carrier.doc),   // TRP-206
     keepZones: () => keepActorZones(carrier.doc),
+    takeZones: async () => ((await takeActorZones(carrier.doc)) ? carrierOf(carrier.doc)?.draft ?? null : null),
     undoDraw: (parts, initial) => undoDraw(carrier.doc, parts, initial),
     // TRP-123: the window is gone — its trap goes back to the lines of the game view.
     clearPreview: () => { clearAreaPreview(); redrawHighlight(); },

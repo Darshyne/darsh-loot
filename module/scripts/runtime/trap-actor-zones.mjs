@@ -1,6 +1,7 @@
 /**
- * TRP-203, TRP-206 (2): the zones a trap actor carries (core/trap-definition.mjs), laid on the scene with its token at the drop, and
- * taken from a placed trap to its actor (« Save these zones to the actor »). A placed trap never changes because its actor did.
+ * TRP-203, TRP-206: the zones a trap actor carries (core/trap-definition.mjs), laid on the scene with its token at the drop, taken from a
+ * placed trap to its actor (« Save these zones to the actor »), or the other way (« Take the actor's zones »). A placed trap never changes
+ * by itself because its actor did.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { carriedZones, partsOf, pieceShapes, readBack, sameZones, shapesInSquares, storedZones } from "../core/trap-definition.mjs";
@@ -9,7 +10,8 @@ import { partField } from "../core/trap-token.mjs";
 import { shiftElevation } from "../core/tile-link.mjs";
 import { pieceCss } from "../core/trap-draw.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
-import { partRegion } from "./trap-zones.mjs";
+import { partRegion, dropRegion } from "./trap-zones.mjs";
+import { confirmZones, possibleZones } from "./trap-zones-preview.mjs";
 import { footprintFrom, gridOf } from "./trap-area.mjs";
 
 const ZONES_PATH = `prototypeToken.flags.${MODULE_ID}.trap.zones`;
@@ -110,14 +112,16 @@ function placedZones(h) {
 
 /**
  * What the trap window says of the zones its actor carries; null for another carrier than a placed trap token.
- * @returns {{ carried: string[], placed: boolean, same: boolean, reason: string|null, name: string }|null}
+ * @returns {{ carried: string[], placed: boolean, same: boolean, reason: string|null, elsewhere: boolean, possible: boolean, name: string }|null}
+ *   `reason`: these zones cannot be kept; `elsewhere`: the GM looks at another scene; `possible`: this scene can have some of the actor's
  */
 export function actorZonesState(doc) {
   const h = trapHandle(doc), actor = h?.token?.baseActor;
   if ( (h?.kind !== "token") || !h.trap.effectOn || !actor ) return null;
   const { pieces: carried, unknown } = carriedZones(actor.prototypeToken?.flags?.[MODULE_ID]?.trap), zones = placedZones(h);
   const { pieces } = zones, reason = unknown ? "later" : zones.reason, placed = !!pieces.length || !!zones.reason;
-  return { carried: carried.flatMap(partsOf), placed, reason, same: !reason && sameZones(pieces, carried), name: actor.name };
+  return { carried: carried.flatMap(partsOf), placed, reason, same: !reason && sameZones(pieces, carried),
+    elsewhere: h.token.parent !== canvas.scene, possible: possibleZones(h.token, carried).length > 0, name: actor.name };
 }
 
 /** GM: the zones of this placed trap become its actor's (none: the actor carries none any more). Written at once; no placed trap changes. */
@@ -135,5 +139,49 @@ export async function keepActorZones(doc) {
     log.warn(`trap ${actor.name}: its zones were not kept:`, err.message);
     ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
     return false;
+  }
+}
+
+/* -------------------------------------------- */
+/*  Taken from the actor                        */
+/* -------------------------------------------- */
+
+/**
+ * GM: this placed trap's zones are replaced by its actor's, once seen and turned on the scene (TRP-204). Its former zones go when they
+ * were made for it alone; one something else uses stays as it is, only the link goes (TRP-83). All or nothing, out of the Ctrl+Z history.
+ * @returns {Promise<boolean>}  false: given up, or refused (said to the GM)
+ */
+export async function takeActorZones(doc) {
+  const token = trapHandle(doc)?.token, scene = token?.parent, carried = zonesOfActor(token?.baseActor);
+  if ( !game.user.isGM || !scene || (scene !== canvas.scene) || !possibleZones(token, carried).length ) return false;
+  const pieces = await confirmZones(token, carried, { again: true });
+  if ( !pieces || !scene.tokens.has(token.id) ) return false;
+  let laid = null;
+  try {
+    const h = trapHandle(token), former = ["trigger", "effect"].map(part => [part, partRegion(h, part)]).filter(([, region]) => region);
+    laid = await layActorZones(token, pieces);
+    const none = Object.fromEntries(["trigger", "effect"].map(part => [`flags.${MODULE_ID}.trap.${partField(part)}`, null]));
+    const links = { ...none, ...laid.links };
+    await token.update(links, { isUndo: true });
+    // Another module's veto raises nothing: what is written is read back.
+    if ( Object.entries(links).some(([path, uuid]) => (foundry.utils.getProperty(token._source, path) ?? null) !== uuid) ) throw new Error("its token was not changed");
+    await dropFormer(token, former);
+    log.info(`trap ${token.name}: ${laid.regions.length} zone(s) taken from its actor`);
+    ui.notifications.info(loc("TrapToken.Kept.Taken", { name: foundry.utils.escapeHTML(token.name) }));
+    if ( laid.left.length ) tellLeftOut(token, laid.left);
+    return true;
+  } catch(err) {
+    await takeBackZones(scene, laid);
+    log.warn(`trap ${token.name}: its actor's zones were not taken:`, err.message);
+    ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
+    return false;
+  }
+}
+
+/** The zones a trap no longer uses. One that cannot be removed stays on the scene: the trap is right without it. */
+async function dropFormer(token, former) {
+  for ( const [part, region] of former ) {
+    try { await dropRegion(region, trapHandle(token), part); }
+    catch(err) { log.warn(`trap ${token.name}: its former zone ${region.uuid} stays:`, err.message); }
   }
 }

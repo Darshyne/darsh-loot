@@ -1,14 +1,15 @@
-/** TRP-203, TRP-206 (2): an actor's zones laid with its token, both or neither; those of a placed trap kept on its actor. */
+/** TRP-203 to TRP-206: an actor's zones shown, then laid with its token, both or neither; a placed trap's kept on its actor, or taken from it. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 vi.mock("../module/scripts/runtime/trap-gesture.mjs", () => ({ confirmOccupied: async () => true }));
-vi.mock("../module/scripts/runtime/trap-ready.mjs", () => ({ placeableActor: async () => state.actor }));
-const state = vi.hoisted(() => ({ actor: null }));
+vi.mock("../module/scripts/runtime/trap-ready.mjs", () => ({ placeableActor: async () => { state.made++; return state.actor; }, actorToPlace: async () => state.actor }));
+vi.mock("../module/scripts/runtime/trap-zones-preview.mjs", async original => ({ possibleZones: (await original()).possibleZones, confirmZones: (...args) => state.confirm(...args) }));
+const state = vi.hoisted(() => ({ actor: null, made: 0, confirm: null }));
 const { fakeScene, put, arm, square, DAS } = await import("./fake-trap-scene.mjs");
 const { clearTrapGroups } = await import("../module/scripts/adapter/trap-group.mjs");
 const { placeTrapToken } = await import("../module/scripts/runtime/trap-token-create.mjs");
-const { actorZonesState, keepActorZones } = await import("../module/scripts/runtime/trap-actor-zones.mjs");
+const { actorZonesState, keepActorZones, takeActorZones } = await import("../module/scripts/runtime/trap-actor-zones.mjs");
 const { keptZonesContext } = await import("../module/scripts/apps/trap-editor-zones.mjs");
-const { storedZones } = await import("../module/scripts/core/trap-definition.mjs");
+const { storedZones, turnPieces } = await import("../module/scripts/core/trap-definition.mjs");
 
 const SLAB = { role: "trigger", shapes: [{ type: "rectangle", x: 2, y: 0, width: 1, height: 1, anchorX: 0, anchorY: 0, rotation: 0 }], elevation: { bottom: 0, top: 10 } };
 const LINE = { role: "effect", layout: { id: "line", rotation: 0, length: 5 } };
@@ -39,6 +40,7 @@ beforeEach(() => {
   CONST.TOKEN_DISPLAY_MODES ??= { OWNER_HOVER: 40, NONE: 0 };
   CONFIG.Token = { objectClass: { _getDropActorPosition: () => ({ x: 300, y: 300 }) } };
   [warned, told, creation] = [[], [], null];
+  Object.assign(state, { made: 0, confirm: async (token, pieces) => pieces });
   ui.notifications.warn = text => warned.push(text);
   ui.notifications.info = text => told.push(text);
   create = source => put(scene, "Token", source);
@@ -85,6 +87,29 @@ describe("dropped", () => {
     if ( made ) create = made;
     expect(await drop()).toBeNull();
     expect([scene.tokens.size, scene.regions.size]).toEqual([0, 0]);
+  });
+});
+
+describe("shown before it is laid (TRP-204)", () => {
+  it("given up: nothing is written, not even the actor", async () => {
+    state.actor = actorWith(storedZones([SLAB, LINE]));
+    state.confirm = async () => null;
+    expect(await drop()).toBeNull();
+    expect([scene.tokens.size, scene.regions.size, state.made, warned, told]).toEqual([0, 0, 0, [], []]);
+  });
+  it("shown at the token's place; what is laid is what was turned", async () => {
+    let at = null;
+    state.actor = actorWith(storedZones([LINE]));
+    state.confirm = async (token, pieces) => { at = [token._source.x, token._source.y, scene.tokens.size]; return turnPieces(pieces, 1, { width: 1, height: 1 }); };
+    await drop();
+    expect(at).toEqual([300, 300, 0]);
+    expect(scene.regions.contents[0]._source.shapes).toMatchObject([{ x: 300, y: 300, width: 100, height: 500 }]);
+    expect(carriedBy(state.actor).pieces).toEqual([LINE]);   // the actor is not turned
+  });
+  it("an actor without zones is asked nothing", async () => {
+    state.actor = actorWith(undefined);
+    state.confirm = () => { throw new Error("asked"); };
+    expect(await drop()).not.toBeNull();
   });
 });
 
@@ -161,6 +186,48 @@ describe("kept on the actor", () => {
   });
 });
 
+describe("taken from the actor (TRP-206)", () => {
+  const trapOf = token => token.getFlag(DAS, "trap");
+  it("its former zones go, the actor's come, linked; the actor is not written", async () => {
+    const actor = actorWith(storedZones([LINE])), token = placed(actor, { trigger: [square(500, 300)], effect: [[square(600, 600)[0]]] });
+    expect(await takeActorZones(token)).toBe(true);
+    const [region] = scene.regions.contents;
+    expect([scene.regions.size, trapOf(token).triggerRegion, trapOf(token).effectRegion]).toEqual([1, null, region.uuid]);
+    expect(region._source.shapes).toMatchObject([{ x: 300, y: 300, width: 500 }]);
+    expect([actor.updates, told]).toEqual([[], ["DLO.TrapToken.Kept.Taken"]]);
+  });
+  it("one zone for both parts goes too", async () => {
+    const one = [square(500, 300)], token = placed(actorWith(storedZones([LINE])), { trigger: one, effect: one });
+    await takeActorZones(token);
+    expect([scene.regions.has("slab"), scene.regions.size]).toEqual([false, 1]);
+  });
+  it("a zone another trap uses stays as it is (TRP-83)", async () => {
+    const token = placed(actorWith(storedZones([LINE])), { trigger: [square(500, 300)] });
+    put(scene, "Token", { _id: "other", name: "Other", actorId: "npc", x: 900, y: 900, width: 1, height: 1, level: "l1", elevation: 0,
+      flags: { [DAS]: { trap: { enabled: true, effectOn: "opener", triggerRegion: `${scene.uuid}.Region.slab`, effectRegion: null } } } });
+    clearTrapGroups();
+    const before = structuredClone(scene.regions.get("slab")._source);
+    expect(await takeActorZones(token)).toBe(true);
+    expect(scene.regions.get("slab")._source).toEqual(before);
+    expect(trapOf(token).triggerRegion).toBeNull();
+  });
+  it("given up, or refused on the way: it keeps what it had", async () => {
+    for ( const at of [0, 1, 2] ) {
+      scene.regions.clear(); scene.tokens.clear(); clearTrapGroups();
+      const token = placed(actorWith(storedZones([LINE])), { trigger: [square(500, 300)] }), before = structuredClone(trapOf(token));
+      if ( !at ) state.confirm = async () => null; else { state.confirm = async (t, pieces) => pieces; arm(at, "fail"); }
+      expect(await takeActorZones(token)).toBe(false);
+      expect([trapOf(token), [...scene.regions.keys()]]).toEqual([before, ["slab"]]);
+    }
+  });
+  it("nothing to take: not asked", async () => {
+    state.confirm = () => { throw new Error("asked"); };
+    expect(await takeActorZones(placed(actorWith(undefined)))).toBe(false);
+    game.user.isGM = false;
+    expect(await takeActorZones(placed(actorWith(storedZones([LINE]))))).toBe(false);
+  });
+});
+
 describe("in the trap window", () => {
   const app = (zones, extra={}) => ({ actions: { actorZones: () => zones }, areaInfo: null, area: null, triggerZone: {}, drawnParts: new Set(), sceneSnapshots: new Map(),
     draft: { triggerRegion: null, effectRegion: null }, initial: { triggerRegion: null, effectRegion: null }, ...extra });
@@ -172,6 +239,13 @@ describe("in the trap window", () => {
     expect(keptZonesContext(app({ ...zones, same: true }))).toMatchObject({ off: true, tip: "DLO.TrapToken.Kept.Same" });
     expect(keptZonesContext(app({ ...zones, reason: "hole" }))).toMatchObject({ off: true, tip: "DLO.TrapToken.Kept.ReasonHole" });
     expect(keptZonesContext(app({ ...zones, placed: false, carried: ["effect"] }))).toMatchObject({ off: false, label: "DLO.TrapToken.Kept.Remove" });
+  });
+  it("the actor's zones can be taken, or why not", () => {
+    const take = extra => keptZonesContext(app({ ...zones, carried: ["effect"], possible: true, elsewhere: false, ...extra })).take;
+    expect(take({})).toMatchObject({ off: false, hint: "DLO.TrapToken.Kept.TakeHint" });
+    expect(take({ reason: "hole" }).off).toBe(false);   // what this trap has does not matter: it is replaced
+    for ( const [extra, key] of [[{ carried: [] }, "TrapToken.Kept.TakeNone"], [{ same: true }, "TrapToken.Kept.TakeSame"], [{ reason: "later" }, "TrapToken.Kept.ReasonLater"],
+      [{ elsewhere: true }, "TrapEditor.Element.OtherScene"], [{ possible: false }, "TrapToken.Kept.TakeGrid"]] ) expect(take(extra)).toMatchObject({ off: true, tip: `DLO.${key}` });
   });
   it("greyed while a zone of the window is not saved", () => {
     for ( const extra of [{ drawnParts: new Set(["trigger"]) }, { draft: { triggerRegion: "R.a", effectRegion: null } }, { zoneWanted: true }, { area: { id: "line" }, areaStart: "null" }] ) {

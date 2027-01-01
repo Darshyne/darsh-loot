@@ -8,4 +8,10 @@
     </button>
   </span>
   <p class="hint">{{kept.hint}}</p>
+  <span data-tooltip="{{kept.take.tip}}">
+    <button type="button" data-action="takeZones" {{disabled kept.take.off}} aria-description="{{kept.take.tip}}">
+      <i class="fa-solid fa-file-import" inert></i> <span>{{localize "DLO.TrapToken.Kept.Take"}}</span>
+    </button>
+  </span>
+  <p class="hint">{{kept.take.hint}}</p>
 </fieldset>
