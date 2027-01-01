@@ -70,6 +70,7 @@ import { registerDropInit, registerDrop, requestDrop, requestDropCoins, dropEnab
 import { registerTrapDrop } from "./runtime/trap-drop.mjs";
 import { registerTrapMark } from "./runtime/trap-mark.mjs";
 import { registerSimpleModelInit, ensureSimpleModel } from "./runtime/simple-trap-drop.mjs";
+import { registerTrapCreator, openTrapCreator } from "./runtime/trap-creator.mjs";
 import { registerTrapToolInit } from "./runtime/trap-tool.mjs";
 import { registerDropFx } from "./runtime/drop-fx.mjs";
 import { registerThrow } from "./runtime/throw.mjs";
@@ -163,6 +164,7 @@ Hooks.once("ready", () => {
   registerTrapTokenState();
   registerDestructibleTraps();
   registerTrapPaste();   // TRP-195
+  registerTrapCreator();   // TRP-207: the line « Trap » of « Create Actor »
   registerActorZones();   // TRP-206
   registerTrapTokenLook();
   registerTraps();
@@ -189,6 +191,10 @@ Hooks.once("ready", () => {
   repairConversions().catch(err => log.warn("trap token conversions:", err.message))
     .then(() => repairZoneConversions()).catch(err => log.warn("zone trap conversions:", err.message));
   game.modules.get(MODULE_ID).api = {
+    /**
+     * GM: « Create a trap », step by step (TRP-208) — `{ name, folder }`: what it starts with, both optional. Returns the window, null for a player.
+     */
+    openTrapCreator: (given={}) => openTrapCreator(given),
     /** The map cursors and the CSS variable that replaces each: `[{ kind, variable, image, hotspot: [x, y], fallback }]`. */
     cursorKinds,
     /* ---- marchands (SPEC §3.7) ---- */

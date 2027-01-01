@@ -2558,7 +2558,7 @@
       "Create": "Créer le piège",
       "NeedName": "Donnez un nom au piège.",
       "Look": {
-        "Ask": "Comment s'appelle-t-il, et à quoi ressemble-t-il ?",
+        "Ask": "Comment s'appelle‑t‑il, et à quoi ressemble‑t‑il ?",
         "Lead": "Les joueurs voient l'image une fois le piège repéré ou déclenché.",
         "Name": "Nom",
         "NameExample": "Exemple : Fosse à pieux",

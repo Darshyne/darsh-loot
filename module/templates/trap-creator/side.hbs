@@ -1,0 +1,7 @@
+<aside class="dlo-creator-side" aria-live="polite">
+  <h3>{{localize "DLO.TrapCreator.Panel.Title"}}</h3>
+  <img src="{{state.img}}" alt="">
+  {{#if state.name}}<b>{{state.name}}</b>{{/if}}
+  <p class="dlo-creator-say">{{#each said}}<span {{#unless sure}}class="dlo-unsure"{{/unless}}>{{text}}</span> {{/each}}</p>
+  {{#if unsure}}<p class="hint">{{localize "DLO.TrapCreator.Panel.Unsure"}}</p>{{/if}}
+</aside>

@@ -10,12 +10,15 @@ import { BODY_BOUNDS, BODY_FIELDS } from "../core/trap-body.mjs";
 import { byLevels, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
 import { otherTrapsOf, simpleTrapOf } from "../adapter/simple-trap-edit.mjs";
 
-const KIND = { attack: "SimpleTrap.Kind.attack", save: "SimpleTrap.Kind.save", damage: "SimpleTrap.Kind.damage" };
+export const KIND = { attack: "SimpleTrap.Kind.attack", save: "SimpleTrap.Kind.save", damage: "SimpleTrap.Kind.damage" };
 /** When the condition is applied, for each kind. */
-const CONDITION_HINT = { attack: "SimpleTrap.ConditionHint.attack", save: "SimpleTrap.ConditionHint.save", damage: "SimpleTrap.ConditionHint.damage" };
+export const CONDITION_HINT = { attack: "SimpleTrap.ConditionHint.attack", save: "SimpleTrap.ConditionHint.save", damage: "SimpleTrap.ConditionHint.damage" };
 const PROBLEM = { bonus: "SimpleTrap.Problem.bonus", ability: "SimpleTrap.Problem.ability", dc: "SimpleTrap.Problem.dc",
   formula: "SimpleTrap.Problem.formula", type: "SimpleTrap.Problem.type", condition: "SimpleTrap.Problem.condition",
   ac: "SimpleTrap.Problem.ac", hp: "SimpleTrap.Problem.hp", noDamage: "SimpleTrap.Problem.noDamage", nothing: "SimpleTrap.Problem.nothing" };
+
+/** Why a field is wrong, with its bounds. */
+export const simpleProblemText = why => loc(PROBLEM[why], SIMPLE_BOUNDS[why] ?? BODY_BOUNDS[why]);
 
 /** A trap token's or a prototype's own actor (TRP-173), read again each time: Foundry may make a token's anew. */
 const ownActor = app => (app.carrier.actor ? ((app.carrier.kind === "token") ? app.carrier.doc.actor : app.carrier.actor) : null);
@@ -67,7 +70,7 @@ export function simpleContext(app, trapName) {
     levelHint: byLevels(values.condition) ? loc("SimpleTrap.LevelHint") : "",
     // An unlinked token's actor is its own: « Save » asks about the others (TRP-174).
     shared: (actor && !actor.isToken) ? sharedText(otherTrapsOf(actor, app.carrier.doc.uuid)) : "",
-    problems: Object.fromEntries(Object.entries(problems).map(([field, why]) => [field, loc(PROBLEM[why], SIMPLE_BOUNDS[why] ?? BODY_BOUNDS[why])])) };
+    problems: Object.fromEntries(Object.entries(problems).map(([field, why]) => [field, simpleProblemText(why)])) };
 }
 
 /** A field of the form changed: drawn again when the fields shown depend on it, or when messages are shown. */

@@ -1,0 +1,57 @@
+/* DAS · Loot & Trade — TRP-208: « Create a trap », step by step. Colours: the `--dlo-*` variables of darsh-loot.css. */
+/* The step one is on, the card chosen and the button that goes on. */
+.dlo-trap-creator { --dlo-accent: var(--dnd5e-color-maroon, #741b2b); }
+body.theme-dark .dlo-trap-creator:not(.theme-light), .dlo-trap-creator.theme-dark { --dlo-accent: #a63a4e; }
+.dlo-trap-creator .window-content button { text-transform: none; }
+.dlo-trap-creator .window-content { display: grid; grid-template: minmax(0, 1fr) auto / 190px minmax(0, 1fr) 240px; gap: 0; padding: 0; overflow: hidden; }
+
+.dlo-creator-steps { padding: 12px 8px; border-right: 1px solid var(--dlo-edge); overflow-y: auto; }
+.dlo-creator-steps ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.dlo-creator-steps li { margin: 0; }
+.dlo-trap-creator .window-content .dlo-creator-steps button { display: flex; align-items: center; justify-content: flex-start; gap: 9px; width: 100%; height: auto; min-height: 42px;
+  padding: 6px; border: none; border-left: 3px solid transparent; border-radius: 0 4px 4px 0; background: none; box-shadow: none; color: var(--dlo-text); text-align: left; white-space: normal; }
+.dlo-trap-creator .window-content .dlo-creator-steps button:hover:not(:disabled) { background: var(--dlo-row); }
+.dlo-trap-creator .window-content .dlo-creator-steps button.dlo-current { background: var(--dlo-field); border-left-color: var(--dlo-accent); font-weight: bold; }
+.dlo-creator-steps small { display: block; line-height: 1.25; color: var(--dlo-muted); font-weight: normal; overflow-wrap: anywhere; }
+.dlo-creator-dot { flex: 0 0 24px; height: 24px; display: grid; place-items: center; border: 1.5px solid var(--dlo-edge); border-radius: 50%; font-size: var(--font-size-12, 12px); font-weight: bold; }
+.dlo-current .dlo-creator-dot { background: var(--dlo-accent); border-color: var(--dlo-accent); color: #fff; }
+.dlo-done .dlo-creator-dot, .dlo-trap-creator .window-content .dlo-done .dlo-creator-dot i { border-color: var(--dlo-ok); color: var(--dlo-ok); }
+
+.dlo-creator-main { display: flex; flex-direction: column; gap: 10px; padding: 14px 18px; overflow-y: auto; }
+.dlo-creator-main h2 { margin: 0; border: none; font-family: var(--dnd5e-font-roboto-slab, inherit); font-size: var(--font-size-20, 20px); font-weight: bold; color: var(--dlo-title); text-wrap: balance; }
+.dlo-creator-main .hint, .dlo-creator-side .hint { margin: 0; color: var(--dlo-muted); }
+.dlo-creator-main > .form-group { flex: none; }
+.dlo-creator-main > .form-group > label { line-height: 1.3; }
+.dlo-trap-creator .window-content input.dlo-trap-short { flex: 0 0 64px; text-align: center; }
+.dlo-creator-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.dlo-creator-cards.dlo-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dlo-trap-creator .window-content .dlo-creator-cards button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; height: auto; padding: 10px 6px;
+  background: var(--dlo-card); border: 1px solid var(--dlo-edge); border-radius: 5px; color: var(--dlo-text); line-height: 1.25; text-align: center; white-space: normal; }
+.dlo-trap-creator .window-content .dlo-creator-cards button[aria-pressed="true"] { border-color: var(--dlo-accent); box-shadow: 0 0 0 2px var(--dlo-accent); }
+.dlo-creator-cards button > i { font-size: 30px; }
+.dlo-creator-cards button > img { width: 52px; height: 52px; border: none; object-fit: contain; }
+.dlo-creator-cards button > small { color: var(--dlo-muted); }
+/* Foundry's plain trap is white ink on nothing: on paper it needs a dark ground. */
+.dlo-creator-cards img[src$=".svg"], .dlo-creator-side img[src$=".svg"] { padding: 4px; border-radius: 4px; background: var(--dlo-slot); }
+.dlo-trap-creator .window-content .dlo-creator-file { align-self: flex-start; width: auto; padding: 0 12px; }
+
+.dlo-creator-recap { margin: 0; }
+.dlo-creator-recap > div { display: grid; grid-template-columns: 130px 1fr auto; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--dlo-field); }
+.dlo-creator-recap dt { font-weight: bold; }
+.dlo-creator-recap dd { margin: 0; }
+.dlo-trap-creator .window-content button.dlo-creator-link { width: auto; height: auto; min-height: 0; padding: 0 2px; border: none; background: none; box-shadow: none; color: var(--dlo-muted); text-decoration: underline; }
+
+.dlo-creator-side { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; border-left: 1px solid var(--dlo-edge); background: var(--dlo-row); overflow-y: auto; }
+.dlo-creator-side h3 { align-self: flex-start; margin: 0; border: none; font-family: var(--dnd5e-font-roboto-slab, inherit); font-size: var(--font-size-16, 16px); font-weight: bold; color: var(--dlo-title); }
+.dlo-creator-side > img { width: 96px; height: 96px; border: none; object-fit: contain; }
+.dlo-creator-side > b { overflow-wrap: anywhere; text-align: center; }
+.dlo-creator-say { align-self: stretch; margin: 0; padding: 10px 12px; border-left: 3px solid var(--dlo-edge); background: var(--dlo-card); line-height: 1.45; }
+.dlo-unsure { color: var(--dlo-muted); font-style: italic; }
+
+.dlo-trap-creator .window-content .dlo-creator-footer { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-top: 1px solid var(--dlo-edge); }
+.dlo-trap-creator .dlo-creator-footer button { flex: 0 0 auto; width: auto; padding: 0 14px; }
+.dlo-trap-creator .dlo-creator-footer p { flex: 1; margin: 0; color: var(--dlo-warn); text-align: right; }
+.dlo-trap-creator .window-content .dlo-creator-footer button.dlo-creator-go:not(:disabled), .dlo-trap-creator .window-content .dlo-creator-footer button.dlo-creator-go:not(:disabled) i { background: var(--dlo-accent); color: #fff; }
+
+/* TRP-207: the line « Trap » of dnd5e's « Create Actor » dialog, at the size of its icons. */
+.dnd5e2.create-document .dlo-create-trap { width: 32px; font-size: 26px; text-align: center; }

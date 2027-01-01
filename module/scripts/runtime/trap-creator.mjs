@@ -1,0 +1,78 @@
+/**
+ * TRP-207: where « Create a trap » (apps/trap-creator.mjs) opens from, and what it makes. At the GM's only.
+ *
+ * The line « Trap » of dnd5e's own « Create Actor » dialog (owner, 2027-01-01: no separate button). dnd5e offers no entry point for it: the
+ * line is added to the drawn dialog (`dnd5e.mjs` 6.1.2, class CreateDocumentDialog: a list of radios named `type`). Chosen, the dialog's
+ * own submission is stopped before dnd5e reads it, and the dialog is closed as if given up: no actor of an unknown type is ever asked for,
+ * and dnd5e does not remember « Trap » as its default. If a later dnd5e draws it otherwise, the line is not there, a log says so, and
+ * `api.openTrapCreator()` still opens the window.
+ */
+import { MODULE_ID, loc, log } from "../shared.mjs";
+import { route } from "./router.mjs";
+import { createSimpleTrap } from "../adapter/simple-trap.mjs";
+import { TrapCreator } from "../apps/trap-creator.mjs";
+import { folderName } from "../apps/trap-creator-context.mjs";
+
+const TYPE = "das-trap";
+
+/** The trap as chosen, in the actors' folder. */
+async function makeTrap({ name, img, folder, values, trap }) {
+  // The folder may have gone while the window was open.
+  const into = game.folders.has(folder) ? folder : null;
+  const actor = await createSimpleTrap(values, name.trim(), { trap, img, folder: into });
+  if ( !actor ) throw new Error("the creation was refused");
+  log.info(`trap creator: ${actor.uuid} made`);
+  ui.notifications.info(loc("TrapCreator.Done", { name: foundry.utils.escapeHTML(actor.name), folder: foundry.utils.escapeHTML(actor.folder?.name ?? folderName(null)) }));
+  return actor;
+}
+
+/**
+ * Opens the window, or brings forward the one already open.
+ * @param {{ name?: string, folder?: string|null }} [given]  what was typed in the core's dialog
+ * @returns {TrapCreator|null}  null for a player
+ */
+export function openTrapCreator({ name, folder }={}) {
+  return game.user.isGM ? TrapCreator.show({ make: makeTrap, given: { name, folder: folder || null } }) : null;
+}
+
+/** Is this the dialog that makes an actor of any type in this world? Not a compendium's, nor one narrowed to some types. */
+const makesActor = ({ documentType, types, createOptions }) => (documentType?.documentName === "Actor") && !types && !createOptions?.pack && !createOptions?.parent;
+
+function trapLine() {
+  const li = document.createElement("li");
+  li.dataset.tooltip = loc("TrapCreator.EntryHint");
+  li.innerHTML = `<label><i class="fa-solid fa-burst dlo-create-trap" inert></i><span>${loc("TrapCreator.Entry")}</span><input type="radio" name="type" value="${TYPE}" required></label>`;
+  return li;
+}
+
+/** `renderCreateDocumentDialog`. */
+export function addTrapLine(app, element) {
+  if ( !game.user.isGM || !makesActor(app.options) || element.querySelector(`[name="type"][value="${TYPE}"]`) ) return;
+  const list = element.querySelector('input[name="type"]')?.closest("ol");
+  if ( !list ) { log.warn("trap creator: dnd5e's « Create Actor » dialog has no list of types, the line « Trap » is not added"); return; }
+  // dnd5e sorts its types by name: so does this one.
+  const line = trapLine(), name = loc("TrapCreator.Entry");
+  const after = [...list.children].find(li => li.textContent.trim().localeCompare(name, game.i18n.lang) > 0);
+  list.insertBefore(line, after ?? null);
+  const chosen = () => element.querySelector('input[name="type"]:checked')?.value === TYPE;
+  if ( element.dataset.dloTrapLine ) return;
+  element.dataset.dloTrapLine = "1";
+  // dnd5e names the actor after its type: it does not know this one.
+  element.addEventListener("change", event => {
+    if ( (event.target.name !== "type") || !chosen() ) return;
+    event.stopPropagation();
+    const field = element.querySelector('[name="name"]');
+    if ( field ) field.placeholder = loc("TrapCreator.Entry");
+  }, { capture: true });
+  element.addEventListener("submit", event => {
+    if ( !chosen() ) return;
+    event.preventDefault();
+    event.stopPropagation();
+    const given = { name: element.querySelector('[name="name"]')?.value, folder: element.querySelector('[name="folder"]')?.value };
+    app.close().then(() => openTrapCreator(given)).catch(err => log.error("trap creator:", err));
+  }, { capture: true });
+}
+
+export function registerTrapCreator() {
+  route("renderCreateDocumentDialog", `${MODULE_ID}: the line « Trap » of « Create Actor »`, addTrapLine);
+}
