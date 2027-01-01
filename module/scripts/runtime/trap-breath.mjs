@@ -92,8 +92,9 @@ function held(src, { source, core, pause }) {
   const b = going.get(src);
   if ( !b ) return null;
   if ( b.source !== source ) {   // another trap with the same file is the nearer now
-    const had = !!b.sound && (b.sound._manager === b.source);
-    if ( had ) b.sound._manager = (pause > 0) ? source : null;   // handed over: a fade under way goes on to its silence
+    // A fade under way is handed over, and goes on to its silence. Otherwise the core takes the sound back at once: it gives it this trap's
+    // own muffling, behind a wall or not, only when it sees the sound change hands.
+    if ( b.sound?._manager === b.source ) b.sound._manager = ((pause > 0) && (b.phase === "out")) ? source : null;
     if ( !(pause > 0) ) {
       drop(src);
       if ( b.sound?.playing ) b.sound.loop = true;
