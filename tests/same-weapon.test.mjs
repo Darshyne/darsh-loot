@@ -33,6 +33,11 @@ describe("joinsLine", () => {
     expect(joins({}, { flags: { dnd5e: { gearSource: "Actor.x.Item.y" } }, system: { equipped: true, properties: ["thr", "gear", "fin", "lgt"] } })).toBe(true);
   });
 
+  it("an effect's changes have new ids each time an old compendium is read: same weapon; another value: not", () => {
+    const slow = (_id, value) => ({ effects: [{ _id: "e", type: "base", system: { changes: [{ _id, key: "speed", value }] } }] });
+    expect([joins(slow("a", "-5"), slow("b", "-5")), joins(slow("a", "-5"), slow("a", "-10"))]).toEqual([true, false]);
+  });
+
   it("a line in hand, attuned or in a bag receives nothing", () => {
     for ( const system of [{ equipped: true }, { attuned: true }, { container: "sac" }] ) expect(joins({ system }, {})).toBe(false);
   });

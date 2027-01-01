@@ -174,14 +174,15 @@ export default {
     got = swords(await held("pc"));
     ctx.expect(got.length === 1 && !got[0].custom && got[0].stolen && (got[0].name !== source.name), `stolen from an ordinary creature: the compendium's weapon, as before (${r?.error ?? brief(got)})`);
 
-    // 6. Given to the NPC (a companion), which dies; the player searches the corpse. Last, since the NPC is dead afterwards.
+    // 6. Given to the NPC (a companion), on the line of the one it kept, then it dies; the player searches the corpse. Last: the NPC is dead afterwards.
     await clear();
     const back = await gm(`try {
       const npc = game.actors.get(args.actors.npc), pc = game.actors.get(args.actors.pc);
       await npc.setFlag("darsh-loot", "rolled", true);
+      await npc.items.get(args.items.given).update({ "system.quantity": 2, "system.equipped": false });
       await CONFIG.queries["darsh-loot.give"]({ giver: args.tokens.npc, receiver: args.tokens.pc, item: args.items.given, quantity: 1 }, { user: game.user });
       const mine = pc.items.find(i => i.type === "weapon");
-      await npc.deleteEmbeddedDocuments("Item", npc.items.map(i => i.id));
+      await npc.deleteEmbeddedDocuments("Item", npc.items.filter(i => i.id !== args.items.given).map(i => i.id));
       await CONFIG.queries["darsh-loot.give"]({ giver: args.tokens.pc, receiver: args.tokens.npc, item: mine.id, quantity: 1 }, { user: game.user });
       await npc.update({ "system.attributes.hp.value": 0 });
       for ( let i = 0; i < 20 && !npc.statuses.has("dead"); i++ ) await new Promise(r => setTimeout(r, 100));   // the Core sets it
@@ -192,8 +193,8 @@ export default {
     r = back.error ? back : await ctx.asPlayer(`try { await game.users.activeGM.query("darsh-loot.take", args, { timeout: 20000 }); return {}; } catch(err) { return { error: String(err?.message ?? err) }; }`,
       { source: { kind: "corpse", uuid: setup.tokens.npc }, looter: setup.tokens.pc, itemIds: back.items, coins: false });
     got = swords(await held("pc"));
-    ctx.expect((back.left === 0) && (show(back.listed) === show([source.name])) && (show(got) === show([{ ...source, quantity: 1 }])),
-      `given to an NPC, then taken from its corpse: as it was (${r?.error ?? `${show(back)} → ${brief(got)}`})`);
+    ctx.expect((back.left === 0) && (show(back.listed) === show([source.name])) && (show(got) === show([{ ...source, quantity: 2 }])),
+      `given back to an NPC, then taken from its corpse: both as they were (${r?.error ?? `${show(back)} → ${brief(got)}`})`);
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

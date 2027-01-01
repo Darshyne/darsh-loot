@@ -10,7 +10,8 @@ import { PILE_FRACTION, pileSpot, pileLevelFix, choosePile } from "../core/drop.
 import { levelBase } from "./sight.mjs";
 import { inTurn, operation } from "./ledger.mjs";
 import { sameItem } from "../core/same-weapon.mjs";
-import { snapshotWithContents, clearAttunement, weaponLine } from "./dnd5e.mjs";
+import { snapshotWithContents, clearAttunement, weaponLine, keepsItsForm, joinedMark } from "./dnd5e.mjs";
+export { keepsItsForm };
 
 /** Icon of a pile of several different objects. */
 export const MIXED_PILE_IMG = "icons/containers/bags/sack-cloth-stitched-brown.webp";
@@ -276,21 +277,6 @@ export function canHandOver(from, itemId) {
   return !!held && canLeaveOwner({ fromNpc: from.type === "npc", properties: held.system.properties });
 }
 
-/**
- * Does this item of an NPC keep its form when it falls to the ground, is put away or stays stuck in someone (issue #34)? Yes when the GM
- * made or changed it. No when it is the creature's own weapon, as in the compendium the creature comes from: its gear version leaves (the
- * Vampire Familiar's « Umbral Dagger » becomes a Dagger, 0.15.1) — nor when that compendium cannot be read.
- */
-export async function keepsItsForm(from, item) {
-  if ( from.type !== "npc" ) return false;
-  const uuid = from._stats?.compendiumSource;
-  if ( !uuid ) return true;
-  const creature = await fromUuid(uuid);
-  if ( !creature ) return false;
-  const own = creature.items.get(item.id);
-  return !own || !sameItem(own.toObject(), item.toObject());
-}
-
 async function moveItemSteps(from, to, itemId, quantity, { anyType=false, launder=false, shop=null, copy=false, exact=false, op }) {
   const Item5e = CONFIG.Item.documentClass;
   const held = from.items.get(itemId);
@@ -343,10 +329,11 @@ async function moveItemSteps(from, to, itemId, quantity, { anyType=false, launde
   }
   if ( stackOn ) {
     const target = to.items.get(stackOn);
-    await target.update({ "system.quantity": (target.system.quantity ?? 0) + moved });
+    const mark = await joinedMark(to, target);
+    await target.update({ "system.quantity": (target.system.quantity ?? 0) + moved, ...mark(true) });
     op.did(loc("Op.Step.Received", { who: to.name, what }), async () => {
       const stack = to.items.get(stackOn);
-      if ( stack ) await stack.update({ "system.quantity": Math.max(0, (stack.system.quantity ?? 0) - moved) });
+      if ( stack ) await stack.update({ "system.quantity": Math.max(0, (stack.system.quantity ?? 0) - moved), ...mark(false) });
     });
   } else {
     await Item5e.createDocuments(data, { keepId: true, parent: to });

@@ -2,7 +2,8 @@
  * Issue #34, third part: a customised thrown weapon (an SRD dagger renamed, with an added activity and an effect), and a dead merchant's
  * goods. Real throws through the Core; the dice of the GM's client are fixed (a d20 gives 8, « stuck or fallen » gives stuck).
  *  1. thrown by an NPC, missed: as it is on the ground;
- *  2. unchanged (0.15.1): a creature's own weapon, as in its compendium, falls as its gear version;
+ *  2. unchanged (0.15.1): a creature's own weapon, as in its compendium, falls as its gear version — also when the creature was imported in
+ *     another language (name, texts, metric units, the translation module's notes), or its text was reworded since;
  *  3. thrown by a character of the GM (a hit waits for its player's damage roll otherwise), stuck in a creature that dies: the player
  *     searches the corpse and gets it as it was, on the line of the same weapon;
  *  4. a dead merchant: the corpse lists the goods under their own name and gives them as on the stall.
@@ -67,7 +68,7 @@ export default {
       const twin = pc.items.get(items.pc).toObject();
       twin.system.quantity = 2;
       items.friend = (await friend.createEmbeddedDocuments("Item", [twin]))[0].id;
-      await stock.items.get(own).update({ "system.quantity": 2 });
+      await stock.items.get(own).update({ "system.quantity": 3 });
       await merchant.items.get(items.merchant).setFlag("darsh-loot", "shop", { base: 2 });
       const all = { pc: [pc, 300], friend: [friend, 600], npc: [npc, 400], stock: [stock, 500], merchant: [merchant, 200], target: [target, 900] };
       const made = await scene.createEmbeddedDocuments("Token", Object.values(all).map(([a, x]) => ({ name: a.name, actorId: a.id, actorLink: true, x, y: 300, width: 1, height: 1, elevation: 0 })));
@@ -141,6 +142,17 @@ export default {
     got = await ground();
     ctx.expect((got?.length === 1) && (got[0].quantity === 1) && got[0].gear,
       `a creature's own weapon: its gear version, as before (${show(before)} → ${show(got)})`);
+
+    await gm(`const item = game.actors.get(args.actor).items.get(args.item), { name, system: { range, weight } } = item.toObject();
+      const metres = v => v ? Math.round(v * 30) / 100 : v;
+      await item.update({ name: "Arme de test", "system.description.value": "<p>Texte traduit</p>", "system.weight": { value: weight.value / 2, units: "kg" },
+        "system.range": { value: metres(range.value), long: metres(range.long), reach: metres(range.reach), units: "m" },
+        "flags.babele": { translated: true, hasTranslation: true, originalName: name, lang: "fr" } });
+      for ( const a of item.system.activities ) await item.updateActivity(a.id, { name: "Attaque de test" });
+      return true;`, { actor: setup.actors.stock, item: setup.items.stock });
+    await throwIt("stock");
+    got = await ground();
+    ctx.expect((got?.length === 1) && got[0].gear && (got[0].name !== "Arme de test"), `imported in another language: its gear version too (${show(got)})`);
 
     // 3. A character's throw, stuck in the creature, then searched.
     await gm(`await game.actors.get(args.id).update({ "system.attributes.ac.override": 1 }); return true;`, { id: setup.actors.target });

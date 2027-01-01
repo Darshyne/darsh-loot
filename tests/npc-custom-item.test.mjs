@@ -194,13 +194,79 @@ describe("keepsItsForm", () => {
     expect(await is()).toBe(true);
     creature(t, [cane]);
     expect(await is()).toBe(false);
-    creature(t, [{ ...cane, system: { ...cane.system, description: { value: "before" } } }]);
+    creature(t, [{ ...cane, system: { ...cane.system, magicalBonus: 1 } }]);
     expect(await is()).toBe(true);
     creature(t, []);
     expect(await is()).toBe(true);
     documents.delete("Compendium.x.Actor.smith");
     expect(await is()).toBe(false);
     expect(await keepsItsForm(t.pc, t.npc.items.get("cane"))).toBe(false);
+  });
+});
+
+describe("a creature's own weapon, its module or translation updated since the import (Umbral Dagger, 0.15.1)", () => {
+  const french = { babele: { translated: true, hasTranslation: true, originalName: "Umbral Dagger", originalPayload: { name: "Umbral Dagger" }, lang: "fr" } };
+  const fang = { ...shared, _id: "fang", name: "Umbral Dagger", img: "fang.webp",
+    system: { quantity: 2, properties: ["gear", "thr"], uses: { max: "1", spent: 0 }, weight: { value: 1, units: "lb" }, range: { value: 20, long: 60, reach: null, units: "ft" },
+      description: { value: "text" }, activities: { a: { type: "attack", name: "", range: { value: "5", units: "ft" }, damage: { parts: [{ number: 1, denomination: 4 }] } } } },
+    effects: [{ _id: "e", name: "Shadow", type: "base", description: "", system: { changes: [{ _id: "c1", key: "speed", type: "add", value: "-5" }] } }] };
+  const translated = { ...fang, name: "Dague ombrale", flags: french,
+    system: { ...fang.system, weight: { value: 0.5, units: "kg" }, range: { value: 6, long: 18, reach: null, units: "m" }, description: { value: "texte" },
+      activities: { a: { ...fang.system.activities.a, name: "Attaque", range: { value: "1.5", units: "m" } } } },
+    effects: [{ ...fang.effects[0], name: "Ombre", description: "texte", system: { changes: [{ _id: "c2", key: "speed", type: "add", value: "-1.5" }] } }] };
+  const system = (item, changes) => ({ ...item, system: { ...item.system, ...changes } });
+  const keeps = async (mine, original) => {
+    const t = table({ items: [mine] });
+    creature(t, [original]);
+    return keepsItsForm(t.npc, t.npc.items.get("fang"));
+  };
+
+  it("falls as its gear version: only its text, its language, its units or the translation's notes differ, or it was used", async () => {
+    const pairs = { text: [system(fang, { description: { value: "older text" } }), fang], notes: [{ ...fang, flags: { babele: { hasTranslation: false } } }, fang],
+      "translated since": [fang, translated], "translated then": [translated, fang], "translation reworded": [system(translated, { description: { value: "ancien" } }), translated],
+      used: [system(fang, { uses: { max: "1", spent: 1 } }), fang] };
+    for ( const [why, [mine, original]] of Object.entries(pairs) ) expect([why, await keeps(mine, original)]).toEqual([why, false]);
+  });
+
+  it("stays as it is when the GM changed it, translated or not", async () => {
+    for ( const base of [fang, translated] ) for ( const change of [{ name: "Grandfather's dagger" }, { img: "other.webp" }, system(base, { magicalBonus: 1 }), { effects: [] },
+      { effects: [{ ...base.effects[0], system: { changes: [{ _id: "c1", key: "speed", type: "add", value: "-10" }] } }] },
+      system(base, { range: { value: 30, long: 90, units: "ft" } }), system(base, { activities: { a: { ...base.system.activities.a, damage: { parts: [{ number: 2, denomination: 4 }] } } } })] ) {
+      expect([base.name, JSON.stringify(change).slice(0, 60), await keeps({ ...base, ...change }, base)]).toEqual([base.name, JSON.stringify(change).slice(0, 60), true]);
+    }
+  });
+});
+
+describe("stacks, translation apart", () => {
+  const noted = { flags: { babele: { translated: true, hasTranslation: true, originalName: "Potion", lang: "fr" } } };
+  it("a potion joins the same one, whatever the translation module noted or the units; another text keeps them apart", async () => {
+    const heavy = (p, weight) => ({ ...p, system: { ...p.system, weight } });
+    const t = table({ items: [{ ...heavy(potion("a", "plain"), { value: 0.5, units: "kg" }), ...noted }, { ...potion("b", "custom"), ...noted }],
+      owned: [heavy(potion("c", "plain"), { value: 1, units: "lb" })] });
+    await t.give("a", 1);
+    await t.give("b", 1);
+    expect(held(t.pc)).toEqual([["Potion", "custom", 1], ["Potion", "plain", 2]]);
+  });
+});
+
+describe("an NPC takes back one of its own", () => {
+  const own = { ...cane, flags: {} };
+  const marks = t => t.npc.items.map(i => [i.name, i.system.quantity, i.getFlag("dnd5e", "gear")?.preserve ?? false]);
+  for ( const how of ["given back", "stolen back"] ) it(`${how}: on its line, marked so that its corpse gives both as they are`, async () => {
+    const t = table({ items: [own] });
+    await t.give("cane", 1);
+    const id = t.pc.items.contents[0].id;
+    if ( how === "given back" ) await moveItem(t.pc, t.npc, id, 1);
+    else await transfer(t.pc, t.npc, { itemIds: [id] });
+    expect(marks(t)).toEqual([["Cane", 2, true]]);
+  });
+
+  it("the creature's own weapon: its line is not marked, its gear version leaves", async () => {
+    const t = table({ items: [own] });
+    creature(t, [own]);
+    await t.give("cane", 1);
+    await moveItem(t.pc, t.npc, t.pc.items.contents[0].id, 1);
+    expect(marks(t)).toEqual([["Cane", 2, false]]);
   });
 });
 
