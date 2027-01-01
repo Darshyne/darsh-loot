@@ -6,7 +6,7 @@
  *  4. unlocked through the menu: the slab moves alone (its image still follows it); locked again through the menu;
  *  5. the slab and the area dragged together (one update): the origin and the image move once, not twice;
  *  6. the slab sent to the upper level takes the area, the origin and the image there; an UNLOCKED trap's trigger too (TRP-12);
- *  7. a trapped door: moving its effect area moves its origin, moving the origin moves the area; the door never moves (TRP-85);
+ *  7. a trapped door: its effect area moves alone, moving the origin moves the area (TRP-219); the door never moves (TRP-85);
  *  8. a trap token moved: its named effect area follows, its own region stays under it;
  *  9. (review) the GM drags the slab, then ONE Ctrl+Z: the whole trap is back; only the GM's own move is in the undo history;
  * 10. (review) the origin image resized: the slab and the area do not move;
@@ -167,8 +167,8 @@ export default {
       await wait(1500);
       const b2 = { blast: rect(args.blast), darts: tile(args.darts), wall: wall() };
       return { b0, b1, b2 };`, setup);
-    ctx.expect(s7 && moved(s7.b0.darts, s7.b1.darts, 0, 200) && moved(s7.b1.blast, s7.b2.blast, 100, 0),
-      `the door's effect area and origin follow each other (${JSON.stringify(s7)})`);
+    ctx.expect(s7 && moved(s7.b0.darts, s7.b1.darts, 0, 0) && moved(s7.b0.blast, s7.b1.blast, 0, 200) && moved(s7.b1.blast, s7.b2.blast, 100, 0),
+      `the door's effect area moves alone, and follows its origin (${JSON.stringify(s7)})`);
     ctx.expect(s7 && (JSON.stringify(s7.b0.wall) === JSON.stringify(s7.b2.wall)), "the door never moves (TRP-85)");
 
     // 8. The trap token.

@@ -4,7 +4,7 @@
  *  2. saved: a region on that square; opened again it is still that template, at that place;
  *  3. on the player's step: the trap's own square does nothing, the tile sets it off;
  *  4. another template chosen, « Edit the region »: laid on the scene, edited alone; « Cancel » gives the tile back, still that template;
- *  5. the banner: grouped, the tile moved takes the trap along; ungrouped from the banner, it moves alone; the window says the same;
+ *  5. the banner: grouped, the trap moved takes the tile along, the tile moves alone (TRP-216), and the tooltip says so; ungrouped from the banner, the trap leaves it; the window says the same;
  *  6. a door's trap: no « Ungroup » on the banner (TRP-175).
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
@@ -81,15 +81,16 @@ export default {
     const grouped = await gm(`app().setPosition({ top: 10, left: (innerWidth - 640) / 2 }); await wait(300); await byHand(); const first = group();
       const spot = bar().querySelector(".dlo-scene-edit-group button").getBoundingClientRect(), onTop = !!document.elementFromPoint(spot.x + (spot.width / 2), spot.y + (spot.height / 2))?.closest(".dlo-scene-edit-group button"); const words = ["StateLinked", "UnlockShort", "StateFree", "LockShort"].map(k => text("TrapEditor.Lock." + k));
       const move = async dx => { const r = tile(), [shape] = r.toObject().shapes, before = trap()._source.x; await r.update({ shapes: [{ ...shape, x: shape.x + dx }] }); await wait(1200); return trap()._source.x - before; };
-      const together = await move(100); bar().querySelector(".dlo-scene-edit-group button").click(); await until(() => group()?.state !== first.state, 4000); await wait(300);
-      const second = group(), linked = settings().linked, alone = await move(100); await done(); app().changeTab("advanced", "view"); await wait(200);
+      const lead = async dx => { const was = tile().toObject().shapes[0].x; await trap().update({ x: trap()._source.x + dx }); await wait(1200); return tile().toObject().shapes[0].x - was; };
+      const tip = bar().querySelector(".dlo-scene-edit-group button").dataset.tooltip, alone = await move(100), together = await lead(100); bar().querySelector(".dlo-scene-edit-group button").click(); await until(() => group()?.state !== first.state, 4000); await wait(300);
+      const second = group(), linked = settings().linked, left = await lead(100); await done(); app().changeTab("advanced", "view"); await wait(200);
       const window = el('[data-action="lock"]').textContent.trim(); await click('[data-action="cancel"]', 1200);
-      return { first, onTop, words, together, second, linked, alone, window, wanted: text("TrapEditor.Lock.Lock"), back: [box(tile()), trap()._source.x] };`);
+      return { first, onTop, words, together, second, linked, alone, left, tip, tipWanted: text("TrapEditor.Lock.TipToken"), window, wanted: text("TrapEditor.Lock.Lock"), back: [box(tile()), trap()._source.x] };`);
     ctx.log(`grouped: ${show(grouped)}`);
     ctx.expect(grouped?.onTop, "the banner's button is above the window folded in the same place");
-    ctx.expect(grouped?.first?.state === grouped?.words[0] && grouped.first.label === grouped.words[1] && grouped.together === 100, "the banner: grouped, its button ungroups; the trap follows the tile");
-    ctx.expect(grouped?.second?.state === grouped?.words[2] && grouped.second.label === grouped.words[3] && grouped.linked === false && grouped.alone === 0 && grouped.window === grouped.wanted,
-      "ungrouped from the banner: the tile moves alone, the window's button says « Group »");
+    ctx.expect(grouped?.first?.state === grouped?.words[0] && grouped.first.label === grouped.words[1] && grouped.together === 100 && grouped.alone === 0 && grouped.tip === grouped.tipWanted, "the banner: grouped, its button ungroups; the tile follows the trap, never the other way, and its tooltip says so");
+    ctx.expect(grouped?.second?.state === grouped?.words[2] && grouped.second.label === grouped.words[3] && grouped.linked === false && grouped.left === 0 && grouped.window === grouped.wanted,
+      "ungrouped from the banner: the trap leaves the tile, the window's button says « Group »");
     ctx.expect(grouped?.back.join() === "400,500,100,100,400", "« Cancel »: both back in place");
 
     // 6. A door.
