@@ -10,7 +10,7 @@ export const levelsOf = doc => { const levels = doc?.level ? [doc.level] : [...(
 
 export const onToken = token => ({ box: around(tokenBox(token)), levels: levelsOf(token), elevation: token.elevation ?? 0 });
 
-/** A region as its shape: its outlines, holes included. Shown over its floor, and over whoever stands on it. */
+/** A region as its shape: its outlines, holes included. Shown over its floor, and over whoever is in `standing`. */
 export function inRegion(region, from, standing) {
   const clip = [], add = node => clip.push({ points: [...node.polygon.points], hole: node.isHole });
   // An outline, its holes at once (a hole is cut in what was drawn just before it), then what lies inside those.
@@ -35,7 +35,7 @@ export function seen({ box: { x, y, width, height }, clip, creature }) {
   return false;
 }
 
-/** The visual on its place, among the tokens and above them, cut to the zone's shape. */
+/** The visual on its place, cut to the zone's shape: above the tokens, or beneath them (`under`). */
 export function drawn(texture, place) {
   const box = new PIXI.Container(), look = layOn(place.clip ? { ...place, cut: true } : place, texture);
   const sprite = box.addChild(new PIXI.Sprite(texture));
@@ -58,6 +58,6 @@ export function drawn(texture, place) {
   }
   box.eventMode = "none";
   box.elevation = Math.max(place.elevation, canvas.level?.elevation?.bottom ?? -Infinity);   // never under the floor of the level shown
-  box.sortLayer = canvas.primary.constructor.SORT_LAYERS.TOKENS + 1;
+  box.sortLayer = canvas.primary.constructor.SORT_LAYERS.TOKENS + (place.under ? -1 : 1);
   return canvas.primary.addChild(box);
 }

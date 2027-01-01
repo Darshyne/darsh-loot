@@ -54,6 +54,8 @@ export default {
       ctx.expect(r.visuals.length === 2 && at(TRAP)?.x === 550 && at(TRAP)?.y === 550 && !at(TRAP).cut && at(ZONE)?.cut && at(ZONE)?.y === 750, `${who}: on the trap, and in its zone cut to its shape`);
       ctx.expect(r.visuals.every(v => v.shown) && (r.sounds.length === 2) && !r.once, `${who}: both shown, two sounds, none played once besides`);
     }
+    for ( const [who, r] of await both(`canvas.primary.sortChildren(); const at = c => canvas.primary.children.indexOf(c), boxes = canvas.primary.children.filter(c => c.look);
+      return { zone: at(boxes.find(c => c.mask)), trap: at(boxes.find(c => !c.mask)), hero: at(scene.tokens.get(args.hero).object.mesh) };`) ) ctx.expect(r.zone >= 0 && r.zone < r.hero && r.hero < r.trap, `${who}: in the zone beneath the tokens, on the trap above them`);
     await new Promise(r => setTimeout(r, 6000));
     for ( const [who, r] of await both("return now();") ) ctx.expect(r.visuals.length === 2 && r.sounds.length === 2, `${who}: still there seconds later`);
 

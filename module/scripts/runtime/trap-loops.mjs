@@ -3,7 +3,7 @@
  * nor written: each client reads the trap's settings and its state, so one that reloads, or that joins, finds them again.
  *
  * The visuals: on the trap, and in its zone when it has one that does not depend on who set it off (a drawn one, or its attack's own with a
- * direction of its own); else the zone's is played once at each strike (runtime/trap-effects.mjs). A player sees them where they see the scene.
+ * direction of its own), there beneath the tokens, or it would hide them for as long as it lasts; else the zone's is played once at each strike (runtime/trap-effects.mjs). A player sees them where they see the scene.
  * The sounds come from the trap, as an ambient sound of Foundry's: fading with the distance, muffled behind a wall, at the volume the user
  * gives to ambient sounds. As for those: a GM with no token in hand hears none, nor does a player none of whose tokens sees on a scene with
  * token vision; nor a client whose canvas is switched off.
@@ -82,7 +82,7 @@ function wanted(token) {
   const s = token._source, key = JSON.stringify([near, trap, zone, hide, s.x, s.y, s.width, s.height, s.elevation, s.level, area?.polygons.map(p => p.points), area?._source.levels, area?._source.elevation]);
   const start = parts => {
     if ( near && trap.visual && !hide ) parts.push(startVisual(trap.visual, onToken(token)));
-    if ( area ) parts.push(startVisual(zone.visual, inRegion(area, tokenBox(token), [token])));
+    if ( area ) parts.push(startVisual(zone.visual, { ...inRegion(area, tokenBox(token), []), under: true }));
     if ( near ) [...new Set([trap.sound, zone.sound].filter(Boolean))].forEach((src, i) => parts.push(startSound(src, token, i)));
   };
   return { key, start };
