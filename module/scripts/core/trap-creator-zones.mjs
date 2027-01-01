@@ -28,6 +28,7 @@ const rotationsOf = id => rotationsFor(id, [0, 1, 2, 3]);
 export function setZone(zones, field, value) {
   const [, part, what] = /^(trigger|hits)(Length|Turn)?$/.exec(field) ?? [];
   if ( !part ) return null;
+  if ( zones.kept?.[part] === "later" ) return zones;   // never written over by this version
   if ( !what && (value === "kept") ) return (zones.kept?.[part] && (zones[part].id !== value)) ? { ...zones, [part]: { id: value, rotation: 0, length: null } } : zones;
   const now = zones[part], layout = shapesFor(part).find(l => l.id === (what ? now.id : value));
   let next = now;

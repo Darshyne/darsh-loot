@@ -32,6 +32,9 @@ function setFrom(state, value) {
   return ((value === "new") && state.was) ? startCreator({ name: (state.name === state.proposed) ? "" : state.name, folder: state.folder, img: state.first }) : { ...state, from: value };
 }
 
+/** « — Choose — » again: still a copy, of none yet. */
+export const withoutSource = state => (state.was ? { ...setFrom(state, "new"), from: "copy" } : state);
+
 /** One field typed or chosen: the trap's own (`name`, `img`), a shape's, its discovery's, else the simple form's. An unknown field or kind changes nothing. */
 export function setCreatorValue(state, field, value) {
   if ( (field === "name") || (field === "img") ) return { ...state, [field]: String(value ?? "") };

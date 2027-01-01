@@ -2608,7 +2608,9 @@
         "Other": "Une autre forme ? Posez le piège, dessinez la zone depuis sa fenêtre, puis « Enregistrer ces zones dans l’acteur ». Sur une scène sans cases carrées, certaines formes ne peuvent pas être posées : un message vous le dira.",
         "KeptDrawn": "Sa zone dessinée",
         "KeptAttack": "La zone de son attaque",
-        "KeptHint": "Gardée telle quelle. Elle n'est pas dessinée ici : vous la verrez sur la scène."
+        "KeptLater": "Ses zones actuelles",
+        "KeptHint": "Gardée telle quelle. Elle n'est pas dessinée ici : vous la verrez sur la scène.",
+        "KeptLaterHint": "Ces zones viennent d'une version plus récente du module. Elles sont gardées telles quelles : mettez le module à jour pour les changer."
       },
       "Spot": {
         "Ask": "Comment le repérer et le désamorcer ?",
@@ -2675,7 +2677,7 @@
         "hitsKept": "toute créature dans sa zone est frappée :",
         "hitsAttack": "toute créature dans la zone de son attaque est frappée :",
         "sheet": "{what}.",
-        "sheetMore": "{what}, et plus sur sa fiche.",
+        "sheetMore": "{what}. Le reste est sur sa fiche.",
         "sheetEmpty": "Sa fiche ne lance rien.",
         "disarmArcana": "Arcanes DD {dc} pour le désamorcer."
       },
@@ -2691,7 +2693,7 @@
         "No": "Continuer le piège"
       },
       "Done": "« {name} » est créé dans le dossier « {folder} » : glissez-le sur une scène pour le poser.",
-      "AlreadyOpen": "Un piège est déjà ouvert dans cette fenêtre : terminez-le ou fermez-la d'abord. Votre nouvelle demande n'a pas été reprise.",
+      "AlreadyOpen": "Un piège est déjà ouvert dans cette fenêtre. Terminez-le ou fermez la fenêtre, puis recommencez.",
       "Failed": "Le piège n'a pas été créé. Rien n'est perdu : réessayez, ou regardez la console (F12).",
       "Start": {
         "Ask": "D'où part votre piège ?",
@@ -2713,7 +2715,8 @@
         "Lead": "Ce piège en fait plus que les réglages simples : ses jets et ses dégâts sont sur sa fiche.",
         "Short": "Réglé sur sa fiche",
         "Later": "Ils sont copiés tels quels. Une fois le piège créé, ouvrez sa fiche pour les changer.",
-        "Now": "Ils se changent sur sa fiche, qui enregistre aussitôt."
+        "Now": "Ils se changent sur sa fiche, qui enregistre aussitôt.",
+        "Grown": "Ce piège a changé entre-temps : sa fiche en fait maintenant plus que les réglages simples. Vos changements sur « Ce qu'il fait » n'ont pas pu être gardés ; les autres le sont."
       },
       "Edit": {
         "Entry": "Modifier le piège",
@@ -2723,9 +2726,10 @@
         "Lead": "Relisez, corrigez au besoin. Rien n'est changé avant « Enregistrer ».",
         "Save": "Enregistrer",
         "Later": "Les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
-        "PlacedNone": "Aucun piège de ce type n'est posé : vos prochaines poses auront ces réglages.",
-        "PlacedOne": "Un piège de ce type est déjà posé : ses jets et ses dégâts suivront, sauf s'il a été changé à part. Son nom, son image, ses zones et ses DD ne changent pas.",
-        "PlacedMany": "{n} pièges de ce type sont déjà posés : leurs jets et leurs dégâts suivront, sauf ceux changés à part. Leur nom, leur image, leurs zones et leurs DD ne changent pas.",
+        "PlacedNone": "Aucun piège de ce type n'est posé : ceux que vous poserez auront ces réglages.",
+        "PlacedOne": "Un piège de ce type est déjà posé : ses jets, ses dégâts et le nom de son attaque suivront, sauf s'il a été changé à part. Le nom de son pion, son image, ses zones et ses DD pour le repérer et le désamorcer ne changent pas.",
+        "PlacedMany": "{n} pièges de ce type sont déjà posés : leurs jets, leurs dégâts et le nom de leur attaque suivront, sauf ceux changés à part. Le nom de leur pion, leur image, leurs zones et leurs DD pour les repérer et les désamorcer ne changent pas.",
+        "Same": "Rien n'a été changé : « {name} » reste comme il était.",
         "Done": "« {name} » est modifié.",
         "Failed": "Le piège n'a pas été modifié. Vos choix sont toujours là : réessayez, ou regardez la console (F12).",
         "LeaveTitle": "Abandonner ces changements ?",

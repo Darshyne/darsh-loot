@@ -2608,7 +2608,9 @@
         "Other": "Another shape? Place the trap, draw the zone from its window, then « Save these zones to the actor ». On a scene without square spaces, some shapes cannot be placed: a message will tell you.",
         "KeptDrawn": "Its drawn zone",
         "KeptAttack": "Its attack's own area",
-        "KeptHint": "Kept as it is. It is not drawn here: you will see it on the scene."
+        "KeptLater": "Its current zones",
+        "KeptHint": "Kept as it is. It is not drawn here: you will see it on the scene.",
+        "KeptLaterHint": "These zones come from a later version of the module. They are kept as they are: update the module to change them."
       },
       "Spot": {
         "Ask": "Can it be spotted and disarmed?",
@@ -2675,7 +2677,7 @@
         "hitsKept": "every creature in its zone is struck:",
         "hitsAttack": "every creature in its attack's area is struck:",
         "sheet": "{what}.",
-        "sheetMore": "{what}, and more on its sheet.",
+        "sheetMore": "{what}. The rest is on its sheet.",
         "sheetEmpty": "Its sheet launches nothing.",
         "disarmArcana": "Arcana DC {dc} to disarm it."
       },
@@ -2691,7 +2693,7 @@
         "No": "Go on with the trap"
       },
       "Done": "\"{name}\" is created in the folder \"{folder}\": drag it onto a scene to place it.",
-      "AlreadyOpen": "A trap is already open in this window: finish it or close it first. Your new request was not taken over.",
+      "AlreadyOpen": "A trap is already open in this window. Finish it or close the window, then try again.",
       "Failed": "The trap was not created. Nothing is lost: try again, or look at the console (F12).",
       "Start": {
         "Ask": "What does your trap start from?",
@@ -2713,7 +2715,8 @@
         "Lead": "This trap does more than the simple settings: its rolls and damage are on its sheet.",
         "Short": "Set on its sheet",
         "Later": "They are copied as they are. Once the trap is created, open its sheet to change them.",
-        "Now": "They are changed on its sheet, which saves at once."
+        "Now": "They are changed on its sheet, which saves at once.",
+        "Grown": "This trap has changed in the meantime: its sheet now does more than the simple settings. Your changes to \"What it does\" could not be kept; the others are."
       },
       "Edit": {
         "Entry": "Edit the trap",
@@ -2724,8 +2727,9 @@
         "Save": "Save",
         "Later": "The rarer settings (acting each round, being destroyed, magical trap, size and height) are changed in the trap's own window, once placed.",
         "PlacedNone": "No trap of this kind is placed: the next ones you place will have these settings.",
-        "PlacedOne": "One trap of this kind is already placed: its rolls and damage will follow, unless it was changed on its own. Its name, image, zones and DCs do not change.",
-        "PlacedMany": "{n} traps of this kind are already placed: their rolls and damage will follow, unless changed on their own. Their name, image, zones and DCs do not change.",
+        "PlacedOne": "One trap of this kind is already placed: its rolls, its damage and its attack's name will follow, unless it was changed on its own. Its token's name, its image, its zones and the DCs to spot and disarm it do not change.",
+        "PlacedMany": "{n} traps of this kind are already placed: their rolls, their damage and their attack's name will follow, unless changed on their own. Their tokens' names, their images, their zones and the DCs to spot and disarm them do not change.",
+        "Same": "Nothing was changed: \"{name}\" stays as it was.",
         "Done": "\"{name}\" is changed.",
         "Failed": "The trap was not changed. Your choices are still there: try again, or look at the console (F12).",
         "LeaveTitle": "Give up these changes?",

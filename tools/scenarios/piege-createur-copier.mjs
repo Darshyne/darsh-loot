@@ -32,14 +32,17 @@ export default {
     if ( !set ) return;
     const gm = (code, extra) => set.gm(LOCAL + code, extra);
 
-    const mine = await gm(`
+    // In two calls: the bridge gives up after 10 s.
+    const from = await gm(`
       await open({ name: "DAS copy source" }); await next(); await next(); await type('[name="dc"]', "15"); await next(); await next(); await press('[data-value="line"]'); await next(); await type('[name="spotDc"]', "17"); await next(); await next(); await gone();
-      const a = await until(() => game.actors.getName("DAS copy source")), before = JSON.stringify(a.toObject());
+      const a = await until(() => game.actors.getName("DAS copy source")); return a?.uuid;`);
+    const mine = await gm(`
+      const a = fromUuidSync(args.from), before = JSON.stringify(a.toObject());
       await open({}); await press('[data-value="copy"]'); const waiting = state(); await type('[name="source"]', a.uuid); await until(() => TrapCreator.instance.draft.source); await wait(400);
       const chosen = { ...state(), name: TrapCreator.instance.draft.name, hits: TrapCreator.instance.draft.zones.hits.id, focus: document.activeElement?.name };
       await goTo("strike"); const dc = el('[name="dc"]').value; await type('[name="dc"]', "18"); await type('[name="condition"]', "prone"); await goTo("hits"); await press('[data-field="hitsTurn"]'); await goTo("spot"); await type('[name="disarmDc"]', "9"); await goTo("check"); await next(); await gone();
       const b = await until(() => game.actors.getName("DAS copy source 2")), v = simpleTrapOf(b)?.values;
-      return { a: a.uuid, b: b?.uuid, waiting, chosen, dc, same: JSON.stringify(a.toObject()) === before, made: { dc: v?.dc, condition: v?.condition, spot: own(b).hidden.dc, disarm: own(b).disarmDc, rotation: own(b).zones.pieces[0].layout.rotation, folder: !!b.folder?.getFlag(L, "trapActors"), items: b.items.size, effects: b.items.contents[0].effects.size } };`);
+      return { a: a.uuid, b: b?.uuid, waiting, chosen, dc, same: JSON.stringify(a.toObject()) === before, made: { dc: v?.dc, condition: v?.condition, spot: own(b).hidden.dc, disarm: own(b).disarmDc, rotation: own(b).zones.pieces[0].layout.rotation, folder: !!b.folder?.getFlag(L, "trapActors"), items: b.items.size, effects: b.items.contents[0].effects.size } };`, { from });
     ctx.log(`mine: ${JSON.stringify(mine)}`);
     ctx.expect(mine?.waiting.blocked && mine.waiting.why && mine.chosen.closed === 0 && mine.chosen.steps === 7 && !mine.chosen.blocked && mine.chosen.name === "DAS copy source 2" && mine.chosen.hits === "line" && mine.dc === "15" && mine.chosen.focus === "source",
       "« Copy a trap »: « Next » waits for one; chosen, every screen is filled and open, under a free name");
@@ -55,15 +58,15 @@ export default {
       const a = await until(() => game.actors.getName("DAS copy darts")), original = await fromUuid(uuid);
       const placed = await drop("Actor", a.uuid, 850, 450); await wait(800); const t = placed.token?.getFlag(L, "trap");
       const straight = await drop("Actor", uuid, 1250, 450); await wait(800); const s = straight.token?.getFlag(L, "trap"), other = straight.token?.actorId;
-      const out = { groups, sheet, read, a: a?.uuid, made: game.actors.size - n, items: [a.items.size, original.items.size], dc: [t?.hidden.skill, t?.hidden.dc, t?.disarmDc, t?.effectOn], straight: [s?.hidden.skill, s?.hidden.dc, s?.disarmDc, s?.effectOn], apart: other !== a.id };
+      const out = { groups, sheet, read, locked: game.modules.get(L).api.openTrapCreator({ actor: straight.token.baseActor }) === null, a: a?.uuid, made: game.actors.size - n, items: [a.items.size, original.items.size], dc: [t?.hidden.skill, t?.hidden.dc, t?.disarmDc, t?.effectOn], straight: [s?.hidden.skill, s?.hidden.dc, s?.disarmDc, s?.effectOn], apart: other !== a.id };
       await placed.token?.delete({ isUndo: true }); await straight.token?.delete({ isUndo: true }); if ( other !== a.id && game.actors.size - n > 1 ) await game.actors.get(other)?.delete(); return out;`);
     ctx.log(`dmg: ${JSON.stringify(dmg)}`);
     if ( dmg?.missing ) ctx.log("DMG not installed: its copy not checked");
     else {
       ctx.expect(dmg?.groups === 2 && dmg.sheet.lines > 0 && !dmg.sheet.form && !dmg.sheet.open && dmg.sheet.say.length > 40 && dmg.items[0] === dmg.items[1], "a DMG trap: what its sheet launches is listed, copied as it is");
-      ctx.expect(dmg?.dc[1] === 19 && dmg.straight[1] !== 19 && String(dmg.straight[1]) === dmg.read[1] && dmg.read[0] === dmg.straight[0] && (dmg.dc[2] ?? 1) === (dmg.straight[2] ?? 1) && dmg.dc[3] === dmg.straight[3] && dmg.apart,
+      ctx.expect(dmg?.dc[1] === 19 && dmg.straight[1] !== 19 && String(dmg.straight[1]) === dmg.read[1] && dmg.read[0] === dmg.straight[0] && (dmg.dc[2] ?? 1) === (dmg.straight[2] ?? 1) && dmg.dc[3] === dmg.straight[3] && dmg.apart && dmg.locked,
         // No DC to disarm it: null in the copy, 1 as read from the texts; both always succeed.
-        "the DCs shown are the original's; the one chosen is the placed copy's; the original dropped is another trap, unchanged");
+        "the DCs shown are the original's; the one chosen is the placed copy's; the original dropped is another trap, unchanged, and not one to change here");
     }
 
     const edit = await gm(`

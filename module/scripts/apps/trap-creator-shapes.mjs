@@ -30,11 +30,11 @@ function cardOf(layout, now) {
 export function shapesContext(zones, part) {
   if ( !zones[part] ) return null;
   const now = zones[part], layouts = shapesFor(part), { rotates, length } = layouts.find(l => l.id === now.id) ?? {};
-  const kept = zones.kept?.[part] ? [{ id: "kept", on: now.id === "kept", label: keptName(zones, part), own: true }] : [];
+  const later = zones.kept?.[part] === "later", kept = zones.kept?.[part] ? [{ id: "kept", on: now.id === "kept", label: keptName(zones, part), own: true }] : [];
   const lengths = length && Object.fromEntries(Array.from({ length: length.max - length.min + 1 }, (_, k) => [length.min + k, String(length.min + k)]));
-  return { part, cards: [...kept, ...layouts.map(l => cardOf(l, now))], rotates, lengths, length: now.length, unit: length ? loc(LENGTH_UNITS[now.id]) : "",
+  return { part, cards: [...kept, ...(later ? [] : layouts.map(l => cardOf(l, now)))], rotates, lengths, length: now.length, unit: length ? loc(LENGTH_UNITS[now.id]) : "",
     turned: loc((now.id === "tile") ? "TrapCreator.Shape.TurnsAround" : "TrapCreator.Shape.Turns"),
-    still: (rotates || length) ? "" : loc((now.id === "kept") ? "TrapCreator.Shape.KeptHint" : (now.id === "opener") ? "TrapCreator.Shape.openerHint" : "TrapCreator.Shape.Still") };
+    still: (rotates || length) ? "" : loc(later ? "TrapCreator.Shape.KeptLaterHint" : (now.id === "kept") ? "TrapCreator.Shape.KeptHint" : (now.id === "opener") ? "TrapCreator.Shape.openerHint" : "TrapCreator.Shape.Still") };
 }
 
 /** The small grid, each zone from the screen that asks for it on. */

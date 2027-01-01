@@ -1,10 +1,9 @@
 /** TRP-207, TRP-208: the first screen of the « Create a trap » window (a new trap, or a copy), and its words when a trap is being changed. */
 import { loc } from "../shared.mjs";
-import { lockedTrapActor } from "../adapter/trap-sheet.mjs";
 
 const CARDS = [["new", "fa-solid fa-file-circle-plus", "TrapCreator.Start.New", "TrapCreator.Start.NewHint"], ["copy", "fa-solid fa-copy", "TrapCreator.Start.Copy", "TrapCreator.Start.CopyHint"]];
 /** What a part says of a zone no card draws. */
-const KEPT = { drawn: "TrapCreator.Shape.KeptDrawn", attack: "TrapCreator.Shape.KeptAttack" };
+const KEPT = { drawn: "TrapCreator.Shape.KeptDrawn", attack: "TrapCreator.Shape.KeptAttack", later: "TrapCreator.Shape.KeptLater" };
 
 export const keptName = (zones, part) => loc(KEPT[zones.kept[part]]);
 
@@ -21,8 +20,7 @@ export const startSaid = (state, sources) => ((state.from === "copy") ? [...sour
 /** The blow of a trap whose sheet the form does not hold: read, and the way to its sheet once it is the GM's own. */
 export function sheetContext(state, actor) {
   if ( !state.sheet ) return null;
-  const locked = actor ? lockedTrapActor(actor) : null;
-  return { lines: state.sheet, open: !!actor && !locked, hint: loc(!actor ? "TrapCreator.Sheet.Later" : locked ? "TrapEditor.EditStrike.Copy" : "TrapCreator.Sheet.Now") };
+  return { lines: state.sheet, open: !!actor, hint: loc(actor ? "TrapCreator.Sheet.Now" : "TrapCreator.Sheet.Later") };
 }
 
 /** What a change does not reach, said before it is saved. */

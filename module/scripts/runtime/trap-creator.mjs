@@ -12,7 +12,8 @@
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { chosenTrap } from "../core/trap-creator.mjs";
-import { copyTrap, isTrapNpc, saveTrap } from "../adapter/trap-source.mjs";
+import { changesOf } from "../core/trap-creator-source.mjs";
+import { copyTrap, isTrapToEdit, saveTrap } from "../adapter/trap-source.mjs";
 import { createSimpleTrap } from "../adapter/simple-trap.mjs";
 import { TrapCreator } from "../apps/trap-creator.mjs";
 import { folderName } from "../apps/trap-creator-context.mjs";
@@ -41,7 +42,7 @@ async function saveEdited(state) {
   log.info(`trap creator: ${actor.uuid} changed`);
   return actor;
 }
-const tellSaved = actor => ui.notifications.info(loc("TrapCreator.Edit.Done", { name: foundry.utils.escapeHTML(actor.name) }));
+const tellSaved = (actor, place, state) => ui.notifications.info(loc(Object.values(changesOf(state)).some(Boolean) ? "TrapCreator.Edit.Done" : "TrapCreator.Edit.Same", { name: foundry.utils.escapeHTML(actor.name) }));
 
 /** Where the trap is, for a GM who did not place it. */
 const tellDone = actor => ui.notifications.info(loc("TrapCreator.Done", { name: foundry.utils.escapeHTML(actor.name), folder: foundry.utils.escapeHTML(actor.folder?.name ?? folderName(null)) }));
@@ -60,15 +61,15 @@ const whenMade = (actor, place) => afterCreate(actor, place).catch(err => log.er
 /**
  * Opens the window, or brings forward the one already open.
  * @param {{ name?: string, folder?: string|null, actor?: Actor|string }} [given]  what was typed in the core's dialog; or `actor`, a trap actor of this
- *   world (or its uuid) to change
+ *   world (or its uuid) to change; not a premium trap's shared copy, nor the « Simple trap » model
  * @returns {TrapCreator|null}  null for a player, or for an actor that is not one
  */
 export function openTrapCreator({ name, folder, actor }={}) {
   if ( !game.user.isGM ) return null;
   if ( actor ) {
     const editing = (typeof actor === "string") ? fromUuidSync(actor, { strict: false }) : actor;
-    if ( isTrapNpc(editing) ) return TrapCreator.show({ make: saveEdited, done: tellSaved, noScene, editing });
-    log.warn("trap creator: not a trap actor of this world:", editing?.uuid ?? actor);
+    if ( isTrapToEdit(editing) ) return TrapCreator.show({ make: saveEdited, done: tellSaved, noScene, editing });
+    log.warn("trap creator: not a trap actor that can be changed here:", editing?.uuid ?? actor);
     return null;
   }
   return TrapCreator.show({ make: makeTrap, done: whenMade, noScene, given: { name, folder: actorFolder(folder) } });
@@ -114,10 +115,10 @@ export function addTrapLine(app, element) {
 
 /** `getActorContextOptions`: « Edit the trap ». */
 export function addEditEntry(app, options) {
-  if ( app?.documentName && (app.documentName !== "Actor") ) return;
+  if ( app?.collection !== game.actors ) return;   // the core asks for a compendium's window too
   const actorOf = li => game.actors.get(li.closest("[data-entry-id]")?.dataset.entryId);
   options.push({ label: "DLO.TrapCreator.Edit.Entry", icon: '<i class="fa-solid fa-pen-to-square"></i>',
-    visible: li => { const actor = actorOf(li); return game.user.isGM && isTrapNpc(actor) && actor.canUserModify(game.user, "update"); },
+    visible: li => { const actor = actorOf(li); return game.user.isGM && isTrapToEdit(actor) && actor.canUserModify(game.user, "update"); },
     onClick: (event, li) => openTrapCreator({ actor: actorOf(li) }) });
 }
 

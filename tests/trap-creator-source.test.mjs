@@ -1,8 +1,8 @@
 /** TRP-207, TRP-208: a trap copied or changed in the « Create a trap » window — what is read of it, what is kept, and that only what changed is written. */
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installFakeFoundry } from "./fake-foundry.mjs";
-import { chosenTrap, sayTrap, setCreatorValue, startCreator, stepProblem, stepsOf } from "../module/scripts/core/trap-creator.mjs";
-import { changesOf, editedSettings, fromTrap, readSpot, readZones } from "../module/scripts/core/trap-creator-source.mjs";
+import { chosenTrap, sayTrap, setCreatorValue, startCreator, stepProblem, stepsOf, withoutSource } from "../module/scripts/core/trap-creator.mjs";
+import { changesOf, editedSettings, fromTrap, readSpot, readZones, rebase } from "../module/scripts/core/trap-creator-source.mjs";
 import { carriedZones, storedZones } from "../module/scripts/core/trap-definition.mjs";
 import { isDuplicate, MODEL_VALUES } from "../module/scripts/core/simple-trap-model.mjs";
 
@@ -25,7 +25,8 @@ describe("what is read of a trap", () => {
     expect(stepsOf(s).every(step => !stepProblem(step, s, ids))).toBe(true);
   });
   it("another one chosen afterwards takes its place, its name too", () => {
-    expect(fromTrap(source({ name: "Darts" }), { state: copy(), names: [] }).name).toBe("Darts 2");
+    expect(fromTrap(source({ name: "Darts" }), { state: copy(), names: ["Darts"] }).name).toBe("Darts 2");
+    expect(fromTrap(source({ name: "Darts" }), { state: copy(), names: ["Pit"] }).name).toBe("Darts");   // free in this world: a compendium's
   });
   it("whom it hits without a zone is what its drop would do", () => {
     const hits = (trap, area) => readZones({ ...trap }, area).hits.id;
@@ -35,6 +36,15 @@ describe("what is read of a trap", () => {
   it("a zone drawn by hand is named, never lost for a card", () => {
     const z = readZones({ zones: storedZones([DRAWN]) }, false);
     expect([z.trigger.id, z.hits.id, z.kept]).toEqual(["kept", "kept", { trigger: "drawn", hits: "drawn" }]);
+  });
+  it("zones of a later version, or one piece it added: both parts are kept, no other can be chosen, none is ever written", () => {
+    for ( const zones of [{ version: 9, pieces: [LINE] }, { version: 1, pieces: [LINE, { role: "alarm", shapes: [] }] }] ) {
+      const s = copy({ trap: settings({ zones }) }, { edit: true });
+      expect([s.zones.trigger.id, s.zones.hits.id, s.zones.kept]).toEqual(["kept", "kept", { trigger: "later", hits: "later" }]);
+      expect(set(s, { hits: "cross", trigger: "single", hitsLength: "3" })).toEqual(s);
+      expect("zones" in editedSettings(set(s, { spotDc: "18", hits: "cross" }))).toBe(false);
+      expect(chosenTrap(set(s, { spotDc: "18" })).zones).toEqual(zones);
+    }
   });
   it("a magical trap stays one, and its skill is not offered to others", () => {
     const spot = readSpot(settings({ disarmCheck: "arc", hidden: { skill: "arc", dc: 13 } }));
@@ -78,6 +88,10 @@ describe("the copy's settings", () => {
     expect([s.zones.hits.id, chosenTrap(s).effectOn, chosenTrap(set(s, { hits: "opener" })).effectOn]).toEqual(["kept", undefined, "opener"]);
     expect(setCreatorValue(copy(), "hits", "kept").zones.hits.id).toBe("line");   // nothing to keep: no such card
   });
+  it("« — Choose — » again: a copy of none yet, the name typed stays", () => {
+    const none = withoutSource(set(copy(), { name: "Mine" }));
+    expect([none.from, none.source, none.was, none.name, stepProblem("start", none, ids).field]).toEqual(["copy", "", undefined, "Mine", "source"]);
+  });
   it("back to a new trap: nothing of the copy stays, the name typed does", () => {
     const back = setCreatorValue(copy(), "from", "new");
     expect([back.name, back.img, back.source, back.was, back.zones.hits.id]).toEqual(["", "plain.svg", "", undefined, "opener"]);
@@ -98,6 +112,39 @@ describe("a trap changed", () => {
     const zones = editedSettings(set(edit(), { hits: "single" }));
     expect([Object.keys(zones), zones.effectOn, zones.zones.pieces]).toEqual([["zones", "effectOn"], "cells", [TILE]]);
     expect(editedSettings(set(edit(), { hits: "single", trigger: "single" })).zones).toBe(null);
+  });
+});
+
+describe("the trap changed elsewhere while the window was open", () => {
+  const edit = over => copy(over, { edit: true });
+  const dart = { ...MODEL_VALUES, kind: "attack", bonus: "7", dc: "", formula: "2d4" };
+  it("nothing touched here: it is what it is now, and nothing is to be written", () => {
+    const now = source({ name: "Chasm", img: "n.webp", values: { ...MODEL_VALUES, dc: "19" }, trap: settings({ disarmDc: 20 }) }), { state, lost } = rebase(edit(), now);
+    expect([state.name, state.img, state.values.dc, state.spot.disarmDc, lost, Object.values(changesOf(state)).some(Boolean)]).toEqual(["Chasm", "n.webp", "19", "20", false, false]);
+  });
+  it("each field keeps whoever touched it; both did: the GM's, here", () => {
+    const now = source({ values: { ...MODEL_VALUES, dc: "15", formula: "4d6", half: false }, trap: settings({ disarmDc: 20, rearm: "gm", hidden: { enabled: true, skill: "inv", dc: 9, radius: 60 }, zones: storedZones([{ role: "trigger", layout: { id: "cross", rotation: 0, length: 1 } }, LINE]) }) });
+    const { state } = rebase(set(edit(), { dc: "18", spotDc: "17", hits: "single" }), now), saved = editedSettings(state);
+    expect(state.values).toMatchObject({ dc: "18", formula: "4d6", half: false });
+    expect(saved).toMatchObject({ disarmDc: 20, rearm: "gm", hidden: { dc: 17, radius: 60 }, effectOn: "cells" });
+    expect(saved.zones.pieces.map(p => [p.role, p.layout.id])).toEqual([["trigger", "cross"]]);
+  });
+  it("another kind of blow meanwhile: kept, unless the blow was changed here too, then it is the one read on the last screen", () => {
+    expect(rebase(set(edit(), { name: "Hole" }), source({ values: dart })).state).toMatchObject({ name: "Hole", values: { kind: "attack", bonus: "7" } });
+    expect(rebase(set(edit(), { dc: "18" }), source({ values: dart })).state.values).toMatchObject({ kind: "save", dc: "18", formula: "1d10" });
+  });
+  it("its sheet does more than the form now: lost only when the blow was changed here", () => {
+    const rich = source({ values: null, sheet: ["Darts"] });
+    expect([rebase(set(edit(), { dc: "18" }), rich).lost, rebase(set(edit(), { spotDc: "18" }), rich).lost]).toEqual([true, false]);
+    const { state } = rebase(set(edit(), { dc: "18", spotDc: "18" }), rich);
+    expect([state.sheet, changesOf(state).values, state.spot.spotDc]).toEqual([["Darts"], false, "18"]);
+  });
+  it("zones of a later version come meanwhile: the one chosen here is not written over them", () => {
+    const { state } = rebase(set(edit(), { hits: "cross" }), source({ trap: settings({ zones: { version: 9, pieces: [] } }) }));
+    expect([state.zones.hits.id, "zones" in editedSettings(state)]).toEqual(["kept", false]);
+  });
+  it("a copy keeps the name it was given", () => {
+    expect(rebase(copy(), source({ name: "Chasm" })).state.name).toBe("Pit 3");
   });
 });
 

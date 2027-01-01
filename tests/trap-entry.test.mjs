@@ -88,11 +88,11 @@ describe("the line", () => {
 });
 
 describe("« Edit the trap »", () => {
-  const actor = over => ({ documentName: "Actor", type: "npc", uuid: "Actor.a", id: "a", pack: null, system: { details: { type: { value: "custom", custom: "Trap" } } }, canUserModify: () => true, ...over });
+  const actor = over => ({ documentName: "Actor", type: "npc", uuid: "Actor.a", id: "a", pack: null, system: { details: { type: { value: "custom", custom: "Trap" } } }, flags: {}, items: [], getFlag: (_, key) => over?.flags?.[key], canUserModify: () => true, ...over });
   const entry = made => {
     const options = [];
     game.actors = new Map([["a", made]]);
-    addEditEntry({ documentName: "Actor" }, options);
+    addEditEntry({ collection: game.actors }, options);
     return options[0]?.visible({ closest: () => ({ dataset: { entryId: "a" } }) });
   };
   it("is offered to the GM on a trap actor only", () => {
@@ -103,9 +103,15 @@ describe("« Edit the trap »", () => {
     expect(entry(actor())).toBe(false);
     expect(openTrapCreator({ actor: actor() })).toBe(null);
   });
-  it("is not in another sidebar, and the window refuses what is not a trap of this world", () => {
+  it("is not offered on a premium trap's shared copy, nor on the « Simple trap » model: neither by the window's own API", () => {
+    for ( const flags of [{ trapCopy: true }, { simpleModel: true }] ) {
+      expect(entry(actor({ flags }))).toBe(false);
+      expect(openTrapCreator({ actor: actor({ flags }) })).toBe(null);
+    }
+  });
+  it("is not in another sidebar nor a compendium's window, and the window refuses what is not a trap of this world", () => {
     const options = [];
-    addEditEntry({ documentName: "Item" }, options);
+    for ( const collection of [new Map(), { documentName: "Actor", pack: "x.y" }] ) addEditEntry({ documentName: "Actor", collection }, options);
     expect(options).toEqual([]);
     expect([openTrapCreator({ actor: actor({ type: "character" }) }), openTrapCreator({ actor: actor({ pack: "x.y" }) })]).toEqual([null, null]);
   });
@@ -144,7 +150,7 @@ describe("the window", () => {
     fails = false;
     await submit(window);
     expect([make.mock.calls.length, window.rendered, TrapCreator.instance]).toEqual([2, false, null]);
-    expect(done.mock.calls).toEqual([["the actor", false]]);
+    expect(done.mock.calls).toEqual([["the actor", false, window.draft]]);
   });
   it("« Create and place »: made once, closed, then placed; nothing is made without a scene", async () => {
     done.mockClear();
@@ -155,6 +161,6 @@ describe("the window", () => {
     expect([make.mock.calls.length, ui.notifications.warn.mock.calls]).toEqual([0, [["no scene"]]]);
     blocked = "";
     await Promise.all([place(window), place(window)]);
-    expect([make.mock.calls.length, window.rendered, done.mock.calls]).toEqual([1, false, [["the actor", true]]]);
+    expect([make.mock.calls.length, window.rendered, done.mock.calls]).toEqual([1, false, [["the actor", true, window.draft]]]);
   });
 });

@@ -5,17 +5,25 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { chosenTrap } from "../core/trap-creator.mjs";
-import { changesOf, editedSettings } from "../core/trap-creator-source.mjs";
+import { changesOf, editedSettings, rebase } from "../core/trap-creator-source.mjs";
 import { trapChecks } from "../core/traps.mjs";
 import { operation, updateWithin } from "./ledger.mjs";
 import { siblingTraps, simpleTrapOf, strikeSummary, updateSimpleTrap } from "./simple-trap-edit.mjs";
+import { isSimpleModel } from "./simple-trap-model.mjs";
+import { lockedTrapActor } from "./trap-sheet.mjs";
 import { activityNow, definesArea } from "./trap-attack-area.mjs";
 import { trapFolder } from "./trap-actor.mjs";
 import { dmgTraps } from "./trap-carrier.mjs";
 import { isTrapActor } from "./trapped.mjs";
 
-/** May this world actor be changed here? */
+/** A trap actor of this world: one that may be copied. */
 export const isTrapNpc = actor => (actor?.documentName === "Actor") && (actor.type === "npc") && !actor.pack && !actor.isToken && isTrapActor(actor);
+
+/**
+ * May it be changed in the window? Not the « Simple trap » model, which each drop copies, nor a premium trap's world copy, which every trap
+ * that names it shares (TRP-116): the GM starts from a copy of these.
+ */
+export const isTrapToEdit = actor => isTrapNpc(actor) && !isSimpleModel(actor) && !lockedTrapActor(actor);
 
 /** What may be copied: `{ world, dmg }`, lists of `{ uuid, name }` by name. */
 export async function trapSources() {
@@ -77,10 +85,15 @@ export async function copyTrap(state, folder=null) {
   return actor;
 }
 
-/** Writes what the GM changed on the trap itself; all of it, or nothing. The traps already placed keep their own settings. */
-export async function saveTrap(state) {
-  const actor = await fromUuid(state.source), name = state.name.trim(), changed = changesOf(state);
-  if ( !actor ) throw new Error(`${state.source} is no longer there`);
+/**
+ * Writes what the GM changed on the trap itself, as it is now; all of it, or nothing. What was changed elsewhere since the window opened
+ * stays. The traps already placed keep their own settings.
+ */
+export async function saveTrap(draft) {
+  const actor = await fromUuid(draft.source);
+  if ( !actor ) throw new Error(`${draft.source} is no longer there`);
+  const { state, lost } = rebase(draft, readTrap(actor)), name = state.name.trim(), changed = changesOf(state);
+  if ( lost ) throw new Error(`${actor.uuid} is no longer a simple trap`);
   const label = loc("SimpleTrap.EditLabel", { name: actor.name }), token = "prototypeToken";
   await operation({ label, journal: false, secret: true }, async op => {
     if ( !state.sheet && (changed.values || changed.name) ) await updateSimpleTrap(actor, state.values, name, op);

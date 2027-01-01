@@ -5,12 +5,11 @@
  * It may start from a trap that exists: copied, or changed itself (« Edit the trap »: `editing`, its steps all open).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
-import { firstProblem, setCreatorValue, startCreator, stepFrom, stepProblem, stepsOf } from "../core/trap-creator.mjs";
-import { fromTrap } from "../core/trap-creator-source.mjs";
+import { firstProblem, setCreatorValue, startCreator, stepFrom, stepProblem, stepsOf, withoutSource } from "../core/trap-creator.mjs";
+import { fromTrap, rebase } from "../core/trap-creator-source.mjs";
 import { TRAP_IMG, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
 import { readTrap, trapSources } from "../adapter/trap-source.mjs";
 import { trapSheetOf } from "../adapter/trap-sheet.mjs";
-import { strikeSummary } from "../adapter/simple-trap-edit.mjs";
 import { creatorContext } from "./trap-creator-context.mjs";
 
 const { ApplicationV2, DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -24,7 +23,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
    * @param {object} options
    * @param {(state: object) => Promise<Actor>} options.make
-   * @param {(actor: Actor, place: boolean) => void} options.done   `place`: « Create and place on the scene »
+   * @param {(actor: Actor, place: boolean, state: object) => void} options.done   `place`: « Create and place on the scene »
    * @param {() => string} options.noScene   why nothing can be placed now, or an empty text
    * @param {{ name?: string, folder?: string|null }} [options.given]
    * @param {Actor|null} [options.editing]   the trap to change
@@ -84,6 +83,11 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   async _prepareContext(options) {
     if ( options.isFirstRender && !this.editing ) this.sources = await trapSources();
+    // Foundry's own render: the trap changed elsewhere, its sheet's or another window's.
+    if ( options.renderContext && this.editing && !this.busy ) {
+      this.#follow(this.editing);
+      options.window = { ...options.window, title: this.title };
+    }
     return { ...(await super._prepareContext(options)), ...creatorContext(this) };
   }
 
@@ -91,8 +95,8 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
     this.element.querySelector('[name="name"], [data-field="from"]')?.focus();
-    // Its sheet changed beside: what it launches is read again. Deleted: nothing left to change.
-    if ( this.editing ) this.editing.apps[this.id] = { render: () => this.#readSheet(), close: () => this.close({ force: true }) };
+    // Drawn again with its actor, closed when it is deleted.
+    if ( this.editing ) this.editing.apps[this.id] = this;
     this.element.addEventListener("input", event => this.#onInput(event.target));
   }
 
@@ -101,10 +105,19 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#set(el.name, (el.type === "checkbox") ? el.checked : el.value);
   }
 
-  #readSheet() {
-    if ( !this.draft.sheet || this.busy || !this.rendered ) return;
-    this.draft = { ...this.draft, sheet: strikeSummary(this.editing) };
-    this.render();
+  /** The trap read again, with what the GM touched here. True when the blow chosen here could not be kept: they are told. */
+  #follow(actor) {
+    const { state, lost } = rebase(this.draft, readTrap(actor));
+    this.draft = state;
+    if ( lost ) ui.notifications.warn(loc("TrapCreator.Sheet.Grown"));
+    return lost;
+  }
+
+  /** Not made: was it because the trap it comes from is no longer what the window showed? */
+  async #changedMeanwhile() {
+    if ( !this.draft.was || this.draft.sheet ) return false;
+    const actor = await fromUuid(this.draft.source);
+    return !!actor && this.#follow(actor);
   }
 
   /** The trap to copy: every screen takes its answers, all open at once. */
@@ -117,7 +130,11 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
       this.seen = stepsOf(this.draft).length - 1;
       this.touched = true;
     }
-    else if ( uuid ) ui.notifications.warn(loc("TrapCreator.Start.Gone"));
+    else {
+      if ( uuid ) ui.notifications.warn(loc("TrapCreator.Start.Gone"));
+      this.draft = withoutSource(this.draft);
+      this.seen = 0;
+    }
     return this.render({ window: { title: this.title } });
   }
 
@@ -168,23 +185,24 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( missing ) return this.#go(missing);
     this.busy = true;
     await this.render({ parts: ["footer"] });
-    let made = null;
+    let made = null, moved = false;
     try {
       made = await this.make(this.draft);
     } catch(err) {
       log.error("trap creator: the trap was not made:", err);
-      ui.notifications.error(loc(this.editing ? "TrapCreator.Edit.Failed" : "TrapCreator.Failed"));
+      moved = await this.#changedMeanwhile().catch(failure => { log.warn("trap creator: the trap was not read again:", failure.message); return false; });
+      if ( !moved ) ui.notifications.error(loc(this.editing ? "TrapCreator.Edit.Failed" : "TrapCreator.Failed"));
     } finally { this.busy = false; }
-    if ( !made ) return this.render({ parts: ["footer"] });
+    if ( !made ) return this.render(moved ? {} : { parts: ["footer"] });
     this.touched = false;
     await this.close();
-    this.done(made, place);
+    this.done(made, place, this.draft);
   }
 
   /** The cross, Escape and « Cancel »: asked first when something was chosen. */
   async close(options={}) {
     if ( this.busy || this.asking ) return this;
-    if ( this.touched && this.rendered && !options.force ) {
+    if ( this.touched && this.rendered && !options.force && (options.renderContext !== "deleteActor") ) {
       this.asking = true;
       const title = loc(this.editing ? "TrapCreator.Edit.LeaveTitle" : "TrapCreator.Leave.Title"), said = loc(this.editing ? "TrapCreator.Edit.LeaveText" : "TrapCreator.Leave.Text");
       const leave = await DialogV2.confirm({

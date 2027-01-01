@@ -77,7 +77,7 @@ export function creatorContext({ id, draft: state, at, seen, ids, busy, noScene,
     images: imagesOf(state.img), has: simpleFields(values.kind),
     kinds: SIMPLE_KINDS.map(kind => ({ kind, icon: ICON[kind], label: loc(KIND[kind]), hint: loc(KIND_HINT[kind]), on: kind === values.kind })),
     conditionHint: loc(CONDITION_HINT[values.kind]), levelHint: byLevels(values.condition) ? loc("SimpleTrap.LevelHint") : "",
-    recap: recapOf(state, strike), folderSaid: editing ? placedSaid(placedOf(editing)) : loc("TrapCreator.Check.Folder", { folder: folderName(state.folder) }),
+    recap: recapOf(state, strike), folderSaid: edit ? placedSaid(placedOf(editing)) : editing ? "" : loc("TrapCreator.Check.Folder", { folder: folderName(state.folder) }),
     problem: wrong ? problemText(wrong.why) : "",
     previous: stepFrom(at, -1, state), last: !stepFrom(at, 1, state), noScene: noScene() };
 }

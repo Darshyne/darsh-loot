@@ -84,6 +84,12 @@ export function carriedZones(raw) {
   return { pieces, unknown: false };
 }
 
+/** Does this actor carry zones this version cannot read, all or some: written by a later one, they are kept as they are. */
+export function zonesUnread(raw) {
+  const { pieces, unknown } = carriedZones(raw);
+  return unknown || (pieces.length < (Array.isArray(raw?.zones?.pieces) ? raw.zones.pieces.length : 0));
+}
+
 /** What is stored for these pieces; null for none (the actor then drops as one that never had any). */
 export const storedZones = pieces => (pieces.length ? { version: ZONES_VERSION, pieces } : null);
 
