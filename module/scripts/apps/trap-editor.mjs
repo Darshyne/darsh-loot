@@ -13,6 +13,7 @@ import { initArea, areaChanged, chooseLayout, rotateLayout, setLayoutLength, set
 import { GROUP_ACTIONS, addTrashButton, applyNow, checkNoTrap, newTrap, takeState } from "./trap-editor-group.mjs";
 import { FX_ACTIONS } from "./trap-editor-fx.mjs";
 import { SCENE_ACTIONS } from "./trap-editor-scene.mjs";
+import { ZONES_ACTIONS } from "./trap-editor-zones.mjs";
 import { word } from "./trap-editor-words.mjs";
 import { STRIKE_ACTIONS, chooseActor, followActor, onDropActor } from "./trap-editor-strike.mjs";
 import { SIMPLE_ACTIONS, checkSimple, onSimpleChange, simpleUnsaved } from "./trap-editor-simple.mjs";
@@ -66,6 +67,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
       ...GROUP_ACTIONS,   // lot 4c: lock, trash
       ...FX_ACTIONS,
       ...SCENE_ACTIONS,   // TRP-133: edit the regions, edit the image
+      ...ZONES_ACTIONS,   // TRP-206: the zones kept on the actor
       exportTrap: TrapEditor.#onExport,
       importTrap: TrapEditor.#onImport
     }
@@ -73,7 +75,7 @@ export class TrapEditor extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static PARTS = {
     header: { template: `${TEMPLATES}/header.hbs` },
-    simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/simple-trap.hbs`, `${TEMPLATES}/area.hbs`, `${TEMPLATES}/fx.hbs`, `${TEMPLATES}/state.hbs`], scrollable: [""] },
+    simple: { template: `${TEMPLATES}/simple.hbs`, templates: [`${TEMPLATES}/simple-trap.hbs`, `${TEMPLATES}/area.hbs`, `${TEMPLATES}/zones.hbs`, `${TEMPLATES}/fx.hbs`, `${TEMPLATES}/state.hbs`], scrollable: [""] },
     advanced: { template: `${TEMPLATES}/advanced.hbs`, templates: [`${TEMPLATES}/element.hbs`, `${TEMPLATES}/detect.hbs`, `${TEMPLATES}/goes-off.hbs`, `${TEMPLATES}/tools.hbs`], scrollable: [""] },
     footer: { template: `${TEMPLATES}/footer.hbs` }
   };

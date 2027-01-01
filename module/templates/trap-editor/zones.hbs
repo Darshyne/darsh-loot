@@ -1,0 +1,11 @@
+{{!-- TRP-206: the zones the trap's actor carries for its next drops. A greyed button's tooltip is on its wrapper: a disabled one shows none. --}}
+<fieldset class="dlo-trap-kept">
+  <legend>{{localize "DLO.TrapToken.Kept.Legend"}}</legend>
+  <p class="dlo-strike-own"><i class="fa-solid fa-user-gear" inert></i> {{kept.carries}}</p>
+  <span data-tooltip="{{kept.tip}}">
+    <button type="button" data-action="keepZones" {{disabled kept.off}} aria-description="{{kept.tip}}">
+      <i class="{{kept.icon}}" inert></i> <span>{{kept.label}}</span>
+    </button>
+  </span>
+  <p class="hint">{{kept.hint}}</p>
+</fieldset>

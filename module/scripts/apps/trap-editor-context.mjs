@@ -12,6 +12,7 @@ import { sourceTile } from "../adapter/trap-origin.mjs";
 import { cardsContext } from "./trap-editor-cards.mjs";
 import { sceneToolsContext } from "./trap-editor-scene.mjs";
 import { areaContext } from "./trap-editor-area.mjs";
+import { keptZonesContext } from "./trap-editor-zones.mjs";
 import { groupContext } from "./trap-editor-group.mjs";
 import { fxContext } from "./trap-editor-fx.mjs";
 import { editStrikeContext, followActor } from "./trap-editor-strike.mjs";
@@ -162,6 +163,7 @@ export async function editorContext(app) {
     tools: sceneToolsContext(app),   // TRP-133
     area: areaContext(app),   // lot 4b
     triggerArea: areaContext(app, "trigger"),   // TRP-156: a trap token only
+    kept: keptZonesContext(app),   // TRP-206
     group: groupContext(app),   // lot 4c
     fx: fxContext(app),
     // The hint names the skill the trap is really spotted with (owner, 2026-12-26: it said « Perception » for a trap whose sheet

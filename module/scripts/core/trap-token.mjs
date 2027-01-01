@@ -19,12 +19,13 @@ export const effectOnOf = raw => (EFFECT_CHOICES.includes(raw?.effectOn) ? raw.e
  * The settings a dropped trap is born with (TRP-143): those of its actor's prototype token (DCs, rearm, sound…), in play, armed, never
  * found, and with no region or source of its own — a prototype may name those of another trap. A prototype that says « not hidden »
  * keeps saying so: its GM chose a trap in plain sight.
+ * The zones the actor carries stay the actor's: the token has the regions laid from them (TRP-203).
  * @param {object|null|undefined} prototype  `prototypeToken.flags.darsh-loot.trap`
  */
 export function bornTrap(prototype) {
   const raw = structuredClone(prototype ?? {});
   return {
-    ...raw, enabled: true, effectOn: effectOnOf(raw) ?? "opener", triggerRegion: null, effectRegion: null, linked: true, masked: false,
+    ...raw, enabled: true, effectOn: effectOnOf(raw) ?? "opener", triggerRegion: null, effectRegion: null, zones: null, linked: true, masked: false,
     armed: true, disarmed: false, destroyed: false, triggeredAt: null, direction: null,   // a direction is given on the scene (TRP-165)
     hidden: { ...(raw.hidden ?? {}), found: false },
     // One thing to find: the token is found with its trigger, wherever a drawn trigger stands (TRP-147, one single state).

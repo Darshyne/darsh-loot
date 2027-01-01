@@ -66,7 +66,7 @@ function centreOf(doc) {
  * The squares a region or a token covers, as a footprint (review of lot 4b, point 2): « around » grows from all of them. On a hex or
  * gridless scene, the one square under its centre.
  */
-function footprintFrom(doc, grid) {
+export function footprintFrom(doc, grid) {
   if ( !grid.isSquare ) {
     const c = centreOf(doc);
     return c ? { ...grid.getOffset(c), rows: 1, cols: 1 } : null;
@@ -152,7 +152,7 @@ function placeOf(carrier, draft, rotation, part="effect") {
 }
 
 /** The grid the pure layouts need. */
-function gridOf(scene, anchor) {
+export function gridOf(scene, anchor) {
   return { anchor, size: scene.grid.size, gridType: scene.grid.type, angle: coneAngle(), hex: scene.grid.isHexagonal ? scene.grid : null };
 }
 
