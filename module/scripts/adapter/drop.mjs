@@ -9,6 +9,7 @@ import { stackTarget, canLeaveOwner, addCoins, clampCoins, COINS } from "../core
 import { PILE_FRACTION, pileSpot, pileLevelFix, choosePile } from "../core/drop.mjs";
 import { levelBase } from "./sight.mjs";
 import { inTurn, operation } from "./ledger.mjs";
+import { sameItem } from "../core/same-weapon.mjs";
 import { snapshotWithContents, clearAttunement, weaponLine } from "./dnd5e.mjs";
 
 /** Icon of a pile of several different objects. */
@@ -242,7 +243,8 @@ export async function clearIfEmpty(region) {
  * consumable, loot object or weapon (core/same-weapon.mjs) already there receives the quantity. To be called on the GM side.
  * Options (merchants, §3.7): `anyType` — also stack identical weapons, tools… (a merchant's stall); `launder` — the
  * stolen mark is removed (a resold object); `shop` — `flags.darsh-loot.shop` flags set on the created object (nothing: those
- * of the source are removed); `copy` — the source keeps its quantity (infinite stock).
+ * of the source are removed); `copy` — the source keeps its quantity (infinite stock); `exact` — the item changes hands exactly as it
+ * is, even from an NPC, and only joins a stack of the very same item (a trade with a shop, issue #34).
  * @returns {Promise<{ name: string, quantity: number }>}
  */
 export function moveItem(from, to, itemId, quantity, options={}) {
@@ -272,17 +274,18 @@ export function canHandOver(from, itemId) {
   return !!held && canLeaveOwner({ fromNpc: from.type === "npc", properties: held.system.properties });
 }
 
-async function moveItemSteps(from, to, itemId, quantity, { anyType=false, launder=false, shop=null, copy=false, op }) {
+async function moveItemSteps(from, to, itemId, quantity, { anyType=false, launder=false, shop=null, copy=false, exact=false, op }) {
   const Item5e = CONFIG.Item.documentClass;
   const held = from.items.get(itemId);
   // Gone while waiting (the same item dropped or given twice in a row): a refusal, nothing moves.
   if ( !held ) throw new Error(loc("Refus.Introuvable"));
   // 0.15.1: from an NPC only gear leaves, as its « gear » version (`asGear`, data/item/templates/physical-item.mjs:367: the
   // Player's Handbook Dagger rather than the Vampire Familiar's « Umbral Dagger »), like a search (adapter/dnd5e.mjs `transfer`).
-  // A creature's attack does not become an item: nothing moves.
+  // A creature's attack does not become an item: nothing moves. `exact`: a merchant sells what is on the stall, and `asGear` would
+  // turn a customised weapon or armor back into the compendium's.
   const fromNpc = from.type === "npc";
   if ( !canLeaveOwner({ fromNpc, properties: held.system.properties }) ) return { name: held.name, quantity: 0, kept: true };
-  const item = fromNpc ? ((await held.system.asGear?.()) ?? held) : held;
+  const item = (fromNpc && !exact) ? ((await held.system.asGear?.()) ?? held) : held;
   const available = held.system.quantity ?? 1;
   // An infinite stock (`copy`) is not capped by what is left on the sheet. Always a whole number: a fractional quantity (macro,
   // `api.drop`) would leave half an arrow on each side.
@@ -295,8 +298,12 @@ async function moveItemSteps(from, to, itemId, quantity, { anyType=false, launde
   const owned = to.items.map(i => ({ id: i.id, type: i.type, name: i.name,
     source: i._stats?.compendiumSource ?? null, container: to.items.has(i.system.container) ? i.system.container : null, price: priceOf(i) }));
   const stolen = !launder && !!item.getFlag(MODULE_ID, "stolen");
+  // `exact`: compared as the item arrives, its stolen mark washed off by a resale.
+  const arriving = exact ? item.toObject() : null;
+  if ( launder && arriving?.flags?.[MODULE_ID] ) delete arriving.flags[MODULE_ID].stolen;
+  const stacks = exact ? owned.filter(i => sameItem(to.items.get(i.id).toObject(), arriving)) : owned;
   let stackOn = ((item.type !== "container") && !stolen)
-    ? stackTarget(owned, { type: item.type, name: item.name, source: item._stats?.compendiumSource ?? null, price: priceOf(item) }, { anyType }) : null;
+    ? stackTarget(stacks, { type: item.type, name: item.name, source: item._stats?.compendiumSource ?? null, price: priceOf(item) }, { anyType }) : null;
   const what = moved > 1 ? `${item.name} (${moved})` : item.name;
   let data = null;
   if ( !stackOn ) {

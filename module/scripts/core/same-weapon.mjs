@@ -44,8 +44,19 @@ function fingerprint(data) {
   system.properties = [...(system.properties ?? [])].filter(p => p !== "gear");
   const flags = Object.fromEntries(Object.entries(data.flags ?? {}).map(([scope, own]) => [scope,
     Object.fromEntries(Object.entries(own ?? {}).filter(([k]) => !MEMORY_FLAGS[scope]?.includes(k)))]));
-  const effects = (data.effects ?? []).map(({ _stats, ...effect }) => effect);
+  // dnd5e copies the item's « magical » property onto each effect when the item is created: compared with the item's properties.
+  const effects = (data.effects ?? []).map(({ _stats, ...effect }) => ({ ...effect, system: { ...effect.system, magical: undefined } }));
   return JSON.stringify(canonical({ name: data.name, img: data.img, source: data._stats?.compendiumSource ?? null, system, flags, effects }));
+}
+
+/**
+ * Are these two items (of any type) the same thing, quantity and place aside? Asked when a shop stacks what it sells or buys back
+ * (issue #34): a custom item that kept the name and the source of its base item must not disappear into an ordinary stack.
+ * The stall's own marks (`flags.darsh-loot.shop`) say nothing about the item.
+ */
+export function sameItem(a, b) {
+  const bare = data => ({ ...data, flags: { ...data.flags, "darsh-loot": { ...data.flags?.["darsh-loot"], shop: undefined } } });
+  return (a.type === b.type) && (fingerprint(bare(a)) === fingerprint(bare(b)));
 }
 
 /**
