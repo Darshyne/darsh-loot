@@ -202,10 +202,10 @@
   <h3 id="{{../id}}-lasts">{{localize "DLO.TrapCreator.Effects.Lasts"}}</h3>
   <div class="dlo-creator-cards dlo-two" role="group" aria-labelledby="{{../id}}-lasts">
     {{#each lasts}}
-    <button type="button" id="{{../../id}}-loop-{{value}}" class="dlo-beside" data-action="choose" data-field="loop" data-value="{{value}}" aria-pressed="{{on}}"><i class="{{icon}}" inert></i><b>{{label}}</b><small>{{hint}}</small></button>
+    <button type="button" id="{{../../id}}-loop-{{value}}" class="dlo-beside" data-action="choose" data-field="loop" data-value="{{value}}" aria-pressed="{{on}}"{{#if ../idle}} disabled{{/if}}><i class="{{icon}}" inert></i><b>{{label}}</b><small>{{hint}}</small></button>
     {{/each}}
   </div>
-  {{#each notes}}<p class="hint">{{this}}</p>{{/each}}
+  <div class="dlo-creator-notes">{{#each notes}}<p class="hint">{{this}}</p>{{/each}}</div>
   {{/with}}
 
   {{#with words}}

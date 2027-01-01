@@ -22,16 +22,30 @@ export function readEffects(trap={}) {
   return { ...effects, loop: !loops.length ? (trap.eachRound === true) : loops.every(l => l === loops[0]) ? loops[0] : null };
 }
 
-/** One gesture: a file chosen or removed (empty), or how long they last (`loop`). Null when the field is none of these; the same when nothing changes. */
+/** One gesture: a file chosen or removed (empty), or how long they last (`loop`: nothing to say of it while no file is chosen). A file keeps what was shown when it was chosen. Null when the field is none of these; the same when nothing changes. */
 export function setEffect(effects, field, value) {
-  if ( field === "loop" ) return (String(effects.loop) === String(value)) ? effects : { ...effects, loop: String(value) === "true" };
+  if ( field === "loop" ) return (!chosenEffects(effects).length || (String(effects.loop) === String(value))) ? effects : { ...effects, loop: String(value) === "true" };
   if ( !STORED[field] ) return null;
   const src = String(value ?? "").trim();
-  return (src === effectFile(effects[field])) ? effects : { ...effects, [field]: src ? { mode: "pick", src } : { mode: "auto", src: "" } };
+  return (src === effectFile(effects[field])) ? effects : { ...effects, [field]: src ? { mode: "pick", src, ...(effects.loop ? { loop: true } : {}) } : { mode: "auto", src: "" } };
 }
 
-/** The choices in the trap's settings. `loop` is always said: Foundry merges what is written, one left out would stay. */
+/** Does this file go on? Each its own answer when they differ. */
+export const goesOn = (effects, field) => !!effectFile(effects[field]) && (effects.loop ?? (effects[field].loop === true));
+
+/** The choices in the trap's settings, over what it holds of them that this screen does not know. `loop` is always said: Foundry merges what is written, one left out would stay. */
 export function trapWithEffects(trap, effects) {
-  const stored = field => { const { loop, ...fx } = effects[field]; return { ...fx, loop: !!effectFile(fx) && (effects.loop ?? (loop === true)) }; };
-  return { ...trap, animation: stored("zoneVisual"), sound: stored("zoneSound"), onTrap: { animation: stored("trapVisual"), sound: stored("trapSound") } };
+  const held = field => { const raw = STORED[field].reduce((o, key) => o?.[key], trap); return (raw && (typeof raw === "object")) ? raw : {}; };
+  const stored = field => ({ ...held(field), mode: effects[field].mode, src: effects[field].src, loop: goesOn(effects, field) });
+  return { ...trap, animation: stored("zoneVisual"), sound: stored("zoneSound"), onTrap: { ...trap.onTrap, animation: stored("trapVisual"), sound: stored("trapSound") } };
+}
+
+/** Would both write the same? How long nothing lasts is no difference. */
+export const sameEffects = (a, b) => JSON.stringify(trapWithEffects({}, a)) === JSON.stringify(trapWithEffects({}, b));
+
+/** What the GM touched, on what the trap is now. No file left there: how long theirs last is what they were shown. */
+export function rebasedEffects(was, mine, now) {
+  const same = key => JSON.stringify(was[key]) === JSON.stringify(mine[key]);
+  const out = Object.fromEntries(Object.keys(now).map(key => [key, same(key) ? now[key] : mine[key]]));
+  return (chosenEffects(out).length && !chosenEffects(now).length) ? { ...out, loop: mine.loop === true } : out;
 }

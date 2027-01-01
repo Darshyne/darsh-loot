@@ -4,7 +4,7 @@
  */
 import { loc, log } from "../shared.mjs";
 import { around, layOn } from "../core/trap-effects.mjs";
-import { chosenEffects, effectFile } from "../core/trap-creator-effects.mjs";
+import { chosenEffects, effectFile, goesOn } from "../core/trap-creator-effects.mjs";
 import { isVideo } from "../core/trap-images.mjs";
 
 /** Where the choice of a file starts when there is none yet: Foundry's own. */
@@ -12,6 +12,7 @@ export const effectStart = field => (isSound(field) ? "sounds/" : "icons/magic/"
 export const isSound = field => field.endsWith("Sound");
 const ANIMATIONS = "darsh-animations", VOLUME = 0.8;
 const NAME = { trapVisual: "TrapCreator.Effects.Said.trapVisual", trapSound: "TrapCreator.Effects.Said.trapSound", zoneVisual: "TrapCreator.Effects.Said.zoneVisual", zoneSound: "TrapCreator.Effects.Said.zoneSound" };
+const VIDEO = { trapVisual: "TrapCreator.Effects.Said.trapVideo", zoneVisual: "TrapCreator.Effects.Said.zoneVideo" };
 
 /** The file's own name, as the GM knows it. */
 function fileName(src) {
@@ -30,31 +31,40 @@ function choiceOf(effects, field, hearing) {
 const zoneWhere = ({ hits, kept }) => (["opener", "single"].includes(hits.id) ? "TrapCreator.Effects.Where.creatures"
   : ((hits.id === "kept") && (kept?.hits === "attack")) ? "TrapCreator.Effects.Where.attack" : "TrapCreator.Effects.Where.zone");
 
-/** What « for as long as it has gone off » means for this trap, when it is not plain. */
-function loopNotes({ effects, zones, spot, trap }) {
-  if ( !effects.loop ) return [];
+/** What is not plain in these choices: where some are not played, and what « for as long as it has gone off » means for this trap. */
+function effectNotes({ effects, zones, spot, trap }) {
+  const loops = chosenEffects(effects).filter(field => goesOn(effects, field));
+  return [...(loops.length ? loopNotes(loops, { zones, spot, trap }) : []),
+    ...((effectFile(effects.trapVisual) && trap?.noImage) ? [loc("TrapCreator.Effects.Note.noImage")] : []),
+    loc("TrapCreator.Effects.Note.object")];   // a chest or a door takes the trap's checks, not its effects (core/trap-carrier.mjs)
+}
+
+function loopNotes(loops, { zones, spot, trap }) {
   const where = zoneWhere(zones), notes = [];
-  if ( effectFile(effects.zoneVisual) && !where.endsWith("zone") ) notes.push(loc(where.endsWith("creatures") ? "TrapCreator.Effects.Note.creatures" : "TrapCreator.Effects.Note.attack"));
+  if ( loops.includes("zoneVisual") && !where.endsWith("zone") ) notes.push(loc(where.endsWith("creatures") ? "TrapCreator.Effects.Note.creatures" : "TrapCreator.Effects.Note.attack"));
   if ( !trap?.eachRound && (spot.rearm === "time") && !(Number(spot.delay) > 0) ) notes.push(loc("TrapCreator.Effects.Note.atOnce"));
-  if ( effectFile(effects.trapSound) || effectFile(effects.zoneSound) ) notes.push(loc("TrapCreator.Effects.Note.sound"));
+  if ( loops.some(isSound) ) notes.push(loc("TrapCreator.Effects.Note.sound"));
+  notes.push(loc("TrapCreator.Effects.Note.canvas"));
   return notes;
 }
 
 /** The screen « Its effects ». */
 export function effectsContext(state, hearing) {
-  const { effects } = state;
+  const { effects } = state, idle = !chosenEffects(effects).length;   // how long nothing lasts: not to be answered
   const place = (id, label, where) => ({ id, label: loc(label), where: loc(where), visual: choiceOf(effects, `${id}Visual`, hearing), sound: choiceOf(effects, `${id}Sound`, hearing) });
   return { places: [place("trap", "TrapCreator.Effects.Place.trap", "TrapCreator.Effects.Where.trap"), place("zone", "TrapCreator.Effects.Place.zone", zoneWhere(state.zones))],
-    lasts: [{ value: "false", icon: "fa-solid fa-bolt", label: loc("TrapCreator.Effects.Once"), hint: loc("TrapCreator.Effects.OnceHint"), on: effects.loop === false },
+    idle, lasts: [{ value: "false", icon: "fa-solid fa-bolt", label: loc("TrapCreator.Effects.Once"), hint: loc("TrapCreator.Effects.OnceHint"), on: effects.loop === false },
       { value: "true", icon: "fa-solid fa-repeat", label: loc("TrapCreator.Effects.Loop"), hint: loc(state.trap?.eachRound ? "TrapCreator.Effects.LoopRounds" : "TrapCreator.Effects.LoopHint"), on: effects.loop === true }],
-    notes: [...loopNotes(state), ...(game.modules.get(ANIMATIONS)?.active ? [loc("TrapCreator.Effects.Note.animations")] : [])] };
+    notes: [...(idle ? [loc("TrapCreator.Effects.Note.first")] : effectNotes(state)), ...(game.modules.get(ANIMATIONS)?.active ? [loc("TrapCreator.Effects.Note.animations")] : [])] };
 }
+
+const saidOf = (effects, field) => loc(isVideo(effectFile(effects[field])) ? VIDEO[field] : NAME[field]);
 
 /** The same in a few words. */
 export function effectsSaid({ effects }) {
   const chosen = chosenEffects(effects);
   if ( !chosen.length ) return loc("TrapCreator.Effects.None");
-  const what = game.i18n.getListFormatter({ type: "unit" }).format(chosen.map(field => loc(NAME[field])));
+  const what = game.i18n.getListFormatter({ type: "unit" }).format(chosen.map(field => saidOf(effects, field)));
   return (effects.loop === null) ? what : loc(effects.loop ? "TrapCreator.Effects.SaidLoop" : "TrapCreator.Effects.SaidOnce", { what });
 }
 

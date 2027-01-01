@@ -4,7 +4,8 @@
  *     the one in its zone, cut to it; « Listen » plays and stops, and never outlives the screen;
  *  2. made « for as long as it has gone off » and placed: gone off, the scene shows and plays what was chosen;
  *  3. changed: looked at, nothing is written; « once », only its effects change, and nothing loops any more; a trap that acts each round
- *     starts with « for as long ».
+ *     starts with « for as long »;
+ *  4. copied: the copy has the same effects; the window closed while a sound is heard, silence.
  */
 import { trapTokenScene } from "../lib/trap-token-scene.mjs";
 
@@ -25,7 +26,7 @@ const LOCAL = `
     app.element.querySelector('[name="file"]').value = path; app.element.querySelector('button[type="submit"]').click(); await until(() => !app.rendered); await wait(500); return seen; };
   const places = () => [...TrapCreator.instance.element.querySelectorAll(".dlo-creator-effect")].map(p => ({ media: p.querySelector(".dlo-creator-frame :is(img, video)")?.getAttribute("src") ?? null, said: [...p.querySelectorAll("div small")].map(s => s.textContent), where: p.querySelector("header small").textContent, hear: !!p.querySelector('[data-action="hear"]') }));
   const lasts = () => TrapCreator.instance.element.querySelector('[data-field="loop"][aria-pressed="true"]')?.dataset.value ?? null;
-  const notes = () => [...TrapCreator.instance.element.querySelectorAll(".dlo-creator-main > p.hint")].map(p => p.textContent);
+  const notes = () => [...TrapCreator.instance.element.querySelectorAll(".dlo-creator-notes > p")].map(p => p.textContent);
   const onGrid = async n => { await until(() => { const all = [...TrapCreator.instance.element.querySelectorAll(".dlo-creator-fx > *")]; return (all.length === n) && all.every(m => m.style.visibility === "visible"); }, 4000);
     const floor = el(".dlo-creator-floor").getBoundingClientRect(); return [...TrapCreator.instance.element.querySelectorAll(".dlo-creator-fx > *")].map(m => { const b = m.getBoundingClientRect(), side = floor.width / 100; return { src: m.getAttribute("src").split("/").pop(), cut: !!m.parentElement.style.clipPath, seen: m.style.visibility === "visible", x: Math.round((b.x - floor.x) / side), y: Math.round((b.y - floor.y) / side), w: Math.round(b.width / side), h: Math.round(b.height / side) }; }); };
   const trapOf = a => a.prototypeToken.flags[L].trap;
@@ -43,8 +44,8 @@ export default {
 
     // 1. The screen.
     const first = await gm("first", `await open({ name: "DAS effects pit" }); await upTo("hits"); await press('[data-field="hits"][data-value="line"]'); await upTo("effects");
-      const start = { places: places(), lasts: lasts(), on: !el('button[type="submit"]').disabled, notes: notes().length }; const visual = await pick("trapVisual", VIDEO), sound = await pick("trapSound", LOCK); return { start, visual, sound, places: places() };`);
-    ctx.expect(first?.start.on && first.start.places.length === 2 && first.start.places.every(p => !p.media && !p.hear) && first.start.lasts === "false", "two places, nothing chosen, « once », and nothing to choose to go on");
+      const cards = [...TrapCreator.instance.element.querySelectorAll('[data-field="loop"]')].map(b => b.disabled); const start = { cards, places: places(), lasts: lasts(), on: !el('button[type="submit"]').disabled, notes: notes().length }; const visual = await pick("trapVisual", VIDEO), sound = await pick("trapSound", LOCK); return { start, visual, sound, places: places() };`);
+    ctx.expect(first?.start.on && first.start.places.length === 2 && first.start.places.every(p => !p.media && !p.hear) && first.start.lasts === "false" && first.start.cards.join() === "true,true" && first.start.notes > 0, "two places, nothing chosen; « how long » waits for a file, and says so; nothing to choose to go on");
     ctx.expect(first?.visual.type === "imagevideo" && first.visual.files > 0 && first.sound.type === "audio" && first.sound.files > 0, "« Choose… » opens Foundry's file window on images and videos, or on sounds");
     ctx.expect(first?.places[0].media?.endsWith(".webm") && first.places[0].said.join().includes("lock.wav") && first.places[0].hear && !first.places[1].media && !first.places[1].hear, "chosen for the trap: shown and named there, « Listen » offered; nothing in the zone");
 
@@ -80,5 +81,13 @@ export default {
     const rounds = await gm("rounds", `const a = fromUuidSync(args.uuid); await a.update({ "prototypeToken.flags.darsh-loot.trap": { eachRound: true, animation: { mode: "auto", src: "" }, onTrap: { animation: { mode: "auto", src: "" }, sound: { mode: "auto", src: "" } } } });
       await open({ actor: a }); await goTo("effects"); const r = { lasts: lasts(), places: places() }; await TrapCreator.instance.close(); return { ...r, closed: !TrapCreator.instance };`, { uuid: made?.uuid });
     ctx.expect(rounds?.lasts === "true" && rounds.places.every(p => !p.media) && rounds.closed, "one that acts each round, nothing chosen yet: it starts with « for as long »");
+
+    // 4. Copied, then closed while listening.
+    const copied = await gm("copied", `const a = fromUuidSync(args.uuid), loud = { mode: "pick", src: MUSIC, loop: true, volume: 0.5 }; await a.update({ "prototypeToken.flags.darsh-loot.trap.sound": loud });
+      const known = new Set(game.actors.map(x => x.id)); await open(); await press('[data-field="from"][data-value="copy"]'); const list = el('[name="source"]'); list.value = a.uuid; list.dispatchEvent(new Event("input", { bubbles: true })); await until(() => TrapCreator.instance.draft.source === a.uuid); await wait(400);
+      await goTo("effects"); const shown = places(); await pick("trapSound", LOCK); await save(); const b = await until(() => game.actors.find(x => !known.has(x.id))), t = trapOf(b), of = { sound: t.sound, onTrap: t.onTrap }; await b.delete(); return { shown, ...of };`, { uuid: made?.uuid });
+    ctx.expect(copied?.shown[1].hear && copied.sound.src.endsWith("drums.wav") && copied.sound.loop && copied.sound.volume === 0.5 && copied.onTrap.sound.src.endsWith("lock.wav") && copied.onTrap.sound.loop, "a copy: the same effects, what was chosen here added, to go on as well");
+    const closed = await gm("closed", `await open({ actor: fromUuidSync(args.uuid) }); await goTo("effects"); await press('[data-action="hear"][data-field="zoneSound"]'); const h = TrapCreator.instance.listening; await until(() => h.sound?.playing, 3000); const s = h.sound, on = s?.playing; await TrapCreator.instance.close({ force: true }); await wait(300); return { on, left: s?.playing };`, { uuid: made?.uuid });
+    ctx.expect(closed?.on && !closed.left, "the window closed while a sound is heard: silence");
   }
 };

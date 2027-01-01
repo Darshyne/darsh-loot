@@ -1,6 +1,6 @@
 /** TRP-208, TRP-212: the answers of the screen « Its effects », and what they write on the trap. */
 import { describe, expect, it } from "vitest";
-import { chosenEffects, readEffects, setEffect, trapWithEffects } from "../module/scripts/core/trap-creator-effects.mjs";
+import { chosenEffects, readEffects, rebasedEffects, sameEffects, setEffect, trapWithEffects } from "../module/scripts/core/trap-creator-effects.mjs";
 import { chosenTrap, setCreatorValue, startCreator } from "../module/scripts/core/trap-creator.mjs";
 import { effectFiles, loopsAny } from "../module/scripts/core/trap-effects.mjs";
 
@@ -28,6 +28,31 @@ describe("one gesture", () => {
     const e = readEffects({ sound: { mode: "none", src: "" } });
     expect(trapWithEffects({}, e).sound).toEqual({ mode: "none", src: "", loop: false });
     expect(setEffect(e, "zoneSound", "b.ogg").zoneSound).toEqual({ mode: "pick", src: "b.ogg" });
+  });
+});
+
+describe("how long, and nothing to last", () => {
+  it("not answered while no file is chosen; no difference either", () => {
+    const e = readEffects();
+    expect(setEffect(e, "loop", "true")).toBe(e);
+    expect(sameEffects(e, { ...e, loop: true })).toBe(true);
+    const a = readEffects({ sound: pick("a.ogg") });
+    expect(sameEffects(a, setEffect(a, "loop", "true"))).toBe(false);
+  });
+});
+
+describe("on a trap that holds more, or that changed meanwhile", () => {
+  it("what this screen does not know stays", () => {
+    const trap = { sound: { ...pick("a.ogg"), volume: 0.4 }, onTrap: { more: 1 } }, t = trapWithEffects(trap, setEffect(readEffects(trap), "trapSound", "b.ogg"));
+    expect([t.sound, t.onTrap.more, t.onTrap.sound.src]).toEqual([{ mode: "pick", src: "a.ogg", volume: 0.4, loop: false }, 1, "b.ogg"]);
+  });
+  it("its only looping file removed elsewhere: the one added here goes on, as shown when it was chosen", () => {
+    const was = readEffects({ sound: pick("a.ogg", true) }), mine = setEffect(was, "trapVisual", "b.webm"), out = rebasedEffects(was, mine, readEffects());
+    expect([chosenEffects(out), trapWithEffects({}, out).onTrap.animation.loop]).toEqual([["trapVisual"], true]);
+  });
+  it("« once » chosen elsewhere for what is there leads; nothing touched here, nothing kept", () => {
+    const was = readEffects({ sound: pick("a.ogg", true) }), now = readEffects({ sound: pick("a.ogg", false) });
+    expect([rebasedEffects(was, setEffect(was, "trapVisual", "b.webm"), now).loop, rebasedEffects(was, was, now)]).toEqual([false, now]);
   });
 });
 

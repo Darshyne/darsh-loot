@@ -2806,7 +2806,9 @@
           "trapVisual": "image on the trap",
           "trapSound": "sound on the trap",
           "zoneVisual": "image in the zone",
-          "zoneSound": "sound in the zone"
+          "zoneSound": "sound in the zone",
+          "trapVideo": "video on the trap",
+          "zoneVideo": "video in the zone"
         },
         "None": "None",
         "SaidOnce": "Once: {what}",
@@ -2821,8 +2823,12 @@
           "creatures": "The image on each creature struck is shown only once, at each strike: the rest goes on.",
           "attack": "If the direction of its attack depends on the creature that sets it off, the image in the zone is shown only once, at each strike.",
           "atOnce": "This trap rearms at once: its continuous effects last only while it strikes.",
-          "sound": "The continuous sound comes from the trap: it fades with the distance and a wall muffles it. You hear it when a token is selected.",
-          "animations": "DAS · Animations is active: it also plays its own effects when the trap goes off."
+          "sound": "The continuous sound comes from the trap: distance and walls weaken it. You hear it with a token selected; a player, if one of their tokens can see.",
+          "first": "First choose an image, a video or a sound.",
+          "canvas": "Nothing continuous for a player who switched off the display of scenes.",
+          "noImage": "« No image for the players » is ticked: they do not see the image on the trap.",
+          "object": "Placed on a chest or a door, the trap plays none of these effects.",
+          "animations": "DAS · Animations is active: it also plays its own effects."
         }
       }
     },

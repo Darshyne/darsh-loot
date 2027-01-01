@@ -2806,7 +2806,9 @@
           "trapVisual": "image sur le piège",
           "trapSound": "son sur le piège",
           "zoneVisual": "image dans la zone",
-          "zoneSound": "son dans la zone"
+          "zoneSound": "son dans la zone",
+          "trapVideo": "vidéo sur le piège",
+          "zoneVideo": "vidéo dans la zone"
         },
         "None": "Aucun",
         "SaidOnce": "Une fois : {what}",
@@ -2821,8 +2823,12 @@
           "creatures": "L'image sur chaque créature touchée n'est montrée qu'une fois, à chaque frappe : seul le reste dure.",
           "attack": "Si la direction de son attaque dépend de la créature qui le déclenche, l'image dans la zone n'est montrée qu'une fois, à chaque frappe.",
           "atOnce": "Ce piège se réarme aussitôt : ses effets en continu ne durent que le temps de la frappe.",
-          "sound": "Le son en continu vient du piège : il faiblit avec la distance et un mur l'étouffe. Vous l'entendez quand un jeton est sélectionné.",
-          "animations": "DAS · Animations est actif : il joue aussi ses propres effets quand le piège se déclenche."
+          "sound": "Le son en continu vient du piège : la distance et les murs l'affaiblissent. Vous l'entendez avec un jeton sélectionné ; un joueur, si l'un de ses jetons voit.",
+          "first": "Choisissez d'abord une image, une vidéo ou un son.",
+          "canvas": "Rien en continu pour un joueur qui a désactivé l'affichage des scènes.",
+          "noImage": "« Aucune image pour les joueurs » est coché : ils ne voient pas l'image sur le piège.",
+          "object": "Posé sur un coffre ou une porte, le piège ne joue aucun de ces effets.",
+          "animations": "DAS · Animations est actif : il joue aussi ses propres effets."
         }
       }
     },
