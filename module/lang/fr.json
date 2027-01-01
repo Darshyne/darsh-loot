@@ -431,7 +431,7 @@
       "Expired": "Échange annulé : personne n'y a touché depuis une demi-heure.",
       "TooMany": "Vous avez déjà plusieurs propositions d'échange ouvertes : terminez-en ou annulez-en une d'abord.",
       "Changed": "L'offre vient de changer : regardez-la de nouveau avant de valider.",
-      "NotTradable": "Ne peut pas être échangé (pas un objet physique, ou équipé — retirez-le d'abord) : {names}"
+      "NotTradable": "Ne peut pas être échangé (pas un objet physique, attaque de créature, ou équipé — retirez-le d'abord) : {names}"
     },
     "Shop": {
       "Title": "Boutique : {name}",

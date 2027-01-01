@@ -11,7 +11,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { askGM } from "./take.mjs";
 import { route } from "./router.mjs";
 import { TOKEN_MENU_HOOK } from "../adapter/engine.mjs";
-import { moveItemNow } from "../adapter/drop.mjs";
+import { moveItemNow, canHandOver } from "../adapter/drop.mjs";
 import { inTurn, operation } from "../adapter/ledger.mjs";
 import { addCoins, COINS } from "../core/loot.mjs";
 import {
@@ -220,7 +220,8 @@ async function handleOpen({ from, to, item, quantity }, { user }) {
 function possibleOffer(offer, actor) {
   const owned = Object.fromEntries(actor.items.map(i => [i.id, i.system.quantity ?? 1]));
   const clamped = clampOffer({ items: offer.items, coins: offer.coins }, owned, actor.system.currency);
-  const allowed = tradable(clamped.items, Object.fromEntries(actor.items.map(i => [i.id, { type: i.type, equipped: !!i.system.equipped }])));
+  const allowed = tradable(clamped.items, Object.fromEntries(actor.items.map(i => [i.id,
+    { type: i.type, equipped: !!i.system.equipped, bound: !canHandOver(actor, i.id) }])));
   const loose = withoutContained(allowed.items, Object.fromEntries(actor.items.map(i => [i.id, i.system.container ?? null])));
   return { items: loose.items, coins: clamped.coins, changed: clamped.changed || loose.changed || (allowed.left.length > 0),
     left: allowed.left.map(id => actor.items.get(id)?.name ?? id) };

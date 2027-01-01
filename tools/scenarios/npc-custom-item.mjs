@@ -3,7 +3,8 @@
  *  1. stolen by a real player client from a merchant: as on the stall, marked stolen, one weapon of the line at a time; the pockets
  *     window lists it under its own name;
  *  2. given by an NPC (the GM) to the character: as it is; a customised potion does not join a plain one of the same name;
- *  3. traded by an NPC (the GM) with the player, who agrees in their own client: as it is;
+ *  3. traded by an NPC (the GM) with the player, who agrees in their own client: as it is; a creature's attack put in
+ *     the offer is refused, and the chat does not say it was given;
  *  4. laid on the ground by the NPC, then put into a chest: as it is there, and as it is when the player takes it;
  *  5. unchanged: stolen from an ordinary creature, it is the compendium's weapon;
  *  6. given to the NPC by the character: taken from its corpse, it is as it was.
@@ -18,7 +19,7 @@ export default {
   name: "loot — a customised item stolen from a merchant, given, traded, laid down or put away by an NPC stays as it is",
   levels: ["essentials", "assisted", "full", "cinematic"],
   kind: "regression",
-  fails: "given to an NPC",
+  fails: "a creature's attack",
   players: true,
 
   async run(ctx) {
@@ -120,17 +121,29 @@ export default {
     await clear();
     const opened = await gm(`try {
       const q = (name, data) => CONFIG.queries["darsh-loot.trade" + name](data, { user: game.user });
+      const npc = game.actors.get(args.npc);
+      const [bite] = await npc.createEmbeddedDocuments("Item", [{ name: "DAS test bite", type: "weapon", system: { type: { value: "natural" } } }]);
+      // Not in hand: dnd5e equips what an NPC is given, and an equipped item is refused anyway.
+      await bite.update({ "system.equipped": false, "system.properties": [...bite.system.properties].filter(p => p !== "gear") });
       const { id } = await q("Open", { from: "Actor." + args.npc, to: "Actor." + args.pc });
-      await q("Update", { id, offer: { items: [{ id: args.item, quantity: 1 }], coins: {} } });
+      const answer = await q("Update", { id, offer: { items: [{ id: args.item, quantity: 1 }, { id: bite.id, quantity: 1 }], coins: {} } });
       const { TradeWindow } = await import("/modules/darsh-loot/scripts/apps/trade-window.mjs");
       const trade = TradeWindow.open.get(id)?.trade;
       await q("Accept", { id, value: true, rev: trade?.rev });
-      return { id, rev: trade?.rev, offered: trade?.a.items.map(i => i.name) };
+      return { id, rev: trade?.rev, left: answer.left, offered: trade?.a.items.map(i => i.name) };
     } catch(err) { return { error: String(err?.message ?? err) }; }`, { ...setup.actors, item: setup.items.given });
     r = opened?.error ? opened : await ctx.asPlayer(`try { await game.users.activeGM.query("darsh-loot.tradeAccept", { id: args.id, value: true, rev: args.rev }, { timeout: 20000 }); return {}; }
       catch(err) { return { error: String(err?.message ?? err) }; }`, opened);
     got = swords(await held("pc"));
     ctx.expect(show(got) === show([{ ...source, quantity: 1 }]), `traded by an NPC: as it is, as the window showed it (${r?.error ?? `${show(opened.offered)} → ${brief(got)}`})`);
+
+    const said = await gm(`
+      const npc = game.actors.get(args.npc), text = [...game.messages].filter(m => m.getFlag("darsh-loot", "trade")).at(-1)?.content ?? "";
+      const bite = npc.items.find(i => i.name === "DAS test bite");
+      await bite?.delete();
+      return { kept: !!bite, cane: text.includes("DAS test cane"), bite: text.includes("DAS test bite") };`, setup.actors);
+    ctx.expect((show(opened.left) === show(["DAS test bite"])) && (show(opened.offered) === show(["DAS test cane"])) && said.kept && said.cane && !said.bite,
+      `a creature's attack is refused in the offer, and not said to be given (${show({ left: opened.left, offered: opened.offered, said })})`);
 
     // 4. On the ground, then in a chest; the player takes each one.
     const stored = where => gm(`

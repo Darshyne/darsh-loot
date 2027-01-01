@@ -3,7 +3,7 @@
  * on the fake Foundry, with a stand-in for dnd5e's `asGear` (a weapon becomes the compendium item it was made from).
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
-import { installFakeFoundry, FakeActor, FakeItem, FakeCollection, documents, settings } from "./fake-foundry.mjs";
+import { installFakeFoundry, FakeActor, FakeItem, FakeCollection, documents, settings, chat } from "./fake-foundry.mjs";
 
 installFakeFoundry();
 const { registerTheft } = await import("../module/scripts/runtime/theft.mjs");
@@ -53,11 +53,12 @@ function table({ merchant=false, items=[cane], owned=[] }={}) {
     trade: async (gives, gets=[]) => {
       const q = (name, payload, user) => CONFIG.queries[`darsh-loot.trade${name}`](payload, { user });
       const { id } = await q("Open", { from: npc.uuid, to: pc.uuid }, bob);
-      await q("Update", { id, offer: { items: gives } }, bob);
+      const answer = await q("Update", { id, offer: { items: gives } }, bob);
       await q("Update", { id, offer: { items: gets } }, alice);
       const { rev } = states.at(-1);
       await q("Accept", { id, value: true, rev }, bob);
       await q("Accept", { id, value: true, rev }, alice);
+      return answer;
     } };
 }
 const held = actor => actor.items.map(i => [i.name, i.system.description.value, i.system.quantity]).sort();
@@ -114,6 +115,18 @@ describe("traded with an NPC", () => {
     await t.trade([{ id: "cane", quantity: 1 }, { id: "a", quantity: 1 }], [{ id: "mine", quantity: 1 }]);
     expect(held(t.pc)).toEqual([["Cane", "custom", 1], ["Potion", "custom", 1], ["Potion", "plain", 1]]);
     expect(held(t.npc)).toEqual([["Cane", "custom", 1], ["Old sword", "plain", 1]]);
+  });
+});
+
+describe("a creature's attack in a trade", () => {
+  const bite = { _id: "bite", name: "Bite", type: "weapon", system: { quantity: 1, properties: [], description: { value: "attack" } } };
+  it("is refused when it is offered, so that the trade does not say it was given", async () => {
+    const t = table({ items: [bite, cane] });
+    chat.length = 0;
+    expect((await t.trade([{ id: "bite", quantity: 1 }, { id: "cane", quantity: 1 }])).left).toEqual(["Bite"]);
+    expect(states.at(-1).a.items.map(i => i.name)).toEqual(["Cane"]);
+    expect(held(t.pc)).toEqual([["Cane", "custom", 1]]);
+    expect(chat.filter(m => m.flags?.["darsh-loot"]?.trade).map(m => m.content.includes("Bite"))).toEqual([false]);
   });
 });
 
