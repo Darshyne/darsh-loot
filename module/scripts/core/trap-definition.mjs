@@ -87,6 +87,9 @@ export function carriedZones(raw) {
 /** What is stored for these pieces; null for none (the actor then drops as one that never had any). */
 export const storedZones = pieces => (pieces.length ? { version: ZONES_VERSION, pieces } : null);
 
+/** A piece as the next drop will read it back from the actor; null when it would be lost. */
+export const readBack = piece => carriedZones({ zones: storedZones([piece]) }).pieces[0] ?? null;
+
 /** The parts of the trap a piece is. */
 export const partsOf = piece => PARTS[piece.role];
 

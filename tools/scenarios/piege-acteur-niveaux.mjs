@@ -46,8 +46,9 @@ export default {
         const raw = token?.getFlag(L, "trap");
         return { told, regions: other.regions.size, trigger: raw?.triggerRegion, effect: raw?.effectRegion };
       } finally { ui.notifications.warn = warn; }`);
+    const hits = await gm(`return text("TrapToken.Hits.opener");`);
     ctx.log(`gridless: ${show(bare)}`);
     ctx.expect(bare?.regions === 1 && bare.trigger === null && bare.effect === null, "a scene without squares: the trap alone, on its own squares");
-    ctx.expect(bare?.told.length === 1 && bare.told[0].includes("DAS test darts"), `the GM is told once (${show(bare?.told)})`);
+    ctx.expect(bare?.told.length === 1 && bare.told[0].includes("DAS test darts") && bare.told[0].includes(hits), `the GM is told once, and what it hits instead (${show(bare?.told)})`);
   }
 };

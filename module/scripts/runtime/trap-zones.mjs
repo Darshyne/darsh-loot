@@ -152,6 +152,7 @@ async function linkZone(token, part, region) {
 /** On the client that draws, before the write: the region is born as this trap's. */
 function onPreCreateRegion(region, data, options, userId) {
   if ( !awaited || (userId !== game.user.id) || (region.parent !== awaited.token.parent) || region.getFlag(MODULE_ID, "trapToken") ) return;
+  if ( options?.isUndo || region.getFlag(MODULE_ID, ZONE_FLAG) ) return;   // laid by the module, not drawn: another trap's (TRP-203)
   const { token, part } = awaited;
   region.updateSource({
     name: loc((part === "trigger") ? "TrapToken.TriggerName" : "TrapToken.EffectName", { name: token.name }),
@@ -162,7 +163,7 @@ function onPreCreateRegion(region, data, options, userId) {
 }
 
 function onCreateRegion(region, options, userId) {
-  if ( awaited && (userId === game.user.id) && (region.getFlag(MODULE_ID, ZONE_FLAG) === awaited.token.id) ) awaited.finish(region);
+  if ( awaited && !options?.isUndo && (userId === game.user.id) && (region.getFlag(MODULE_ID, ZONE_FLAG) === awaited.token.id) ) awaited.finish(region);
 }
 
 /* -------------------------------------------- */

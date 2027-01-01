@@ -2455,11 +2455,12 @@
         "ReasonGrid": "A zone drawn by hand can only be kept from a scene with square spaces.",
         "ReasonHole": "One of the zones has a hole: it cannot be kept on the actor.",
         "ReasonShape": "The shape of one of the zones cannot be kept on the actor.",
+        "ReasonLater": "This actor's zones come from a later version of the module. Update the module to change them.",
         "Done": "Zones saved to the actor {name}: its next traps will have them.",
         "Removed": "{name}: the actor has no zones any more.",
         "LeftTrigger": "{name}: its trigger is not possible on this scene's grid. The trap goes off on its own squares.",
-        "LeftEffect": "{name}: its effect area is not possible on this scene's grid. The trap hits the target set without a zone.",
-        "LeftBoth": "{name}: its zones are not possible on this scene's grid. The trap goes off on its own squares and hits the target set without a zone."
+        "LeftEffect": "{name}: its effect area is not possible on this scene's grid. Without it, the trap hits {hits}.",
+        "LeftBoth": "{name}: its zones are not possible on this scene's grid. The trap goes off on its own squares and hits {hits}."
       },
       "Destroy": "Destroy the trap",
       "Players": "What the players see",

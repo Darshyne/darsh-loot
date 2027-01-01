@@ -8,7 +8,8 @@ import { areaChanged, zonesMissing } from "./trap-editor-area.mjs";
 
 const CARRIED = { none: "TrapToken.Kept.CarriesNone", trigger: "TrapToken.Kept.CarriesTrigger", effect: "TrapToken.Kept.CarriesEffect",
   both: "TrapToken.Kept.CarriesBoth" };
-const REASONS = { grid: "TrapToken.Kept.ReasonGrid", hole: "TrapToken.Kept.ReasonHole", shape: "TrapToken.Kept.ReasonShape" };
+const REASONS = { grid: "TrapToken.Kept.ReasonGrid", hole: "TrapToken.Kept.ReasonHole", shape: "TrapToken.Kept.ReasonShape",
+  later: "TrapToken.Kept.ReasonLater" };
 
 /** Has the window a zone « Save » has not written yet, or edits on the scene « Cancel » would take back? */
 const zonesUnsaved = app => !!areaChanged(app) || !!areaChanged(app, "trigger") || (zonesMissing(app).length > 0) || (app.drawnParts.size > 0)

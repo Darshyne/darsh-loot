@@ -122,6 +122,24 @@ describe("kept on the actor", () => {
     await keepActorZones(placed(actor, { trigger: one, effect: one }));
     expect(carriedBy(actor).pieces.map(p => p.role)).toEqual(["both"]);
   });
+  it("one region for both parts, laid from a template made for the trigger alone: kept as its squares, never lost", async () => {
+    const actor = actorWith(undefined), one = [square(300, 300), { layout: { id: "tile", rotation: 0 } }], token = placed(actor, { trigger: one, effect: one });
+    expect(await keepActorZones(token)).toBe(true);
+    expect(carriedBy(actor).pieces).toMatchObject([{ role: "both", shapes: [{ x: 0, y: 0, width: 1, height: 1 }] }]);
+    expect(actorZonesState(token)).toMatchObject({ carried: ["trigger", "effect"], same: true });
+  });
+  it.each([[undefined, "layout"], [0.5, "shapes"]])("a template with %s for its rotation: kept as its %s", async (rotation, kept) => {
+    const actor = actorWith(undefined), token = placed(actor, { effect: [line, { layout: { id: "line", rotation, length: 5 } }] });
+    await keepActorZones(token);
+    expect(carriedBy(actor).pieces[0]).toHaveProperty(kept);
+    expect(actorZonesState(token)).toMatchObject({ carried: ["effect"], same: true });
+  });
+  it("zones written by a later version are not overwritten", async () => {
+    const actor = actorWith({ version: 2, pieces: [LINE] }), token = placed(actor, { trigger: [square(500, 300)] });
+    expect(actorZonesState(token)).toMatchObject({ reason: "later", carried: [] });
+    expect(await keepActorZones(token)).toBe(false);
+    expect(actor.updates).toEqual([]);
+  });
   it("a shape that cannot be carried: nothing is written, the reason is given", async () => {
     const actor = actorWith(undefined), token = placed(actor, { trigger: [square(500, 300)], effect: [[{ ...line[0], hole: true }]] });
     expect(actorZonesState(token).reason).toBe("hole");

@@ -2447,7 +2447,7 @@
         "CarriesEffect": "{name} : une zone d’effet.",
         "CarriesBoth": "{name} : un déclencheur et une zone d’effet.",
         "Save": "Enregistrer ces zones dans l’acteur",
-        "SaveHint": "Les prochains pièges posés depuis cet acteur auront les zones de celui-ci. Les pièges déjà posés ne changent pas. Appliqué immédiatement.",
+        "SaveHint": "Les prochains pièges posés depuis cet acteur auront les zones de ce piège. Les pièges déjà posés ne changent pas. Appliqué immédiatement.",
         "Remove": "Retirer les zones de l’acteur",
         "RemoveHint": "Ce piège n’a pas de zone. Les prochains pièges posés depuis cet acteur n’en auront pas non plus. Les pièges déjà posés ne changent pas. Appliqué immédiatement.",
         "Unsaved": "Enregistrer d’abord les réglages de ce piège : une de ses zones vient de changer.",
@@ -2455,11 +2455,12 @@
         "ReasonGrid": "Une zone dessinée à la main ne se garde que depuis une scène à cases carrées.",
         "ReasonHole": "Une des zones a un trou : elle ne peut pas être gardée dans l’acteur.",
         "ReasonShape": "La forme d’une des zones ne peut pas être gardée dans l’acteur.",
+        "ReasonLater": "Les zones de cet acteur viennent d’une version plus récente du module. Mettre le module à jour pour les modifier.",
         "Done": "Zones enregistrées dans l’acteur {name} : ses prochains pièges les auront.",
         "Removed": "{name} : l’acteur n’a plus de zones.",
         "LeftTrigger": "{name} : son déclencheur est impossible sur la grille de cette scène. Le piège part sur ses propres cases.",
-        "LeftEffect": "{name} : sa zone d’effet est impossible sur la grille de cette scène. Le piège touche la cible réglée sans zone.",
-        "LeftBoth": "{name} : ses zones sont impossibles sur la grille de cette scène. Le piège part sur ses propres cases et touche la cible réglée sans zone."
+        "LeftEffect": "{name} : sa zone d’effet est impossible sur la grille de cette scène. Sans elle, le piège touche {hits}.",
+        "LeftBoth": "{name} : ses zones sont impossibles sur la grille de cette scène. Le piège part sur ses propres cases et touche {hits}."
       },
       "Destroy": "Détruire le piège",
       "Players": "Vue des joueurs",

@@ -21,6 +21,7 @@ import { COLOR_KEYS } from "../module/scripts/core/object-look.mjs";
 import { RESTORE_ORDER, TRAP_KINDS, KEEP_REASONS } from "../module/scripts/core/trap-group.mjs";
 import { SUMMARY_FIELDS } from "../module/scripts/core/trap-export.mjs";
 import { CARRIERS } from "../module/scripts/core/trap-draft.mjs";
+import { EFFECT_CHOICES } from "../module/scripts/core/trap-token.mjs";
 import { TRAP_STATES } from "../module/scripts/core/trap-token-state.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
@@ -55,6 +56,7 @@ const SOURCES = [
 /** The built key prefixes (`loc(\`X.${…}\`)`) this test can enumerate, with their values. */
 const DYNAMIC = {
   // Lot 4d: the trap import dialog (apps/trap-import-dialog.mjs).
+  "DLO.TrapToken.Hits": [...EFFECT_CHOICES],   // what a trap hits without its area (runtime/trap-actor-zones.mjs)
   "DLO.TrapToken.State": TRAP_STATES.map(s => s.id),
   "DLO.TrapExport.Field": SUMMARY_FIELDS.map(k => k.replace(".", "_")),
   "DLO.TrapExport.Kind": [...CARRIERS],

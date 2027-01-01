@@ -3,7 +3,7 @@
  * taken from a placed trap to its actor (« Save these zones to the actor »). A placed trap never changes because its actor did.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
-import { carriedZones, partsOf, pieceShapes, sameZones, shapesInSquares, storedZones } from "../core/trap-definition.mjs";
+import { carriedZones, partsOf, pieceShapes, readBack, sameZones, shapesInSquares, storedZones } from "../core/trap-definition.mjs";
 import { layoutShapes, sameShapes } from "../core/trap-layouts.mjs";
 import { partField } from "../core/trap-token.mjs";
 import { shiftElevation } from "../core/tile-link.mjs";
@@ -69,30 +69,35 @@ export async function takeBackZones(scene, laid) {
 export function tellLeftOut(token, left) {
   const parts = new Set(left.flatMap(partsOf));
   const key = (parts.size > 1) ? "TrapToken.Kept.LeftBoth" : parts.has("trigger") ? "TrapToken.Kept.LeftTrigger" : "TrapToken.Kept.LeftEffect";
-  ui.notifications.warn(loc(key, { name: foundry.utils.escapeHTML(token.name) }));
+  const hits = loc(`TrapToken.Hits.${token.getFlag(MODULE_ID, "trap")?.effectOn ?? "opener"}`);
+  ui.notifications.warn(loc(key, { name: foundry.utils.escapeHTML(token.name), hits }));
 }
 
 /* -------------------------------------------- */
 /*  Kept on the actor                           */
 /* -------------------------------------------- */
 
-/** The template this zone was laid from, when it still has its shape around its token; null for one drawn or edited by hand. */
-function layoutOf(region, token) {
+/**
+ * The piece of the template this zone was laid from, when the actor can carry it for this role and it still has its shape around its
+ * token; null for one drawn or edited by hand, kept as its shapes.
+ */
+function templatePiece(region, token, role) {
   const flag = region.getFlag(MODULE_ID, "layout"), scene = token.parent;
   if ( !flag?.id ) return null;
-  const layout = { id: flag.id, rotation: flag.rotation, length: flag.length ?? null };
-  const shapes = layoutShapes(flag.id, { carrier: "trapToken", ...layout }, gridOf(scene, footprintFrom(token, scene.grid)));
-  return (shapes?.length && sameShapes(shapes, region.toObject().shapes)) ? layout : null;
+  const piece = readBack({ role, layout: { id: flag.id, rotation: flag.rotation ?? 0, length: flag.length ?? null } });
+  const shapes = piece && layoutShapes(flag.id, { carrier: "trapToken", ...piece.layout }, gridOf(scene, footprintFrom(token, scene.grid)));
+  return (shapes?.length && sameShapes(shapes, region.toObject().shapes)) ? piece : null;
 }
 
 /** One zone of a placed trap as its actor would carry it: `{ piece }`, or `{ reason }` (core/trap-definition.mjs `shapesInSquares`). */
 function pieceOf(region, token, role) {
-  const layout = layoutOf(region, token), { elevation, shapes } = region.toObject(), { x, y } = token._source;
-  if ( layout ) return { piece: { role, layout } };
+  const template = templatePiece(region, token, role), { elevation, shapes } = region.toObject(), { x, y } = token._source;
+  if ( template ) return { piece: template };
   const grid = token.parent.grid, cut = shapesInSquares(shapes, { x, y, size: grid.size, gridType: grid.type });
   if ( cut.reason ) return cut;
   const limited = Number.isFinite(elevation?.bottom) || Number.isFinite(elevation?.top);
-  return { piece: { role, shapes: cut.shapes, ...(limited ? { elevation: shiftElevation(elevation, -(token._source.elevation ?? 0)) } : {}) } };
+  const piece = readBack({ role, shapes: cut.shapes, ...(limited ? { elevation: shiftElevation(elevation, -(token._source.elevation ?? 0)) } : {}) });
+  return piece ? { piece } : { reason: "shape" };   // never saved for the next drop to lay nothing
 }
 
 /** The zones this placed trap has now: `{ pieces, reason }`. */
@@ -110,8 +115,9 @@ function placedZones(h) {
 export function actorZonesState(doc) {
   const h = trapHandle(doc), actor = h?.token?.baseActor;
   if ( (h?.kind !== "token") || !h.trap.effectOn || !actor ) return null;
-  const { pieces, reason } = placedZones(h), carried = zonesOfActor(actor), placed = !!pieces.length || !!reason;
-  if ( !placed && !carried.length ) return null;
+  const { pieces: carried, unknown } = carriedZones(actor.prototypeToken?.flags?.[MODULE_ID]?.trap), zones = placedZones(h);
+  const { pieces } = zones, reason = unknown ? "later" : zones.reason, placed = !!pieces.length || !!zones.reason;
+  if ( !placed && !carried.length && !unknown ) return null;
   return { carried: carried.flatMap(partsOf), placed, reason, same: !reason && sameZones(pieces, carried), name: actor.name };
 }
 
@@ -119,8 +125,8 @@ export function actorZonesState(doc) {
 export async function keepActorZones(doc) {
   const h = trapHandle(doc), actor = h?.token?.baseActor;
   if ( !game.user.isGM || !actor ) return false;
-  const { pieces, reason } = placedZones(h);
-  if ( reason ) return false;   // the window's button is greyed and says why
+  const { pieces } = placedZones(h);
+  if ( actorZonesState(doc)?.reason ) return false;   // the window's button is greyed and says why
   try {
     await actor.update({ [ZONES_PATH]: storedZones(pieces) });
     log.info(`trap ${actor.name}: ${pieces.length} zone(s) kept on its actor`);
