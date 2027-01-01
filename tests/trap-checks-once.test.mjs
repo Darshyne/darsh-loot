@@ -15,6 +15,9 @@ it("the mark names the kind, so that a paste keeps the GM's own values", async (
     return token;
   };
   const first = place("a", {});
+  const { update } = first, options = [];
+  first.update = (changes, o) => { options.push(o); return update(changes); };
   await applyTrapChecks(first);
   expect(first.getFlag(DAS, "trapChecksFrom")).toBe("Actor.npc");
+  expect(options).toEqual([{ isUndo: true }]);   // out of Ctrl+Z: one undo takes back the drop, not this note
 });

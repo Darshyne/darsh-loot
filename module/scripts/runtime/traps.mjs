@@ -465,14 +465,14 @@ export async function applyTrapChecks(target) {
   if ( !actor ) return;
   const texts = actor.items.contents.flatMap(i => [i.system.description?.value ?? "",
     ...(i.system.activities?.contents ?? []).map(a => a.description?.chatFlavor ?? "")]);
-  const found = trapChecks(texts);
+  const found = trapChecks(texts), options = (h.kind === "token") ? { isUndo: true } : {};   // one Ctrl+Z takes back the drop, not this note
   if ( found ) {
-    await h.update({ "hidden.skill": found.hidden.skill, "hidden.dc": found.hidden.dc, disarmDc: found.disarmDc, failure: found.failure });
+    await h.update({ "hidden.skill": found.hidden.skill, "hidden.dc": found.hidden.dc, disarmDc: found.disarmDc, failure: found.failure }, options);
     log.info(`trap ${h.name || h.kind}: DCs read from ${actor.name} — detection ${found.hidden.skill} ${found.hidden.dc}, `
       + `disarm ${found.disarmDc} (${found.failure})`);
   }
   // A token's own actor changes id with each paste: its kind is noted, or the DCs would be read again over the GM's own.
-  await h.doc.setFlag(MODULE_ID, flag, h.token?.baseActor?.uuid ?? uuid);
+  await h.doc.update({ [`flags.${MODULE_ID}.${flag}`]: h.token?.baseActor?.uuid ?? uuid }, options);
 }
 
 /**

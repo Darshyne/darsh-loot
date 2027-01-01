@@ -168,7 +168,7 @@ function tokenHandle(token, prefix, trap, hidden) {
     hidden: normalizeHidden(hidden),
     name: token.name ?? "",
     prefix,
-    update: changes => token.update(Object.fromEntries(Object.entries(changes).map(([k, v]) => [prefix + k, v])))
+    update: (changes, options={}) => token.update(Object.fromEntries(Object.entries(changes).map(([k, v]) => [prefix + k, v])), options)
   };
 }
 
