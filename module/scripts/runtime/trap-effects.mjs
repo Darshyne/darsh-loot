@@ -37,7 +37,7 @@ function filesOnce(choices, token) {
   const all = effectFiles(choices), h = token ? tokenTrap(token) : null;
   if ( !h ) return all;   // a chest, a door, a zone, a trap token of 0.17
   const { trap, zone } = effectFiles(choices, { loop: false });
-  return { trap, zone: { ...zone, visual: zone.visual ?? (loopArea(h) ? null : all.zone.visual) } };
+  return { trap, zone: { ...zone, visual: zone.visual ?? ((all.zone.visual && !loopArea(h)) ? all.zone.visual : null) } };
 }
 
 /** What each client is told; null: no file chosen. */

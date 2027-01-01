@@ -5,7 +5,9 @@
  *  2. the sound: louder nearer, muffled behind a wall, none beyond its reach; a visual the player cannot see is not shown to them;
  *  3. the player's page is reloaded: they find them again;
  *  4. the trap moved: they follow it; disarmed, put out of play, destroyed: nothing left; no image for the players: the zone's alone;
- *  5. one that rearms at once: for the time of its strike; one that acts each round: until the combat ends.
+ *  5. one that rearms at once: for the time of its strike; one that acts each round: until the combat ends; one that rearms by its delay;
+ *  6. two traps with the same sound: one over, the other is still heard, nobody moving; a file that is missing, and a trap that fails:
+ *     said once, nothing left of it, the others go on.
  */
 import { trapTokenScene } from "../lib/trap-token-scene.mjs";
 
@@ -17,6 +19,7 @@ const FX = `const lp = await import("/modules/darsh-loot/scripts/runtime/trap-lo
   const settle = async (test, ms=6000) => { for ( const end = Date.now() + ms; (Date.now() < end) && !test(now()); ) await wait(100); return now(); };
   const on = r => r.visuals.length === 2, off = r => !r.visuals.length && !r.sounds.length;
   const states = await import("/modules/darsh-loot/scripts/runtime/trap-token-state.mjs");
+  const fireUp = token => states.setTrapState(states.tokenTrap(token), "sprung");   // a trap just pasted has not gone off
   const put = async id => { await states.setTrapState(states.tokenTrap(trap()), id); await wait(600); };`;
 
 export default {
@@ -112,6 +115,25 @@ export default {
     for ( const [who, r] of await both("return settle(on);") ) ctx.expect(r.visuals.length === 2, `${who}: one that acts each round, there after its first strike`);
     await gm(`for ( const c of game.combats.filter(c => c.scene?.id === scene.id) ) await c.delete(); await wait(800); return true;`);
     for ( const [who, r] of await both("return settle(off);") ) ctx.expect(!r.visuals.length && !r.sounds.length, `${who}: the combat over, nothing left`);
+    await gm(`await trap().update({ "flags.darsh-loot.trap": { eachRound: false, rearm: "time", delay: 10 } }); await put("sprung"); return true;`);
+    const late = await gm("const lit = await settle(on); await game.time.advance(660); const out = await settle(off); await game.time.advance(-660); return { lit: lit.visuals.length, out: out.visuals.length + out.sounds.length };");
+    ctx.expect(late.lit === 2 && late.out === 0, `rearmed by its delay: nothing left (${JSON.stringify(late)})`);
+
+    // 6. The same sound twice, a missing file, a failure.
+    const shared = await gm(`await trap().update({ "flags.darsh-loot.trap": { rearm: "gm" } }); await put("sprung"); scene.tokens.get(args.hero).object.control({ releaseOthers: true });
+      const data = trap().toObject(); delete data._id; Object.assign(data, { x: 900, hidden: false }); data.flags["darsh-loot"].trap.onTrap.sound.src = "sounds/das-absent.wav"; data.flags["darsh-loot"].trap.effectRegion = null;
+      const [twin] = await scene.createEmbeddedDocuments("Token", [data]); await wait(600); await fireUp(twin); const heard = id => now().sounds.filter(s => (s.trap === id) && s.playing && (s.volume > 0)).length;
+      await settle(r => r.sounds.length === 4); await wait(1500); const before = [heard(trap().id), heard(twin.id)]; await twin.delete({ isUndo: true }); await wait(1500);
+      return { before, after: heard(trap().id), left: now().sounds.length + now().visuals.length };`);
+    ctx.log(JSON.stringify(shared));
+    ctx.expect(shared.before[1] === 1 && shared.after === 2 && shared.left === 4, "two traps with one sound, a missing file beside it: one trap deleted, the other is still heard and nothing is left of the first");
+    const broken = await gm(`const Real = CONFIG.Canvas.soundSourceClass; let thrown = 0; CONFIG.Canvas.soundSourceClass = class extends Real { initialize(d) { if ( d.path === "sounds/dice.wav" ) { thrown++; throw new Error("das test"); } return super.initialize(d); } };
+      try { const data = trap().toObject(); delete data._id; Object.assign(data, { x: 900, hidden: false }); const bad = foundry.utils.deepClone(data); bad.flags["darsh-loot"].trap.onTrap.sound.src = "sounds/dice.wav"; data.y = 900;
+        const kids = () => canvas.primary.children.filter(c => c.look).length, before = kids(), [a, b] = await scene.createEmbeddedDocuments("Token", [bad, data]).then(all => [all.find(t => t.y < 900), all.find(t => t.y === 900)]); await wait(600); await fireUp(a); await fireUp(b); await wait(1500); await a.update({ name: "das again" }); await wait(800);
+        const r = { thrown, bad: now().visuals.filter(v => v.trap === a.id).length, good: now().visuals.filter(v => v.trap === b.id).length, kids: kids() - before }; await scene.deleteEmbeddedDocuments("Token", [a.id, b.id], { isUndo: true }); return r; }
+      finally { CONFIG.Canvas.soundSourceClass = Real; }`);
+    ctx.log(JSON.stringify(broken));
+    ctx.expect(broken.thrown === 1 && broken.bad === 0 && broken.good === 2 && broken.kids === 2, "one that fails: nothing left of it, tried once, the trap after it goes on");
     ctx.expect((await ctx.clientErrors()).length === 0, "no error in the console");
   }
 };

@@ -2,6 +2,7 @@
  * TRP-212: the effects of a trap on a scene with two levels, in its attack's own area, and many at once:
  *  1. a trap upstairs with an attack in a cone and a direction of its own: its loops run for who views that level, drawn above its floor,
  *     cut to the cone; nothing for who views the level below, whether they go on or are played once;
+ *     its zone drawn on the level below while it stands above: each is seen from its own level; its sound, from its own alone;
  *  2. the same trap without a direction: its zone's visual is played once at each strike, the one on it goes on;
  *  3. forty traps gone off, each with its own video: they all run, and the scene is still drawn at a fair rate.
  */
@@ -50,6 +51,15 @@ export default {
     const once = await gm(`const before = fx.trapEffectsShown().length; Hooks.callAll("darsh-loot.trapFired", { token: trap(), targets: [], onTrap: { animation: { mode: "pick", src: args.TRAP } } }); await wait(1200); return fx.trapEffectsShown().length - before;`, { TRAP });
     const onceBelow = await player("return fx.trapEffectsShown().length;");
     ctx.expect(once === 1 && onceBelow === 0, "played once upstairs: seen there, not below");
+
+    // Its zone on the other level.
+    const split = await gm(`const [zone] = await scene.createEmbeddedDocuments("Region", [{ name: "das fx below", levels: [args.level], shapes: [{ type: "rectangle", x: 500, y: 600, width: 100, height: 100 }] }]);
+      await trap().update({ "flags.darsh-loot.trap": { effectRegion: zone.uuid, onTrap: { sound: { mode: "pick", src: "sounds/lock.wav", loop: true } } } }); await wait(800); const all = () => lp.trapLoopsRunning().map(p => p.src.split("/").pop()).sort().join();
+      const above = all(); await view(args.level); await settle(1); const below = all(); return { above, below, zone: zone.id };`);
+    const splitPlayer = await player("await settle(1); return lp.trapLoopsRunning().map(p => p.src.split('/').pop()).join();");
+    await gm(`await trap().update({ "flags.darsh-loot.trap": { effectRegion: null, onTrap: { sound: { mode: "auto", src: "" } } } }); await scene.deleteEmbeddedDocuments("Region", [args.zone]); await view(args.up); return true;`, { zone: split.zone });
+    ctx.log(JSON.stringify({ split, splitPlayer }));
+    ctx.expect(split.above === "lock.wav,token-select.webm" && split.below === "spiked-wall.webp" && splitPlayer === split.below, "its zone on the level below: upstairs the trap and its sound, below its zone alone");
 
     // 2. No direction of its own.
     await gm(`await trap().update({ "flags.darsh-loot.trap.direction": null }); await wait(800); return true;`);
