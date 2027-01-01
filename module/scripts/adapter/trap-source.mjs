@@ -6,12 +6,12 @@
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { chosenTrap } from "../core/trap-creator.mjs";
 import { changesOf, editedSettings, rebase } from "../core/trap-creator-source.mjs";
-import { readText } from "../core/trap-creator-text.mjs";
+import { readText, sameText, summaryLines } from "../core/trap-creator-text.mjs";
 import { trapChecks } from "../core/traps.mjs";
 import { operation, updateWithin } from "./ledger.mjs";
 import { siblingTraps, simpleTrapOf, strikeSummary, updateSimpleTrap } from "./simple-trap-edit.mjs";
 import { isSimpleModel } from "./simple-trap-model.mjs";
-import { lockedTrapActor } from "./trap-sheet.mjs";
+import { lockedTrapActor, premiumText } from "./trap-sheet.mjs";
 import { activityNow, definesArea } from "./trap-attack-area.mjs";
 import { trapFolder } from "./trap-actor.mjs";
 import { dmgTraps } from "./trap-carrier.mjs";
@@ -36,11 +36,18 @@ export async function trapSources() {
 export const actorChecks = actor => trapChecks(actor.items.contents.flatMap(i => [i.system.description?.value ?? "",
   ...(i.system.activities?.contents ?? []).map(a => a.description?.chatFlavor ?? "")]));
 
-/** The GM's own words in its biography (TRP-209), or null: a compendium's trap, whose text stays as it is. */
+/** The lines of the summary last written in its biography: what the module may replace there. */
+const ownLines = actor => actor.getFlag(MODULE_ID, "trapSummary") ?? [];
+
+/** The GM's own words in its biography (TRP-209), or null: a premium module's trap, whose text stays as it is. */
 function wordsOf(actor) {
-  const { summary, words } = readText(actor.system.details.biography.value);
-  return (!summary && (actor.pack || actor._stats.compendiumSource)) ? null : words;
+  const { summary, words } = readText(actor.system.details.biography.value, ownLines(actor));
+  return (!summary && premiumText(actor)) ? null : words;
 }
+
+/** May a player open its sheet? dnd5e shows the biography to whoever has the least right on it. */
+export const seenByPlayers = actor => Object.entries(actor.ownership).some(([id, level]) => (level > CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE)
+  && ((id === "default") || (game.users.get(id)?.isGM === false)));
 
 /** A trap actor as the window reads it (core/trap-creator-source.mjs `fromTrap`). Its DCs are those its next token would have. */
 export function readTrap(actor) {
@@ -73,7 +80,7 @@ function copyData(source, state, folder, biography) {
   if ( biography !== null ) foundry.utils.setProperty(data, BIOGRAPHY, biography);
   delete data.sort;
   return { ...data, _id, name, folder, ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE }, prototypeToken: { ...token, name },
-    flags: { ...data.flags, [MODULE_ID]: { ...own, ownTrap: true } } };
+    flags: { ...data.flags, [MODULE_ID]: { ...own, ...((biography !== null) ? { trapSummary: summaryLines(biography) } : {}), ownTrap: true } } };
 }
 
 /**
@@ -119,7 +126,7 @@ export async function saveTrap(draft, write=() => null) {
     }
     const own = `${token}.flags.${MODULE_ID}`, settings = Object.fromEntries(Object.entries(editedSettings(state)).map(([key, v]) => [`${own}.trap.${key}`, v]));
     await updateWithin(op, label, actor, { ...settings, ...(changed.spot ? { [`${own}.trapChecksFrom`]: actor.uuid } : {}),
-      ...(((biography !== null) && (biography !== actor.system.details.biography.value)) ? { [BIOGRAPHY]: biography } : {}) });
+      ...(((biography !== null) && !sameText(actor.system.details.biography.value, biography, ownLines(actor))) ? { [BIOGRAPHY]: biography, [`flags.${MODULE_ID}.trapSummary`]: summaryLines(biography) } : {}) });
   });
   return actor;
 }

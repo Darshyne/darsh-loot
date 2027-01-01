@@ -39,7 +39,10 @@ export const withoutSource = state => (state.was ? { ...setFrom(state, "new"), f
 /** One field typed or chosen: the trap's own (`name`, `img`), a shape's, its discovery's, else the simple form's. An unknown field or kind changes nothing. */
 export function setCreatorValue(state, field, value) {
   if ( (field === "name") || (field === "img") ) return { ...state, [field]: String(value ?? "") };
-  if ( field === "text" ) return (state.text === null) ? state : { ...state, text: tidyWords(value) };
+  if ( field === "text" ) {
+    const text = tidyWords(value);
+    return ((state.text === null) || (state.text === text)) ? state : { ...state, text };
+  }
   if ( field === "from" ) return setFrom(state, value);
   const zones = setZone(state.zones, field, value);
   if ( zones ) return (zones === state.zones) ? state : { ...state, zones };

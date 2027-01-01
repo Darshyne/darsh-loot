@@ -82,13 +82,21 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     return name ? loc("TrapCreator.TitleNamed", { name }) : loc("TrapCreator.Title");
   }
 
+  /** Foundry's own render: the trap changed elsewhere, its sheet's or another window's. The screen being typed in is drawn again only if it changed. */
+  _configureRenderOptions(options) {
+    super._configureRenderOptions(options);
+    if ( !options.renderContext || options.isFirstRender || !this.editing || this.busy ) return;
+    const shown = () => { const { was, trap, ...answers } = this.draft; return JSON.stringify(answers); };
+    this.#readText();
+    const before = shown(), { text } = this.draft;
+    this.#follow(this.editing);
+    options.window = { ...options.window, title: this.title };
+    const writing = (this.at === "text") && (this.draft.text === text) && !!this.element.querySelector("prose-mirror")?.contains(this.element.ownerDocument.activeElement);
+    if ( writing || (shown() === before) ) options.parts = options.parts.filter(part => part !== "main");
+  }
+
   async _prepareContext(options) {
     if ( options.isFirstRender && !this.editing ) this.sources = await trapSources();
-    // Foundry's own render: the trap changed elsewhere, its sheet's or another window's.
-    if ( options.renderContext && this.editing && !this.busy ) {
-      this.#follow(this.editing);
-      options.window = { ...options.window, title: this.title };
-    }
     return { ...(await super._prepareContext(options)), ...creatorContext(this) };
   }
 
@@ -108,8 +116,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** The GM's own words are taken as they are typed, and before this screen is left: a button of the editor says nothing. */
   #readText() {
-    const text = this.editor?.read();
-    if ( text !== undefined ) this.#set("text", text);
+    if ( this.editor ) this.#set("text", this.editor.read());
   }
 
   #onInput(el) {
@@ -121,9 +128,10 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The trap read again, with what the GM touched here. True when the blow chosen here could not be kept: they are told. */
   #follow(actor) {
     this.#readText();
-    const { state, lost } = rebase(this.draft, readTrap(actor));
+    const { state, lost, notes } = rebase(this.draft, readTrap(actor));
     this.draft = state;
     if ( lost ) ui.notifications.warn(loc("TrapCreator.Sheet.Grown"));
+    if ( notes ) ui.notifications.warn(loc("TrapCreator.Text.Meanwhile"));
     return lost;
   }
 
@@ -209,6 +217,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
       moved = await this.#changedMeanwhile().catch(failure => { log.warn("trap creator: the trap was not read again:", failure.message); return false; });
       if ( !moved ) ui.notifications.error(loc(this.editing ? "TrapCreator.Edit.Failed" : "TrapCreator.Failed"));
     } finally { this.busy = false; }
+    if ( !made && this.gone ) return this.close({ force: true });
     if ( !made ) return this.render(moved ? {} : { parts: ["footer"] });
     this.touched = false;
     await this.close();
@@ -217,9 +226,14 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** The cross, Escape and « Cancel »: asked first when something was chosen. */
   async close(options={}) {
+    // The trap was deleted: nothing left to change, whatever is being asked or saved.
+    if ( this.editing && (options.renderContext === "deleteActor") ) {
+      this.gone = true;
+      if ( !this.busy ) { await this.question?.close(); return super.close(options); }
+    }
     if ( this.busy || this.asking ) return this;
     this.#readText();
-    if ( this.touched && this.rendered && !options.force && (options.renderContext !== "deleteActor") ) {
+    if ( this.touched && this.rendered && !options.force ) {
       this.asking = true;
       const title = loc(this.editing ? "TrapCreator.Edit.LeaveTitle" : "TrapCreator.Leave.Title"), said = loc(this.editing ? "TrapCreator.Edit.LeaveText" : "TrapCreator.Leave.Text");
       const leave = await DialogV2.confirm({
@@ -228,9 +242,10 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
         content: `<p><strong>${title}</strong></p><p>${said}</p>`,
         yes: { label: loc("TrapCreator.Leave.Yes"), icon: "fa-solid fa-trash" },
         no: { label: loc(this.editing ? "TrapCreator.Edit.LeaveNo" : "TrapCreator.Leave.No"), icon: "fa-solid fa-arrow-left", default: true },
+        render: (event, dialog) => { this.question = dialog; },
         rejectClose: false
-      }).finally(() => { this.asking = false; });
-      if ( leave !== true ) return this;
+      }).finally(() => { this.asking = false; this.question = null; });
+      if ( (leave !== true) || this.gone ) return this;
     }
     return super.close(options);
   }

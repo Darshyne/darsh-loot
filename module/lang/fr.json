@@ -2748,7 +2748,10 @@
         "Summary": "Un résumé",
         "Both": "Un résumé et vos notes",
         "Kept": "Celui de sa fiche",
-        "KeptHint": "Ce piège vient d'un compendium : le texte de sa fiche reste tel quel, sans résumé. Pour y ajouter des notes, ouvrez sa fiche depuis l'onglet Acteurs."
+        "KeptHint": "Ce piège vient d'un compendium : le texte de sa fiche reste tel quel, sans résumé. Pour y ajouter des notes, ouvrez sa fiche depuis l'onglet Acteurs.",
+        "Seen": "Des joueurs ont accès à la fiche de ce piège : ils peuvent y lire ce texte, avec ses DD. Pour le garder secret, retirez-leur ce droit, d'un clic droit sur le piège dans l'onglet Acteurs.",
+        "Meanwhile": "Les notes de ce piège viennent de changer sur sa fiche. Celles que vous avez tapées ici les remplaceront à l'enregistrement.",
+        "KeptHintCopy": "Ce piège vient d'un compendium : le texte de sa fiche reste tel quel, sans résumé. Pour y ajouter des notes une fois le piège créé, ouvrez sa fiche depuis l'onglet Acteurs."
       }
     },
     "TrapActor": {

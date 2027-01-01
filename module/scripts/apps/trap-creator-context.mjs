@@ -6,7 +6,7 @@ import { loc, sentence } from "../shared.mjs";
 import { SIMPLE_KINDS, simpleFields } from "../core/simple-trap.mjs";
 import { creatorSteps, sayTrap, stepFrom, stepProblem } from "../core/trap-creator.mjs";
 import { TRAP_IMG, byLevels, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
-import { placedOf } from "../adapter/trap-source.mjs";
+import { placedOf, seenByPlayers } from "../adapter/trap-source.mjs";
 import { gridContext, partName, shapesContext } from "./trap-creator-shapes.mjs";
 import { placedSaid, sheetContext, startContext, startSaid } from "./trap-creator-source.mjs";
 import { biographyText, textContext, textSaid } from "./trap-creator-text.mjs";
@@ -82,7 +82,7 @@ export function creatorContext({ id, draft: state, at, seen, ids, busy, noScene,
   const short = { start: startSaid(state, sources), look: state.name, strike: state.sheet ? loc("TrapCreator.Sheet.Short") : loc(KIND[values.kind]), trigger: partName(state.zones, "trigger"), hits: partName(state.zones, "hits"), spot: spotSaid(state.spot), text: textSaid(state) };
   const edit = state.edit && (at === "check");
   return { id, state, edit: state.edit, start: (at === "start") ? startContext(state, sources) : null, sheet: sheetContext(state, editing), values, lists, busy, said, unsure: said.some(p => !p.sure), at: { [at]: true }, shapes: shapesContext(state.zones, at), grid: gridContext(state, seen),
-    spot: (at === "spot") ? spotContext(state.spot) : null, words: (at === "text") ? textContext(state, recap) : null, ask: loc(edit ? EDIT.ask : ASK[at]), lead: loc(edit ? EDIT.lead : (state.sheet && (at === "strike")) ? "TrapCreator.Sheet.Lead" : LEAD[at]),
+    spot: (at === "spot") ? spotContext(state.spot) : null, words: (at === "text") ? textContext(state, recap, !!editing && seenByPlayers(editing)) : null, ask: loc(edit ? EDIT.ask : ASK[at]), lead: loc(edit ? EDIT.lead : (state.sheet && (at === "strike")) ? "TrapCreator.Sheet.Lead" : LEAD[at]),
     steps: creatorSteps(state, now).map(s => ({ ...s, label: loc((state.edit && (s.id === "check")) ? EDIT.step : STEP[s.id]), said: s.done ? short[s.id] : "" })),
     images: imagesOf(state.img), has: simpleFields(values.kind),
     kinds: SIMPLE_KINDS.map(kind => ({ kind, icon: ICON[kind], label: loc(KIND[kind]), hint: loc(KIND_HINT[kind]), on: kind === values.kind })),

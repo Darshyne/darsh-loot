@@ -86,6 +86,7 @@ body.theme-dark .dlo-trap-creator:not(.theme-light), .dlo-trap-creator.theme-dar
 .dlo-trap-creator .window-content .dlo-creator-footer { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-top: 1px solid var(--dlo-edge); }
 .dlo-trap-creator .dlo-creator-footer button { flex: 0 0 auto; width: auto; padding: 0 14px; }
 .dlo-trap-creator .dlo-creator-footer p { flex: 1; margin: 0; color: var(--dlo-warn); text-align: right; }
+.dlo-trap-creator .dlo-creator-problem { margin: 0; color: var(--dlo-warn); }
 .dlo-trap-creator .window-content .dlo-creator-footer button.dlo-creator-go:not(:disabled), .dlo-trap-creator .window-content .dlo-creator-footer button.dlo-creator-go:not(:disabled) i { background: var(--dlo-accent); color: #fff; }
 
 /* TRP-207: the line « Trap » of dnd5e's « Create Actor » dialog, at the size of its icons. */

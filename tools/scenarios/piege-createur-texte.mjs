@@ -56,7 +56,7 @@ export default {
     const dmg = await gm(`
       const pack = game.packs.get("dnd-dungeon-masters-guide.actors"); if ( !pack ) return { missing: true };
       const uuid = "Compendium.dnd-dungeon-masters-guide.actors.Actor.dmgPoisonedDarts", from = await fromUuid(uuid); await open({}); await press('[data-value="copy"]'); await type('[name="source"]', uuid); await until(() => TrapCreator.instance.draft.source); await wait(400);
-      await goTo("text"); const kept = { editor: !!el("prose-mirror"), said: el(".dlo-creator-main").textContent.includes(text("TrapCreator.Text.KeptHint")) }; await goTo("look"); await type('[name="name"]', "DAS text darts"); await save();
+      await goTo("text"); const kept = { editor: !!el("prose-mirror"), said: el(".dlo-creator-main").textContent.includes(text("TrapCreator.Text.KeptHintCopy")) }; await goTo("look"); await type('[name="name"]', "DAS text darts"); await save();
       const a = await until(() => game.actors.getName("DAS text darts")), same = bio(a) === bio(from); await open({ actor: a }); await goTo("spot"); await type('[name="spotDc"]', "19"); await save();
       const out = { kept, same, after: bio(a) === bio(from), ours: bio(a).includes("dlo-trap-summary"), dc: a.prototypeToken.flags[L].trap.hidden.dc }; await a.delete(); return out;`);
     if ( dmg?.missing ) ctx.log("DMG not installed: its text not checked");

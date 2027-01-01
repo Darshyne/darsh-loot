@@ -4,6 +4,7 @@
  */
 import { MODULE_ID } from "../shared.mjs";
 import { simpleItem } from "../core/simple-trap.mjs";
+import { summaryLines } from "../core/trap-creator-text.mjs";
 import { bodySystem } from "../core/trap-body.mjs";
 import { trapFolder } from "./trap-actor.mjs";
 
@@ -48,6 +49,6 @@ export async function createSimpleTrap(values, name, { trap=null, flags={}, img=
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
     items: [simpleItem(values, { name, img, activity: id(), effect: id(), condition: conditionOf(values.condition) })],
     prototypeToken: { name, texture: { src: img }, ...(trap ? { flags: { [MODULE_ID]: { trap } } } : {}) },
-    flags: { [MODULE_ID]: { simpleTrap: true, ...flags } }
+    flags: { [MODULE_ID]: { simpleTrap: true, ...(biography ? { trapSummary: summaryLines(biography) } : {}), ...flags } }
   });
 }

@@ -8,9 +8,13 @@ import { isTrapCreatureType } from "../core/traps.mjs";
 import { isDuplicate } from "../core/simple-trap-model.mjs";
 import { isPremium, packageOf, sourcesOf } from "../core/trap-export-link.mjs";
 
+const fromPremium = uuids => uuids.some(uuid => { const id = packageOf(uuid); return !!id && isPremium(id); });
+
 /** Does this actor come from a premium module's trap? */
-const premiumTrap = actor => isTrapCreatureType(actor.system?.details?.type)
-  && sourcesOf(actor).some(uuid => { const id = packageOf(uuid); return !!id && isPremium(id); });
+const premiumTrap = actor => isTrapCreatureType(actor.system?.details?.type) && fromPremium(sourcesOf(actor));
+
+/** Is the text of this actor a premium module's: one in its compendium, or any copy of it? */
+export const premiumText = actor => fromPremium([actor.uuid, ...sourcesOf(actor)]);
 
 /**
  * Why this trap actor is not edited from the window.

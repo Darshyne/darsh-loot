@@ -157,7 +157,8 @@
   {{/with}}
 
   {{#with words}}
-  {{#if kept}}<p>{{localize "DLO.TrapCreator.Text.KeptHint"}}</p>{{else}}
+  {{#if kept}}<p>{{keptHint}}</p>{{else}}
+  {{#if seen}}<p class="dlo-creator-problem"><i class="fa-solid fa-triangle-exclamation" inert></i> {{localize "DLO.TrapCreator.Text.Seen"}}</p>{{/if}}
   <h3>{{localize "DLO.TrapCreator.Text.SummaryTitle"}}</h3>
   <ul class="dlo-creator-sheet">{{#each lines}}<li>{{localize "DLO.TrapCreator.Text.Line" label=label value=value}}</li>{{/each}}</ul>
   <p class="hint">{{localize "DLO.TrapCreator.Text.SummaryHint"}}</p>

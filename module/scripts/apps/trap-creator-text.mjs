@@ -8,7 +8,9 @@ const told = lines => lines.filter(l => l.step !== "look");
 /** What the list of steps and the last screen say of it. */
 export const textSaid = ({ text }) => loc((text === null) ? "TrapCreator.Text.Kept" : text ? "TrapCreator.Text.Both" : "TrapCreator.Text.Summary");
 
-export const textContext = ({ text }, lines) => ({ text, kept: text === null, lines: told(lines) });
+/** `seen`: players may open the sheet of the trap being changed, and read this text there. */
+export const textContext = ({ text, edit }, lines, seen) => ({ text, kept: text === null, keptHint: loc(edit ? "TrapCreator.Text.KeptHint" : "TrapCreator.Text.KeptHintCopy"),
+  lines: told(lines), seen: seen && (text !== null) });
 
 /** The biography to write, or null: the text of a compendium's trap stays as it is. */
 export function biographyText({ text }, lines) {
@@ -17,11 +19,12 @@ export function biographyText({ text }, lines) {
   return summaryList(told(lines).map(({ label, value }) => loc("TrapCreator.Text.Line", { label: `<strong>${safe(label)}</strong>`, value: safe(value) }))) + text;
 }
 
-/** Follows the editor of this screen: `{ read }` gives what the GM changed in it, or undefined — the editor alone may write the same text otherwise. */
+/** Follows the editor of this screen: `{ read }` gives its text, as it was given when the GM left or made it so again — the editor alone may write the same text otherwise. */
 export function followEditor(element) {
   const editor = element.querySelector('prose-mirror[name="text"]');
   if ( !editor ) return null;
-  let shown = editor.value;
+  const given = editor.value;
+  let shown = given;
   editor.addEventListener("open", () => { shown = editor.value; }, { once: true });
-  return { read: () => ((editor.value === shown) ? undefined : editor.value) };
+  return { read: () => ((editor.value === shown) ? given : editor.value) };
 }

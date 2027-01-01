@@ -2748,7 +2748,10 @@
         "Summary": "A summary",
         "Both": "A summary and your notes",
         "Kept": "The one on its sheet",
-        "KeptHint": "This trap comes from a compendium: the text of its sheet stays as it is, without a summary. To add notes, open its sheet from the Actors tab."
+        "KeptHint": "This trap comes from a compendium: the text of its sheet stays as it is, without a summary. To add notes, open its sheet from the Actors tab.",
+        "Seen": "Players have access to this trap's sheet: they can read this text there, DCs included. To keep it secret, remove that right by right-clicking the trap in the Actors tab.",
+        "Meanwhile": "The notes of this trap have just changed on its sheet. Those you typed here will replace them when you save.",
+        "KeptHintCopy": "This trap comes from a compendium: the text of its sheet stays as it is, without a summary. To add notes once the trap is made, open its sheet from the Actors tab."
       }
     },
     "TrapActor": {

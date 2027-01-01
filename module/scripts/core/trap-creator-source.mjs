@@ -67,13 +67,15 @@ function blowNow(now, was, values) {
  * The trap changed elsewhere (its sheet, a placed trap's window) while this window was open: what the GM touched here, on what it is now.
  * @param {object} state    `fromTrap`
  * @param {object} source   the trap read again
- * @returns {{ state: object, lost: boolean }}  `lost`: its blow was changed here, and its sheet now does more than the form holds
+ * @returns {{ state: object, lost: boolean, notes: boolean }}  `lost`: its blow was changed here, and its sheet now does more than the form
+ *   holds; `notes`: its notes were changed on both sides, and those typed here will replace the others
  */
 export function rebase(state, source) {
   const changed = changesOf(state), now = fromTrap(source, { state: { ...state, name: "" }, edit: state.edit });
   const mine = (key, base=now[key]) => Object.fromEntries(Object.entries(base).map(([k, v]) => [k, same(state.was[key][k], state[key][k]) ? v : state[key][k]]));
   const { kept, ...parts } = now.zones, later = kept.trigger === "later";
-  return { lost: changed.values && !source.values, state: { ...now, name: changed.name ? state.name : now.name, proposed: state.edit ? now.proposed : state.proposed, img: changed.img ? state.img : now.img,
+  const notes = changed.text && !same(now.text, state.was.text) && !same(now.text, state.text);
+  return { notes, lost: changed.values && !source.values, state: { ...now, name: changed.name ? state.name : now.name, proposed: state.edit ? now.proposed : state.proposed, img: changed.img ? state.img : now.img,
     values: (changed.values && source.values) ? blowNow(source.values, state.was.values, state.values) : now.values,
     zones: later ? now.zones : { ...mine("zones", parts), kept }, spot: { ...mine("spot"), skills: now.spot.skills, tools: now.spot.tools }, text: changed.text ? state.text : now.text } };
 }
