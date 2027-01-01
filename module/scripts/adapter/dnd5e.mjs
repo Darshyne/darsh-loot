@@ -140,6 +140,7 @@ export function keyItem(actor, keyName) {
  *   an honest one.
  *   quantities (lot 1): how many of a stack to take, by item id — the rest stays at the source. Missing, zero or not a
  *   number: the whole stack, as before. Never more than what is there; a bag always leaves whole.
+ *   exact: items leave exactly as they are, not as their gear version (stolen from a merchant's stall, issue #34).
  * @returns {Promise<{ names: string[], coins: object[] }>}  What was taken.
  */
 export function transfer(corpse, recipient, what={}) {
@@ -187,7 +188,7 @@ export function transferNow(corpse, recipient, what={}) {
     op => transferSteps(corpse, recipient, { ...what, op }));
 }
 
-async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stolen=null, quantities=null, op }) {
+async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stolen=null, quantities=null, exact=false, op }) {
   // A repeated id creates one item only (journal, 2026-11-18).
   itemIds = [...new Set(itemIds ?? [])];
   const Item5e = CONFIG.Item.documentClass;
@@ -204,7 +205,7 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
   for ( const id of itemIds ) {
     if ( !available.has(id) ) continue;
     const item = corpse.items.get(id);
-    const gear = await item.system.asGear?.() ?? item;
+    const gear = exact ? item : (await item.system.asGear?.() ?? item);
     const have = item.system.quantity ?? 1;
     const moved = (gear.type === "container") ? have : takenQuantity(have, quantities?.[id]);
     if ( moved < have ) partial.push({ _id: id, moved });
@@ -220,6 +221,8 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
         const mark = nextStolenMark(foundry.utils.getProperty(data, `flags.${MODULE_ID}.stolen`) ?? null, stolen, recipient.uuid);
         if ( mark ) foundry.utils.setProperty(data, `flags.${MODULE_ID}.stolen`, mark);
         else if ( data.flags?.[MODULE_ID] ) delete data.flags[MODULE_ID].stolen;
+        // The stall's marks (price, reference quantity…) stay with the stall.
+        if ( exact && data.flags?.[MODULE_ID] ) delete data.flags[MODULE_ID].shop;
         clearAttunement(data);
       }
       // A weapon joins the identical line of the receiver, or the identical one that arrives with it.

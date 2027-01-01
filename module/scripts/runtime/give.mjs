@@ -173,7 +173,8 @@ async function handleGive(payload, { user }) {
     return operation({ label: loc("Give.Op", { from: from.name, to: to.name }), plan: [gift.label], journal: !!(gift.item && gift.any) }, async op => {
       const out = { names: [], coins: {} };
       if ( gift.item ) {
-        const moved = await moveItemNow(from, to, gift.item.id, gift.quantity, { op });
+        // What an NPC gives was chosen by the GM: it arrives as it is, not as its gear version (issue #34).
+        const moved = await moveItemNow(from, to, gift.item.id, gift.quantity, { exact: from.type === "npc", op });
         if ( moved.quantity ) out.names.push((moved.quantity > 1) ? `${moved.name} (${moved.quantity})` : moved.name);
         out.img = gift.item.img;
       }

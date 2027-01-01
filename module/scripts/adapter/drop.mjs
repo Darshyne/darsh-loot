@@ -244,7 +244,7 @@ export async function clearIfEmpty(region) {
  * Options (merchants, §3.7): `anyType` — also stack identical weapons, tools… (a merchant's stall); `launder` — the
  * stolen mark is removed (a resold object); `shop` — `flags.darsh-loot.shop` flags set on the created object (nothing: those
  * of the source are removed); `copy` — the source keeps its quantity (infinite stock); `exact` — the item changes hands exactly as it
- * is, even from an NPC, and only joins a stack of the very same item (a trade with a shop, issue #34).
+ * is, even from an NPC, and only joins a stack of the very same item (a trade with a shop, a gift from an NPC; issue #34).
  * @returns {Promise<{ name: string, quantity: number }>}
  */
 export function moveItem(from, to, itemId, quantity, options={}) {
