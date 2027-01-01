@@ -6,6 +6,7 @@
  */
 import { loc, log, sentence } from "../shared.mjs";
 import { route } from "./router.mjs";
+import { trapMenuEntry } from "../core/trap-menu-entry.mjs";
 import { GROUND_MENU_HOOK, TOKEN_MENU_HOOK } from "../adapter/engine.mjs";
 import { tokenHolds } from "../adapter/under.mjs";
 import { effectFiles } from "../core/trap-effects.mjs";
@@ -27,7 +28,7 @@ function sounds(h) {
   return !!(trap.sound || zone.sound) && isGoneOff(h, tokenState(h));
 }
 
-const entry = (cut, label, run) => ({ group: "trap", icon: cut ? "fa-solid fa-volume-high" : "fa-solid fa-volume-xmark", label: loc(label), run });
+const entry = (cut, label, run) => trapMenuEntry({ icon: cut ? "fa-solid fa-volume-high" : "fa-solid fa-volume-xmark", label: loc(label), run });
 
 /** The GM's: for everyone. */
 export function gmSoundEntries(h) {
