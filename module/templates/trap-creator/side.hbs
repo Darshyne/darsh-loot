@@ -10,6 +10,7 @@
     {{#unless ../gridVideo}}<image href="{{../state.img}}" x="{{token}}.14" y="{{token}}.14" width=".72" height=".72"></image>{{/unless}}
     {{#each trigger}}<rect class="dlo-goes" x="{{x}}.05" y="{{y}}.05" width=".9" height=".9"></rect>{{/each}}
   </svg>
+  {{#each ../gridFx}}<div class="dlo-creator-fx" {{#if clip}}style="clip-path: polygon({{clip}})"{{/if}}>{{#if video}}<video src="{{src}}" data-place="{{place}}" autoplay loop muted playsinline></video>{{else}}<img src="{{src}}" data-place="{{place}}" alt="">{{/if}}</div>{{/each}}
   {{#with ../gridVideo}}<video src="{{../../state.img}}" style="left:{{at}}%;top:{{at}}%;width:{{size}}%;height:{{size}}%" autoplay loop muted playsinline></video>{{/with}}
   </div>
   {{#if (or keys.trigger keys.hits)}}

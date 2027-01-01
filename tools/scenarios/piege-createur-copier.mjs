@@ -44,7 +44,7 @@ export default {
       const b = await until(() => game.actors.getName("DAS copy source 2")), v = simpleTrapOf(b)?.values;
       return { a: a.uuid, b: b?.uuid, waiting, chosen, dc, same: JSON.stringify(a.toObject()) === before, made: { dc: v?.dc, condition: v?.condition, spot: own(b).hidden.dc, disarm: own(b).disarmDc, rotation: own(b).zones.pieces[0].layout.rotation, folder: !!b.folder?.getFlag(L, "trapActors"), items: b.items.size, effects: b.items.contents[0].effects.size } };`, { from });
     ctx.log(`mine: ${JSON.stringify(mine)}`);
-    ctx.expect(mine?.waiting.blocked && mine.waiting.why && mine.chosen.closed === 0 && mine.chosen.steps === 9 && !mine.chosen.blocked && mine.chosen.name === "DAS copy source 2" && mine.chosen.hits === "line" && mine.dc === "15" && mine.chosen.focus === "source",
+    ctx.expect(mine?.waiting.blocked && mine.waiting.why && mine.chosen.closed === 0 && mine.chosen.steps === 10 && !mine.chosen.blocked && mine.chosen.name === "DAS copy source 2" && mine.chosen.hits === "line" && mine.dc === "15" && mine.chosen.focus === "source",
       "« Copy a trap »: « Next » waits for one; chosen, every screen is filled and open, under a free name");
     ctx.expect(mine?.same && mine.made.dc === "18" && mine.made.condition === "prone" && mine.made.effects === 1 && mine.made.spot === 17 && mine.made.disarm === 9 && mine.made.rotation === 1 && mine.made.folder && mine.made.items === 1,
       `the copy has what was changed and keeps the rest; the original did not move (${JSON.stringify(mine?.made)})`);
@@ -81,7 +81,7 @@ export default {
       const time = a._stats.modifiedTime; await open({ actor: a.uuid }); await goTo("check"); await next(); await gone(); out.still = a._stats.modifiedTime === time;
       await token.delete({ isUndo: true }); return out;`, { b: mine?.b });
     ctx.log(`edit: ${JSON.stringify(edit)}`);
-    ctx.expect(edit?.menu && edit.start.at === "look" && edit.start.steps === 8 && edit.start.closed === 0 && edit.start.title.includes("DAS copy source 2") && edit.one && !edit.place, "right click, « Edit the trap »: every screen is open; the last one says how many are placed");
+    ctx.expect(edit?.menu && edit.start.at === "look" && edit.start.steps === 9 && edit.start.closed === 0 && edit.start.title.includes("DAS copy source 2") && edit.one && !edit.place, "right click, « Edit the trap »: every screen is open; the last one says how many are placed");
     ctx.expect(edit?.name.join() === "DAS copy changed,DAS copy changed,DAS copy source 2" && edit.img.every(i => i.includes("net.webp")) && edit.dc === "20" && edit.spot[0] === 11 && edit.zone.id === "line" && edit.zone.rotation === 1, "saved on the actor, its zone untouched");
     ctx.expect(edit?.follows === "20" && edit.spot[1] === 17 && edit.spot[2] === 17, "the trap already placed: its roll follows, its name and its DCs are its own");
     ctx.expect(edit?.still, "saved without a change: nothing is written");

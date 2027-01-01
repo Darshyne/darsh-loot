@@ -82,7 +82,7 @@ export default {
       "what it does: a wrong DC closes what follows, and says why");
     ctx.expect(strike?.good.say.includes("15") && strike.good.say.includes("2d6") && strike.attack.blocked && strike.attack.field && !strike.attack.dc && strike.back.dc === "15",
       "the sentence follows; each kind shows its own fields and keeps what was typed");
-    ctx.expect(strike?.check.at === "check" && strike.check.rows.length === 9 && !strike.check.unsure && strike.good.focus === "condition", "the last screen: the whole trap, nothing left unsure; a condition chosen kept the focus");
+    ctx.expect(strike?.check.at === "check" && strike.check.rows.length === 10 && !strike.check.unsure && strike.good.focus === "condition", "the last screen: the whole trap, nothing left unsure; a condition chosen kept the focus");
 
     // 3. Given up.
     const leave = await gm(`

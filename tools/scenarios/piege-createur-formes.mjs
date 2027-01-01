@@ -45,7 +45,7 @@ export default {
     ctx.expect(hits?.start.on === "opener" && hits.start.hits.length === 0 && hits.line.hits.length === 5 && hits.line.box === "0 0 9 9" && hits.line.length === "5",
       "« whom it hits »: whoever sets it off to start with; a line of five squares, the grid grows with it");
     ctx.expect(hits?.short.hits.length === 3 && hits.short.focus === "hits-length" && hits.turned.hits.join() === "2,2,2,3,2,4" && hits.turned.goes.join() === "1,2", "its length and its turn are drawn at once, the trigger stays");
-    ctx.expect(hits?.last === "check" && hits.links === 9 && hits.recap[3]?.includes("3"), "the last screen names both shapes, each with « Change »");
+    ctx.expect(hits?.last === "check" && hits.links === 10 && hits.recap[3]?.includes("3"), "the last screen names both shapes, each with « Change »");
 
     const made = await gm(`
       await next(); const a = await until(() => game.actors.getName("DAS creator shapes")); await until(() => !TrapCreator.instance);
@@ -56,7 +56,8 @@ export default {
     const fired = await gm(`
       const token = scene.tokens.get(args.token), walker = scene.tokens.get(args.walker), at = args.at;
       const plain = await fromUuid(args.plain), level = args.level ? { level: args.level } : {};
-      const [inside, outside] = await scene.createEmbeddedDocuments("Token", [[0, 200], [100, 200]].map(([x, y], k) => ({ name: "DAS " + (k ? "outside" : "inside"), actorId: plain.id, actorLink: false, x: at[0] + x, y: at[1] + y, elevation: 0, ...level })));
+      const both = await scene.createEmbeddedDocuments("Token", [[0, 200], [100, 200]].map(([x, y], k) => ({ name: "DAS " + (k ? "outside" : "inside"), actorId: plain.id, actorLink: false, x: at[0] + x, y: at[1] + y, elevation: 0, ...level })));
+      const [inside, outside] = ["DAS inside", "DAS outside"].map(name => both.find(t => t.name === name));   // never by place: the order may change
       await wait(500);
       await walker.update({ x: args.at[0] - 300, y: args.at[1] }, { animate: false }); await wait(500);
       await walker.move({ x: args.at[0] - 100, y: args.at[1] }, { animate: false });

@@ -11,6 +11,8 @@ import { TRAP_IMG, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
 import { readTrap, trapSources } from "../adapter/trap-source.mjs";
 import { followEditor } from "./trap-creator-text.mjs";
 import { trapSheetOf } from "../adapter/trap-sheet.mjs";
+import { effectFile } from "../core/trap-creator-effects.mjs";
+import { Listening, effectStart, isSound, layEffects } from "./trap-creator-effects.mjs";
 import { ART } from "./trap-creator-images.mjs";
 import { creatorContext } from "./trap-creator-context.mjs";
 
@@ -19,7 +21,7 @@ const TEMPLATES = `modules/${MODULE_ID}/templates/trap-creator`;
 /** What follows each keystroke: everything but the screen being typed in. */
 const AROUND = ["steps", "side", "footer"];
 /** Changing these changes what the screen itself shows. */
-const REDRAWS = new Set(["from", "kind", "img", "sprung", "disarmed", "destroyed", "condition", "trigger", "triggerLength", "triggerTurn", "hits", "hitsLength", "hitsTurn", "hidden", "rearm"]);
+const REDRAWS = new Set(["from", "kind", "img", "sprung", "disarmed", "destroyed", "condition", "trigger", "triggerLength", "triggerTurn", "hits", "hitsLength", "hitsTurn", "hidden", "rearm", "trapVisual", "trapSound", "zoneVisual", "zoneSound", "loop"]);
 
 export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
@@ -40,6 +42,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     this.seen = editing ? stepsOf(this.draft).length - 1 : 0;
     this.ids = simpleIds(simpleLists());
     this.busy = this.touched = false;
+    this.listening = new Listening(field => this.#showHeard(field));
   }
 
   static DEFAULT_OPTIONS = {
@@ -49,7 +52,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { icon: "fa-solid fa-burst", resizable: true },
     position: { width: 900, height: 640 },
     form: { handler: TrapCreator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
-    actions: { goStep: TrapCreator.#onGoStep, choose: TrapCreator.#onChoose, chooseFile: TrapCreator.#onChooseFile, leave() { return this.close(); }, openSheet: TrapCreator.#onOpenSheet, createAndPlace() { return this.#create(true); } }
+    actions: { goStep: TrapCreator.#onGoStep, choose: TrapCreator.#onChoose, chooseFile: TrapCreator.#onChooseFile, hear: TrapCreator.#onHear, leave() { return this.close(); }, openSheet: TrapCreator.#onOpenSheet, createAndPlace() { return this.#create(true); } }
   };
 
   static PARTS = {
@@ -113,6 +116,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   async _onRender(context, options) {
     await super._onRender(context, options);
     if ( options.parts.includes("main") ) this.editor = followEditor(this.element);
+    if ( options.parts.includes("side") ) layEffects(this.element);
   }
 
   /** The GM's own words are taken as they are typed, and before this screen is left: a button of the editor says nothing. */
@@ -161,17 +165,24 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     return this.render({ window: { title: this.title } });
   }
 
+  /** « Listen » becomes « Stop » in place: the screen drawn again would start its videos over. */
+  #showHeard(field) {
+    for ( const button of this.element?.querySelectorAll('[data-action="hear"]') ?? [] ) button.classList.toggle("dlo-heard", button.dataset.field === field);
+  }
+
   #set(field, value) {
     if ( field === "source" ) return this.#copy(value);
     const next = setCreatorValue(this.draft, field, value);
     if ( next === this.draft ) return;
     this.draft = next;
     this.touched = true;
+    if ( field === this.listening.field ) this.listening.stop();
     if ( (field === "from") && !next.source ) this.seen = 0;
     this.render({ parts: REDRAWS.has(field) ? ["main", ...AROUND] : AROUND, window: { title: this.title } });
   }
 
   #go(step) {
+    this.listening.stop();
     this.#readText();
     this.editor = null;
     this.at = step;
@@ -186,12 +197,16 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static #onChoose(event, target) { this.#set(target.dataset.field, target.dataset.value); }
 
-  /** The trap's own image, or one of its states': an image or a video. */
+  /** The trap's own image, one of its states' or an effect: an image or a video; a sound for an effect heard. */
   static #onChooseFile(event, target) {
     const { field="img" } = target.dataset;
     const FilePicker = foundry.applications.apps.FilePicker.implementation;
-    new FilePicker({ type: "imagevideo", current: ((field === "img") ? this.draft.img : this.draft.images[field]) || ART, callback: path => this.#set(field, path) }).render({ force: true });
+    const { img, images, effects } = this.draft, effect = effects[field];
+    const current = effect ? (effectFile(effect) || effectStart(field)) : ((field === "img") ? img : images[field]) || ART;
+    new FilePicker({ type: (effect && isSound(field)) ? "audio" : "imagevideo", current, callback: path => this.#set(field, path) }).render({ force: true });
   }
+
+  static #onHear(event, { dataset: { field } }) { return this.listening.toggle(field, effectFile(this.draft.effects[field])); }
 
   static #onOpenSheet() { trapSheetOf(this.editing, this.draft.trap.activity).render({ force: true }); }
 
@@ -255,6 +270,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onClose(options) {
     super._onClose(options);
+    this.listening.stop();
     if ( this.editing ) delete this.editing.apps[this.id];
     if ( TrapCreator.instance === this ) TrapCreator.instance = null;
   }

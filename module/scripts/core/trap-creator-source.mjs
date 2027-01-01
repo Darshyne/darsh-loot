@@ -6,6 +6,7 @@
 import { carriedZones, partsOf, storedZones, zonesUnread } from "./trap-definition.mjs";
 import { ZONE_PARTS, shapesFor } from "./trap-creator-zones.mjs";
 import { SPOT_SKILLS, trapWithSpot } from "./trap-creator-spot.mjs";
+import { readEffects, trapWithEffects } from "./trap-creator-effects.mjs";
 import { nextName } from "./simple-trap-model.mjs";
 import { mergeSimple } from "./simple-trap.mjs";
 import { disarmCheckOf, hasDisarmDc } from "./trap-disarm.mjs";
@@ -49,11 +50,11 @@ export function readSpot(trap) {
  */
 export function fromTrap(source, { state, names=[], edit=false }) {
   const typed = state.name.trim() && (state.name !== state.proposed), proposed = (edit || !names.includes(source.name)) ? source.name : nextName(source.name, names);
-  const answers = { name: typed ? state.name : proposed, img: source.img, images: normalizeImages(source.trap.images), values: source.values ?? state.values, zones: readZones(source.trap, source.hasArea), spot: readSpot(source.trap), text: source.text };
+  const answers = { name: typed ? state.name : proposed, img: source.img, images: normalizeImages(source.trap.images), effects: readEffects(source.trap), values: source.values ?? state.values, zones: readZones(source.trap, source.hasArea), spot: readSpot(source.trap), text: source.text };
   return { ...state, ...answers, proposed, edit, from: "copy", source: source.uuid, sheet: source.values ? null : source.sheet, trap: source.trap, was: { ...answers, name: source.name } };
 }
 
-/** What the GM changed of the trap it comes from: `{ name, img, images, values, zones, spot, text }`, each true or false. */
+/** What the GM changed of the trap it comes from: `{ name, img, images, effects, values, zones, spot, text }`, each true or false. */
 export const changesOf = state => Object.fromEntries(Object.keys(state.was).map(key => [key, !same(state.was[key], state[key])]));
 
 const BLOW = ["kind", "bonus", "ability", "dc", "half", "formula", "type", "condition"];
@@ -76,7 +77,7 @@ export function rebase(state, source) {
   const mine = (key, base=now[key]) => Object.fromEntries(Object.entries(base).map(([k, v]) => [k, same(state.was[key][k], state[key][k]) ? v : state[key][k]]));
   const { kept, ...parts } = now.zones, later = kept.trigger === "later";
   const notes = changed.text && !same(now.text, state.was.text) && !same(now.text, state.text);
-  return { notes, lost: changed.values && !source.values, state: { ...now, name: changed.name ? state.name : now.name, proposed: state.edit ? now.proposed : state.proposed, img: changed.img ? state.img : now.img, images: mine("images"),
+  return { notes, lost: changed.values && !source.values, state: { ...now, name: changed.name ? state.name : now.name, proposed: state.edit ? now.proposed : state.proposed, img: changed.img ? state.img : now.img, images: mine("images"), effects: mine("effects"),
     values: (changed.values && source.values) ? blowNow(source.values, state.was.values, state.values) : now.values,
     zones: later ? now.zones : { ...mine("zones", parts), kept }, spot: { ...mine("spot"), skills: now.spot.skills, tools: now.spot.tools }, text: changed.text ? state.text : now.text } };
 }
@@ -95,13 +96,13 @@ function withZones(trap, { zones, was }) {
 /** What the tokens of a copy are born with. */
 export function copiedSettings(state) {
   const changed = changesOf(state);
-  const trap = changed.zones ? withZones(state.trap, state) : state.trap;
+  const zoned = changed.zones ? withZones(state.trap, state) : state.trap, trap = changed.effects ? trapWithEffects(zoned, state.effects) : zoned;
   return { ...trapWithSpot(trap, state.spot), ...(changed.images ? { images: state.images } : {}), enabled: true };
 }
 
 /** What a trap changed writes on its settings: the parts the GM touched, nothing else. */
 export function editedSettings(state) {
   const changed = changesOf(state), all = copiedSettings(state);
-  const keys = [...(changed.zones ? ["zones", "effectOn"] : []), ...(changed.spot ? ["disarmDc", "hidden", "rearm", "delay", "failure"] : []), ...(changed.images ? ["images"] : [])];
+  const keys = [...(changed.zones ? ["zones", "effectOn"] : []), ...(changed.spot ? ["disarmDc", "hidden", "rearm", "delay", "failure"] : []), ...(changed.images ? ["images"] : []), ...(changed.effects ? ["animation", "sound", "onTrap"] : [])];
   return Object.fromEntries(keys.filter(key => all[key] !== undefined).map(key => [key, all[key]]));
 }

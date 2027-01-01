@@ -3,7 +3,7 @@
  * reached, and the sentence that reads the trap aloud. Pure: plain data in and out, no text (keys of the lang files under
  * `TrapCreator.`) and no Foundry global.
  *
- * The window works on one plain state: `{ from, name, img, images, folder, values, zones, spot }` — `images` those of its states (core/trap-images.mjs) — `values` the simple trap's form
+ * The window works on one plain state: `{ from, name, img, images, effects, folder, values, zones, spot }` — `images` those of its states (core/trap-images.mjs), `effects` what it shows and plays when it strikes (core/trap-creator-effects.mjs) — `values` the simple trap's form
  * (core/simple-trap.mjs), `zones` the shapes chosen (core/trap-creator-zones.mjs), `spot` its discovery, its disarming and its rearming
  * (core/trap-creator-spot.mjs), `from` « new » or « copy » (core/trap-creator-source.mjs adds what it comes from). It starts as a complete trap (the ready-made « Simple trap »), so that every screen after the name can be
  * passed. `text`: the GM's own words (core/trap-creator-text.mjs), null when the trap's text is not to be touched.
@@ -13,20 +13,25 @@ import { setZone, startZones, trapWithZones } from "./trap-creator-zones.mjs";
 import { saySpot, setSpot, spotProblems, startSpot, trapWithSpot } from "./trap-creator-spot.mjs";
 import { copiedSettings } from "./trap-creator-source.mjs";
 import { tidyWords } from "./trap-creator-text.mjs";
+import { chosenEffects, readEffects, setEffect, trapWithEffects } from "./trap-creator-effects.mjs";
 import { IMAGE_STATES, normalizeImages } from "./trap-images.mjs";
 import { MODEL_VALUES, modelTrap } from "./simple-trap-model.mjs";
 
-export const CREATOR_STEPS = Object.freeze(["start", "look", "strike", "trigger", "hits", "spot", "images", "text", "check"]);
+export const CREATOR_STEPS = Object.freeze(["start", "look", "strike", "trigger", "hits", "spot", "images", "effects", "text", "check"]);
 
 /** The screens of this trap, in order: one being changed has no starting point to choose. */
 export const stepsOf = state => (state.edit ? CREATOR_STEPS.slice(1) : CREATOR_STEPS);
 
 /** A new trap. */
 export const startCreator = ({ name="", img="", folder=null }={}) => ({ from: "new", source: "", proposed: "", name: String(name ?? "").trim(), img, folder, first: img, values: { ...MODEL_VALUES },
-  images: normalizeImages(), zones: startZones(), spot: startSpot(modelTrap()), text: "" });
+  images: normalizeImages(), effects: readEffects(), zones: startZones(), spot: startSpot(modelTrap()), text: "" });
 
 /** What the tokens of the trap chosen are born with (`prototypeToken.flags.darsh-loot.trap`). */
-export const chosenTrap = state => (state.was ? copiedSettings(state) : { ...trapWithSpot(trapWithZones(modelTrap(), state.zones), state.spot), ...(Object.values(state.images).some(Boolean) ? { images: state.images } : {}) });
+export function chosenTrap(state) {
+  if ( state.was ) return copiedSettings(state);
+  const trap = { ...trapWithSpot(trapWithZones(modelTrap(), state.zones), state.spot), ...(Object.values(state.images).some(Boolean) ? { images: state.images } : {}) };
+  return chosenEffects(state.effects).length ? trapWithEffects(trap, state.effects) : trap;
+}
 
 /** « A new trap » or « Copy a trap »: going back to a new one gives up the trap copied, never the name typed. */
 function setFrom(state, value) {
@@ -37,10 +42,12 @@ function setFrom(state, value) {
 /** « — Choose — » again: still a copy, of none yet. */
 export const withoutSource = state => (state.was ? { ...setFrom(state, "new"), from: "copy" } : state);
 
-/** One field typed or chosen: the trap's own (`name`, `img`), a state's image (`sprung`…), a shape's, its discovery's, else the simple form's. An unknown field or kind changes nothing. */
+/** One field typed or chosen: the trap's own (`name`, `img`), a state's image (`sprung`…), an effect's file or how long they last, a shape's, its discovery's, else the simple form's. An unknown field or kind changes nothing. */
 export function setCreatorValue(state, field, value) {
   if ( (field === "name") || (field === "img") ) return { ...state, [field]: String(value ?? "") };
   if ( IMAGE_STATES.includes(field) ) return { ...state, images: normalizeImages({ ...state.images, [field]: value }) };
+  const effects = setEffect(state.effects, field, value);
+  if ( effects ) return (effects === state.effects) ? state : { ...state, effects };
   if ( field === "text" ) {
     const text = tidyWords(value);
     return ((state.text === null) || (state.text === text)) ? state : { ...state, text };

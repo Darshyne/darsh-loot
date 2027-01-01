@@ -2555,7 +2555,8 @@
         "spot": "Le repérer, le désamorcer",
         "check": "Vérifier et créer",
         "text": "Son texte",
-        "images": "Ses images"
+        "images": "Ses images",
+        "effects": "Ses effets"
       },
       "Steps": "Étapes",
       "Cancel": "Annuler",
@@ -2654,7 +2655,8 @@
         "Later": "Une zone d'une autre forme et les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
         "Folder": "Il sera rangé dans le dossier « {folder} » de l'onglet Acteurs.",
         "Text": "Texte",
-        "Images": "Images"
+        "Images": "Images",
+        "Effects": "Effets"
       },
       "Panel": {
         "Title": "Votre piège",
@@ -2777,6 +2779,51 @@
         "Still": "Une fiche n'affiche pas de vidéo : celle du piège garde une image fixe.",
         "Own": "Par défaut, {states}",
         "DefaultOnly": "Celle par défaut"
+      },
+      "Effects": {
+        "Ask": "Quels effets quand il frappe ?",
+        "Lead": "Image, vidéo ou son, à deux endroits. Rien n'est obligatoire.",
+        "Place": {
+          "trap": "Sur le piège",
+          "zone": "Dans la zone touchée"
+        },
+        "Where": {
+          "trap": "Un peu plus grand que le jeton",
+          "zone": "Découpé à la forme de la zone",
+          "creatures": "Ce piège n'a pas de zone : sur chaque créature touchée",
+          "attack": "Dans la zone de son attaque"
+        },
+        "Visual": "Image ou vidéo",
+        "Sound": "Son",
+        "NoVisual": "Aucune",
+        "NoSound": "Aucun",
+        "ChooseVisual": "Choisir un fichier : {what}",
+        "ChooseSound": "Choisir un fichier : {what}",
+        "RemoveWhat": "Retirer : {what}",
+        "HearWhat": "Écouter ou arrêter : {what}",
+        "HearFailed": "Ce son ne peut pas être lu : le fichier est absent, ou son format n'est pas reconnu.",
+        "Said": {
+          "trapVisual": "image sur le piège",
+          "trapSound": "son sur le piège",
+          "zoneVisual": "image dans la zone",
+          "zoneSound": "son dans la zone"
+        },
+        "None": "Aucun",
+        "SaidOnce": "Une fois : {what}",
+        "SaidLoop": "En continu : {what}",
+        "Lasts": "Combien de temps ?",
+        "Once": "Une fois",
+        "OnceHint": "Quand il se déclenche. Une image reste 1,5 seconde, une vidéo va jusqu'au bout.",
+        "Loop": "En continu",
+        "LoopHint": "Tant qu'il est déclenché : jusqu'à ce qu'il soit réarmé, désamorcé ou détruit.",
+        "LoopRounds": "Dès sa première frappe, jusqu'à la fin du combat ou jusqu'à ce qu'il soit désamorcé ou détruit.",
+        "Note": {
+          "creatures": "L'image sur chaque créature touchée n'est montrée qu'une fois, à chaque frappe : seul le reste dure.",
+          "attack": "Si la direction de son attaque dépend de la créature qui le déclenche, l'image dans la zone n'est montrée qu'une fois, à chaque frappe.",
+          "atOnce": "Ce piège se réarme aussitôt : ses effets en continu ne durent que le temps de la frappe.",
+          "sound": "Le son en continu vient du piège : il faiblit avec la distance et un mur l'étouffe. Vous l'entendez quand un jeton est sélectionné.",
+          "animations": "DAS · Animations est actif : il joue aussi ses propres effets quand le piège se déclenche."
+        }
       }
     },
     "TrapActor": {

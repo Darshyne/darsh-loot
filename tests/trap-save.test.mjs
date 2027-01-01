@@ -81,6 +81,14 @@ describe("« Save »", () => {
     expect(trap().images).toEqual({ sprung: "fire.webm", disarmed: "off.webp", destroyed: "" });
     expect([actor.img, at(actor, "prototypeToken.texture.src"), actor.items[0].img]).toEqual(["p.webp", "pit.webm", "p.webp"]);
   });
+  it("its effects: a file chosen on those it has now; « once » is written, or Foundry's merge would keep the loop", async () => {
+    Object.assign(trap(), { sound: { mode: "pick", src: "a.ogg", loop: true }, onTrap: { animation: { mode: "pick", src: "b.webm", loop: true } } });
+    const draft = open({ zoneVisual: "c.webp", loop: "false" });
+    trap().sound.src = "new.ogg";
+    await saveTrap(draft);
+    expect(writes.every(path => /\.(animation|sound|onTrap)\b/.test(path))).toBe(true);
+    expect([trap().animation, trap().sound, trap().onTrap.animation]).toEqual([{ mode: "pick", src: "c.webp", loop: false }, { mode: "pick", src: "new.ogg", loop: false }, { mode: "pick", src: "b.webm", loop: false }]);
+  });
   it("a write refused: the earlier ones are put back", async () => {
     refuse = changes => Object.keys(changes).some(path => path.includes(".hidden"));
     await expect(saveTrap(open({ name: "Chasm", spotDc: "15" }))).rejects.toThrow();
