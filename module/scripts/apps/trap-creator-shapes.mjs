@@ -9,7 +9,7 @@ import { LAYOUT_LABELS, LENGTH_UNITS } from "./trap-editor-area.mjs";
 const OWN = { single: "TrapCreator.Shape.single", opener: "TrapCreator.Shape.opener" };
 
 /** The drawing of a card, in pixels: a very long shape is drawn without lines between its squares. */
-const THUMB = { width: 66, height: 60, lined: 14 };
+const THUMB = { height: 60, lined: 14 };
 
 /** A shape's name, with its length. */
 export const shapeName = ({ id, length }) => loc(OWN[id] ?? LAYOUT_LABELS[id], { n: length ?? "" });

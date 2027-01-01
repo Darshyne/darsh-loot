@@ -39,7 +39,7 @@ const noScene = () => ((!canvas?.ready || !canvas.scene) ? loc("TrapCreator.NoSc
 
 /** The window is closed: the GM is told, or clicks a square — then all goes as at a drop (a chest or a door there, the zones shown first). */
 async function afterCreate(actor, place) {
-  const point = (place && !noScene()) ? await pickPoint("TrapCreator.PickSquare", { stay: true }) : null;
+  const point = (place && !noScene()) ? await pickPoint("TrapCreator.PickSquare", { stay: true, outside: "TrapCreator.PickOutside" }) : null;
   const placed = point ? await placeTrapActor(actor.uuid, point) : null;
   if ( !placed ) tellDone(actor);   // given up: it is made all the same
 }
@@ -94,6 +94,6 @@ export function addTrapLine(app, element) {
 
 export function registerTrapCreator() {
   route("renderCreateDocumentDialog", `${MODULE_ID}: the line « Trap » of « Create Actor »`, addTrapLine);
-  // « Create and place » is offered, or not, for the scene now displayed.
-  route("canvasReady", "« Create a trap »: the scene to place it on", () => { if ( TrapCreator.instance?.rendered ) TrapCreator.instance.render({ parts: ["footer"] }); });
+  // « Create and place » is offered, or not, for the scene now displayed, or none.
+  for ( const hook of ["canvasReady", "canvasTearDown"] ) route(hook, "« Create a trap »: the scene to place it on", () => { if ( TrapCreator.instance?.rendered ) TrapCreator.instance.render({ parts: ["footer"] }); });
 }

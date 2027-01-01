@@ -54,15 +54,18 @@ export default {
     ctx.expect(made?.vetoed && made.trigger === "-1,0,1,1" && made.effect === "0,0,1,3", `dropped: its zones are on the scene where the window drew them (${JSON.stringify(made)})`);
 
     const fired = await gm(`
-      const token = scene.tokens.get(args.token), walker = scene.tokens.get(args.walker), at = args.at, hp = id => scene.tokens.get(id).actor.system.attributes.hp.value;
+      const token = scene.tokens.get(args.token), walker = scene.tokens.get(args.walker), at = args.at;
       const plain = await fromUuid(args.plain), level = args.level ? { level: args.level } : {};
       const [inside, outside] = await scene.createEmbeddedDocuments("Token", [[0, 200], [100, 200]].map(([x, y], k) => ({ name: "DAS " + (k ? "outside" : "inside"), actorId: plain.id, actorLink: false, x: at[0] + x, y: at[1] + y, elevation: 0, ...level })));
       await wait(500);
       await walker.update({ x: args.at[0] - 300, y: args.at[1] }, { animate: false }); await wait(500);
       await walker.move({ x: args.at[0] - 100, y: args.at[1] }, { animate: false });
-      const armed = await until(() => token.getFlag(L, "trap").armed === false, 7000); await until(() => hp(inside.id) < 50, 8000); await wait(1500);
-      const out = { off: !!armed, inside: hp(inside.id), outside: hp(outside.id), walker: hp(walker.id) }; await scene.deleteEmbeddedDocuments("Token", [inside.id, outside.id]); return out;`, { token: made?.token, at: made?.at });
-    ctx.expect(fired?.off && fired.inside < 50 && fired.outside === 50 && fired.walker === 50, `a creature on the red tile sets it off: the one in the orange line is struck, the one beside it and the one on the tile are not (${JSON.stringify(fired)})`);
+      const armed = await until(() => token.getFlag(L, "trap").armed === false, 6000); return { off: !!armed, inside: inside.id, outside: outside.id };`, { token: made?.token, at: made?.at });
+    // Asked again apart: the bridge answers within ten seconds.
+    const struck = await gm(`
+      const hp = id => scene.tokens.get(id).actor.system.attributes.hp.value, { inside, outside } = args; await until(() => hp(inside) < 50, 6000); await wait(1500);
+      const out = { off: args.off, inside: hp(inside), outside: hp(outside), walker: hp(args.walker) }; await scene.deleteEmbeddedDocuments("Token", [inside, outside]); return out;`, fired);
+    ctx.expect(struck?.off && struck.inside < 50 && struck.outside === 50 && struck.walker === 50, `a creature on the red tile sets it off: the one in the orange line is struck, the one beside it and the one on the tile are not (${JSON.stringify(struck)})`);
     await gm(`await wait(2500); await scene.tokens.get(args.token)?.delete({ isUndo: true }); await fromUuidSync(args.actor)?.delete(); return true;`, { token: made?.token, actor: made?.actor });
   }
 };

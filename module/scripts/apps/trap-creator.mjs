@@ -121,7 +121,9 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   /** Made, then the window leaves the scene free. A creation refused keeps it. */
   async #create(place) {
-    if ( this.busy || (place && this.noScene()) ) return;
+    if ( this.busy ) return;
+    const why = place && this.noScene();
+    if ( why ) return void ui.notifications.warn(why);
     const missing = firstProblem(this.draft, this.ids);
     if ( missing ) return this.#go(missing);
     this.busy = true;

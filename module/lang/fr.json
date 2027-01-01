@@ -2560,7 +2560,8 @@
       "Next": "Suivant",
       "Create": "Créer le piège",
       "CreatePlace": "Créer et poser sur la scène",
-      "PickSquare": "Cliquez la case où poser le piège (clic droit ou Échap : plus tard, il est déjà créé).",
+      "PickOutside": "Ce point est hors de la scène. Cliquez sur une case de la scène.",
+      "PickSquare": "Cliquez sur la case où poser le piège (clic droit ou Échap : plus tard, il est déjà créé).",
       "NoScene": "Affichez d'abord une scène pour y poser le piège.",
       "NeedName": "Donnez un nom au piège.",
       "Look": {
@@ -2606,8 +2607,8 @@
         "Other": "Une autre forme ? Posez le piège, dessinez la zone depuis sa fenêtre, puis « Enregistrer ces zones dans l’acteur ». Sur une scène sans cases carrées, certaines formes ne peuvent pas être posées : un message vous le dira."
       },
       "Spot": {
-        "Ask": "Peut-on le repérer, le désamorcer ?",
-        "Lead": "Ces réglages marchent déjà tels quels : vous pouvez passer.",
+        "Ask": "Comment le repérer et le désamorcer ?",
+        "Lead": "Ces réglages marchent déjà tels quels : vous pouvez passer à la suite.",
         "Look": "Au départ",
         "Hidden": "Caché",
         "HiddenHint": "Les joueurs ne le voient pas.",

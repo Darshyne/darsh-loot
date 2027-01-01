@@ -126,8 +126,9 @@ describe("the window", () => {
     done.mockClear();
     const make = vi.fn(async () => "the actor"), window = show(make);
     blocked = "no scene";
+    ui.notifications.warn.mockClear();
     await place(window);
-    expect(make).not.toHaveBeenCalled();
+    expect([make.mock.calls.length, ui.notifications.warn.mock.calls]).toEqual([0, [["no scene"]]]);
     blocked = "";
     await Promise.all([place(window), place(window)]);
     expect([make.mock.calls.length, window.rendered, done.mock.calls]).toEqual([1, false, [["the actor", true]]]);

@@ -2560,6 +2560,7 @@
       "Next": "Next",
       "Create": "Create the trap",
       "CreatePlace": "Create and place on the scene",
+      "PickOutside": "That point is outside the scene. Click a square of the scene.",
       "PickSquare": "Click the square to place the trap on (right click or Escape: later, it is already created).",
       "NoScene": "Display a scene first to place the trap on it.",
       "NeedName": "Give the trap a name.",

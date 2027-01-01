@@ -1,6 +1,7 @@
 /**
  * TRP-208, « spot it, disarm it » and « Create and place on the scene »: in the GM's client, the DCs and the rearming chosen, then the
- * trap made, the square clicked, and placed with what was chosen — its zones shown first when it has some; given up, the actor stays.
+ * trap made, the square clicked, and placed with what was chosen — its zones shown first when it has some; given up, the actor
+ * stays. And the players: a hidden trap shows them nothing, one in plain sight is seen.
  */
 import { trapTokenScene } from "../lib/trap-token-scene.mjs";
 
@@ -25,6 +26,7 @@ export default {
   name: "loot — TRP-208: « Create a trap », spotting, disarming, rearming, then « Create and place on the scene »",
   levels: ["full"],
   kind: "regression",
+  players: true,
 
   async run(ctx) {
     const set = await trapTokenScene(ctx, "creator place");
@@ -57,9 +59,13 @@ export default {
       await open("DAS creator zoned"); await upTo("hits"); await press('[data-value="line"]'); await upTo("spot"); await press('[data-value="false"]'); await next(); await press('[data-action="createAndPlace"]'); await until(pickOpen);
       await click(1050, 650); const bar = !!(await until(zonesBar)), early = scene.tokens.some(t => t.name === "DAS creator zoned"); pressBar("turn"); await wait(300); pressBar("place");
       const token = await until(() => scene.tokens.find(t => t.name === "DAS creator zoned")); await wait(600); const r = fromUuidSync(token?.getFlag(L, "trap").effectRegion ?? "")?.toObject().shapes[0];
-      const out = { bar, early, hidden: token?.hidden, line: r && [(r.x - token.x) / 100, (r.y - token.y) / 100, r.width / 100, r.height / 100].join() };
-      await token?.delete({ isUndo: true }); await game.actors.getName("DAS creator zoned")?.delete(); return out;`);
+      const out = { bar, early, hidden: token?.hidden, token: token?.id, actor: token?.actorId, line: r && [(r.x - token.x) / 100, (r.y - token.y) / 100, r.width / 100, r.height / 100].join() };
+      return out;`);
     ctx.expect(zoned?.bar && !zoned.early && zoned.hidden === false && zoned.line === "0,0,1,5", `with a zone: it is shown first and can be turned; a trap in plain sight is not hidden (${JSON.stringify(zoned)})`);
+
+    const shown = await set.player(`const of = id => { const t = canvas.tokens.get(id); return [!!scene.tokens.get(id), !!t?.visible]; }; return { hidden: of(args.hiddenTrap), plain: of(args.plainTrap) };`, { hiddenTrap: placed?.token, plainTrap: zoned?.token });
+    ctx.expect(shown?.hidden[1] === false && shown.plain[1] === true, `the player: nothing of the hidden trap, the one in plain sight is seen (${JSON.stringify(shown)})`);
+    await gm(`await scene.tokens.get(args.token)?.delete({ isUndo: true }); await game.actors.get(args.actor)?.delete(); return true;`, { token: zoned?.token, actor: zoned?.actor });
 
     const own = await gm(`
       await open("DAS creator own"); await upTo("hits"); await press('[data-value="single"]'); await upTo("check"); await press('[data-action="createAndPlace"]'); await until(pickOpen);
@@ -69,13 +75,24 @@ export default {
 
     const later = await gm(`
       const tokens = scene.tokens.size; await open("DAS creator later"); await upTo("check"); ui.notifications.clear(); await press('[data-action="createAndPlace"]'); await until(pickOpen);
-      await click(850, 850, 2); await wait(500); const a = game.actors.getName("DAS creator later"), out = { actor: !!a, tokens: scene.tokens.size - tokens, over: !pickOpen(), told: told("DAS creator later") }; await a?.delete();
+      await click(-250, 850); const on = pickOpen() && told(text("TrapCreator.PickOutside")); await click(850, 850, 2); await wait(500); const a = game.actors.getName("DAS creator later"), out = { actor: !!a, tokens: scene.tokens.size - tokens, over: !pickOpen(), told: told("DAS creator later"), on }; await a?.delete();
       await scene.tokens.get(args.token)?.delete({ isUndo: true }); await game.actors.get(args.actor)?.delete(); return out;`, { token: placed?.token, actor: placed?.actor });
-    ctx.expect(later?.actor && later.tokens === 0 && later.over && later.told, `a right click instead: nothing is placed, the actor stays and the GM is told where (${JSON.stringify(later)})`);
+    ctx.expect(later?.actor && later.tokens === 0 && later.over && later.told && later.on, `a click outside the scene is said and waits for another; a right click instead: nothing is placed, the actor stays and the GM is told where (${JSON.stringify(later)})`);
+
+    const given = await gm(`
+      const tokens = scene.tokens.size, out = {}; await open("DAS creator escape"); await upTo("hits"); await press('[data-value="line"]'); await upTo("check"); ui.notifications.clear(); await press('[data-action="createAndPlace"]'); await until(pickOpen);
+      document.body.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", code: "Escape", bubbles: true, cancelable: true })); await wait(500); const a = game.actors.getName("DAS creator escape");
+      return { escape: [!!a, scene.tokens.size - tokens, !pickOpen(), told("DAS creator escape")], tokens, actor: a?.id };`);
+    const bar = await gm(`
+      await open("DAS creator bar"); await upTo("hits"); await press('[data-value="line"]'); await upTo("check"); ui.notifications.clear(); await press('[data-action="createAndPlace"]'); await until(pickOpen);
+      await click(1050, 650); const shown = !!(await until(zonesBar)); pressBar("cancel"); await until(() => !zonesBar(), 3000); await wait(500); const a = game.actors.getName("DAS creator bar");
+      const out = [shown, !!a, scene.tokens.size - args.tokens, !zonesBar(), told("DAS creator bar")]; await a?.delete(); await game.actors.get(args.actor)?.delete(); return out;`, given);
+    ctx.expect(given?.escape.join() === "true,0,true,true", `Escape while a square is asked for: the same (${JSON.stringify(given)})`);
+    ctx.expect(bar?.join() === "true,true,0,true,true", `given up at the bar of its zones: the same (${JSON.stringify(bar)})`);
 
     const none = await gm(`
       await open("DAS creator nowhere"); await upTo("check"); const on = !el('[data-action="createAndPlace"]').disabled, level = canvas.level?.id;
-      await canvas.draw(null); await TrapCreator.instance.render({ parts: ["footer"] }); const b = el('[data-action="createAndPlace"]'), off = b.disabled, why = b.parentElement.dataset.tooltip, create = !el('button[type="submit"]').disabled;
+      await canvas.draw(null); await until(() => el('[data-action="createAndPlace"]').disabled, 3000); const b = el('[data-action="createAndPlace"]'), off = b.disabled, why = b.parentElement.dataset.tooltip, create = !el('button[type="submit"]').disabled;
       await scene.view(level ? { level } : {}); await until(() => canvas.ready && !canvas.loading, 20000); const back = await until(() => !el('[data-action="createAndPlace"]').disabled, 4000);
       await TrapCreator.instance.close({ force: true }); return { on, off, why, create, back: !!back };`);
     ctx.expect(none?.on && none.off && none.why && none.create && none.back, `no scene displayed: « Create and place » is greyed and says why, « Create » is not; offered again with a scene (${JSON.stringify(none)})`);
