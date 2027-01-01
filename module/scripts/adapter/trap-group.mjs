@@ -49,7 +49,7 @@ function keptTrigger(h) {
 /**
  * The trap as a block: `{ uuid, kind, name, elements }` (core/trap-group.mjs). A trapped container (its behavior, region, tile) and a
  * door are marked `keep`: they are never deleted with their trap. TRP-131: the source region the module made brings its image; the
- * picture of a region the GM named as origin (a chest, a slab) is not the trap's.
+ * picture of a region the GM named as origin (a chest, a slab) is not the trap's. `own`: the region of a trap token's own squares.
  */
 export function describeTrap(h) {
   const raw = [];
@@ -65,6 +65,7 @@ export function describeTrap(h) {
   if ( h.effectRegion ) raw.push(element("effect", h.effectRegion), imageOf(h.effectRegion));
   if ( h.source?.doc ) raw.push(element("origin", h.source.doc), createdSource(h.source.doc) ? imageOf(h.source.doc) : null);
   return { uuid: h.uuid, kind: h.kind, name: h.name || docName(h.doc), linked: trapLinked(h.trap), free: !!h.trap.effectOn,
+    own: (h.kind === "token") ? (h.region?.uuid ?? null) : null,
     elements: trapElements(raw.filter(Boolean)) };
 }
 

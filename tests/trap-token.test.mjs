@@ -39,7 +39,7 @@ describe("a trap dropped on the scene (TRP-143)", () => {
 });
 
 describe("grouped or free (TRP-145)", () => {
-  const trap = over => ({ kind: "token", elements: [{ uuid: "T", documentName: "Token" }, { uuid: "R", documentName: "Region" }], ...over });
+  const trap = over => ({ kind: "token", elements: [{ uuid: "T", documentName: "Token", roles: ["carrier"] }, { uuid: "R", documentName: "Region", roles: ["trigger"] }], ...over });
   it("grouped: moves and changes level with its token; ungrouped: neither", () => {
     for ( const onlyLinked of [true, false] ) {
       expect(trapEdges([trap({ linked: true, free: true })], { onlyLinked }).get("T")).toEqual(new Set(["R"]));
@@ -47,7 +47,7 @@ describe("grouped or free (TRP-145)", () => {
     }
   });
   it("another ungrouped trap still changes level as a whole (TRP-12)", () => {
-    expect(trapEdges([trap({ linked: false })], { onlyLinked: false }).size).toBe(2);
+    expect(trapEdges([trap({ linked: false })], { onlyLinked: false }).get("T")).toEqual(new Set(["R"]));
   });
   it("how far the token turned, by the shorter way", () => {
     expect([turnBy(0, 90), turnBy(350, 10), turnBy(10, 350), turnBy(90, 90), turnBy(undefined, 180)]).toEqual([90, 20, -20, 0, 180]);

@@ -1218,6 +1218,7 @@
     },
     "TrapFollow": {
       "AlsoMoved": "Aussi déplacé, par un élément partagé : {names}.",
+      "SharedZone": "Zone partagée, déplacée aussi pour : {names}.",
       "AndMore": "{names} et {count} de plus"
     },
     "TrapMask": {
@@ -1258,6 +1259,9 @@
       "Lock": "Grouper les éléments du piège",
       "Unlock": "Dégrouper les éléments du piège",
       "LockDone": "{name} : piège groupé — ses éléments se déplacent ensemble.",
+      "LockDoneToken": "{name} : piège groupé — ses zones suivent son jeton.",
+      "LockDoneContainer": "{name} : piège groupé — sa zone d'effet suit le conteneur.",
+      "LockDoneDoor": "{name} : piège groupé — sa zone d'effet suit sa source.",
       "UnlockDone": "{name} : piège dégroupé — chaque élément se déplace seul.",
       "FireTip": "Alt + clic : Avantage au jet d'attaque du piège. Ctrl + clic : Désavantage."
     },
@@ -2274,6 +2278,7 @@
         "StateLinked": "Éléments groupés",
         "StateFree": "Éléments dégroupés",
         "TipLinked": "Groupé : déplacer un élément déplace tous les autres. Cliquer dégroupe, tout de suite.",
+        "TipToken": "Groupé : déplacer ou tourner le jeton emporte ses zones ; une zone déplacée bouge seule. Cliquer dégroupe, tout de suite.",
         "TipFree": "Dégroupé : chaque élément bouge seul. Cliquer groupe, tout de suite."
       },
       "Trash": "Supprimer le piège (une confirmation liste les éléments partagés)",

@@ -156,19 +156,42 @@ export function addEdge(edges, a, b) {
   edges.get(b).add(a);
 }
 
+/** Ties `b` to `a` one way: `b` follows `a`, never the other way. */
+export function addLead(edges, a, b) {
+  if ( !a || !b || (a === b) ) return;
+  if ( !edges.has(a) ) edges.set(a, new Set());
+  edges.get(a).add(b);
+}
+
 /**
- * The follow graph of the traps: each trap ties its placed elements together. A behavior stands for its region (`parent`); a wall is
- * never in it — a trapped door never moves, its effect area and origin stay tied to each other, not to the door (TRP-85).
+ * TRP-216, TRP-219: the element that takes the others along — a trap token, a trapped container's region, the source placed for a trapped
+ * door (the door itself never moves). Null for a trap made of zones only (TRP-221), or for a door without a source.
+ * @param {{ kind?: string, elements: object[] }} trap
+ * @returns {string|null}
+ */
+export function leaderOf({ kind, elements=[] }) {
+  const role = { token: "carrier", container: "carrier", door: "origin" }[kind];
+  const leader = role && elements.find(e => e.roles.includes(role) && (e.documentName !== "Wall"));
+  return leader ? (leader.parent ?? leader.uuid) : null;
+}
+
+/**
+ * The follow graph of the traps. Lot 2 (owner, 2027-01-01): the leader of a trap (`leaderOf`) takes its zones along, a zone takes nothing.
+ * A trap of zones only has no leader: its elements stay tied both ways, as before (TRP-221). The squares of a trap token (`own`, its own
+ * region) are the token: tied both ways too. A behavior stands for its region (`parent`); a wall is never in it — a trapped door never
+ * moves (TRP-85).
  * `onlyLinked`: a move follows locked traps only (TRP-08); a change of level follows every trap, locked or not (TRP-12) — except a
  * trap token's ungrouped zones (`free`, TRP-145), which stay where they are whatever the token does.
- * @param {{ linked?: boolean, elements: object[] }[]} traps
+ * @param {{ kind?: string, linked?: boolean, free?: boolean, own?: string|null, elements: object[] }[]} traps
  * @returns {Map<string, Set<string>>}
  */
 export function trapEdges(traps=[], { onlyLinked=true, edges=new Map() }={}) {
   for ( const t of traps ) {
     if ( (t.linked === false) && (onlyLinked || t.free) ) continue;
     const nodes = [...new Set((t.elements ?? []).filter(e => e.documentName !== "Wall").map(e => e.parent ?? e.uuid))];
-    for ( const node of nodes.slice(1) ) addEdge(edges, nodes[0], node);
+    const leader = leaderOf(t);
+    if ( leader ) for ( const node of nodes ) ((node === t.own) ? addEdge : addLead)(edges, leader, node);
+    else if ( t.kind !== "door" ) for ( const node of nodes.slice(1) ) addEdge(edges, nodes[0], node);
   }
   return edges;
 }
@@ -229,8 +252,9 @@ export function groupFollow(moves=[], { moveEdges=new Map(), levelEdges=new Map(
  * (and their image ↔ zone partners) — every trap holding one of them is « the moved trap » and is never named. `targets`: what followed
  * (`groupFollow`'s keys). Named: each other trap holding a target, then each container whose region followed and that is neither an
  * element of a moved trap nor already named as a trap. A nameless one gets `fallback`.
+ * TRP-222: of a trap whose leader stayed, only the shared zone moved: named in `zones`, apart from those that moved whole.
  * @param {{ own: string[], targets: string[], traps: object[], containers?: { uuid: string, name: string }[], fallback?: string }} input
- * @returns {string[]}
+ * @returns {{ whole: string[], zones: string[] }}
  */
 export function alsoMoved({ own=[], targets=[], traps=[], containers=[], fallback="" }={}) {
   const node = e => e.parent ?? e.uuid;
@@ -241,11 +265,10 @@ export function alsoMoved({ own=[], targets=[], traps=[], containers=[], fallbac
   const targetSet = new Set(targets);
   const others = traps.filter(t => !ownTraps.includes(t) && holds(t, targetSet));
   const namedElements = new Set(others.flatMap(t => t.elements.map(node)));
-  const names = others.map(t => t.name || fallback);
-  for ( const c of containers ) {
-    if ( targetSet.has(c.uuid) && !ownElements.has(c.uuid) && !namedElements.has(c.uuid) ) names.push(c.name || fallback);
-  }
-  return names;
+  const stayed = t => { const leader = leaderOf(t); return !!leader && !targetSet.has(leader); };
+  const names = list => list.map(t => t.name || fallback);
+  const lone = containers.filter(c => targetSet.has(c.uuid) && !ownElements.has(c.uuid) && !namedElements.has(c.uuid));
+  return { whole: names([...others.filter(t => !stayed(t)), ...lone]), zones: names(others.filter(stayed)) };
 }
 
 /** A list of names cut after `max`: `{ shown, rest }` (`rest`: how many were left out). */

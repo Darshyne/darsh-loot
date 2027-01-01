@@ -7,7 +7,7 @@
  * The shift is noted in `preUpdate*` on the client that moves (it alone knows where the document was), carried by the update's
  * options to every client, and applied by the active GM only (several GMs: one write). Every write made to follow carries
  * `dloNoFollow`, so the other side does not answer it: no loop. No active GM: nothing follows.
- * Lot 3b: the same planner moves a locked trap as one block (last section).
+ * Last section: a trap's token takes its zones along, a zone moves alone (lot 2 of 2027-01-01); a trap of zones only moves as one block (lot 3b).
  * TRP-125: the image of a trap's source region goes with its region, never the other way: moved by itself, it moves alone.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
@@ -191,12 +191,13 @@ export async function followRegion(region, changes, options, userId) {
 }
 
 /* -------------------------------------------- */
-/*  Lot 3b: a locked trap moves as one block    */
+/*  A grouped trap: what follows its leader     */
 /* -------------------------------------------- */
 
 /*
- * TRP-08, TRP-12, TRP-85. Moving one element of a locked trap (trigger, effect area, origin — a region, a tile or a trap token) moves
- * the others by the same amount, and their images with them; sending one to another level takes the whole trap there, locked or not.
+ * TRP-216, TRP-219: moving the leader of a grouped trap (its token, a trapped container, a trapped door's source) moves its zones by the
+ * same amount, and their images with them; a zone moved, raised or sent to another level goes alone. TRP-221: in a trap of zones only,
+ * moving one element moves the others (TRP-08), and sending one to another level takes the whole trap there, grouped or not (TRP-12).
  * A trapped door never moves: walls are not in the graph (core/trap-group.mjs `trapEdges`). The image ↔ zone pair itself stays the
  * job of the two sections above (they turn and scale a zone with its image); this section moves what lies beyond it, in one write per
  * kind of document. A trap token's own region is moved by the token (runtime/trap-tokens.mjs), never here.
@@ -215,7 +216,7 @@ function directPartners(doc) {
   return [];
 }
 
-/** The follow graphs of a scene: trap groups (all of them, or the locked ones) and every image ↔ zone link. */
+/** The follow graphs of a scene: traps (all of them, or the grouped ones) and every image ↔ zone link. */
 function followEdges(scene, onlyLinked) {
   const edges = trapEdges(sceneTrapGroups(scene).traps, { onlyLinked });
   for ( const region of scene.regions ) addEdge(edges, region.uuid, linkedTile(region)?.uuid);
@@ -278,17 +279,19 @@ function batchPlan(scene, moves) {
 
 /**
  * TRP-96: the GM who made the gesture is told what followed outside the moved trap — other traps through a shared element, a container
- * whose image is the trap's origin, unlocked traps taken to another level. One notification per batch; nothing when only the trap's own
+ * whose image is the trap's origin, unlocked traps taken to another level. TRP-222: a shared zone alone is said as such. Once per batch; nothing when only the trap's own
  * elements followed. An undo is a gesture too: when it brings another trap back, the GM is told again.
  */
 function tellAlsoMoved(scene, own, plan) {
   const containers = scene.regions.filter(r => r.behaviors.some(b => (b.type === CONTAINER_TYPE) && !b.disabled))
     .map(r => ({ uuid: r.uuid, name: r.behaviors.find(b => b.type === CONTAINER_TYPE).system.displayName || r.name }));
-  const names = alsoMoved({ own, targets: [...plan.keys()], traps: sceneTrapGroups(scene).traps, containers, fallback: loc("TrapZone.ThisTrap") });
-  if ( !names.length ) return;
-  const { shown, rest } = cutNames([...new Set(names)]);
-  const list = rest ? loc("TrapFollow.AndMore", { names: shown.join(", "), count: rest }) : shown.join(", ");
-  ui.notifications.info(loc("TrapFollow.AlsoMoved", { names: list }));
+  const { whole, zones } = alsoMoved({ own, targets: [...plan.keys()], traps: sceneTrapGroups(scene).traps, containers, fallback: loc("TrapZone.ThisTrap") });
+  for ( const [key, names] of [["TrapFollow.AlsoMoved", whole], ["TrapFollow.SharedZone", zones]] ) {
+    if ( !names.length ) continue;
+    const { shown, rest } = cutNames([...new Set(names)]);
+    const list = rest ? loc("TrapFollow.AndMore", { names: shown.join(", "), count: rest }) : shown.join(", ");
+    ui.notifications.info(loc(key, { names: list }));
+  }
 }
 
 /**

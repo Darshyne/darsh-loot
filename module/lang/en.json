@@ -1218,6 +1218,7 @@
     },
     "TrapFollow": {
       "AlsoMoved": "Also moved, through a shared element: {names}.",
+      "SharedZone": "Shared zone, also moved for: {names}.",
       "AndMore": "{names} and {count} more"
     },
     "TrapMask": {
@@ -1258,6 +1259,9 @@
       "Lock": "Group the trap's elements",
       "Unlock": "Ungroup the trap's elements",
       "LockDone": "{name}: grouped — its elements move together.",
+      "LockDoneToken": "{name}: grouped — its zones follow its token.",
+      "LockDoneContainer": "{name}: grouped — its effect area follows the container.",
+      "LockDoneDoor": "{name}: grouped — its effect area follows its source.",
       "UnlockDone": "{name}: ungrouped — each element moves alone.",
       "FireTip": "Alt + click: Advantage on the trap's attack roll. Ctrl + click: Disadvantage."
     },
@@ -2274,6 +2278,7 @@
         "StateLinked": "Elements grouped",
         "StateFree": "Elements ungrouped",
         "TipLinked": "Grouped: moving one element moves all the others. A click ungroups it, at once.",
+        "TipToken": "Grouped: moving or turning the token takes its zones along; a zone moved goes alone. A click ungroups it, at once.",
         "TipFree": "Ungrouped: each element moves alone. A click groups it, at once."
       },
       "Trash": "Delete the trap (a confirmation lists what shares its elements)",

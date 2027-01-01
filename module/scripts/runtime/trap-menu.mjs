@@ -2,9 +2,9 @@
  * Lot 3b (TRP-08): the GM's « Group / Ungroup the trap's elements » entry (« Lock / Unlock » until TRP-122: clearer, owner 2026-12-26), added to the trap entries of the right-click menu (runtime/traps.mjs
  * `gmTrapEntries`, which already shows nothing to a player).
  *
- * Locked (the default, and every trap made before lot 3b): moving one of its elements — trigger, effect area, origin — moves the others
- * by the same amount (runtime/follow.mjs). Unlocked: each moves alone. Locking again keeps the offsets of the moment: nothing to store,
- * the offset is where the elements are. A door never moves (TRP-85): on a trapped door, the lock ties its effect area and origin together.
+ * Locked (the default): its token, or its container, takes its zones along, a zone moves alone (TRP-216, TRP-219); in a trap of zones only,
+ * moving one element moves the others (TRP-221) — runtime/follow.mjs. Unlocked: each moves alone. Locking again keeps the offsets of the
+ * moment: nothing to store, the offset is where the elements are. A door never moves (TRP-85): its effect area follows its source.
  *
  * A GM gesture with nothing for the players to see: a notification to the GM, no sound.
  */
@@ -22,6 +22,9 @@ export function lockTrapEntries(h) {
   }];
 }
 
+/** What « Group » just did, by what leads the trap (core/trap-group.mjs `leaderOf`). */
+const LOCK_DONE = { token: "TrapMenu.LockDoneToken", container: "TrapMenu.LockDoneContainer", door: "TrapMenu.LockDoneDoor", zone: "TrapMenu.LockDone" };
+
 /** Lock or unlock a trap; the GM is told what it changes. True when written, false when refused (the GM is told why). */
 export async function setTrapLinked(h, linked) {
   try {
@@ -33,6 +36,6 @@ export async function setTrapLinked(h, linked) {
   }
   const name = h.name || loc("TrapZone.ThisTrap");
   log.info(`trap ${name}: ${linked ? "locked" : "unlocked"} by the GM`);
-  ui.notifications.info(sentence(loc(linked ? "TrapMenu.LockDone" : "TrapMenu.UnlockDone", { name })));
+  ui.notifications.info(sentence(loc(linked ? LOCK_DONE[h.kind] : "TrapMenu.UnlockDone", { name })));
   return true;
 }

@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { installFakeFoundry, documents } from "./fake-foundry.mjs";
-import { trapElements, elementIndex, trapsTouching, deletionPlan, trapEdges, followSet, groupFollow, addEdge, alsoMoved, cutNames }
+import { trapElements, elementIndex, trapsTouching, deletionPlan, trapEdges, followSet, groupFollow, addEdge, leaderOf, alsoMoved, cutNames }
   from "../module/scripts/core/trap-group.mjs";
 
 installFakeFoundry();
@@ -353,15 +353,15 @@ describe("masking a trap = its whole group (lot 3a-4)", () => {
 
 describe("lot 3b: the follow graph (TRP-08, TRP-12, TRP-85)", () => {
   const el = (uuid, documentName, parent=null) => ({ uuid, documentName, roles: ["x"], parent });
-  const zone = { uuid: "Z.b", linked: true, elements: [el("Z.b", "RegionBehavior", "Z"), el("slab", "Region"), el("Z", "Region"), el("statue", "Tile")] };
-  const door = { uuid: "door", linked: true, elements: [el("door", "Wall"), el("blast", "Region"), el("darts", "Tile")] };
-  const loose = { uuid: "L.b", linked: false, elements: [el("L.b", "RegionBehavior", "L"), el("L", "Region"), el("plate", "Region")] };
+  const zone = { uuid: "Z.b", kind: "zone", linked: true, elements: [el("Z.b", "RegionBehavior", "Z"), el("slab", "Region"), el("Z", "Region"), el("statue", "Tile")] };
+  const door = { uuid: "door", kind: "door", linked: true, elements: [{ ...el("door", "Wall"), roles: ["carrier", "trigger"] }, el("blast", "Region"), { ...el("darts", "Tile"), roles: ["origin"] }] };
+  const loose = { uuid: "L.b", kind: "zone", linked: false, elements: [el("L.b", "RegionBehavior", "L"), el("L", "Region"), el("plate", "Region")] };
 
   it("a behavior stands for its region; a door is never in the graph", () => {
     const edges = trapEdges([zone, door]);
     expect([...edges.get("Z")].sort()).toEqual(["slab", "statue"]);
     expect(edges.has("door")).toBe(false);
-    expect([...edges.get("blast")]).toEqual(["darts"]);
+    expect([...edges.get("darts")]).toEqual(["blast"]);
   });
   it("an unlocked trap gives no move edges, but its levels still follow", () => {
     expect(trapEdges([loose]).size).toBe(0);
@@ -385,9 +385,11 @@ describe("lot 3b: the follow graph (TRP-08, TRP-12, TRP-85)", () => {
     const plan = groupFollow([{ uuid: "slab", dx: 50, dy: 50, dz: 0 }, { uuid: "Z", dx: 50, dy: 50, dz: 0 }], { moveEdges: trapEdges([zone]) });
     expect([...plan.keys()]).toEqual(["statue"]);
   });
-  it("moving the door's effect area takes its origin, never the door", () => {
-    const plan = groupFollow([{ uuid: "blast", dx: 10, dy: 0, dz: 0 }], { moveEdges: trapEdges([door]) });
-    expect([...plan.keys()]).toEqual(["darts"]);
+  it("TRP-219: a door's source takes its effect area along, never the door; the area moves alone", () => {
+    const moveEdges = trapEdges([door]);
+    expect([...groupFollow([{ uuid: "darts", dx: 10, dy: 0, dz: 0 }], { moveEdges }).keys()]).toEqual(["blast"]);
+    expect(groupFollow([{ uuid: "blast", dx: 10, dy: 0, dz: 0 }], { moveEdges }).size).toBe(0);
+    expect(trapEdges([{ ...door, elements: door.elements.slice(0, 2) }]).size).toBe(0);
   });
   it("unlocked: a move stays alone, a change of level takes the trap (TRP-12)", () => {
     const opts = { moveEdges: trapEdges([loose]), levelEdges: trapEdges([loose], { onlyLinked: false }) };
@@ -397,25 +399,71 @@ describe("lot 3b: the follow graph (TRP-08, TRP-12, TRP-85)", () => {
   });
 });
 
+describe("TRP-216 to TRP-222: a token or a container leads, a zone moves alone", () => {
+  const el = (uuid, documentName, roles, parent=null) => ({ uuid, documentName, roles, parent });
+  const token = (id, zones, over={}) => ({ uuid: id, name: id, kind: "token", linked: true, free: true, own: `${id}-own`,
+    elements: [el(id, "Token", ["carrier", "origin"]), el(`${id}-own`, "Region", ["trigger"]), ...zones.map(z => el(z, "Region", ["effect"]))], ...over });
+  const chest = { uuid: "C.b", name: "C", kind: "container", linked: true,
+    elements: [el("C.b", "RegionBehavior", ["carrier"], "C"), el("C", "Region", ["trigger"]), el("C-img", "Tile", ["image"]), el("gas", "Region", ["effect"])] };
+  const follows = (traps, move) => {
+    const opts = { moveEdges: trapEdges(traps), levelEdges: trapEdges(traps, { onlyLinked: false }) };
+    return [...groupFollow([{ dx: 0, dy: 0, dz: 0, levels: null, ...move }], opts).keys()].sort();
+  };
+  const ways = [{ dx: 100 }, { dz: 10 }, { levels: ["up"] }];
+  it("the token takes its zones, whatever the move; a zone takes nothing", () => {
+    const t = token("T", ["plate", "gas"]);
+    for ( const way of ways ) {
+      expect(follows([t], { uuid: "T", ...way })).toEqual(["T-own", "gas", "plate"]);
+      expect(follows([t], { uuid: "gas", ...way })).toEqual([]);
+    }
+  });
+  it("the squares of the token are the token: dragged, it comes along with its zones", () => {
+    expect(follows([token("T", ["gas"])], { uuid: "T-own", dx: 100 })).toEqual(["T", "gas"]);
+  });
+  it("one region both trigger and effect area moves alone; an ungrouped trap's token too", () => {
+    const both = { ...token("T", []), elements: [el("T", "Token", ["carrier"]), el("Z", "Region", ["trigger", "effect"])] };
+    expect(follows([both], { uuid: "Z", dx: 100 })).toEqual([]);
+    for ( const way of ways ) expect(follows([token("T", ["gas"], { linked: false })], { uuid: "T", ...way })).toEqual([]);
+  });
+  it("a container takes its effect area; the area moves alone", () => {
+    expect(leaderOf(chest)).toBe("C");
+    for ( const way of ways ) {
+      expect(follows([chest], { uuid: "C", ...way })).toEqual(["C-img", "gas"]);
+      expect(follows([chest], { uuid: "gas", ...way })).toEqual([]);
+    }
+  });
+  it("a shared zone follows the token moved; the other trap stays, named apart", () => {
+    const a = token("A", ["gas"]), b = token("B", ["gas", "plate"]);
+    expect(follows([a, b], { uuid: "A", dx: 100 })).toEqual(["A-own", "gas"]);
+    expect(alsoMoved({ own: ["A"], targets: ["gas"], traps: [a, b] })).toEqual({ whole: [], zones: ["B"] });
+    expect(alsoMoved({ own: ["gas"], targets: [], traps: [a, b] })).toEqual({ whole: [], zones: [] });
+  });
+  it("a shared zone that is itself a container: the container leads on, named whole", () => {
+    const a = token("A", ["C"]);
+    expect(follows([a, chest], { uuid: "A", dx: 100 })).toEqual(["A-own", "C", "C-img", "gas"]);
+    expect(alsoMoved({ own: ["A"], targets: ["C", "gas"], traps: [a, chest] })).toEqual({ whole: ["C"], zones: [] });
+  });
+});
+
 describe("TRP-96: what a move dragged outside the moved trap", () => {
   const el = (uuid, documentName, parent=null) => ({ uuid, documentName, roles: ["x"], parent });
   const a = { uuid: "A.b", name: "Trap A", elements: [el("A.b", "RegionBehavior", "A"), el("A", "Region"), el("slab", "Region")] };
   const b = { uuid: "B.b", name: "", elements: [el("B.b", "RegionBehavior", "B"), el("B", "Region"), el("slab", "Region"), el("statue", "Tile")] };
   const lone = { uuid: "L.b", name: "Lone", elements: [el("L.b", "RegionBehavior", "L"), el("L", "Region"), el("plate", "Region")] };
   it("moving trap A's area: the shared slab drags trap B, named (fallback for a nameless trap)", () => {
-    expect(alsoMoved({ own: ["A"], targets: ["slab", "B", "statue"], traps: [a, b, lone], fallback: "this trap" })).toEqual(["this trap"]);
+    expect(alsoMoved({ own: ["A"], targets: ["slab", "B", "statue"], traps: [a, b, lone], fallback: "this trap" }).whole).toEqual(["this trap"]);
   });
   it("moving the shared slab itself: both traps are the moved ones, nothing named", () => {
-    expect(alsoMoved({ own: ["slab"], targets: ["A", "B", "statue"], traps: [a, b] })).toEqual([]);
+    expect(alsoMoved({ own: ["slab"], targets: ["A", "B", "statue"], traps: [a, b] }).whole).toEqual([]);
   });
   it("a lone trap: only its own elements followed, nothing named", () => {
-    expect(alsoMoved({ own: ["plate"], targets: ["L"], traps: [lone] })).toEqual([]);
+    expect(alsoMoved({ own: ["plate"], targets: ["L"], traps: [lone] }).whole).toEqual([]);
   });
   it("a container whose image is the origin is named; not when it is an element of the moved trap", () => {
     const containers = [{ uuid: "chest", name: "Chest" }];
-    expect(alsoMoved({ own: ["A"], targets: ["slab", "chest"], traps: [a], containers })).toEqual(["Chest"]);
+    expect(alsoMoved({ own: ["A"], targets: ["slab", "chest"], traps: [a], containers }).whole).toEqual(["Chest"]);
     const c = { uuid: "C.b", name: "C", elements: [el("C.b", "RegionBehavior", "C"), el("C", "Region"), el("chest", "Region")] };
-    expect(alsoMoved({ own: ["C"], targets: ["chest"], traps: [c], containers })).toEqual([]);
+    expect(alsoMoved({ own: ["C"], targets: ["chest"], traps: [c], containers }).whole).toEqual([]);
   });
   it("a long list is cut with the count of the rest", () => {
     expect(cutNames(["a", "b", "c", "d", "e"])).toEqual({ shown: ["a", "b", "c"], rest: 2 });

@@ -58,7 +58,7 @@ export function groupContext(app) {
     states: app.actions?.tokenStates?.() ?? null,   // TRP-170: a trap token has one state, of six
     concealed: !!h && !knownOf(h.hidden),
     lockLabel: loc(linked ? "TrapEditor.Lock.Unlock" : "TrapEditor.Lock.Lock"),
-    lockTip: loc(linked ? "TrapEditor.Lock.TipLinked" : "TrapEditor.Lock.TipFree"),
+    lockTip: loc(!linked ? "TrapEditor.Lock.TipFree" : (kind === "token") ? "TrapEditor.Lock.TipToken" : "TrapEditor.Lock.TipLinked"),
     // A container goes out of play whole, from its own window and menu; its trap alone is out of play only when a creation left it so
     // (lot 5, TRP-42: a reload before « Save »): then the box is there, to put it back in play.
     maskable: !!h && ((kind !== "container") || (h.trap?.masked === true)),
