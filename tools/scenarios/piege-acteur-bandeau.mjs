@@ -77,6 +77,16 @@ export default {
     await gm("await scene.view(); return !!(await until(() => (canvas.scene?.id === scene.id) && canvas.ready && !canvas.loading, 8000));");
     ctx.expect(away?.seen && away.other && !away.left && away.same, `another scene: nothing is left (${show(away)})`);
 
+    const layers = [];
+    for ( const [name, tool, end] of [["walls", null, "cancel"], ["drawings", "ellipse", "place"], ["regions", "rectangle", "cancel"]] ) layers.push(await gm(`
+      const at = () => [canvas.activeLayer.options.name, ui.controls.tool?.name].join(), tokens = new Set(scene.tokens.map(t => t.id));
+      canvas[args.name].activate(args.tool ? { tool: args.tool } : {}); await wait(300); const before = at();
+      announce(args.darts, 1050, 1250); const seen = !!(await opened()); pressBar(args.end); await closed(); await wait(600); const after = at();
+      await scene.tokens.find(t => !tokens.has(t.id))?.delete({ isUndo: true });
+      canvas.tokens.activate({ tool: "select" }); await wait(300);
+      return { seen, before, after };`, { name, tool, end }));
+    ctx.expect(layers.every((l, k) => l?.seen && l.before === l.after && l.before.startsWith(["walls", "drawings,ellipse", "regions,rectangle"][k])), `from another layer: its layer and tool are given back (${show(layers)})`);
+
     // 4. Two drops.
     const two = await gm(`
       const before = count();

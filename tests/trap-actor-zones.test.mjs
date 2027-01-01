@@ -7,13 +7,23 @@ const state = vi.hoisted(() => ({ actor: null, made: 0, confirm: null }));
 const { fakeScene, put, arm, square, DAS } = await import("./fake-trap-scene.mjs");
 const { clearTrapGroups } = await import("../module/scripts/adapter/trap-group.mjs");
 const { placeTrapToken } = await import("../module/scripts/runtime/trap-token-create.mjs");
-const { actorZonesState, keepActorZones, takeActorZones } = await import("../module/scripts/runtime/trap-actor-zones.mjs");
+const { actorZonesState, keepActorZones, registerActorZones, takeActorZones } = await import("../module/scripts/runtime/trap-actor-zones.mjs");
 const { keptZonesContext } = await import("../module/scripts/apps/trap-editor-zones.mjs");
 const { storedZones, turnPieces } = await import("../module/scripts/core/trap-definition.mjs");
 
 const SLAB = { role: "trigger", shapes: [{ type: "rectangle", x: 2, y: 0, width: 1, height: 1, anchorX: 0, anchorY: 0, rotation: 0 }], elevation: { bottom: 0, top: 10 } };
 const LINE = { role: "effect", layout: { id: "line", rotation: 0, length: 5 } };
-let scene, warned, told, creation;
+let scene, warned, told, creation, history;
+const undoHooks = [], on = Hooks.on;
+Hooks.on = (hook, fn) => ((hook === "preUpdateToken") ? undoHooks.push(fn) : on?.(hook, fn));
+registerActorZones();
+Hooks.on = on;
+/** The core's Ctrl+Z: the last line of the history, written back unless a hook refuses it. */
+async function undo(token) {
+  const { _id, ...changes } = history.pop();
+  if ( undoHooks.some(fn => fn(token, changes, { isUndo: true }, game.user.id) === false) ) return void await new Promise(r => setTimeout(r, 20));
+  throw new Error("the core wrote it alone");
+}
 
 /** A token not created yet, as `getTokenDocument` gives it. */
 function newToken(data, parent) {
@@ -39,7 +49,8 @@ beforeEach(() => {
   Object.assign(game.user, { isGM: true, can: () => true });
   CONST.TOKEN_DISPLAY_MODES ??= { OWNER_HOVER: 40, NONE: 0 };
   CONFIG.Token = { objectClass: { _getDropActorPosition: () => ({ x: 300, y: 300 }) } };
-  [warned, told, creation] = [[], [], null];
+  [warned, told, creation, history] = [[], [], null, []];
+  canvas.tokens = { storeHistory: (type, data) => history.push(...data) };
   Object.assign(state, { made: 0, confirm: async (token, pieces) => pieces });
   ui.notifications.warn = text => warned.push(text);
   ui.notifications.info = text => told.push(text);
@@ -219,6 +230,32 @@ describe("taken from the actor (TRP-206)", () => {
       expect(await takeActorZones(token)).toBe(false);
       expect([trapOf(token), [...scene.regions.keys()]]).toEqual([before, ["slab"]]);
     }
+  });
+  it("one Ctrl+Z gives all back: the links, the zones as they were, a part the actor has none for included", async () => {
+    const token = placed(actorWith(storedZones([LINE])), { trigger: [square(500, 300)], effect: [[square(600, 600)[0]]] }), links = structuredClone(trapOf(token));
+    const shapes = () => [...scene.regions.values()].map(r => [r.id, r._source.shapes]).sort(), before = structuredClone(shapes());
+    await takeActorZones(token);
+    expect([scene.regions.size, history.length]).toEqual([1, 1]);
+    await undo(token);
+    expect([trapOf(token), shapes(), warned]).toEqual([links, before, []]);
+  });
+  it("undone, refused on the way: it keeps the zones it had taken", async () => {
+    for ( const at of [1, 2] ) {
+      scene.regions.clear(); scene.tokens.clear(); clearTrapGroups(); warned.length = 0;
+      const token = placed(actorWith(storedZones([LINE])), { trigger: [square(500, 300)] });
+      await takeActorZones(token);
+      const taken = structuredClone([trapOf(token), [...scene.regions.keys()]]);
+      arm(at, "fail");
+      await undo(token);
+      expect([[trapOf(token), [...scene.regions.keys()]], warned.length]).toEqual([taken, 1]);
+      arm();
+    }
+  });
+  it("a trap out of play: its new zones are hidden as its former ones were", async () => {
+    const token = placed(actorWith(storedZones([LINE])), { trigger: [square(500, 300)] });
+    token._source.flags[DAS].trap.masked = true;
+    await takeActorZones(token);
+    expect(scene.regions.contents.map(r => r._source.hidden)).toEqual([true]);
   });
   it("nothing to take: not asked", async () => {
     state.confirm = () => { throw new Error("asked"); };

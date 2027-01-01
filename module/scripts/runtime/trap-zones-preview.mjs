@@ -14,7 +14,7 @@ import { trapPieceGraphics } from "./trap-piece-draw.mjs";
 
 const NAMES = Object.freeze({ trigger: "TrapEditor.Card.Trigger", effect: "TrapEditor.Card.Area" });
 
-/** What is shown on this client: `{ token, turns, pieces, drawn }`, or null (read by the scenarios). */
+/** What is shown on this client: `{ token, turns, pieces, drawn, from }` (`from`: the GM's layer and tool before), or null (read by the scenarios). */
 let shown = null;
 export const zonesPreviewState = () => shown;
 
@@ -74,6 +74,16 @@ async function drawImage(layer, token) {
 }
 
 /**
+ * The core took its selection tool, on the regions when the GM was on neither these nor the tokens: they have their layer and tool again (walls,
+ * a zone they were about to draw). Not when something else was chosen meanwhile (runtime/trap-zones.mjs `drawTrapZone`, the GM's own click).
+ */
+function giveBack({ layer, tool }, held) {
+  if ( !canvas.ready || !layer || (canvas.activeLayer !== held) || (ui.controls.tool?.name !== "select") ) return;
+  if ( layer !== held ) layer.activate();   // another layer kept its tool; the walls' ones cannot be chosen by name (core 14.371: it reads the click)
+  else if ( tool && (tool !== "select") ) layer.activate({ tool });
+}
+
+/**
  * GM: shows these zones around a token, and waits.
  * @param {TokenDocument} token   placed, or about to be (its place is set)
  * @param {object[]} pieces       core/trap-definition.mjs
@@ -83,9 +93,10 @@ async function drawImage(layer, token) {
 export async function confirmZones(token, pieces, { again=false }={}) {
   const possible = possibleZones(token, pieces), { x, y, width, height } = token._source, size = { width, height };
   if ( !possible.length ) return pieces;
-  const square = token.parent.grid.size, level = token._source.level, layer = canvas.activeLayer, tool = ui.controls.tool?.name;
-  const mine = { token, turns: 0, pieces: possible, drawn: [] }, art = new PIXI.Container();
-  let accepted = false, open = false, zones = null, bar = null;
+  const square = token.parent.grid.size, level = token._source.level;
+  const from = shown?.from ?? { layer: canvas.activeLayer, tool: ui.controls.tool?.name };
+  const mine = { token, turns: 0, pieces: possible, drawn: [], from }, art = new PIXI.Container();
+  let accepted = false, open = false, zones = null, bar = null, held = null;
   const draw = () => {
     zones?.destroy({ children: true });
     mine.pieces = turnPieces(possible, mine.turns, size);
@@ -94,7 +105,7 @@ export async function confirmZones(token, pieces, { again=false }={}) {
   };
   // The core's own drawing of its placement (an orange edge, a handle) would pass for an effect area: the square is drawn here instead.
   const hold = ({ preview }) => { preview.renderable = false; return false; };
-  const done = yes => { accepted = yes; canvas.regions._cancelPlacement(); };
+  const done = yes => { accepted = yes; canvas.regions._cancelPlacement?.(); };
   // Before the core, whose Escape closes the open windows first.
   const onKey = event => {
     if ( (event.key !== "Escape") || (shown !== mine) ) return;
@@ -107,6 +118,7 @@ export async function confirmZones(token, pieces, { again=false }={}) {
       shapes: [{ type: "rectangle", x, y, width: width * square, height: height * square }], ...(level ? { levels: [level] } : {}) },
     { create: false, onMove: hold, onRotate: () => false, preConfirm: () => false });   // gives up a placement already open
     open = true;
+    held = canvas.activeLayer;
     shown = mine;
     art.eventMode = "none";
     canvas.interface.addChild(art);
@@ -119,12 +131,11 @@ export async function confirmZones(token, pieces, { again=false }={}) {
     open = false;
     return accepted ? turnPieces(pieces, mine.turns, size) : null;
   } finally {
-    if ( open ) canvas.regions._cancelPlacement();   // it could not be shown: the mouse is not kept
+    if ( open ) canvas.regions._cancelPlacement?.();   // it could not be shown: the mouse is not kept
     window.removeEventListener("keydown", onKey, true);
     bar?.remove();
     if ( shown === mine ) shown = null;
     if ( !art.destroyed ) art.destroy({ children: true });
-    // The core took its selection tool: the GM has theirs again (a zone they were about to draw, runtime/trap-zones.mjs).
-    if ( canvas.ready && layer?.active && tool && (ui.controls.tool?.name !== tool) ) layer.activate({ tool });
+    if ( !shown && held ) giveBack(from, held);
   }
 }

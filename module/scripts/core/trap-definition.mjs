@@ -154,8 +154,9 @@ function quarterTurn(shape, pivot) {
  */
 export function turnPieces(pieces, turns, { width, height }) {
   const quarters = ((turns % 4) + 4) % 4;
-  // Around the middle of the token; half a square beside it when that middle would put the turned zone astride the squares.
-  const pivot = { x: width / 2, y: (height / 2) - ((((width + height) % 2) === 1) ? 0.5 : 0) };
+  // Around the middle of the token; half a square beside it when whole sizes (1 × 2) would put the turned zone astride the squares.
+  const astride = Number.isInteger(width) && Number.isInteger(height) && (((width + height) % 2) === 1);
+  const pivot = { x: width / 2, y: (height / 2) - (astride ? 0.5 : 0) };
   return pieces.map(piece => {
     if ( !quarters ) return piece;
     if ( !piece.layout ) {

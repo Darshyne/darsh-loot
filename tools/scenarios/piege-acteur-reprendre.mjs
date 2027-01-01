@@ -4,7 +4,10 @@
  *  2. given up with Escape: the trap keeps its zone, its window is still there;
  *  3. turned and confirmed: its former zone is gone, the actor's are laid and linked; « Save » then does not bring the former one back;
  *  4. a zone another trap uses too: that one stays, same shape, and the other trap keeps it (TRP-83);
- *  5. the actor and the other trap have not changed; what the trap already has is not offered.
+ *  5. the actor and the other trap have not changed; what the trap already has is not offered;
+ *  6. Ctrl+Z after a take, its window open: the trap keeps its token, its former zones are back, a part the actor has none for included; the
+ *     window follows, its « Save » does not lose them;
+ *  7. a trap out of play: its new zones are hidden, and shown again with the trap.
  */
 import { trapTokenScene, PREVIEW } from "../lib/trap-token-scene.mjs";
 
@@ -77,5 +80,33 @@ export default {
     ctx.log(`shared: ${show(shared)}`);
     ctx.expect(shared?.stays && shared.unchanged && shared.other && shared.boxes.join(" ") === "2,1,1,1 0,0,5,1", "a zone another trap uses stays as it was, and stays that trap's");
     ctx.expect(shared?.after?.off && shared.after.tip, "what the trap already has is not offered again");
+
+    // 6. Undone.
+    const undone = await gm(`
+      const actor = fromUuidSync(args.darts), flag = "prototypeToken.flags.darsh-loot.trap.zones";
+      await actor.update({ [flag]: { version: 1, pieces: [{ role: "trigger", shapes: [{ type: "rectangle", x: 1, y: 0, width: 1, height: 1 }] }] } });
+      const state = () => JSON.stringify([settings().triggerRegion, settings().effectRegion, ...[settings().triggerRegion, settings().effectRegion].map(box), scene.regions.size]);
+      const auto = () => scene.regions.filter(r => r.getFlag(L, "trapToken") === args.trap).length;
+      const before = state(), autos = auto();
+      await open(); take().click(); await opened(); pressBar("place"); await closed(); await until(() => !settings().effectRegion && app() && !app().minimized, 4000); await wait(800);
+      const taken = { boxes: [settings().triggerRegion, settings().effectRegion].map(box), changed: state() !== before };
+      await canvas.tokens.undoHistory(); await until(() => settings().effectRegion, 4000); await wait(1200);
+      const back = state(), relay = fromUuidSync(settings().triggerRegion).behaviors.filter(b => b.type.endsWith("trapTrigger")).length, alive = scene.tokens.has(args.trap), open2 = !!app()?.rendered, dirty = app()?.unsaved;
+      await save();
+      return { taken, alive, same: back === before, before, back, autos: [autos, auto()], relay, open: open2, dirty, saved: state() === before };`);
+    ctx.log(`undone: ${show(undone)}`);
+    ctx.expect(undone?.taken?.changed && undone.taken.boxes.join("|") === "1,0,1,1|", "an actor with a trigger alone: the trap's effect area is removed");
+    ctx.expect(undone?.alive && undone.same && undone.autos[0] === undone.autos[1] && undone.relay === 1, "one Ctrl+Z: the trap stays, its two former zones are back and linked, nothing else left");
+    ctx.expect(undone?.open && !undone.dirty && undone.saved, "its window follows, « Save » keeps them");
+
+    // 7. Out of play.
+    const out = await gm(`
+      const { maskTrapGroup } = await import(S + "runtime/trap-mask.mjs"), zoneHidden = () => fromUuidSync(settings().triggerRegion).hidden;
+      await maskTrapGroup(trapHandle(trap()), true); await wait(600); await open(); take().click(); await opened(); pressBar("place"); await closed();
+      await until(() => !settings().effectRegion, 4000); await wait(800); const during = [zoneHidden(), trap().hidden, settings().masked]; await shut();
+      await maskTrapGroup(trapHandle(trap()), false); await wait(800);
+      return { during, after: [zoneHidden(), !!settings().masked] };`);
+    ctx.log(`out of play: ${show(out)}`);
+    ctx.expect(show(out?.during) === "[true,true,true]" && show(out?.after) === "[false,false]", "out of play: the zones it takes are hidden too, and back with the trap");
   }
 };

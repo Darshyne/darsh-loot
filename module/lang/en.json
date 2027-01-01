@@ -2442,7 +2442,7 @@
       "ZonesNotCopied": "Drawn zones not copied: {names}. The pasted trap uses its own squares, or whoever sets it off; draw new zones in its settings.",
       "Zones": {
         "Ask": "{name}: here are its zones. Nothing is placed before « Confirm ».",
-        "AskAgain": "{name}: here are the actor's zones. Nothing changes before « Confirm ».",
+        "AskAgain": "{name}: here are the actor's zones. « Confirm » removes all of this trap's present zones and puts these in their place.",
         "NoDirection": "Turning would change nothing: they are the same all around.",
         "Turn": "Turn",
         "TurnTip": "A quarter turn of the zones around the token",
@@ -2467,7 +2467,7 @@
         "ReasonShape": "The shape of one of the zones cannot be kept on the actor.",
         "ReasonLater": "This actor's zones come from a later version of the module. Update the module to change them.",
         "Take": "Take the actor's zones",
-        "TakeHint": "This trap's zones are replaced by the actor's, shown on the scene first. A zone something else uses stays in place. Written as soon as you confirm.",
+        "TakeHint": "Shows the actor's zones on the scene first. « Confirm » then removes this trap's present zones, even one the actor has none for, and puts the actor's in their place. A zone something else uses stays on the scene. To go back: Ctrl+Z with the token controls.",
         "TakeNone": "The actor has no zone to take.",
         "TakeSame": "This trap already has the actor's zones.",
         "TakeGrid": "The actor's zones are not possible on this scene's grid.",

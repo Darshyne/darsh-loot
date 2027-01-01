@@ -9,7 +9,10 @@ import { layoutShapes, sameShapes } from "../core/trap-layouts.mjs";
 import { partField } from "../core/trap-token.mjs";
 import { shiftElevation } from "../core/tile-link.mjs";
 import { pieceCss } from "../core/trap-draw.mjs";
-import { trapHandle } from "../adapter/trapped.mjs";
+import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
+import { TrapEditor } from "../apps/trap-editor.mjs";
+import { followZones } from "../apps/trap-editor-zones.mjs";
+import { routeClaim } from "./router.mjs";
 import { partRegion, dropRegion } from "./trap-zones.mjs";
 import { confirmZones, possibleZones } from "./trap-zones-preview.mjs";
 import { footprintFrom, gridOf } from "./trap-area.mjs";
@@ -32,10 +35,11 @@ export function zonesOfActor(actor) {
  * token takes them along (runtime/trap-paste.mjs `onDeleteToken`).
  * @param {TokenDocument} token
  * @param {object[]} pieces
+ * @param {{ hidden?: boolean }} [options]  `hidden`: the trap is out of play, its regions are hidden as its others were (runtime/trap-mask.mjs)
  * @returns {Promise<{ links: object, left: object[], regions: RegionDocument[] }>}  the token's links to them, and the pieces this scene
  *   cannot have
  */
-export async function layActorZones(token, pieces) {
+export async function layActorZones(token, pieces, { hidden=false }={}) {
   const scene = token.parent, { x, y, level, elevation } = token._source;
   const grid = gridOf(scene, footprintFrom(token, scene.grid));
   const data = [], links = {}, left = [];
@@ -45,7 +49,7 @@ export async function layActorZones(token, pieces) {
     const _id = foundry.utils.randomID(), parts = partsOf(piece), trigger = parts.includes("trigger");
     data.push({
       _id, name: loc(trigger ? "TrapToken.TriggerName" : "TrapToken.EffectName", { name: token.name }), color: pieceCss(trigger ? "trigger" : "area"),
-      shapes, levels: level ? [level] : [], hidden: false, visibility: CONST.REGION_VISIBILITY.LAYER,
+      shapes, levels: level ? [level] : [], hidden, visibility: CONST.REGION_VISIBILITY.LAYER,
       ...(piece.elevation ? { elevation: shiftElevation(piece.elevation, elevation ?? 0) } : {}),
       flags: { [MODULE_ID]: { trapZone: token.id, ...(piece.layout ? { layout: { ...piece.layout } } : {}) } }
     });
@@ -148,7 +152,8 @@ export async function keepActorZones(doc) {
 
 /**
  * GM: this placed trap's zones are replaced by its actor's, once seen and turned on the scene (TRP-204). Its former zones go when they
- * were made for it alone; one something else uses stays as it is, only the link goes (TRP-83). All or nothing, out of the Ctrl+Z history.
+ * were made for it alone, a part the actor has none for included; one something else uses stays as it is, only the link goes (TRP-83). All or
+ * nothing. One Ctrl+Z on the tokens gives them all back (`undoTake`).
  * @returns {Promise<boolean>}  false: given up, or refused (said to the GM)
  */
 export async function takeActorZones(doc) {
@@ -159,13 +164,15 @@ export async function takeActorZones(doc) {
   let laid = null;
   try {
     const h = trapHandle(token), former = ["trigger", "effect"].map(part => [part, partRegion(h, part)]).filter(([, region]) => region);
-    laid = await layActorZones(token, pieces);
+    const gone = [...new Map(former.map(([, region]) => [region.id, region.toObject()])).values()], was = linksOf(token);
+    laid = await layActorZones(token, pieces, { hidden: trapMasked(h) });
     const none = Object.fromEntries(["trigger", "effect"].map(part => [`flags.${MODULE_ID}.trap.${partField(part)}`, null]));
     const links = { ...none, ...laid.links };
     await token.update(links, { isUndo: true });
     // Another module's veto raises nothing: what is written is read back.
     if ( Object.entries(links).some(([path, uuid]) => (foundry.utils.getProperty(token._source, path) ?? null) !== uuid) ) throw new Error("its token was not changed");
     await dropFormer(token, former);
+    noteTake(token, { was, now: linksOf(token), gone: gone.filter(data => !scene.regions.has(data._id)), laid: laid.regions });
     log.info(`trap ${token.name}: ${laid.regions.length} zone(s) taken from its actor`);
     ui.notifications.info(loc("TrapToken.Kept.Taken", { name: foundry.utils.escapeHTML(token.name) }));
     if ( laid.left.length ) tellLeftOut(token, laid.left);
@@ -176,6 +183,56 @@ export async function takeActorZones(doc) {
     ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
     return false;
   }
+}
+
+const PARTS = ["trigger", "effect"];
+/** This trap's links as stored: `{ triggerRegion, effectRegion }`. */
+const linksOf = token => Object.fromEntries(PARTS.map(part => [partField(part), token._source.flags?.[MODULE_ID]?.trap?.[partField(part)] ?? null]));
+const sameLinks = (a, b) => PARTS.every(part => a[partField(part)] === b[partField(part)]);
+
+/** What was taken on this client, by token: what Ctrl+Z gives back. The core's history lasts no longer either. */
+const takes = new Map();
+
+/** One line of the tokens' Ctrl+Z history for the whole take: its own writes (regions, links) are not in it one by one. */
+function noteTake(token, take) {
+  takes.set(token.uuid, [...(takes.get(token.uuid) ?? []), take]);
+  canvas.tokens.storeHistory("update", [{ _id: token.id, flags: { [MODULE_ID]: { trap: { ...take.was } } } }], {});
+}
+
+/** `preUpdateToken`, on the client that undoes: the core would only write the links back, to zones that are gone. Refused, and done whole. */
+function onUndo(token, changes, options, userId) {
+  const last = takes.get(token.uuid)?.at(-1), links = changes.flags?.[MODULE_ID]?.trap;
+  if ( !last || !links || !options?.isUndo || options.dloTakeUndone || (userId !== game.user.id) ) return;
+  const now = linksOf(token);
+  if ( !sameLinks(now, last.now) || !sameLinks({ ...now, ...links }, last.was) ) return;
+  takes.get(token.uuid).pop();
+  undoTake(token, last);
+  return false;
+}
+
+/** The former zones first, so that the trap is never without its trigger; then its links; then the zones it had taken go. */
+async function undoTake(token, { was, gone, laid }) {
+  const scene = token.parent, back = gone.filter(data => !scene.regions.has(data._id)), hidden = trapMasked(trapHandle(token));
+  let regions = [];
+  try {
+    // Without their relays: the active GM's client puts them back from the links.
+    if ( back.length ) regions = await scene.createEmbeddedDocuments("Region", back.map(data => ({ ...data, hidden, behaviors: [] })), { keepId: true, isUndo: true });
+    if ( regions.length !== back.length ) throw new Error("its former zones were refused");
+    await token.update(Object.fromEntries(Object.entries(was).map(([key, uuid]) => [`flags.${MODULE_ID}.trap.${key}`, uuid])), { isUndo: true, dloTakeUndone: true });
+    if ( !sameLinks(linksOf(token), was) ) throw new Error("its token was not changed");
+    await dropFormer(token, laid.map(region => ["effect", region]));
+    const app = TrapEditor.open.get(token.uuid);
+    if ( app?.rendered ) { followZones(app, was); app.render(); }
+    log.info(`trap ${token.name}: its actor's zones given up (Ctrl+Z), ${regions.length} former zone(s) back`);
+  } catch(err) {
+    await takeBackZones(scene, { regions });
+    log.warn(`trap ${token.name}: its former zones did not come back:`, err.message);
+    ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
+  }
+}
+
+export function registerActorZones() {
+  routeClaim("preUpdateToken", "trap token: zones taken from its actor, undone", onUndo);
 }
 
 /** The zones a trap no longer uses. One that cannot be removed stays on the scene: the trap is right without it. */

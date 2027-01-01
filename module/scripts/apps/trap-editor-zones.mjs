@@ -54,11 +54,14 @@ async function onTakeZones(event, target) {
   const fresh = await this.actions.takeZones?.();
   if ( !this.rendered ) return;
   await this.maximize();
-  if ( fresh ) {
-    for ( const key of ["triggerRegion", "effectRegion"] ) this.initial[key] = this.draft[key] = fresh[key];
-    initArea(this);
-  }
+  if ( fresh ) followZones(this, fresh);
   this.render();
+}
+
+/** The trap's links were written outside « Save »: the draft follows them. */
+export function followZones(app, links) {
+  for ( const key of ["triggerRegion", "effectRegion"] ) app.initial[key] = app.draft[key] = links[key];
+  initArea(app);
 }
 
 /** Merged into the window's `DEFAULT_OPTIONS.actions` (called with the window as `this`). */

@@ -2442,7 +2442,7 @@
       "ZonesNotCopied": "Zones tracées non copiées : {names}. Le piège collé utilise ses propres cases, ou la créature qui le déclenche ; de nouvelles zones se tracent dans ses réglages.",
       "Zones": {
         "Ask": "{name} : voici ses zones. Rien n’est posé avant « Valider ».",
-        "AskAgain": "{name} : voici les zones de l’acteur. Rien ne change avant « Valider ».",
+        "AskAgain": "{name} : voici les zones de l’acteur. « Valider » retire toutes les zones actuelles du piège et met celles-ci à la place.",
         "NoDirection": "Tourner n’y changerait rien : elles sont les mêmes dans tous les sens.",
         "Turn": "Tourner",
         "TurnTip": "Un quart de tour des zones autour du token",
@@ -2467,7 +2467,7 @@
         "ReasonShape": "La forme d’une des zones ne peut pas être gardée dans l’acteur.",
         "ReasonLater": "Les zones de cet acteur viennent d’une version plus récente du module. Mettre le module à jour pour les modifier.",
         "Take": "Reprendre les zones de l’acteur",
-        "TakeHint": "Les zones de ce piège sont remplacées par celles de l’acteur, montrées d’abord sur la scène. Une zone utilisée par autre chose reste en place. Appliqué à la validation.",
+        "TakeHint": "Montre d’abord les zones de l’acteur sur la scène. « Valider » retire ensuite les zones actuelles de ce piège, même celle que l’acteur n’a pas, et met les siennes à la place. Une zone utilisée par autre chose reste sur la scène. Pour revenir en arrière : Ctrl+Z avec les commandes de token.",
         "TakeNone": "L’acteur n’a pas de zone à reprendre.",
         "TakeSame": "Ce piège a déjà les zones de l’acteur.",
         "TakeGrid": "Les zones de l’acteur sont impossibles sur la grille de cette scène.",

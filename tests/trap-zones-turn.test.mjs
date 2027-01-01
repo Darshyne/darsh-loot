@@ -33,6 +33,10 @@ it("clockwise: what was on the right comes below", () => {
 it("a token of 1 × 2: the zone stays on whole squares", () => {
   for ( const turns of [1, 2, 3] ) for ( const s of turnPieces([drawn(rect(2, 0, 1, 1))], turns, { width: 1, height: 2 })[0].shapes ) expect([s.x % 1, s.y % 1].map(Math.abs)).toEqual([0, 0]);
 });
+it.each([0.5, 1.5])("a token of %f squares: around its own middle", side => {
+  const size = { width: side, height: side }, [turned] = turnPieces([drawn(rect(side, 0, 1, side))], 1, size);
+  expect(turned.shapes).toEqual([rect(0, side, side, 1)]);   // what touched its right side touches its lower one
+});
 it("nothing to turn: the same all around", () => {
   const size = { width: 1, height: 1 };
   expect(haveDirection([layout("area3"), drawn(rect(-1, -1, 3, 3)), drawn({ type: "circle", x: 0.5, y: 0.5, radius: 2 })], size)).toBe(false);
