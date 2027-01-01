@@ -50,7 +50,7 @@ const COUNT = `const list = c => c.filter(d => d.getFlag("darsh-loot", "essai") 
   return { scenes: list(game.scenes), actors: list(game.actors), items: list(game.items), journals: list(game.journal), folders: list(game.folders), fights: game.combats.size,
     all: { scenes: game.scenes.size, actors: game.actors.size, items: game.items.size, journals: game.journal.size, folders: game.folders.size } };`;
 
-const SETTINGS = [["darsh-loot", "advancedTraps", false], ["darsh-loot", "searchCooldown", 1], ["darsh-loot", "searchMerge", true], ["darsh-loot", "searchDuration", 10], ["dnd5e-combat", "doorReach", true], ["dnd5e-combat", "sharedSpaceProne", true]];
+const SETTINGS = [["darsh-loot", "searchCooldown", 1], ["darsh-loot", "searchMerge", true], ["darsh-loot", "searchDuration", 10], ["dnd5e-combat", "doorReach", true], ["dnd5e-combat", "sharedSpaceProne", true]];
 
 export default {
   name: "loot — the owner's test scenes: the macro builds them, the protocol's steps hold for a real player, built twice, removed",
@@ -108,7 +108,7 @@ export default {
 
     // 1. As the owner does it: the macro, its window, « Créer ».
     const asked = await gm(`globalThis.dasEssaiDone = null; globalThis.dasEssai.runEssai().then(() => { globalThis.dasEssaiDone = { ok: true }; });
-      const d = await until(() => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered));
+      const d = await until(() => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered && a.element.querySelector('button[data-action="build"]')));   // not another module's window
       const seen = { text: d?.element.textContent.replace(/\\s+/g, " ").trim(), player: d?.element.querySelector("select")?.value }; d?.element.querySelector('button[data-action="build"]')?.click(); return seen;`);
     const began = Date.now();
     for ( let i = 0; (i < 120) && !(await gm("return globalThis.dasEssaiDone;")); i++ ) await pause(1000);
@@ -175,8 +175,12 @@ export default {
       const tools = { gm, player, set, reload, say, pause, shoot: (n, who) => shoot(`${i + 1}-${layout.key}-${n}`, who), fr: start.lang === "fr", scene: id,
         id: (kind, key) => idOf(kind === "token" ? `token ${layout.key} ${key}` : `${kind} ${key}`),
         put: (key, col, row) => gm("await canvas.scene.tokens.get(args.id).update({ x: args.x, y: args.y }, { animate: false, teleport: true }); await wait(500); return true;", { id: idOf(`token ${layout.key} ${key}`), x: col * 100, y: row * 100 }) };
+      // The menu's portraits: the Core's dynamic stack, on by default since 2026-12-26, takes their place. Off for that scene, on both clients.
+      const unfold = v => [gm, player].reduce((p, side) => p.then(async was => [...was, await side("const w = game.settings.get('dnd5e-combat', 'stackUnfold'); await game.settings.set('dnd5e-combat', 'stackUnfold', args.v); await wait(500); return w;", { v })]), Promise.resolve([]));
+      const portraits = layout.key === "menu", were = portraits ? await unfold(false) : null;
       try { await PLAYS[layout.key](tools); await AFTER[layout.key]?.(tools); }
       catch(err) { ctx.expect(false, `${title}: played to the end (${err.message})`); }
+      finally { if ( portraits ) await unfold(were[0] !== false); }
     }
 
     // 3. Again, then removed.

@@ -2,7 +2,9 @@
  * TRP-117: a simple trap made by the GM from the trap window — one of three kinds (an attack, a saving throw, damage only),
  * a damage formula and its type, one optional condition. Pure: the form's values, what is wrong with them, the dnd5e item they make
  * (one activity), and the way back from that item to the values. No Foundry global: the lists of dnd5e are given.
+ * TRP-153: the form also holds the trap's body (core/trap-body.mjs), shown on a trap token only.
  */
+import { BODY_FIELDS, BODY_LISTS, BODY_START, bodyProblems, readBody } from "./trap-body.mjs";
 
 export const SIMPLE_KINDS = Object.freeze(["attack", "save", "damage"]);
 
@@ -16,11 +18,13 @@ export const SIMPLE_IDENTIFIER = "das-simple-trap";
 export const SIMPLE_BOUNDS = Object.freeze({ bonus: Object.freeze({ min: -10, max: 30 }), dc: Object.freeze({ min: 1, max: 40 }) });
 
 /** An empty form: nothing is suggested. */
-export const emptySimple = () => ({ name: "", kind: "attack", bonus: "", ability: "", dc: "", half: false, formula: "", type: "", condition: "" });
+export const emptySimple = () => ({ name: "", kind: "attack", bonus: "", ability: "", dc: "", half: false, formula: "", type: "", condition: "",
+  ...structuredClone(BODY_START) });
 
 /** One field set from the form; an unknown field or kind changes nothing. */
 export function setSimpleValue(values, field, value) {
   if ( !(field in emptySimple()) || ((field === "kind") && !SIMPLE_KINDS.includes(value)) ) return values;
+  if ( BODY_LISTS.includes(field) ) return { ...values, [field]: [...(value ?? [])].map(String).sort() };
   return { ...values, [field]: (field === "half") ? (value === true) : String(value ?? "").trim() };
 }
 
@@ -56,7 +60,7 @@ const integerIn = (value, { min, max }) => /^[+-]?\d+$/.test(value) && (Number(v
  * @param {{ abilities: string[], types: string[], conditions: string[] }} lists  dnd5e's ids
  */
 export function simpleProblems(values, { abilities, types, conditions }) {
-  const out = {};
+  const out = bodyProblems(values);
   if ( values.kind === "attack" && !integerIn(values.bonus, SIMPLE_BOUNDS.bonus) ) out.bonus = "bonus";
   if ( values.kind === "save" ) {
     if ( !abilities.includes(values.ability) ) out.ability = "ability";
@@ -168,9 +172,10 @@ const READ_KIND = {
  * The form's values read back from a trap actor's items: exactly one feature with one activity, holding nothing the form would not show.
  * @param {string} name       the actor's name
  * @param {object[]} items    its items, as stored
+ * @param {object} [system]   its prepared data, for its body
  * @returns {{ values: object, ids: { item: string, activity: string, effect: string|null } }|null}  null: not a simple trap (any more)
  */
-export function readSimple(name, items) {
+export function readSimple(name, items, system) {
   const [item] = items;
   const activities = Object.entries(item?.system?.activities ?? {});
   if ( (items.length !== 1) || (item.type !== "feat") || (activities.length !== 1) ) return null;
@@ -183,8 +188,27 @@ export function readSimple(name, items) {
   if ( !damage ) return null;
   const [effect] = effects;
   if ( effect && (!plainEffect(effect) || (applied[0]._id !== effect._id)) ) return null;
-  return { values: { ...emptySimple(), name, kind: activity.type, ...own, ...damage, condition: effect?.statuses[0] ?? "" },
+  return { values: { ...emptySimple(), name, kind: activity.type, ...own, ...damage, condition: effect?.statuses[0] ?? "", ...readBody(system) },
     ids: { item: item._id, activity: id, effect: effect?._id ?? null } };
+}
+
+/**
+ * TRP-174: the changes made on one trap's form, carried to another trap of the same kind — it keeps what the GM did not touch, and its own
+ * kind of effect when that is not what changed. Never a trap left with nothing to do.
+ * @param {object} target   the other trap's values
+ * @param {object} was      the form as it opened
+ * @param {object} now      the form saved
+ */
+export function mergeSimple(target, was, now) {
+  const body = {};
+  for ( const field of BODY_FIELDS ) body[field] = (JSON.stringify(was[field]) === JSON.stringify(now[field])) ? target[field] : now[field];
+  if ( was.kind !== now.kind ) return { ...now, name: target.name, ...body };
+  const out = { ...target, ...body };
+  for ( const field of ["bonus", "ability", "dc", "half", "condition"] ) if ( was[field] !== now[field] ) out[field] = now[field];
+  if ( (was.formula !== now.formula) || (was.type !== now.type) ) Object.assign(out, { formula: now.formula, type: now.type });
+  if ( !out.formula && ((out.kind !== "save") || !out.condition) ) Object.assign(out, { formula: target.formula, type: target.type });
+  if ( !out.formula && !out.condition ) out.condition = target.condition;
+  return out;
 }
 
 /**

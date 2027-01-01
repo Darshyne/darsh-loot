@@ -10,7 +10,7 @@ Il vaut pour DAS · Loot & Trade (`darsh-loot`, butin et commerce) **0.18** et p
 ## Les pages
 
 - [Conteneurs](Conteneurs) — coffres, tas au sol, contenu, trésor, serrure, son, cachette.
-- [Pièges](Pieges) — les trois parties d'un piège, les quatre façons d'en poser un, détection, désamorçage, mode avancé.
+- [Pièges](Pieges) — les trois parties d'un piège, la façon d'en créer un, ses réglages, détection, désamorçage, ce qui se passe quand il part.
 - [Réglages](Reglages) — les réglages du module qui concernent les conteneurs et les pièges.
 
 ## En deux mots
@@ -18,9 +18,9 @@ Il vaut pour DAS · Loot & Trade (`darsh-loot`, butin et commerce) **0.18** et p
 - **Tout ce qu'on fouille est une région** de la scène, avec le comportement « DAS · Conteneur ». Son contenu vit dans un acteur
   Groupe que le module crée et range dans le dossier d'acteurs « Butin — conteneurs ».
 - **Un piège a trois parties** : son **déclencheur** (ce qui le fait partir), sa **zone d'effet** (qui il touche) et sa **source**
-  (d'où il frappe). Chacune peut être cachée et se trouver à part.
-- **Le clic droit** propose toujours les gestes : « Fouiller », « Désamorcer le piège », et, pour le MJ, « Déclencher »,
-  « Réinitialiser »… Le clic gauche ne fouille que si le réglage « Fouille au clic gauche » le permet.
+  (d'où il frappe). Pour un coffre ou une porte, la source peut se trouver à part.
+- **Le clic droit** propose toujours les gestes : « Fouiller », « Désamorcer le piège », et, pour le MJ, « Déclencher le piège »,
+  « Réarmer le piège »… Le clic gauche ne fouille que si le réglage « Fouille au clic gauche » le permet.
 - **La touche de surbrillance de Foundry** (Alt par défaut), maintenue hors combat, fait briller ce qu'on peut fouiller ou utiliser
   (en or : une cachette trouvée). Le MJ voit aussi, en mauve, ce qui est encore caché. Un piège repéré, lui, est dessiné en rouge en
   permanence.

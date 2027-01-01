@@ -5,16 +5,24 @@
  * trap actor (`applyTrapChecks`, never over a field set by hand — TRP-16).
  */
 import { loc, log } from "../shared.mjs";
-import { operation } from "../adapter/ledger.mjs";
+import { operation, updateWithin } from "../adapter/ledger.mjs";
 import { carrierOf } from "../adapter/trap-carrier.mjs";
 import { TrapEditor } from "../apps/trap-editor.mjs";
-import { pickOnMap } from "./pick.mjs";
 import { resetTrap } from "./traps.mjs";
 import { editOnScene, revertScene, stopSceneEdit } from "./trap-scene-edit.mjs";
-import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea } from "./trap-area.mjs";
+import { areaInfo, drawAreaPreview, clearAreaPreview, writeArea, repaintFormerArea, layZone } from "./trap-area.mjs";
+import { drawTrapZone, setTrapPart } from "./trap-zones.mjs";
+import { trapHandle } from "../adapter/trapped.mjs";
 import { groupActions } from "./trap-editor-group.mjs";
+import { tokenTrap, tokenState, setTrapState, stateIcon, stateLabel } from "./trap-token-state.mjs";
+import { TRAP_STATES, sightChanges } from "../core/trap-token-state.mjs";
+import { attackAreaInfo } from "./trap-attack-area.mjs";
+import { aimShot } from "./trap-shot.mjs";
+import { redraw as redrawHighlight } from "./highlight.mjs";
 import { exportTrapFile, resolveImport, saveDraft } from "./trap-export.mjs";
+import { convertSource } from "./trap-source-region.mjs";
 import { dropBorn, saveSimple } from "./trap-simple.mjs";
+import { saveKind } from "./trap-kind.mjs";
 
 /**
  * Writes the window's changes on the carrier. Refused (false) without the right to; a failed write is undone and told to the GM.
@@ -23,7 +31,7 @@ import { dropBorn, saveSimple } from "./trap-simple.mjs";
  * @param {{ draft?: object, area?: object|null }} [extra]  lot 4b: a layout chosen in the « Area hit » block, written in the same
  *   operation (runtime/trap-area.mjs), and the window's draft it starts from
  */
-export async function saveTrap(carrier, changes, { draft, area }={}) {
+export async function saveTrap(carrier, changes, { draft, area, trigger }={}) {
   const target = carrier.target;
   if ( !game.user.isGM || !target?.canUserModify(game.user, "update") ) {
     log.warn("trap editor: no right to update", target?.uuid);
@@ -33,30 +41,19 @@ export async function saveTrap(carrier, changes, { draft, area }={}) {
   let all = changes;
   await operation({ label: loc("TrapEditor.SaveLabel"), journal: false, secret: true }, async op => {
     const written = area ? await writeArea(carrier, draft, area, op) : null;
-    all = { ...changes, ...(written?.changes ?? {}) };
+    const reached = trigger ? await writeArea(carrier, draft, trigger, op, "trigger") : null;   // TRP-156
+    const converted = await convertSource(carrier, draft, op);   // TRP-130: the origin tile of an older trap gets its region
+    all = { ...changes, ...(written?.changes ?? {}), ...(reached?.changes ?? {}), ...converted.changes };
     if ( !Object.keys(all).length ) return;
     // A region written in this « Save » is out of Ctrl+Z (runtime/trap-area.mjs): the trap's own update goes out with it, or Ctrl+Z
     // on a door or a token would undo the link alone and leave a region owned by nobody (lot 4b, second review, A).
-    const options = written?.wrote ? { isUndo: true } : {};
-    const before = Object.fromEntries(Object.keys(all).map(k => [k, foundry.utils.getProperty(target._source, k) ?? null]));
-    await target.update(all, options);
-    op.did(loc("TrapEditor.SaveLabel"), () => target.update(before, options));
+    const options = (written?.wrote || reached?.wrote || converted.wrote) ? { isUndo: true } : {};
+    await updateWithin(op, loc("TrapEditor.SaveLabel"), target, all, options);
   });
+  await repaintFormerArea(carrier.doc);   // TRP-122: an old effect area takes the window's colour
   log.info(`trap editor: ${carrier.kind} ${target.uuid} saved (${[...Object.keys(all), ...(area ? [`area ${area.id}`] : [])].join(", ")})`);
-  ui.notifications.info(loc("TrapEditor.Saved"));
+  ui.notifications.info(loc((carrier.draft?.variant === "hazard") ? "HazardEditor.Saved" : "TrapEditor.Saved"));
   return true;
-}
-
-/**
- * « Pick on the scene » (TRP-63): a region or a tile of the carrier's own scene, which must be the one shown.
- * @returns {Promise<string|null>} the UUID picked
- */
-async function pickElement(carrier, types, app) {
-  if ( canvas.scene !== carrier.scene ) {
-    ui.notifications.warn(loc("TrapEditor.Element.OtherScene"));
-    return null;
-  }
-  return pickOnMap(types, app);
 }
 
 /**
@@ -74,13 +71,23 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
   const born = [];   // TRP-117: the actors made by this window
   const actions = {
     ...groupActions(carrier),   // lot 4c: lock, out of play, trash, trap / hazard
-    saveDraft: (initial, draft, options) => saveSimple(options.simple, draft,
-      final => saveDraft(carrier, initial, final, options, (changes, extra) => saveTrap(carrier, changes, extra)), born),
-    areaInfo: () => areaInfo(carrier),
-    preview: (draft, area) => drawAreaPreview(carrier, draft, area),
-    clearPreview: () => clearAreaPreview(),
-    pick: (types, app) => pickElement(carrier, types, app),
-    editOnScene: (uuid, app, keep) => editOnScene(carrier.doc, uuid, app, keep),
+    ...stateActions(carrier),
+    saveDraft: (initial, draft, options) => {
+      const own = () => saveSimple(options.simple, draft,
+        final => saveDraft(carrier, initial, final, options, (changes, extra) => saveTrap(carrier, changes, extra)), born);
+      return (options.scope === "kind") ? saveKind(carrier, initial, draft, options.simple, own) : own();   // TRP-174
+    },
+    areaInfo: part => areaInfo(carrier, part),
+    preview: (draft, area, trigger) => drawAreaPreview(carrier, draft, area, trigger),
+    attackArea: draft => attackAreaInfo(carrier, draft),   // TRP-157
+    orient: draft => aimShot(carrier.doc, draft.activity),   // TRP-165
+    // TRP-156: a trap token's zone drawn from the window, and taken back when the window is not saved.
+    drawZone: async part => (await drawTrapZone(trapHandle(carrier.doc), part))?.uuid ?? null,
+    layZone: (draft, area, part) => layZone(carrier, draft, area, part),   // TRP-193
+    undoDraw: (parts, initial) => undoDraw(carrier.doc, parts, initial),
+    // TRP-123: the window is gone — its trap goes back to the lines of the game view.
+    clearPreview: () => { clearAreaPreview(); redrawHighlight(); },
+    editOnScene: (elements, app, keep) => editOnScene(carrier.doc, elements, app, keep),
     stopSceneEdit: app => stopSceneEdit(app),
     revert: snapshots => revertScene(snapshots).catch(err => log.warn("trap editor: revert failed:", err.message)),
     exportFile: (draft, name, area) => exportTrapFile(carrier, draft, name, area),
@@ -89,7 +96,40 @@ export function openTrapEditor(doc, { enabled=false, undo=null, putInPlay=null }
     undoCreate: undo ? () => Promise.resolve(undo()).then(() => dropBorn(born)).catch(err => log.warn("trap editor: cancelling the creation failed:", err.message)) : null,
     putInPlay
   };
-  return TrapEditor.show(carrier, actions, { enabled, created: !!undo });
+  const app = TrapEditor.show(carrier, actions, { enabled, created: !!undo });
+  redrawHighlight();   // TRP-123: the trap being edited shows its pieces filled
+  return app;
+}
+
+/** TRP-170: the one state of a trap token, read and written at once as its status panel does; nothing for any other carrier. */
+function stateActions(carrier) {
+  if ( (carrier.kind !== "token") || !tokenTrap(carrier.doc) ) return {};
+  const written = async change => {
+    try { await change(tokenTrap(carrier.doc)); }
+    catch(err) {
+      log.warn("trap editor: the state was not written:", err.message);
+      ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
+    }
+    return carrierOf(carrier.doc)?.draft ?? null;
+  };
+  return {
+    tokenStates: () => {
+      const h = tokenTrap(carrier.doc), now = h ? tokenState(h).id : null;
+      return TRAP_STATES.map(s => ({ id: s.id, label: stateLabel(s), icon: stateIcon(s), active: s.id === now }));
+    },
+    setState: id => written(h => setTrapState(h, id)),
+    setSight: known => written(h => h.update(sightChanges(known)))
+  };
+}
+
+/** The zones drawn from a window closed without « Save »: the parts go back to their choice with no region. */
+async function undoDraw(doc, parts, initial) {
+  try {
+    for ( const part of parts ) {
+      const h = trapHandle(doc);
+      if ( h?.token ) await setTrapPart(h, part, (part === "trigger") ? "cells" : initial.effectOn);
+    }
+  } catch(err) { log.warn("trap editor: a drawn zone was not taken back:", err.message); }
 }
 
 /** The trap window open on this document's carrier, or null. */

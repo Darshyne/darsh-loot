@@ -1,6 +1,6 @@
 /** Test scenes 4 to 7: the steps, in French. Same shape as steps-doors.mjs. */
 const TRAP_WINDOW = {
-  key: "fenetre", title: "Fenêtre du piège", checks: "Créer, modifier, exporter, remplacer, supprimer et restaurer un piège.",
+  key: "fenetre", title: "Fenêtre du piège", checks: "Créer, modifier, exporter, convertir, supprimer et restaurer un piège.",
   need: "Le MJ seul. Pas de second navigateur.",
   steps: [
     { who: "MJ", do: "Clic droit sur le coffre « 1–5 », puis « {{PlaceMenu.TrapChest}} ».", see: "La fenêtre du piège s'ouvre. Elle demande « {{TrapEditor.Which.Legend}} »." },
@@ -10,8 +10,8 @@ const TRAP_WINDOW = {
     { who: "MJ", do: "Dans la même fenêtre, cliquez « {{TrapExport.Export}} ». Puis « {{TrapExport.Import}} » et choisissez le fichier obtenu.", see: "Un message commence par « {{TrapExport.Done|name=…}} » Puis la fenêtre « {{TrapExport.ImportTitle}} » liste les réglages repris. Elle demande de choisir le piège vous-même : le fichier n'en garde que le nom. Fermez tout avec « {{TrapEditor.Cancel}} »." },
     { who: "MJ", do: "Clic droit sur l'icône de la porte « 6 », puis « {{PlaceMenu.TrapDoor}} ». Fermez avec « {{TrapEditor.Cancel}} ».", see: "La même fenêtre s'ouvre. Après « {{TrapEditor.Cancel}} », la porte n'est pas piégée." },
     { who: "MJ", do: "Clic droit sur le tas « 7 ».", see: "Aucune entrée ne propose de le piéger : un tas ne porte pas de piège." },
-    { who: "MJ", do: "Clic droit sur le token piège « 8–9 », puis « {{TrapConvert.Menu}} », puis « {{TrapConvert.Yes}} ».", see: "Le token disparaît, une zone prend sa place. {{TrapConvert.Done|name=Piège à fléchettes}}" },
-    { who: "MJ", do: "Clic droit sur cette zone, puis « {{TrapConvert.BackMenu}} », puis « {{TrapConvert.BackYes}} ».", see: "« {{TrapConvert.BackDone|name=Piège à fléchettes}} »" },
+    { who: "MJ", do: "Clic droit sur la zone « 8–9 », puis « {{TrapToToken.Menu}} », puis « {{TrapToToken.Yes}} ».", see: "Un jeton de piège prend sa place. {{TrapToToken.Done|name=Piège à fléchettes}}" },
+    { who: "MJ", do: "Clic droit sur ce jeton, puis « {{TrapToToken.BackMenu}} », puis « {{TrapToToken.BackYes}} ».", see: "« {{TrapToToken.BackDone|name=Piège à fléchettes}} »" },
     { who: "MJ", do: "Clic droit sur la zone « 10–12 », puis « {{TrapDelete.Menu}} ». Confirmez.", see: "« {{TrapDelete.Done|count=1}} »" },
     { who: "MJ", do: "Dans le tchat, cliquez « {{TrapDelete.RestoreButton}} ».", see: "« {{TrapDelete.Restored}} » La zone est de retour." },
     { who: "MJ", do: "Supprimez-le encore, puis appuyez sur F5. Regardez le même message du tchat.", see: "Le bouton a disparu. « {{TrapDelete.Expired}} »" },
@@ -22,6 +22,7 @@ const TRAP_WINDOW = {
 const MENU = {
   key: "menu", title: "Menu contextuel", checks: "Le menu est rangé, montre un portrait par élément superposé, et ne trahit aucun secret.",
   need: "Le MJ dans Foundry, et le joueur dans un second navigateur.",
+  before: "Côté MJ et côté joueur, dans DAS · Core, onglet « {{core:Reglages.Onglet.menu}} », décochez « {{core:Reglage.stackUnfold.Nom}} » : elle remplace les portraits de ce menu. Recochez-la après la dernière étape.",
   steps: [
     { who: "MJ", do: "Clic droit sur le Garde et la Volante, au point « 1–5 · 13 ».", see: "À gauche du menu, deux portraits : le Garde et la Volante." },
     { who: "MJ", do: "Cliquez le portrait de l'autre créature.", see: "Le menu devient le sien. Aucun token n'est sélectionné à votre place." },
@@ -33,8 +34,8 @@ const MENU = {
     { who: "J", do: "Clic droit sur le Halfelin, au point « 8 ». Un coffre secret est sous lui.", see: "Aucun portrait de coffre, aucune entrée de coffre. Côté MJ, le même clic droit montre le coffre." },
     { who: "J", do: "Clic droit sur la case « 9 ». Un coffre hors jeu y est caché.", see: "Le menu d'une case vide. Rien ne parle d'un coffre." },
     { who: "J", do: "Clic droit sur le Familier, au point « 10 · 14 ». Il est posé sur une créature sans nom. Survolez le second portrait.", see: "« {{core:Menu.Creature}} ». Son vrai nom, « Espionne masquée », n'est écrit nulle part." },
-    { who: "MJ", do: "Clic droit sur la case vide « 11–12 ». Fermez le menu. Puis cliquez le bouton « Créer sur la scène », en bas des outils de tokens.", see: "D'abord aucune entrée de création. Après le bouton : « {{core:CreerScene.Actif}} »" },
-    { who: "MJ", do: "Refaites un clic droit sur la même case vide. Puis coupez le bouton.", see: "Le menu propose « {{PlaceMenu.CreateTrap}} » et « {{PlaceMenu.CreateChest}} »." },
+    { who: "MJ", do: "Clic droit sur la case vide « 11–12 ». Lisez le menu, puis fermez-le.", see: "Aucune entrée ne propose de créer quoi que ce soit." },
+    { who: "MJ", do: "Regardez en bas des outils de tokens.", see: "Aucun bouton « Créer sur la scène »." },
     { who: "MJ", do: "Clic droit sur le Garde et la Volante, au point « 1–5 · 13 ». Survolez le portrait du Garde, puis faites un clic droit sur ce portrait.", see: "L'infobulle dit « {{core:Menu.PortraitSelectionner}} ». Le Garde est sélectionné, et le menu devient le sien." },
     { who: "J", do: "Clic droit sur le Familier, au point « 10 · 14 ». Faites un clic droit sur le portrait de la créature sans nom, puis sur celui du Familier.", see: "Le premier ne fait rien : cette créature n'est pas au joueur. Le second sélectionne le Familier." },
     { who: "MJ", do: "Clic droit sur la pile « 15 ». Trois tokens y sont, à trois hauteurs. Cliquez chaque portrait.", see: "Trois portraits : Garde du bas, Volante du milieu, Garde du haut. Chaque clic donne le menu de ce token, avec son nom en haut." },
@@ -53,7 +54,7 @@ const MENU = {
 const LOOT_WALK = {
   key: "butin", title: "Jetons sur butin, noms et dangers", checks: "Votre token passe avant le butin. Le nom d'un piège reste secret, celui d'un danger visible non.",
   need: "Le MJ dans Foundry, et le joueur dans un second navigateur.",
-  before: "Côté joueur, ouvrez les réglages de DAS · Loot & Trade et mettez « {{Settings.ClickToLoot.Name}} » sur « {{Settings.ClickToLoot.Walk}} ». Côté MJ, « {{Settings.AdvancedTraps.Name}} » reste décoché.",
+  before: "Côté joueur, ouvrez les réglages de DAS · Loot & Trade et mettez « {{Settings.ClickToLoot.Name}} » sur « {{Settings.ClickToLoot.Walk}} ».",
   steps: [
     { who: "J", do: "Cliquez l'Aventurière. Elle est debout sur un corps, au point « 1–3 ».", see: "Elle est sélectionnée. Aucune fenêtre de fouille ne s'ouvre." },
     { who: "J", do: "Faites-la glisser deux cases à droite.", see: "Elle se déplace. Aucune fenêtre ne s'ouvre." },

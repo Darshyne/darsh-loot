@@ -13,7 +13,7 @@ import { describe, it, expect } from "vitest";
 import { server, arm, world, since, state, working, reload, settle, WORLDS } from "./fake-trap-scene.mjs";
 
 const { syncTrapParts } = await import("../module/scripts/runtime/concealed-regions.mjs");
-const { convertToken } = await import("../module/scripts/runtime/trap-convert.mjs");
+const { convertToken } = await import("./old-conversion.mjs");
 const { putTokenBack, repairConversions, askForget } = await import("../module/scripts/runtime/trap-convert-back.mjs");
 const { trapBackups } = await import("../module/scripts/adapter/trap-backup.mjs");
 

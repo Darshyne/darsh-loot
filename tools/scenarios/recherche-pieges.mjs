@@ -1,6 +1,6 @@
 /**
- * TRP-14, OBJ-26, OBJ-27, OBJ-30, OBJ-51: finding traps, played by the real player client, for each kind of trap: a zone (trigger region
- * and origin image), a chest, a door, a trap token. On a temporary scene, two characters of « claude player » (one whose Perception
+ * TRP-14, OBJ-26, OBJ-27, OBJ-30, OBJ-51: finding traps, played by the real player client, for each kind of trap: a zone as
+ * created (its origin found with its trigger, TRP-136), a zone whose origin is found on its own, a chest, a door, a trap token. On a temporary scene, two characters of « claude player » (one whose Perception
  * always beats DC 20, one whose never does):
  *  1. active search, 10 ft away: the weak one misses (the try is noted, a second search finds nothing more), the sharp one finds it;
  *  2. passive Perception: not from afar, not by the weak one, found by the sharp one on arrival, said once, to the player and the GMs;
@@ -21,11 +21,11 @@ const TOOLS = `
   const { trapHandle, handleKnown, trapMasked } = await import(S + "adapter/trapped.mjs");
   const scene = game.scenes.get(args.scene);
   const h = () => trapHandle(fromUuidSync(args.doc));
-  const state = () => ({ trigger: h().hidden.found, source: h().source.doc ? h().source.hidden.found : null,
+  const state = () => ({ trigger: h().hidden.found, source: h().source.doc ? h().source.hidden.found : null, like: h().source.like,
     tried: ["tried", "trapTried", "sourceTried"].flatMap(k => h().doc.getFlag("darsh-loot", k) ?? []) });`;
 
 const DC = 20;
-const KINDS = { zone: 800, chest: 2200, door: 3600, token: 5000 };   // the x of each trap's square, 70 ft apart
+const KINDS = { zone: 800, chest: 2200, door: 3600, token: 5000, apart: 6400 };   // the x of each trap's square, 70 ft apart
 const Y = 800, PARK = 1700;
 
 export default {
@@ -40,13 +40,13 @@ export default {
     Object.assign(s, await gm(`
       const user = game.users.find(u => u.name === "claude player");
       if ( !user ) return { missing: true };
-      const KEYS = ["searchDuration", "searchCooldown", "searchMerge", "searchRadius", "advancedTraps"];
+      const KEYS = ["searchDuration", "searchCooldown", "searchMerge", "searchRadius"];
       const settings = Object.fromEntries(KEYS.map(k => [k, game.settings.get("darsh-loot", k)]));
       const set = (k, v) => game.settings.set("darsh-loot", k, v);
       await set("searchDuration", 0); await set("searchCooldown", 0); await set("searchMerge", false); await set("searchRadius", 15);
       const previous = canvas.scene?.id ?? null;
       const TEST = { "darsh-loot": { test: true } };
-      const scene = await Scene.create({ name: "DAS Loot — searching for traps (test)", width: 6000, height: 2000, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
+      const scene = await Scene.create({ name: "DAS Loot — searching for traps (test)", width: 7400, height: 2000, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
         tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
       await scene.view();
       for ( let i = 0; i < 60 && ((canvas.scene?.id !== scene.id) || !canvas.ready); i++ ) await new Promise(r => setTimeout(r, 250));
@@ -59,15 +59,16 @@ export default {
         behaviors: [{ type: "darsh-loot.container", name: "Chest" }] }]);
       const api = game.modules.get("darsh-loot").api;
       const zone = await api.createTrap({ scene, point: { x: args.KINDS.zone + 50, y: args.Y + 50 }, area: "one" });
+      const apart = await api.createTrap({ scene, point: { x: args.KINDS.apart + 50, y: args.Y + 50 }, area: "one", system: { source: { likeTrigger: false } } });
       const box = chest.behaviors.find(b => b.type === "darsh-loot.container");
       await api.createTrap({ carrier: box }); await api.createTrap({ carrier: wall });
       const trapActor = await Actor.create({ name: "DAS test trap", type: "npc", flags: TEST, prototypeToken: { flags: { "darsh-loot": { trap: { enabled: true } } } } });
       const [trapToken] = await scene.createEmbeddedDocuments("Token", [{ ...(await trapActor.getTokenDocument({ x: args.KINDS.token, y: args.Y })).toObject(), actorId: trapActor.id }]);
       await new Promise(r => setTimeout(r, 1500));
       return { settings, previous, scene: scene.id, user: user.id, sharp: t1.id, weak: t2.id, actors: [sharp.id, weak.id, trapActor.id],
-        docs: { zone: zone?.behavior?.uuid ?? null, chest: box.uuid, door: wall.uuid, token: trapToken.uuid } };`, { KINDS, Y, PARK }, ""));
+        docs: { zone: zone?.behavior?.uuid ?? null, chest: box.uuid, door: wall.uuid, token: trapToken.uuid, apart: apart?.behavior?.uuid ?? null } };`, { KINDS, Y, PARK }, ""));
     if ( s.missing ) { ctx.log("no user « claude player »: not applicable"); return; }
-    if ( !ctx.expect(!!s.scene && Object.values(s.docs).every(Boolean), `the test scene and its four traps are ready (${JSON.stringify(s)})`) ) return;
+    if ( !ctx.expect(!!s.scene && Object.values(s.docs).every(Boolean), `the test scene and its five traps are ready (${JSON.stringify(s)})`) ) return;
     ctx.restore(() => gm(`
       for ( const [k, v] of Object.entries(args.settings) ) await game.settings.set("darsh-loot", k, v);
       for ( const c of game.combats.filter(c => c.combatants.some(x => x.sceneId === args.scene)) ) await c.delete();
@@ -119,7 +120,8 @@ export default {
       const doc = s.docs[kind];
       const start = await reset(doc);
       ctx.expect(none(start) && !start.tried.length, `${kind}: hidden, not searched yet (${JSON.stringify(start)})`);
-      const parts = (start?.source === null) ? 1 : 2;
+      const parts = (start?.source === null || start?.like) ? 1 : 2;   // TRP-136: one thing to find, both known with it
+      if ( ["zone", "apart"].includes(kind) ) ctx.expect(start?.like === (kind === "zone"), `${kind}: its origin is found ${kind === "zone" ? "with the trigger" : "on its own"}`);
 
       // 1. Active search, 10 ft away.
       await place(s.weak, x - 300); await reset(doc); await place(s.weak, x - 300, Y + 0);
@@ -185,7 +187,7 @@ export default {
       const query = CONFIG.queries["dnd5e-combat.timer"];
       log.query = query;
       CONFIG.queries["dnd5e-combat.timer"] = (payload, ...rest) => { note(payload.action === "stop" ? "bar stopped" : "bar", { full: payload.startedAt + payload.seconds * 1000 }); return query(payload, ...rest); };
-      log.hooks.push(["createChatMessage", Hooks.on("createChatMessage", m => note(m.rolls.length ? "roll" : (m.getFlag("darsh-loot", "feedback") ? "result" : "message")))]);
+      log.hooks.push(["createChatMessage", Hooks.on("createChatMessage", m => note((m.rolls.length || m.getFlag("darsh-loot", "searchRoll")) ? "roll" : (m.getFlag("darsh-loot", "feedback") ? "result" : "message")))]);
       return true;`, { doc });
     ctx.restore(() => gm(`const log = globalThis.dloSearchLog; if ( !log ) return true;
       CONFIG.queries["dnd5e-combat.timer"] = log.query; for ( const [name, id] of log.hooks ) Hooks.off(name, id); delete globalThis.dloSearchLog; return true;`));

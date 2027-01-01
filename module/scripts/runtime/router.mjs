@@ -1,14 +1,14 @@
 /**
- * Routeur de hooks : un seul écouteur Foundry par hook, les fonctionnalités s'y inscrivent dans
- * l'ordre de leur enregistrement. Une erreur dans l'une n'empêche pas les suivantes.
+ * Hook router: a single Foundry listener per hook, the features register on it in
+ * the order of their registration. An error in one does not prevent the following ones.
  */
 import { log } from "../shared.mjs";
 
 const routes = new Map();
 
 /**
- * Appelle un inscrit. Le `try/catch` ne voit que ce qui échoue tout de suite : un inscrit asynchrone rend une promesse, dont
- * l'échec (une création refusée par le serveur, une suppression en cascade) partait sans étiquette, en rejet non géré.
+ * Calls a registrant. The `try/catch` only sees what fails right away: an asynchronous registrant returns a promise, whose
+ * failure (a creation refused by the server, a cascading deletion) went off unlabelled, as an unhandled rejection.
  */
 function run(hook, r, args) {
   const result = r.fn(...args);
@@ -17,8 +17,8 @@ function run(hook, r, args) {
 }
 
 /**
- * @param {string} hook     Nom du hook Foundry.
- * @param {string} name     Nom de la fonctionnalité (journaux, inspection).
+ * @param {string} hook     Name of the Foundry hook.
+ * @param {string} name     Name of the feature (logs, inspection).
  * @param {Function} fn
  */
 export function route(hook, name, fn) {
@@ -39,8 +39,8 @@ export function route(hook, name, fn) {
 const claims = new Map();
 
 /**
- * Un hook appelé par `Hooks.call`, que l'on peut annuler : l'écouteur répond `false` si l'un des inscrits répond `false`
- * (tous sont consultés). Sert à réclamer un clic au moteur de combat (`dnd5e-combat.claimClick`, son SPEC §39.3).
+ * A hook called by `Hooks.call`, that can be cancelled: the listener answers `false` if one of the registrants answers `false`
+ * (all are consulted). Used to claim a click from the combat engine (`dnd5e-combat.claimClick`, its SPEC §39.3).
  */
 export function routeClaim(hook, name, fn) {
   let list = claims.get(hook);
@@ -59,7 +59,7 @@ export function routeClaim(hook, name, fn) {
   list.push({ name, fn });
 }
 
-/** Qui écoute quoi, dans l'ordre. */
+/** Who listens to what, in order. */
 export function listRoutes() {
   return Object.fromEntries([...routes, ...claims].map(([hook, list]) => [hook, list.map(r => r.name)]));
 }

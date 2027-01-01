@@ -1,10 +1,10 @@
 /**
- * La fenêtre d'un « DAS · Mécanisme » (étape 13, SPEC §3.13) : celle du cœur pour ses champs simples, plus un cadre **Actions** — une
- * ligne par action (type, effet, cible choisie sur la carte ou fichier son), « Ajouter une action », « Supprimer ». Le cœur ne sait pas
- * dessiner une liste d'objets (`ArrayField` de `SchemaField`) : les lignes n'ont pas d'attribut `name`, et la liste est relue et écrite
- * en entier à l'enregistrement (`_processFormData`), y compris vide.
+ * The window of a « DAS · Mécanisme » (step 13, SPEC §3.13): the core's for its simple fields, plus an **Actions** frame — one
+ * line per action (type, effect, target chosen on the map or sound file), « Ajouter une action », « Supprimer ». The core cannot
+ * draw a list of objects (`ArrayField` of `SchemaField`): the lines have no `name` attribute, and the list is reread and written
+ * in full on saving (`_processFormData`), empty included.
  *
- * Le choix sur la carte vient de runtime/pick.mjs, fourni au démarrage (`MechanismConfig.pick`) : une fenêtre ne connaît pas runtime/.
+ * The choice on the map comes from runtime/pick.mjs, provided at startup (`MechanismConfig.pick`): a window does not know runtime/.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { ACTION_TYPES, ACTION_MODES, ACTION_TARGETS, normalizeAction } from "../core/mechanisms.mjs";
@@ -13,7 +13,7 @@ import { isTrapToken } from "../adapter/trapped.mjs";
 
 const esc = text => foundry.utils.escapeHTML(String(text ?? ""));
 
-/** L'UUID du piège désigné par un clic : le « DAS · Piège » d'une région (ou celui de son relais), un token piège (ou sa région). */
+/** The UUID of the trap designated by a click: the « DAS · Piège » of a region (or that of its relay), a trap token (or its region). */
 function trapUuidOf(doc) {
   if ( !doc ) return null;
   if ( doc.documentName === "Token" ) return isTrapToken(doc) ? doc.uuid : null;
@@ -26,7 +26,7 @@ function trapUuidOf(doc) {
   return tokenId ? (doc.parent.tokens.get(tokenId)?.uuid ?? null) : null;
 }
 
-/** Le nom montré d'une cible (porte : « Porte », lumière : « Lumière »…), ou « introuvable ». */
+/** The shown name of a target (door: « Porte », light: « Lumière »…), or « introuvable ». */
 function targetLabel(uuid) {
   if ( !uuid ) return "";
   const doc = fromUuidSync(uuid, { strict: false });
@@ -57,7 +57,7 @@ function rowHtml(action) {
   </li>`;
 }
 
-/** Les effets proposés pour le type de la ligne, l'effet gardé s'il existe encore. */
+/** The effects offered for the line's type, the effect kept if it still exists. */
 function fillModes(row, keep=null) {
   const type = row.querySelector('[data-f="type"]').value;
   const select = row.querySelector('[data-f="mode"]');
@@ -69,7 +69,7 @@ function fillModes(row, keep=null) {
   row.querySelector(".dlo-action-sound").hidden = type !== "sound";
 }
 
-/** Les actions telles que les lignes les disent. */
+/** The actions as the lines state them. */
 export function readActions(root) {
   return [...root.querySelectorAll(".dlo-action")].map(row => {
     const value = f => row.querySelector(`[data-f="${f}"]`)?.value ?? "";
@@ -80,7 +80,7 @@ export function readActions(root) {
 export class MechanismConfig extends foundry.applications.sheets.RegionBehaviorConfig {
   static DEFAULT_OPTIONS = { classes: ["dlo-trap-config", "dlo-mechanism-config"], position: { width: 640 } };
 
-  /** Fourni par runtime/pick.mjs : `(types, app) => Promise<string|null>` (UUID choisi sur la carte). */
+  /** Provided by runtime/pick.mjs: `(types, app) => Promise<string|null>` (UUID chosen on the map). */
   static pick = null;
 
   _getFields() {
@@ -93,7 +93,7 @@ export class MechanismConfig extends foundry.applications.sheets.RegionBehaviorC
   async _onRender(context, options) {
     await super._onRender(context, options);
     const form = this.element.querySelector("form") ?? this.element;
-    // Redessiné à chaque rendu, d'après le document (un actionnement pendant que la fenêtre est ouverte change son état).
+    // Redrawn on each render, from the document (an operation while the window is open changes its state).
     form.querySelector(".dlo-mechanism-actions")?.remove();
     const fieldset = document.createElement("fieldset");
     fieldset.className = "dlo-mechanism-actions dlo-trap-section";
@@ -153,7 +153,7 @@ export class MechanismConfig extends foundry.applications.sheets.RegionBehaviorC
     }
   }
 
-  /** La liste des actions, relue des lignes (vide si toutes ont été supprimées). */
+  /** The list of actions, reread from the lines (empty if all were deleted). */
   _processFormData(event, form, formData) {
     const data = super._processFormData(event, form, formData);
     data.system ??= {};
@@ -162,7 +162,7 @@ export class MechanismConfig extends foundry.applications.sheets.RegionBehaviorC
   }
 }
 
-/** Une macro glissée sur le champ cible d'une ligne « macro » (barre latérale, compendium) y écrit son UUID. */
+/** A macro dragged onto the target field of a "macro" line (sidebar, compendium) writes its UUID there. */
 export function bindMacroDrop(root) {
   root.addEventListener("drop", event => {
     const input = event.target.closest?.('.dlo-action [data-f="target"]');

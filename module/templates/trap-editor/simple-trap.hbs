@@ -36,7 +36,7 @@
       <input type="text" name="dlo-simple-formula" data-simple="formula" value="{{made.values.formula}}" placeholder="{{localize "DLO.SimpleTrap.FormulaExample"}}" aria-label="{{localize "DLO.SimpleTrap.Damage"}}">
       <select name="dlo-simple-type" data-simple="type" aria-label="{{localize "DLO.SimpleTrap.Type"}}">{{selectOptions made.lists.types selected=made.values.type blank=(localize "DLO.SimpleTrap.Type")}}</select>
     </div>
-    {{#if made.has.half}}<p class="hint">{{localize "DLO.SimpleTrap.DamageHintSave"}}</p>{{/if}}
+    {{#if made.has.half}}<p class="hint">{{words.conditionOnly}}</p>{{/if}}
     {{> problem text=made.problems.formula}}
     {{> problem text=made.problems.type}}
   </div>

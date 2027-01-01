@@ -123,10 +123,6 @@
         "Name": "Durata di un disinnesco",
         "Hint": "Secondi reali di durata di «Disinnesca la trappola» prima del tiro: una barra di avanzamento per il giocatore, un ping e un rumore di attrezzi attorno al token; muoversi lo interrompe (0: immediato)."
       },
-      "AdvancedTraps": {
-        "Name": "Modalità trappola avanzata",
-        "Hint": "Fuori dal combattimento, una trappola che scatta ferma i movimenti, mette il gioco in pausa (impostazione successiva) e avvia un combattimento con i personaggi dei giocatori presenti nella scena (i personaggi sono Sorpresi se nessuno l'aveva individuata); la trappola agisce alla propria Iniziativa (20 per impostazione predefinita). In combattimento, l'Iniziativa non viene ritirata. In entrambi i casi, nessun tiro automatico: il GM assegna a ogni creatura nell'area Vantaggio o Svantaggio, poi fa scattare la trappola. Disattivato: la trappola colpisce subito."
-      },
       "TrapImmunities": {
         "Name": "Trappole: immunità degli oggetti",
         "Hint": "Un token trappola piazzato riceve le immunità di un oggetto (Guida del Dungeon Master): danni da veleno e psichici, e le condizioni che un oggetto non può subire (tutte tranne Invisibile). Quelle già presenti restano; non viene rimosso nulla se deselezioni l'opzione."
@@ -134,10 +130,6 @@
       "ObjectSize": {
         "Name": "Dimensione degli oggetti piazzati (%)",
         "Hint": "I forzieri, i mucchi e le trappole piazzati dal modulo vengono disegnati al massimo a questa frazione dei loro quadretti, per lasciare un po' di spazio attorno. Solo visualizzazione: l'area di perquisizione o di attivazione mantiene i suoi quadretti. I tile della tua mappa trasformati in zona non cambiano."
-      },
-      "TrapPause": {
-        "Name": "Pausa quando scatta una trappola",
-        "Hint": "Modalità trappola avanzata, fuori dal combattimento: il gioco va in pausa quando scatta una trappola. Disattivato: nessuna pausa, si fermano solo i movimenti e inizia il combattimento della trappola."
       },
       "Pickpocket": {
         "Name": "Borseggio",
@@ -318,7 +310,6 @@
       "InCombat": "Non durante un combattimento.",
       "AlreadyTried": "Ci hai già provato.",
       "Impossible": "Questo non si può rubare.",
-      "Success": "Preso, e nessuno si è accorto di nulla.",
       "Caught": "{name} ti ha colto con le mani nel sacco!",
       "StolenFrom": "Rubato a {name}",
       "Menu": "Borseggia",
@@ -667,10 +658,7 @@
       "Rectangle": "Zona «{name}» ({type}) creata sul rettangolo del tile: l'immagine non può essere letta.",
       "Hidden": "Nascosta",
       "Skill": "Abilità",
-      "Dc": "CD di individuazione",
-      "Actor": "Attore trappola",
-      "Activity": "Attività",
-      "FirstActivity": "In base al livello dei bersagli"
+      "Dc": "CD di individuazione"
     },
     "Hidden": {
       "FIELDS": {
@@ -807,7 +795,7 @@
         },
         "initiative": {
           "label": "Iniziativa",
-          "hint": "Il suo posto nell'ordine di Iniziativa in modalità trappole avanzata: 20 per impostazione predefinita, meno per una trappola lenta (un soffitto che scende)."
+          "hint": "Il posto della trappola nell'ordine di Iniziativa. Conservato con la trappola, per ora senza effetto."
         },
         "armed": {
           "label": "Armata",
@@ -889,20 +877,6 @@
           "hint": "Il comportamento DAS · Trappola che questa regione fa scattare."
         }
       }
-    },
-    "TrapWindow": {
-      "Title": "Trappola: {name}",
-      "HintSave": "La trappola colpisce. Per ogni creatura nella sua area, favorisci il suo tiro salvezza (Vantaggio) oppure no (Svantaggio) in base a come hanno giocato i giocatori, oppure rimuovila; poi attivala.",
-      "HintAttack": "La trappola colpisce. Per ogni creatura nella sua area, favoriscila (il tiro per colpire della trappola contro di lei ha Svantaggio) oppure no (Vantaggio) in base a come hanno giocato i giocatori, oppure rimuovila; poi attivala.",
-      "Nobody": "Non c'è più nessuno nell'area d'effetto.",
-      "Advantage": "Vantaggio",
-      "Normal": "Normale",
-      "Disadvantage": "Svantaggio",
-      "Tier": "Fascia di livello",
-      "Fire": "Attiva la trappola",
-      "Cancel": "Annulla la trappola",
-      "Surprised": "Sorpreso",
-      "SurprisedHint": "Colto alla sprovvista: nessuno aveva individuato la trappola (Svantaggio all'Iniziativa). Tienine conto per il suo tiro salvezza."
     },
     "Pack": {
       "Outils": "DAS · Loot & Trade · Strumenti del GM"
@@ -1015,7 +989,7 @@
           },
           "initiative": {
             "label": "Iniziativa",
-            "hint": "Il suo posto nell'ordine di Iniziativa in modalità trappole avanzata (20 per impostazione predefinita)."
+            "hint": "Il posto della trappola nell'ordine di Iniziativa. Conservato con la trappola, per ora senza effetto."
           },
           "source": {
             "label": "Origine",

@@ -1,31 +1,45 @@
 /**
- * Lot 4c (TRP-42, TRP-68, TRP-69, TRP-72, TRP-74, TRP-98): the single trap window's whole-trap part — the Lock / Unlock button, the
- * trash of the title bar, « Disabled (out of play) », the « Trap / Hazard » list and the « Disarmable » box. All of them are written
- * at once by `actions` (runtime/trap-editor-group.mjs), like « Reset »: they are not in the draft, « Cancel » does not undo them.
+ * Lot 4c (TRP-42, TRP-68, TRP-69, TRP-72): the single trap window's whole-trap part — the Lock / Unlock button, the
+ * trash of the title bar, « Disabled (out of play) » and a hazard's « Can be disarmed » box. All of them are written
+ * at once by `actions` (runtime/trap-editor-group.mjs), like « Rearm the trap »: they are not in the draft, « Cancel » does not undo them.
  * Kept apart so that apps/trap-editor.mjs stays small: its actions here are called with the window as `this`.
  */
-import { MODULE_ID, loc } from "../shared.mjs";
-import { trapLinked } from "../core/traps.mjs";
+import { loc } from "../shared.mjs";
+import { trapLinked, carrierGroups } from "../core/traps.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
+import { describeTrap } from "../adapter/trap-group.mjs";
+import { sourceTile } from "../adapter/trap-origin.mjs";
+import { knownOf } from "../core/trap-token-state.mjs";
 import { makingSimple } from "./trap-editor-simple.mjs";
+import { word } from "./trap-editor-words.mjs";
 
-/** What « Trap / Hazard » writes again in the draft (core/hazards.mjs `toHazard`, `toTrap`): read back from the carrier after it. */
-const VARIANT_PATHS = ["variant", "hidden.enabled", "hidden.found", "minSize", "triggerRegion",
-  "source.hidden.enabled", "source.hidden.found"];   // the origin's spotting: lot 3c's setHazard writes it too
-
-/** Those of them the GM may have changed in the window, with the name the warning gives them. */
-const UNSAVED_NAMES = { "hidden.enabled": "TrapEditor.Kind.Unsaved.Fields.hidden", "hidden.found": "TrapEditor.Kind.Unsaved.Fields.hidden",
-  "source.hidden.enabled": "TrapEditor.Kind.Unsaved.Fields.hidden",
-  "source.hidden.found": "TrapEditor.Kind.Unsaved.Fields.hidden", minSize: "TrapEditor.Kind.Unsaved.Fields.minSize", triggerRegion: "TrapEditor.Kind.Unsaved.Fields.triggerRegion" };
-
-/** The key under which the window keeps the banner tile's former image, beside the « Edit on the scene » snapshots. */
+/** The key under which the window keeps the banner tile's former image, beside the snapshots of the edits on the scene. */
 export const BANNER_KEY = "banner:";
 
-/** A hazard keeps its former trigger region on the scene, unused (core/hazards.mjs `HAZARD_ONE_AREA`): the window says so. */
-function strayTrigger(doc) {
-  const uuid = doc.getFlag?.(MODULE_ID, "beforeHazard")?.triggerRegion;
-  return !!uuid && (fromUuidSync(uuid, { strict: false })?.documentName === "Region");
+/** What a change of state writes at once: « Rearm the trap », and a trap token's six states and « Hidden from the players » (TRP-170). */
+const STATE_PATHS = ["armed", "disarmed", "triggeredAt", "hidden.enabled", "hidden.found", "source.hidden.found"];
+
+/**
+ * The state fields of the draft follow what was just written, so that « Save » does not write the old state back; the rest of the draft is
+ * kept.
+ * @param {object|null} fresh   the draft of what the trap is now
+ */
+export function takeState(app, fresh) {
+  if ( !fresh ) return;
+  for ( const path of STATE_PATHS ) {
+    const value = foundry.utils.getProperty(fresh, path);
+    if ( value === undefined ) continue;
+    foundry.utils.setProperty(app.initial, path, value);
+    foundry.utils.setProperty(app.draft, path, value);
+  }
+  app.render();
 }
+
+/** TRP-138: a hazard is one area, with nothing to group — unless it was converted from a trap and still has other elements. */
+const alone = h => (h.trap?.variant === "hazard") && (describeTrap(h).elements.filter(e => e.documentName !== "RegionBehavior").length < 2);
+
+/** TRP-170: a trap token with no zone of its own has nothing to group. */
+const unzoned = h => !!h.trap?.effectOn && !h.trap.triggerRegion && !h.trap.effectRegion;
 
 const handleOf = app => (app.carrier.kind === "prototype") ? null : trapHandle(app.carrier.doc);
 
@@ -39,8 +53,10 @@ export function groupContext(app) {
   const linked = !!h && trapLinked(h.trap);
   const hazard = app.draft.variant === "hazard";
   return {
-    lockable: !!h && (kind !== "door"),   // TRP-69: a door does not move like a tile
+    lockable: !!h && (carrierGroups(kind) ? !linked : (!alone(h) && !unzoned(h))),
     linked,
+    states: app.actions?.tokenStates?.() ?? null,   // TRP-170: a trap token has one state, of six
+    concealed: !!h && !knownOf(h.hidden),
     lockLabel: loc(linked ? "TrapEditor.Lock.Unlock" : "TrapEditor.Lock.Lock"),
     lockTip: loc(linked ? "TrapEditor.Lock.TipLinked" : "TrapEditor.Lock.TipFree"),
     // A container goes out of play whole, from its own window and menu; its trap alone is out of play only when a creation left it so
@@ -51,13 +67,9 @@ export function groupContext(app) {
     // Lot 5 (TRP-42): a creation's trap is out of play only until « Save », not by the GM's choice: shown as he set it in this window.
     masked: app.created ? (app.createdMasked === true) : (!!h && trapMasked(h)),
     noTrap: noTrapChosen(app),   // TRP-111: the window says so, and why the trap is out of play
-    switchable: kind === "zone",
-    // Lot 5d (TRP-109): a trap token can be replaced with a zone trap; not one just created, whose « Cancel » removes it.
-    convertible: !!h && (kind === "token") && !app.created,
-    hazard,
-    disarmable: hazard && (doc.system?.disarmable === true),
-    strayTrigger: hazard && (kind === "zone") && strayTrigger(doc),
-    variants: { trap: loc("TrapZone.Variant.trap"), hazard: loc("TrapZone.Variant.hazard") }
+    // TRP-154: a zone trap can be converted into a token; not a hazard, nor one just created, whose « Cancel » removes it.
+    convertible: !!h && (kind === "zone") && !hazard && !app.created,
+    disarmable: hazard && (doc.system?.disarmable === true)
   };
 }
 
@@ -75,13 +87,15 @@ export const newTrap = app => !!app.created || (app.initial.enabled === false);
 export async function checkNoTrap(app) {
   if ( !noTrapChosen(app) ) return "save";
   const h = handleOf(app);
-  const text = (newTrap(app) || (!!h && trapMasked(h))) ? "TrapEditor.NoTrap.Text" : "TrapEditor.NoTrap.TextInPlay";
+  const text = (newTrap(app) || (!!h && trapMasked(h))) ? "noneText" : "noneInPlay";
   const answer = await foundry.applications.api.DialogV2.wait({
     classes: ["dlo-loot", "dnd5e2", "das-themed"],
-    window: { title: loc("TrapEditor.NoTrap.Title"), icon: "fa-solid fa-triangle-exclamation" },
+    window: { title: word(app.draft, "noneTitle"), icon: "fa-solid fa-triangle-exclamation" },
+    // Without a width a dialog takes the room its text asks for: one long line across the whole screen.
+    position: { width: 480 },
     // `dnd5e2` hides a dialog's title: the reason is said in the content.
-    content: `<p><strong>${foundry.utils.escapeHTML(loc("TrapEditor.NoTrap.Title"))}</strong></p><p>${foundry.utils.escapeHTML(loc(text))}</p>`,
-    buttons: [{ action: "back", label: loc("TrapEditor.NoTrap.Back"), icon: "fa-solid fa-arrow-left", default: true },
+    content: `<p><strong>${foundry.utils.escapeHTML(word(app.draft, "noneTitle"))}</strong></p><p>${foundry.utils.escapeHTML(word(app.draft, text))}</p>`,
+    buttons: [{ action: "back", label: word(app.draft, "noneBack"), icon: "fa-solid fa-arrow-left", default: true },
       { action: "hold", label: loc("TrapEditor.NoTrap.Save"), icon: "fa-solid fa-floppy-disk" }],
     rejectClose: false
   });
@@ -98,13 +112,13 @@ export function addTrashButton(app, frame) {
   button.type = "button";
   button.className = "header-control icon fa-solid fa-trash dlo-trap-trash";
   button.dataset.action = "deleteTrap";
-  button.dataset.tooltip = loc("TrapEditor.Trash");
-  button.setAttribute("aria-label", loc("TrapEditor.Trash"));
+  button.dataset.tooltip = word(app.draft, "trash");
+  button.setAttribute("aria-label", button.dataset.tooltip);
   header.insertBefore(button, close ?? null);
 }
 
-/** Redraw what shows the whole-trap state: the banner's pills, the advanced view, the footer's lock. */
-const redraw = (app, parts=["header", "advanced", "footer"]) => app.render({ parts });
+/** Redraw what shows the whole trap: by default the banner's pills and the advanced view's row of buttons. */
+const redraw = (app, parts=["header", "advanced"]) => app.render({ parts });
 
 /** Lock / Unlock (TRP-42). */
 async function onLock() {
@@ -114,7 +128,7 @@ async function onLock() {
 }
 
 /**
- * The trash (TRP-68). Once the trap is deleted, what the window had changed and kept (« Edit on the scene », the banner image) is put
+ * The trash (TRP-68). Once the trap is deleted, what the window had changed and kept (the edits on the scene, the banner image) is put
  * back on what remains of it (a shared slab, a chest), then the window closes.
  */
 async function onDeleteTrap() {
@@ -124,68 +138,33 @@ async function onDeleteTrap() {
   this.close();
 }
 
-/** The fields of VARIANT_PATHS changed in the window and not saved, by name (for the warning), or an empty list. */
-function unsavedVariantFields(app) {
-  const names = new Set();
-  for ( const [path, name] of Object.entries(UNSAVED_NAMES) ) {
-    const was = foundry.utils.getProperty(app.initial, path);
-    const now = foundry.utils.getProperty(app.draft, path);
-    if ( JSON.stringify(was ?? null) !== JSON.stringify(now ?? null) ) names.add(name);
-  }
-  return [...names].map(key => loc(key));
-}
-
-/** Before a switch that writes over unsaved fields: the reason, and the GM goes on or stays (suite rule: a refusal can be forced). */
-async function switchAnyway(app) {
-  const fields = unsavedVariantFields(app);
-  if ( !fields.length ) return true;
-  return foundry.applications.api.DialogV2.confirm({
-    window: { title: loc("TrapEditor.Kind.Unsaved.Title") },
-    content: `<p>${foundry.utils.escapeHTML(loc("TrapEditor.Kind.Unsaved.Content", { fields: fields.join(", ") }))}</p>`,
-    yes: { label: loc("TrapEditor.Kind.Unsaved.Go") }, no: { label: loc("TrapEditor.Kind.Unsaved.Stay"), default: true },
-    rejectClose: false
-  });
-}
-
 /**
- * A field written at once (`data-apply`): « Disabled (out of play) », « Trap / Hazard », « Disarmable ». After a switch, the draft
- * takes what it wrote (its other fields keep what is being typed) and the whole window is drawn again: the views change with it.
+ * A field written at once (`data-apply`): « Disabled (out of play) », and a hazard's « Can be disarmed » (that field alone: its « once
+ * per turn » memory stays).
  * @param {HTMLElement} el
  */
 export async function applyNow(app, el) {
-  const value = (el.type === "checkbox") ? el.checked : el.value;
+  const value = el.checked;
   if ( el.dataset.apply === "masked" ) {
     // A creation's window: the GM's choice is kept for « Save » (which would otherwise put the trap in play), nothing written now.
-    if ( app.created ) app.createdMasked = value === true;
+    if ( app.created ) app.createdMasked = value;
     else await app.actions.outOfPlay?.(value);
-    return redraw(app);
+    return redraw(app, ["header", "simple"]);
   }
-  if ( el.dataset.apply === "disarmable" ) {   // only `disarmable`: the hazard's « once per turn » memory stays
-    await app.actions.setDisarmable?.(value);
-    return redraw(app, ["advanced"]);
-  }
-  if ( !(await switchAnyway(app)) ) return redraw(app, ["advanced"]);   // stays: the list shows the variant again
-  const hazard = value === "hazard";
-  const fresh = await app.actions.setVariant?.({ hazard });
-  if ( fresh ) {
-    for ( const path of VARIANT_PATHS ) {
-      const v = foundry.utils.getProperty(fresh, path);
-      foundry.utils.setProperty(app.initial, path, foundry.utils.deepClone(v));
-      foundry.utils.setProperty(app.draft, path, foundry.utils.deepClone(v));
-    }
-    if ( hazard ) app.which = "own";   // TRP-74: a hazard is the GM's own until the DMG hazard guide
-  }
-  app.render();
+  if ( el.dataset.apply === "concealed" ) return takeState(app, await app.actions.setSight?.(!value));
+  await app.actions.setDisarmable?.(value);
+  redraw(app, ["advanced"]);
 }
 
 /**
- * TRP-93: a click on the banner's image when the origin is a tile — the core's file picker, then the tile takes the image at once;
+ * TRP-93: a click on the banner's image when the origin is a tile, or a region with its image (TRP-129) — the core's file picker, then the tile takes the image at once;
  * « Cancel » (or the cross) puts the old one back, « Save » keeps it.
  */
 function onChangeImage() {
-  const uuid = this.draft.source?.uuid;
-  const tile = uuid ? fromUuidSync(uuid, { strict: false }) : null;
-  if ( tile?.documentName !== "Tile" ) return;
+  const origin = this.draft.source?.uuid ? fromUuidSync(this.draft.source.uuid, { strict: false }) : null;
+  const tile = sourceTile(origin);
+  if ( !tile ) return;
+  const uuid = tile.uuid;
   const key = BANNER_KEY + uuid;
   const FilePicker = foundry.applications.apps.FilePicker.implementation;
   const picker = new FilePicker({ type: "imagevideo", current: tile.texture.src, callback: async src => {
@@ -198,12 +177,17 @@ function onChangeImage() {
   picker.render({ force: true });
 }
 
-/** « Replace this token with a zone trap… » (TRP-109): asked, and this window closed on a yes, by runtime/trap-convert.mjs. */
+/** « Convert into a trap token… » (TRP-154): asked, and this window closed on a yes, by runtime/trap-to-token.mjs. */
 async function onConvertToken(event, target) {
   target.disabled = true;
   try { await this.actions.convert?.(); }
   finally { target.disabled = false; }
 }
 
+/** TRP-170: one of the six states of a trap token, as on its status panel. */
+async function onTokenState(event, target) {
+  takeState(this, await this.actions.setState?.(target.dataset.state));
+}
+
 /** The actions of this part, merged into the window's `DEFAULT_OPTIONS.actions`. */
-export const GROUP_ACTIONS = { lock: onLock, deleteTrap: onDeleteTrap, changeImage: onChangeImage, convertToken: onConvertToken };
+export const GROUP_ACTIONS = { lock: onLock, deleteTrap: onDeleteTrap, changeImage: onChangeImage, convertToken: onConvertToken, tokenState: onTokenState };

@@ -1,9 +1,9 @@
 /**
- * Ce qui est caché (SPEC §3.12, option « cachée ») : règles pures — qui est encore caché, ce qu'une Perception passive
- * trouve, la portée d'une fouille, ce que la découverte d'un mur change et ce que recacher remet.
+ * What is hidden (SPEC §3.12, « cachée » option): pure rules — who is still hidden, what a passive Perception
+ * finds, the reach of a search, what discovering a wall changes and what hiding it again restores.
  */
 
-/** Réglages d'un objet caché, par défaut (une zone : `system.hidden` ; un mur : `flags.darsh-loot.hidden`). */
+/** Settings of a hidden object, by default (an area: `system.hidden`; a wall: `flags.darsh-loot.hidden`). */
 export const HIDDEN_DEFAULTS = Object.freeze({
   enabled: false, skill: "prc", dc: 15, passive: 10, radius: 15, found: false, text: ""
 });
@@ -14,7 +14,7 @@ export const HIDDEN_DEFAULTS = Object.freeze({
  */
 export const HIDDEN_SKILLS = Object.freeze({ prc: "DND5E.SkillPrc", inv: "DND5E.SkillInv", arc: "DND5E.SkillArc" });
 
-/** Les réglages complets d'un objet caché, valeurs absentes ou invalides remplacées par les défauts. */
+/** The complete settings of a hidden object, absent or invalid values replaced by the defaults. */
 export function normalizeHidden(raw={}) {
   const num = (v, d, min) => (Number.isFinite(Number(v)) && (Number(v) >= min)) ? Number(v) : d;
   return {
@@ -28,7 +28,7 @@ export function normalizeHidden(raw={}) {
   };
 }
 
-/** Encore caché aux joueurs : l'option est cochée et personne ne l'a trouvé. */
+/** Still hidden from the players: the option is checked and nobody has found it. */
 export const concealed = raw => !!raw?.enabled && !raw.found;
 
 /**
@@ -52,27 +52,27 @@ export function tileOrigin(id, current, { masked, concealed: hiddenTiles }={}) {
 export const tileHidden = ({ origin=false, masked=false, concealed: toDiscover=false }={}) => !!(origin || masked || toDiscover);
 
 /**
- * La Perception passive (ou l'Investigation passive) d'un personnage trouve-t-elle l'objet ? Il faut qu'il soit à la
- * distance de détection passive (0 : pas de détection passive) et que sa valeur passive atteigne le DD.
+ * Does a character's passive Perception (or passive Investigation) find the object? They must be within
+ * the passive detection distance (0: no passive detection) and their passive value must reach the DC.
  */
 export function passiveFinds(hidden, distance, passiveScore) {
   const h = normalizeHidden(hidden);
   return h.passive > 0 && (distance <= h.passive) && (Number(passiveScore) >= h.dc);
 }
 
-/** Le rayon d'une fouille active pour cet objet : celui du réglage du monde, ou moins si l'objet le demande. */
+/** The radius of an active search for this object: that of the world setting, or less if the object asks for it. */
 export function searchReach(hidden, worldRadius) {
   const h = normalizeHidden(hidden);
   return Math.min(worldRadius, h.radius || worldRadius);
 }
 
 /**
- * 0.14.4 : ce qu'il reste à attendre avant une nouvelle fouille hors combat, en secondes (0 : rien). `minutes` : délai du
- * réglage (0 : pas de délai). Un temps revenu en arrière (calendrier reculé) ne bloque pas.
- * 0.16.1 : le délai freine les clics, il ne compte pas une durée du récit — il se lève dès que l'une des deux horloges l'a
- * écoulé : le temps du monde (le MJ saute 10 minutes) ou le temps réel (sans module de calendrier, l'horloge du monde ne tourne
- * pas hors combat). `last` / `now` : `{ world, real }` (secondes de temps du monde, millisecondes réelles) ; un nombre seul est
- * un temps du monde (drapeau d'avant la 0.16.1).
+ * 0.14.4: what remains to wait before a new search outside combat, in seconds (0: nothing). `minutes`: delay from the
+ * setting (0: no delay). A time gone backwards (calendar set back) does not block.
+ * 0.16.1: the delay curbs clicks, it does not count a duration of the story — it lifts as soon as either of the two clocks has
+ * elapsed it: world time (the GM skips 10 minutes) or real time (without a calendar module, the world clock does not run
+ * outside combat). `last` / `now`: `{ world, real }` (seconds of world time, real milliseconds); a lone number is
+ * a world time (flag from before 0.16.1).
  */
 export function searchWait(last, now, minutes) {
   const delay = (Number(minutes) || 0) * 60;
@@ -81,26 +81,26 @@ export function searchWait(last, now, minutes) {
   const a = clocks(last), b = clocks(now);
   const left = (from, to, span) => (!Number.isFinite(from) || !Number.isFinite(to) || (to < from)) ? 0 : Math.max(0, (from + span) - to);
   const world = left(a.world, b.world, delay);
-  // Un drapeau sans temps réel ne se juge qu'au temps du monde ; sinon, le premier délai écoulé l'emporte.
+  // A flag without real time can only be judged by world time; otherwise, the first elapsed delay wins.
   if ( !Number.isFinite(a.real) || !Number.isFinite(b.real) ) return world;
   return Math.min(world, left(a.real, b.real, delay * 1000) / 1000);
 }
 
-/** Le personnage a-t-il déjà raté cet objet (un essai par objet et par personnage) ? */
+/** Has the character already failed this object (one try per object and per character)? */
 export const alreadyTried = (tried, actorId) => Array.isArray(tried) && tried.includes(actorId);
 
-/** La liste des essais, ce personnage ajouté (sans doublon). */
+/** The list of tries, with this character added (without duplicates). */
 export const withTry = (tried, actorId) => [...new Set([...(Array.isArray(tried) ? tried : []), actorId])];
 
-/* ---- murs cachés ---- */
+/* ---- hidden walls ---- */
 
-/** Valeurs du cœur (CONST.WALL_DOOR_TYPES, CONST.EDGE_SENSE_TYPES), recopiées pour rester pur. */
+/** Core values (CONST.WALL_DOOR_TYPES, CONST.EDGE_SENSE_TYPES), copied to stay pure. */
 export const DOOR = Object.freeze({ NONE: 0, DOOR: 1, SECRET: 2 });
 export const SENSE = Object.freeze({ NONE: 0, LIMITED: 10, NORMAL: 20 });
 
 /**
- * Le genre d'un mur qu'on peut cacher : « secret » (porte secrète) ou « ethereal » (mur éthéré : bloque la vue, se
- * traverse — `client/documents/wall.mjs:94`), sinon null.
+ * The kind of a wall that can be hidden: "secret" (secret door) or "ethereal" (ethereal wall: blocks sight, can be
+ * walked through — `client/documents/wall.mjs:94`), otherwise null.
  */
 export function wallKind({ door, sight, move }) {
   if ( door === DOOR.SECRET ) return "secret";
@@ -109,8 +109,8 @@ export function wallKind({ door, sight, move }) {
 }
 
 /**
- * Révéler un mur : ce qu'il faut écrire et ce qu'il faut retenir pour le recacher. Porte secrète → porte ordinaire (son
- * état ouvert / fermé / verrouillé ne change pas) ; mur éthéré → il cesse de bloquer la vue et la lumière.
+ * Reveal a wall: what to write and what to remember to hide it again. Secret door → ordinary door (its
+ * open / closed / locked state does not change); ethereal wall → it stops blocking sight and light.
  * @returns {{ update: object, original: object }|null}
  */
 export function revealWall(wall) {
@@ -124,15 +124,15 @@ export function revealWall(wall) {
 
 /* ---- textes ---- */
 
-/** La clé du texte générique de découverte, selon ce qui est trouvé. */
+/** The key of the generic discovery text, depending on what is found. */
 export function discoveryKey(kind) {
   return { container: "Cache", macro: "Mechanism", mechanism: "Mechanism", scene: "Passage", document: "Inscription", secret: "SecretDoor",
     ethereal: "Passage", trap: "Trap", trapSource: "TrapSource" }[kind] ?? "Something";
 }
 
-/* ---- géométrie ---- */
+/* ---- geometry ---- */
 
-/** Distance d'un point au segment [a, b]. */
+/** Distance from a point to the segment [a, b]. */
 export function pointSegmentDistance(p, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y;
   const len2 = (dx * dx) + (dy * dy);
@@ -140,7 +140,7 @@ export function pointSegmentDistance(p, a, b) {
   return Math.hypot(a.x + (t * dx) - p.x, a.y + (t * dy) - p.y);
 }
 
-/** Le point du segment [a, b] le plus proche de p. */
+/** The point of the segment [a, b] closest to p. */
 export function closestOnSegment(p, a, b) {
   const dx = b.x - a.x, dy = b.y - a.y;
   const len2 = (dx * dx) + (dy * dy);
@@ -148,7 +148,7 @@ export function closestOnSegment(p, a, b) {
   return { x: a.x + (t * dx), y: a.y + (t * dy) };
 }
 
-/** Un point avancé de `step` pixels de `from` vers `to` (pour viser juste devant un mur, du côté de celui qui regarde). */
+/** A point moved `step` pixels from `from` towards `to` (to aim just in front of a wall, on the side of whoever looks). */
 export function stepToward(from, to, step) {
   const d = Math.hypot(to.x - from.x, to.y - from.y);
   if ( !d ) return { ...from };

@@ -86,8 +86,6 @@ const SETUP = `
   const TEST = { "darsh-loot": { test: true } };
   const previous = canvas.scene?.id ?? null, active = game.scenes.active?.id ?? null;
   // Simple traps: one that goes off starts no combat (in a combat the click on a chest out of reach is the Core's).
-  const advanced = game.settings.get("darsh-loot", "advancedTraps");
-  await game.settings.set("darsh-loot", "advancedTraps", false);
   // Step 5 and 6: the coins are shared with a test party, and players may put things into any chest.
   const was = { party: game.settings.get("dnd5e", "primaryParty")?.actor?.id ?? null, shareWith: game.settings.get("darsh-loot", "shareWith"),
     shareRemainder: game.settings.get("darsh-loot", "shareRemainder"), playerDeposit: game.settings.get("darsh-loot", "playerDeposit") };
@@ -114,12 +112,11 @@ const SETUP = `
   const trapActor = (await Actor.create({ name: "DAS dart trap", type: "npc", flags: TEST, items: [args.DART] })).uuid;
   await new Promise(r => setTimeout(r, 1000));
   const behavior = region.behaviors.contents[0];
-  return { previous, active, advanced, was, party: game.actors.party?.id === group.id, friend: friend.id,
+  return { previous, active, was, party: game.actors.party?.id === group.id, friend: friend.id,
     scene: scene.id, user: user.id, hero: hero.id, token: token.id, other: other.id, chest: behavior.uuid, trapActor, sound: behavior.system.sound,
     reach: game.settings.get("darsh-loot", "reach"), paused: game.paused };`;
 
 const CLEAN = `
-  await game.settings.set("darsh-loot", "advancedTraps", args.advanced);
   await game.settings.set("dnd5e", "primaryParty", { actor: args.was.party });
   for ( const key of ["shareWith", "shareRemainder", "playerDeposit"] ) await game.settings.set("darsh-loot", key, args.was[key]);
   for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();

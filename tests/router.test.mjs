@@ -1,6 +1,6 @@
 /**
- * Le routeur de hooks (runtime/router.mjs) : un inscrit qui échoue est journalisé sous « hook → nom » et n'empêche pas les
- * suivants — qu'il échoue tout de suite ou plus tard (fonction asynchrone).
+ * The hook router (runtime/router.mjs): a failing registrant is logged under "hook → name" and does not prevent the
+ * following ones — whether it fails right away or later (asynchronous function).
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 

@@ -4,6 +4,7 @@
  */
 import { MODULE_ID } from "../shared.mjs";
 import { simpleItem } from "../core/simple-trap.mjs";
+import { bodySystem } from "../core/trap-body.mjs";
 import { trapFolder } from "./trap-actor.mjs";
 
 const IMG = "icons/svg/trap.svg";
@@ -33,16 +34,18 @@ export const conditionOf = id => {
  * Makes the actor of a simple trap.
  * @param {object} values   checked (`simpleProblems`)
  * @param {string} name
+ * @param {{ trap?: object|null, flags?: object }} [given]  `trap`: what its tokens are born with (DCs…); `flags`: more of this module's
  * @returns {Promise<Actor>}
  */
-export async function createSimpleTrap(values, name) {
+export async function createSimpleTrap(values, name, { trap=null, flags={} }={}) {
   const folder = await trapFolder();
   const id = foundry.utils.randomID;
   return Actor.implementation.create({
     name, type: "npc", img: IMG, folder: folder?.id ?? null,
-    system: { details: { type: { value: "custom", custom: "Trap" } } },
+    system: { ...bodySystem(values), details: { type: { value: "custom", custom: "Trap" } } },
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
     items: [simpleItem(values, { name, img: IMG, activity: id(), effect: id(), condition: conditionOf(values.condition) })],
-    flags: { [MODULE_ID]: { simpleTrap: true } }
+    prototypeToken: { name, texture: { src: IMG }, ...(trap ? { flags: { [MODULE_ID]: { trap } } } : {}) },
+    flags: { [MODULE_ID]: { simpleTrap: true, ...flags } }
   });
 }

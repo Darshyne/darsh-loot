@@ -1,9 +1,9 @@
 /**
- * Poser un objet au sol (SPEC §3.8) : glisser un objet de la fiche de son personnage et le lâcher sur la carte.
- * Le joueur choisit la quantité ; le MJ ramène le point à portée de lancer, l'écarte du token (un tas sous soi ne se
- * clique pas), l'ajoute au tas qui est là ou en crée un (tuile + conteneur, adapter/drop.mjs), y range l'objet, puis
- * révèle la tuile à la fin de l'effet de lancer (runtime/drop-fx.mjs). Le MJ peut aussi lâcher un objet du monde ou
- * d'un compendium : une copie, exactement là où il la pose.
+ * Putting an object on the ground (SPEC §3.8): drag an object from one's character sheet and release it on the map.
+ * The player chooses the quantity; the GM brings the point back within throwing range, moves it away from the token (a pile under
+ * oneself cannot be clicked), adds it to the pile already there or creates one (tile + container, adapter/drop.mjs), stores the object in it, then
+ * reveals the tile at the end of the throw effect (runtime/drop-fx.mjs). The GM can also drop a world object or
+ * a compendium one: a copy, exactly where they put it.
  */
 import { MODULE_ID, loc, setting, sceneSetting, log } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -29,20 +29,20 @@ const DROP_QUERY = `${MODULE_ID}.drop`;
 const DROP_COINS_QUERY = `${MODULE_ID}.dropCoins`;
 
 /**
- * Le geste est-il actif ? Réglage `dropMode` : « on » (défaut) ou « off ». L'ancienne valeur « auto » (laissé à Item
- * Piles tant qu'il était actif, jusqu'à la 0.11) vaut « on ».
+ * Is the gesture active? Setting `dropMode`: "on" (default) or "off". The old value "auto" (left to Item
+ * Piles while it was active, up to 0.11) counts as "on".
  */
 export function dropEnabled() {
   return setting("dropMode") !== "off";
 }
 
-/** Le token du personnage qui pose l'objet, sur la scène affichée : le token contrôlé s'il est à lui, sinon le premier. */
+/** The token of the character putting the object down, on the viewed scene: the controlled token if it is theirs, otherwise the first. */
 function dropperToken(actor) {
   const controlled = canvas.tokens.controlled.map(t => t.document).find(t => t.actor === actor);
   return controlled ?? canvas.scene?.tokens.find(t => t.actor === actor) ?? null;
 }
 
-/** Combien en poser ? Toute la pile par défaut ; null si l'on renonce. */
+/** How many to put down? The whole stack by default; null if one gives up. */
 function askQuantity(item) {
   return askStack({ title: loc("Drop.QuantityTitle", { name: item.name }), label: loc("Drop.Quantity"),
     max: item.system.quantity ?? 1, ok: loc("Drop.Confirm"), icon: "fa-solid fa-hand-holding" });
@@ -92,7 +92,7 @@ async function onDropCanvasData(board, data) {
   return askGM(DROP_QUERY, handleDrop, payload);
 }
 
-/** Chez le MJ. */
+/** On the GM side. */
 async function handleDrop(payload, { user }) {
   const item = await fromUuid(payload.item);
   if ( !item || !PHYSICAL_TYPES.has(item.type) ) throw new Error(loc("Refus.Introuvable"));
@@ -114,16 +114,16 @@ async function handleDrop(payload, { user }) {
     const s = dropper._source;
     const rect = { x: s.x, y: s.y, w: s.width * size, h: s.height * size };
     const center = { x: rect.x + (rect.w / 2), y: rect.y + (rect.h / 2) };
-    // Portée : du centre du token, sa demi-taille plus la portée de fouille (5 ft : la case voisine).
+    // Reach: from the token's centre, half its size plus the search reach (5 ft: the neighbouring square).
     const maxDist = (Math.max(rect.w, rect.h) / 2) + ((sceneSetting("reach", scene) / scene.grid.distance) * size);
-    // Hors de son propre token (1 px au-delà du bord suffit : le centrage ci-dessous prend la case voisine).
+    // Outside one's own token (1 px beyond the edge is enough: the centring below takes the neighbouring square).
     point = outsideRect(rect, clampDrop(center, point, maxDist), 1);
     level = s.level ?? level;
     elevation = s.elevation ?? 0;
     from = center;
   } else if ( !user.isGM ) throw new Error(loc("Refus.PasAToi"));
 
-  // 0.15.5 : un sac du monde ou d'un compendium devient un conteneur posé, au centre de la case, qui porte son contenu.
+  // 0.15.5: a bag from the world or a compendium becomes a placed container, at the square's centre, that carries its contents.
   if ( !owner && (item.type === "container") ) {
     const center = scene.grid.getCenterPoint(point);
     const region = await createPlacedContainer(scene, center, item, { level, elevation });
@@ -137,24 +137,24 @@ async function handleDrop(payload, { user }) {
   return { region: region.uuid, quantity };
 }
 
-/** Les tas en cours de création, par case (scène, niveau, centre) : la promesse de `createPile`. */
+/** The piles being created, by square (scene, level, centre): the promise of `createPile`. */
 const pendingPiles = new Map();
 
 /**
- * `alreadySpent` (0.15.1) : l'unité a déjà été retirée de la fiche du porteur (arme lancée, décomptée par dnd5e).
- * Chez le MJ : pose un objet au sol, **au centre de la case** où tombe `point` — dans le tas de cette case s'il y en
- * a un (un seul tas par case, §3.8), sinon dans un nouveau — avec l'effet de lancer depuis `from`. Sert au geste de
- * poser, aux armes de jet (§3.10) ; `owner` : l'acteur qui perd l'objet (sinon une copie de `item`).
+ * `alreadySpent` (0.15.1): the unit has already been removed from the bearer's sheet (thrown weapon, counted down by dnd5e).
+ * On the GM side: puts an object on the ground, **at the centre of the square** where `point` falls — in that square's pile if there
+ * is one (a single pile per square, §3.8), otherwise in a new one — with the throw effect from `from`. Used by the drop
+ * gesture, by thrown weapons (§3.10); `owner`: the actor that loses the object (otherwise a copy of `item`).
  * `gmOwnDrop` (OBJ-48): the GM's own drop of a world or compendium item, the only one that may join a disabled pile.
- * @returns {Promise<RegionDocument>}  La région du tas.
+ * @returns {Promise<RegionDocument>}  The pile's region.
  */
 export async function putOnGround({ scene, point, level=null, elevation=0, from, item, owner=null, quantity=1, flight=true, alreadySpent=false,
   gmOwnDrop=false }) {
-  // 0.15.1 : l'attaque d'un PNJ (arme naturelle, « Dague ombrale » sans équipement) ne tombe pas au sol : pas de tas.
+  // 0.15.1: an NPC's attack (natural weapon, « Dague ombrale » without equipment) does not fall on the ground: no pile.
   if ( owner && !canLeaveOwner({ fromNpc: owner.type === "npc", properties: item.system.properties }) ) return null;
-  // Dans le quart haut-gauche de la case où tombe le point (visible sous une créature, un seul tas par case).
+  // In the top-left quarter of the square where the point falls (visible under a creature, a single pile per square).
   const center = pileSpot(scene.grid.getTopLeftPoint(point), scene.grid.size);
-  // `flight: false` (arme de jet, §3.10) : pas de vol — le lancer est déjà animé par le moteur ; le son seul.
+  // `flight: false` (thrown weapon, §3.10): no flight — the throw is already animated by the engine; the sound only.
   const lastDrop = { id: foundry.utils.randomID(), from: from ?? center, to: center, img: item.img,
     sound: soundKind({ type: item.type, subtype: item.system.type?.value }), ...(flight ? {} : { noFlight: true }) };
   // OBJ-48: a disabled (out of play) pile is not there for this drop unless it is the GM's own: a new visible pile is made.
@@ -165,8 +165,8 @@ export async function putOnGround({ scene, point, level=null, elevation=0, from,
     tile = pileTile(region);
     lastDrop.to = pileCenter(region);
   } else {
-    // Un seul tas par case, même si deux objets y tombent ensemble (deux joueurs, les armes lâchées d'une créature) : le tas
-    // n'est sur la scène qu'au retour du serveur, donc le second objet attend celui que le premier est en train de créer.
+    // A single pile per square, even if two objects fall into it together (two players, a creature's dropped weapons): the pile
+    // is only on the scene once the server answers, so the second object waits for the one the first is creating.
     const key = `${scene.id}|${level ?? ""}|${center.x}|${center.y}`;
     created = !pendingPiles.has(key);
     if ( created ) {
@@ -176,23 +176,23 @@ export async function putOnGround({ scene, point, level=null, elevation=0, from,
     ({ region, tile } = await pendingPiles.get(key));
   }
   const store = await ensureStore(region.behaviors.contents[0]);
-  // `alreadySpent` : l'unité a déjà quitté la fiche (un lancer : dnd5e la décompte lui-même) — on la crée sans en retirer une autre.
+  // `alreadySpent`: the unit has already left the sheet (a throw: dnd5e counts it down itself) — it is created without removing another one.
   if ( owner ) await moveItem(owner, store, item.id, quantity, { copy: alreadySpent });
   else {
-    // Un sac (lancé, lâché) part avec son contenu : des objets à part, qui le citent par `system.container`.
+    // A bag (thrown, dropped) goes with its contents: separate objects, which refer to it by `system.container`.
     const Item5e = CONFIG.Item.documentClass;
     await Item5e.createDocuments(await Item5e.createWithContents([item]), { keepId: true, parent: store });
   }
 
-  // L'icône du tas : celle de l'objet s'il est seul, un sac sinon.
+  // The pile's icon: that of the object if it is alone, a bag otherwise.
   const img = (store.items.size === 1) ? store.items.contents[0].img : MIXED_PILE_IMG;
   const update = {};
   if ( tile.texture.src !== img ) update["texture.src"] = img;
   if ( !created ) update[`flags.${MODULE_ID}.lastDrop`] = lastDrop;
   if ( Object.keys(update).length ) await tile.update(update);
-  // Révélée à l'atterrissage : pendant le vol, chacun voit l'objet voler, pas le tas déjà posé. Les clients lancent leur
-  // vol un peu après la création (le temps de charger l'image : ~250 ms vu en jeu) — d'où la marge.
-  // Le tas a pu être ramassé pendant le vol (la tuile est partie avec lui) : un refus du serveur, pas un rejet non géré.
+  // Revealed on landing: during the flight, everyone sees the object fly, not the pile already placed. Clients start their
+  // flight a little after creation (the time to load the image: ~250 ms seen in game) — hence the margin.
+  // The pile may have been picked up during the flight (the tile went with it): a server refusal, not an unhandled rejection.
   if ( created && flight ) {
     setTimeout(() => tile.update({ alpha: 1 }).catch(err => log.warn("pile not revealed:", err.message)), FLIGHT_MS + 350);
   }
@@ -200,7 +200,7 @@ export async function putOnGround({ scene, point, level=null, elevation=0, from,
   return region;
 }
 
-/** Sans glisser (tests, macros) : poser `quantity` exemplaires d'un objet du personnage vers un point de la scène. */
+/** Without dragging (tests, macros): put `quantity` copies of a character's object towards a point of the scene. */
 export function requestDrop(item, point, quantity) {
   const dropper = dropperToken(item.parent);
   if ( !dropper ) return ui.notifications.warn(loc("Drop.NotOnScene"));
@@ -208,15 +208,15 @@ export function requestDrop(item, point, quantity) {
     level: canvas.level?.id ?? null, dropper: dropper.uuid, quantity: quantity ?? item.system.quantity ?? 1 });
 }
 
-/** Tests (`api.mcp.groundDrop`), chez le MJ : le geste du MJ qui lâche un objet du monde ou d'un compendium sur la scène affichée. */
+/** Tests (`api.mcp.groundDrop`), on the GM side: the GM's gesture of dropping a world or compendium object on the viewed scene. */
 export function requestGroundDrop(itemUuid, point) {
   return handleDrop({ item: itemUuid, x: point.x, y: point.y, scene: canvas.scene.id, level: canvas.level?.id ?? null }, { user: game.user });
 }
 
 /**
- * Le moteur fait lâcher ses armes et son bouclier à une créature (Injonction « Lâche », son SPEC §40.3) : chez le MJ
- * actif, on se propose de les poser en tas dans sa case — sauf si le geste est coupé (`dropMode`). Un objet qui n'a pas pu
- * être posé reste sur la fiche, déséquipé : rien n'est perdu.
+ * The engine makes a creature drop its weapons and shield (Command « Lâche », its SPEC §40.3): on the active GM's
+ * side, we offer to put them in a pile in its square — unless the gesture is turned off (`dropMode`). An object that could not
+ * be placed stays on the sheet, unequipped: nothing is lost.
  */
 function onEngineDrop(takers, { token, items }) {
   if ( !dropEnabled() || !game.users.activeGM?.isSelf || !token?.actor || !items?.length ) return;
@@ -229,7 +229,7 @@ function onEngineDrop(takers, { token, items }) {
       try {
         const region = await putOnGround({ scene, point: center, level: s.level ?? null, elevation: s.elevation ?? 0, from: center,
           item, owner: token.actor, quantity: item.system.quantity ?? 1 });
-        // 0.15.2 : une attaque de créature ne tombe pas (pas d'objet à poser) — lâchée quand même : déséquipée, comme le repli du moteur.
+        // 0.15.2: a creature attack does not fall (no object to place) — dropped anyway: unequipped, like the engine's fallback.
         if ( !region && token.actor.items.has(item.id) ) await item.update({ "system.equipped": false });
       } catch ( err ) {
         log.warn(`dropped item not placed (${item.name}):`, err.message);
@@ -371,6 +371,6 @@ export function registerDrop() {
   route("dropCanvasData", "drop an item on the ground", (board, data) => { onDropCanvasData(board, data); });
   route(DROP_ITEMS_HOOK, "items dropped by the engine", onEngineDrop);
   route("renderActorSheetV2", "coins of a sheet can be dragged to the map", onRenderSheet);
-  // Tas posés avant la 0.7.1 : tuile recalée au centre de sa case (une fois, par le MJ actif).
+  // Piles placed before 0.7.1: tile re-centred on its square (once, by the active GM).
   if ( game.users.activeGM?.isSelf ) realignPiles().catch(err => log.warn("pile realignment:", err.message));
 }

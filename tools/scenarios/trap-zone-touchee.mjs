@@ -8,7 +8,7 @@
  *     edge, 3 squares as radius, dnd5e's angle), linked as the chest's effect area;
  *  4. back to « only the opener »: the area made for it is removed and unlinked; then « the opener and their neighbours » is written;
  *  5. the door: a line of 2 squares in front, from the opener's square, across the wall; nothing of it in the Ctrl+Z history;
- *  6. a layout chosen, « Edit on the scene » on the zone, the region moved, « Done », then « Cancel »: the region gets its shape back,
+ *  6. a layout chosen, « Edit the regions » (TRP-134) on the zone, the region moved, « Done », then « Cancel »: the region gets its shape back,
  *     nothing else was written, the preview is gone;
  *  7. a hazard (with a core « Modify Movement Cost » behavior too: not shared) laid out « 1 square around » twice: its region does not grow nor slide, the layout stays chosen; « the square alone »
  *     brings it back to its first square (review of lot 4b, point 1);
@@ -186,7 +186,7 @@ export default {
     ctx.expect(door?.effect && door.shapes.length === 1 && d.x === 1400 && d.y === 800 && d.width === 100 && d.height === 200,
       `a line of 2 below the door, from the opener's square (${JSON.stringify(door?.shapes)})`);
 
-    // 6. A layout chosen, « Edit on the scene », the region moved, « Done », « Cancel »: all back.
+    // 6. A layout chosen, « Edit the regions », the area moved, « Done », « Cancel »: all back.
     const cancel = await gm(`
       const shapes = () => JSON.stringify(fromUuidSync(args.region).toObject().shapes);
       const regions = () => game.scenes.get(args.scene).regions.size;
@@ -195,15 +195,16 @@ export default {
       await layout(app, "area5");
       app.changeTab("advanced", "view");
       await wait(300);
-      const button = app.element.querySelector('[data-action="editOnScene"][data-uuid="' + args.region + '"]');
+      const button = app.element.querySelector('[data-action="editRegions"]');
       const out = { button: !!button };
       if ( !button ) { await app.close(); return out; }
       button.click();
       const bar = await until(() => document.querySelector(".dlo-scene-edit-bar"));
       out.bar = !!bar;
+      out.area = bar?.querySelector('[data-role="area"]')?.dataset.uuid === args.region;
       await fromUuidSync(args.region).update({ shapes: [{ type: "rectangle", x: 0, y: 0, width: 200, height: 200 }] });
       out.moved = shapes() !== before.shapes;
-      bar?.querySelector("button")?.click();
+      bar?.querySelector(".dlo-scene-edit-done")?.click();
       await until(() => !app.minimized, 3000);
       app.element.querySelector('[data-action="cancel"]')?.click();
       await until(() => !app.rendered, 4000);
@@ -213,8 +214,8 @@ export default {
       out.previewGone = drawings() === before.drawings;
       return out;`, setup);
     ctx.log(`cancel: ${JSON.stringify(cancel)}`);
-    if ( !ctx.expect(cancel?.button && cancel.bar, "« Edit on the scene » on the zone's area") ) return;
-    ctx.expect(cancel.moved && cancel.back, "« Cancel » after « Edit on the scene »: the area gets its shape back");
+    if ( !ctx.expect(cancel?.button && cancel.bar && cancel.area, "« Edit the regions » offers the zone's area") ) return;
+    ctx.expect(cancel.moved && cancel.back, "« Cancel » after « Edit the regions »: the area gets its shape back");
     ctx.expect(cancel.noNewRegion && cancel.previewGone, "the layout chosen was not written, the preview is gone");
 
     // 7. A hazard laid out twice: it stays where it is.

@@ -22,12 +22,22 @@ import { layoutsFor, layoutShapes, layoutCells, layoutRule, doorRotations, doorA
 import { autoRegionOf, trapHandle, trapMasked } from "../adapter/trapped.mjs";
 import { trapsOfElement, outsideUsers } from "../adapter/trap-group.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
+import { partRegion, ownZone, disposable } from "./trap-zones.mjs";
+import { partField, partChoice } from "../core/trap-token.mjs";
+import { ATTACK_AREA, ATTACK_LAYOUT } from "../core/trap-attack-area.mjs";
+import { attackAreaInfo } from "./trap-attack-area.mjs";
+import { refreshShotArrows } from "./trap-shot.mjs";
+import { pieceCss, FORMER_AREA_COLORS, TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 
-/** The colour of an effect area made here (red: what the trap hits, lot 3c). */
-const AREA_COLOR = "#c62828";
+/** The colour of an effect area made here: the effect area's, orange (TRP-122). */
+const AREA_COLOR = pieceCss("area");
 
 /** Out of the core's Ctrl+Z history: the window's operation undoes these writes (see above). */
 const OUT_OF_HISTORY = Object.freeze({ isUndo: true });
+
+/** The layout that stands for each choice of a trap token without a region (core/trap-token.mjs `partChoice`). */
+const LAYOUT_OF = Object.freeze({ cells: "single", opener: "opener", [ATTACK_AREA]: ATTACK_AREA });
+const NO_REGION = new Set(Object.values(LAYOUT_OF));
 
 /** writeArea when nothing is written. */
 const NOTHING = Object.freeze({ changes: {}, wrote: false });
@@ -38,6 +48,7 @@ const coneAngle = () => Number(CONFIG.MeasuredTemplate?.defaults?.angle) || CONE
 /** The layouts' carrier: a hazard has the zone's layouts; a prototype token has none (no scene). */
 function layoutCarrier(carrier) {
   if ( carrier.kind === "zone" ) return (carrier.draft.variant === "hazard") ? "hazard" : "zone";
+  if ( carrier.draft.effectOn ) return "trapToken";   // TRP-156: layouts for its trigger and its effect area
   return carrier.kind;
 }
 
@@ -112,7 +123,7 @@ function sharedRegion(region, own=null) {
  *   reshapes — the trap's alone (review of lot 4b, point 3), else none and a region of its own is made; `blocked`: why no layout can
  *   be written
  */
-function placeOf(carrier, draft, rotation) {
+function placeOf(carrier, draft, rotation, part="effect") {
   const { kind, doc, scene } = carrier;
   if ( !scene || (canvas.scene !== scene) ) return { anchor: null, target: null, blocked: "scene" };
   const grid = scene.grid;
@@ -123,6 +134,11 @@ function placeOf(carrier, draft, rotation) {
     // A zone's area is its own region: never reshaped when another trap or element lives on it too.
     if ( sharedRegion(doc.region, doc) ) return { anchor: null, target: null, blocked: "shared" };
     return { anchor: hazard ? hazardFootprint(doc.region, scene) : footprintFrom(trigger, grid), target: doc.region, blocked: null };
+  }
+  if ( layoutCarrier(carrier) === "trapToken" ) {
+    // What the part has on the scene now, whatever the draft says: « its squares » clicked then another layout reshapes the same region.
+    const h = trapHandle(doc), region = h && partRegion(h, part);
+    return { anchor: footprintFrom(doc, grid), target: (region && ownZone(region, h, part)) ? region : null, blocked: null };
   }
   const effect = uuidDoc(draft.effectRegion);
   const own = (effect?.documentName === "Region") && (effect.parent === scene) && (effect !== doc.region)
@@ -145,23 +161,31 @@ function gridOf(scene, anchor) {
  * made by a layout and still has that shape; « only the opener » or « the opener and their neighbours » for a container or a door).
  * @returns {{ carrier: string, layouts: object[], rotations: number[], blocked: string|null, current: {id, rotation, length}|null }}
  */
-export function areaInfo(carrier) {
+export function areaInfo(carrier, part="effect") {
   if ( carrier.kind === "prototype" || !carrier.scene ) return null;
   const lc = layoutCarrier(carrier);
   const rotations = (carrier.kind === "door") ? doorRotations(carrier.doc.c) : [0, 1, 2, 3];
-  const layouts = layoutsFor(lc, carrier.scene.grid.type);
-  const place = placeOf(carrier, carrier.draft, rotations[0]);
+  const layouts = layoutsFor(lc, carrier.scene.grid.type, part);
+  // TRP-157: a trap token whose attack has an area of its own may strike with it, first of the effect's choices.
+  if ( (lc === "trapToken") && (part === "effect") && ((carrier.draft.effectOn === ATTACK_AREA) || attackAreaInfo(carrier, carrier.draft)?.found) ) {
+    layouts.unshift(ATTACK_LAYOUT);
+  }
+  const place = placeOf(carrier, carrier.draft, rotations[0], part);
   let current = null;
   const flag = place.target?.getFlag(MODULE_ID, "layout");
   if ( flag?.id ) {
-    const at = placeOf(carrier, carrier.draft, flag.rotation);
+    const at = placeOf(carrier, carrier.draft, flag.rotation, part);
     const shapes = layoutShapes(flag.id, { carrier: lc, rotation: flag.rotation, length: flag.length }, gridOf(carrier.scene, at.anchor));
     if ( shapes && sameShapes(shapes, place.target.toObject().shapes) ) current = { id: flag.id, rotation: flag.rotation, length: flag.length };
   }
   if ( !current && !place.blocked && ["container", "door"].includes(carrier.kind) && !place.target ) {
     current = { id: (carrier.draft.effectMode === "openerAround") ? "openerAround" : "opener", rotation: rotations[0], length: null };
   }
-  return { carrier: lc, layouts, rotations, blocked: place.blocked, current };
+  if ( lc !== "trapToken" ) return { carrier: lc, layouts, rotations, blocked: place.blocked, current };
+  const footprint = place.anchor;   // TRP-192: « a single tile » goes around it
+  const h = trapHandle(carrier.doc), region = h && partRegion(h, part);
+  if ( h && !region ) current = { id: LAYOUT_OF[partChoice(part, h.trap.effectOn, false)], rotation: rotations[0], length: null };
+  return { carrier: lc, layouts, rotations, footprint, blocked: place.blocked, current, region: region?.uuid ?? null };
 }
 
 /* -------------------------------------------- */
@@ -169,40 +193,84 @@ export function areaInfo(carrier) {
 /* -------------------------------------------- */
 
 let preview = null;
+/** What the window asked to show, kept so that the drawing follows the scene while the window is open. */
+let shown = null;
+/** What is drawn now, for the scenarios: `{ cells, anchor }`, or null. */
+let drawn = null;
 
-/** Removes the preview (the window closes, or another layout is drawn). */
-export function clearAreaPreview() {
+function erase() {
   if ( preview && !preview.destroyed ) preview.destroy();
   preview = null;
+  drawn = null;
 }
 
-/** Draws a layout on the scene for the GM alone: squares hit in red, the trigger or the object outlined. Nothing is written. */
-export function drawAreaPreview(carrier, draft, area) {
-  clearAreaPreview();
-  if ( !area?.id || !canvas.ready || (canvas.scene !== carrier.scene) ) return;
-  const lc = layoutCarrier(carrier);
-  const place = placeOf(carrier, draft, area.rotation);
-  if ( !place.anchor ) return;
-  const cells = layoutCells(area.id, { carrier: lc, rotation: area.rotation, length: area.length, angle: coneAngle() }, place.anchor);
-  if ( !cells ) return;
+/** Removes the preview (the window closes). */
+export function clearAreaPreview() {
+  shown = null;
+  erase();
+}
+
+/** The layout the window shows on the scene, for the GM alone (`trigger`: a trap token's trigger, TRP-156). Nothing is written. */
+export function drawAreaPreview(carrier, draft, area, trigger=null) {
+  shown = (area?.id || trigger?.id) ? { carrier, draft, area, trigger } : null;
+  refreshAreaPreview();
+}
+
+/** What the preview draws now (`highlightState`, read by the scenarios). */
+export const areaPreviewState = () => (drawn ? { ...drawn } : null);
+
+/**
+ * Draws the preview again from where the trap's elements are now (TRP-123): called at each redraw of the outlines
+ * (runtime/highlight.mjs), so a trap moved or reshaped while its window is open takes its preview along. The window asks for it only
+ * for a layout chosen in it and not saved yet (TRP-140, apps/trap-editor-area.mjs): never for the layout the trap already had. The squares of the effect
+ * area in its colour, the trigger or the object outlined in the trigger's. A layout the effect area already has on the scene draws
+ * nothing: the region itself shows it — the preview only tells what « Save » would change.
+ */
+export function refreshAreaPreview() {
+  erase();
+  refreshShotArrows();   // TRP-165: the direction chosen in the window
+  if ( !shown || !canvas.ready ) return;
+  if ( canvas.scene !== shown.carrier.scene ) return;
   const g = new PIXI.Graphics();
-  const poly = (offset, fill, alpha, line) => {
-    const pts = canvas.grid.getVertices(offset).flatMap(p => [p.x, p.y]);
-    g.lineStyle(line ? 3 : 1, line ?? 0x7f1d1d, 0.9).beginFill(fill, alpha).drawPolygon(pts).endFill();
-  };
-  for ( const c of cells.hit ) poly(c, 0xc62828, 0.35);
-  for ( const c of [...(cells.trigger ?? []), ...(cells.object ?? [])] ) poly(c, 0x000000, 0, 0xf59e0b);
-  if ( cells.opener ) poly(cells.opener, 0x000000, 0, 0x2563eb);
-  if ( (area.id === "cone") || (area.id === "frontCone") ) {
-    const [s] = layoutShapes(area.id, { carrier: lc, rotation: area.rotation, length: area.length }, gridOf(carrier.scene, place.anchor)) ?? [];
-    if ( s ) {
-      const a0 = Math.toRadians(s.rotation - (s.angle / 2)), a1 = Math.toRadians(s.rotation + (s.angle / 2));
-      g.lineStyle(2, 0xc62828, 0.9).moveTo(s.x, s.y).arc(s.x, s.y, s.radius, a0, a1).lineTo(s.x, s.y);
-    }
-  }
+  const effect = shown.area ? drawLayout(g, shown, shown.area, "effect") : null;
+  const trigger = shown.trigger ? drawLayout(g, shown, shown.trigger, "trigger") : null;
+  if ( !effect && !trigger ) { g.destroy(); return; }
   g.eventMode = "none";
   canvas.interface.addChild(g);
   preview = g;
+  drawn = { ...(effect ?? { cells: 0, anchor: trigger.anchor }), ...(trigger ? { trigger: trigger.cells } : {}) };
+}
+
+/** One layout drawn on `g`: `{ cells, anchor }`, or null when there is nothing to show for it. */
+function drawLayout(g, { carrier, draft }, area, part) {
+  const lc = layoutCarrier(carrier), token = lc === "trapToken";
+  if ( token && NO_REGION.has(area.id) ) return null;   // no region: nothing would appear on the scene
+  const place = placeOf(carrier, draft, area.rotation, part);
+  if ( !place.anchor ) return null;
+  const options = { carrier: lc, rotation: area.rotation, length: area.length };
+  if ( place.target ) {
+    const shapes = layoutShapes(area.id, options, gridOf(carrier.scene, place.anchor));
+    if ( shapes && sameShapes(shapes, place.target.toObject().shapes) ) return null;
+  }
+  const cells = layoutCells(area.id, { ...options, angle: coneAngle() }, place.anchor);
+  if ( !cells ) return null;
+  const TRIGGER = TRAP_PIECE_COLORS.trigger, AREA = (part === "trigger") ? TRIGGER : TRAP_PIECE_COLORS.area;
+  const poly = (offset, fill, alpha, line) => {
+    const pts = canvas.grid.getVertices(offset).flatMap(p => [p.x, p.y]);
+    g.lineStyle(line ? 3 : 1, line ?? AREA, 0.9).beginFill(fill, alpha).drawPolygon(pts).endFill();
+  };
+  for ( const c of cells.hit ) poly(c, AREA, 0.3);
+  // A trap token's own squares are not its trigger here: the token itself shows where the layout starts.
+  if ( !token ) for ( const c of [...(cells.trigger ?? []), ...(cells.object ?? [])] ) poly(c, 0x000000, 0, TRIGGER);
+  if ( cells.opener ) poly(cells.opener, 0x000000, 0, 0x2563eb);
+  if ( (area.id === "cone") || (area.id === "frontCone") ) {
+    const [s] = layoutShapes(area.id, options, gridOf(carrier.scene, place.anchor)) ?? [];
+    if ( s ) {
+      const a0 = Math.toRadians(s.rotation - (s.angle / 2)), a1 = Math.toRadians(s.rotation + (s.angle / 2));
+      g.lineStyle(2, AREA, 0.9).moveTo(s.x, s.y).arc(s.x, s.y, s.radius, a0, a1).lineTo(s.x, s.y);
+    }
+  }
+  return { cells: cells.hit.length, anchor: { i: place.anchor.i, j: place.anchor.j } };
 }
 
 /* -------------------------------------------- */
@@ -223,13 +291,15 @@ function levelsOf(carrier) {
  * @param {object} draft     the window's draft, as it is saved
  * @param {{ id: string, rotation: number, length: number|null }} area
  * @param {object} op  adapter/ledger.mjs operation (`op.did(label, undo)`)
+ * @param {"trigger"|"effect"} [part]  a trap token's trigger (TRP-156), else the effect area
  * @returns {Promise<{ changes: object, wrote: boolean }>}  the carrier's extra writes `{ path: value }`, and whether a region was written
  */
-export async function writeArea(carrier, draft, area, op) {
-  const lc = layoutCarrier(carrier);
+export async function writeArea(carrier, draft, area, op, part="effect") {
+  const lc = layoutCarrier(carrier), token = lc === "trapToken";
   const rule = layoutRule(area.id);
-  const place = placeOf(carrier, draft, area.rotation);
+  const place = placeOf(carrier, draft, area.rotation, part);
   const label = loc("TrapArea.Undo");
+  if ( token && NO_REGION.has(area.id) ) return dropTokenZone(trapHandle(carrier.doc), part, op, label);
   if ( rule !== "region" ) return dropMadeArea(uuidDoc(carrier.draft.effectRegion), op, label);
   if ( place.blocked || !place.anchor ) return NOTHING;
   const length = clampLength(area.id, area.length);
@@ -244,16 +314,45 @@ export async function writeArea(carrier, draft, area, op) {
     log.info(`trap area: ${area.id} written on ${place.target.uuid}`);
     return { changes: {}, wrote: true };
   }
-  const name = loc("TrapArea.RegionName", { name: draft.label || carrier.doc.name || loc("TrapEditor.TitleBare") });
-  // A masked trap's new area is hidden too, or it would show the trap to the players (review of lot 4b, point 5). This reads the SAVED
-  // state: the window does not edit « masked » today. Lot 4c (« Disabled (out of play) » in the same window) must read its draft
-  // value here too, or a mask changed in the same « Save » is missed — `draft.masked` is read already, should it come.
+  const named = { name: draft.label || carrier.doc.name || loc("TrapEditor.TitleBare") };
+  const name = token ? loc((part === "trigger") ? "TrapToken.TriggerName" : "TrapToken.EffectName", named) : loc("TrapArea.RegionName", named);
+  // A masked trap's new area is hidden too, or it would show the trap to the players (review of lot 4b, point 5). The window
+  // does not edit « out of play »: it is read on the scene (`draft.masked` would count too).
   const hidden = (draft.masked === true) || trapMasked(trapHandle(carrier.doc));
-  const [region] = await carrier.scene.createEmbeddedDocuments("Region", [{ name, color: AREA_COLOR, shapes, levels: levelsOf(carrier),
+  const [region] = await carrier.scene.createEmbeddedDocuments("Region", [{ name, color: (part === "trigger") ? pieceCss("trigger") : AREA_COLOR, shapes, levels: levelsOf(carrier),
     hidden, flags: { [MODULE_ID]: { layout } } }], { ...OUT_OF_HISTORY });
   op.did(label, () => region.delete({ dloTrapAsk: false, ...OUT_OF_HISTORY }));
   log.info(`trap area: ${area.id} made as ${region.uuid}`);
-  return { changes: { [`${PREFIX[carrier.kind]}effectRegion`]: region.uuid }, wrote: true };
+  return { changes: { [`${PREFIX[carrier.kind]}${partField(part)}`]: region.uuid }, wrote: true };
+}
+
+/**
+ * TRP-193: a trap token's template laid on the scene before « Save », to be edited by hand; the window takes it back on « Cancel ».
+ * @returns {Promise<string|null>}  the part's region now, null when nothing could be written (the GM is told)
+ */
+export async function layZone(carrier, draft, area, part) {
+  try {
+    const { changes } = await writeArea(carrier, draft, area, { did: () => {} }, part);
+    const [made] = Object.values(changes);
+    if ( made ) await trapHandle(carrier.doc).update({ [partField(part)]: made });
+    return areaInfo(carrier, part)?.region ?? null;
+  } catch(err) {
+    log.warn("trap area: the template was not laid:", err.message);
+    ui.notifications.warn(loc("Notice.Refused", { reason: err.message }));
+    return null;
+  }
+}
+
+/** TRP-156: a trap token's part back to no region: the zone made for it goes (put back on undo); the link goes with the window's own writes. */
+async function dropTokenZone(h, part, op, label) {
+  const region = h && partRegion(h, part);
+  if ( !region ) return NOTHING;
+  const changes = { [`${PREFIX.token}${partField(part)}`]: null };
+  if ( !disposable(region, h, part) ) return { changes, wrote: false };
+  const data = region.toObject(), scene = region.parent;
+  await region.delete({ dloTrapAsk: false, ...OUT_OF_HISTORY });
+  op.did(label, () => scene.createEmbeddedDocuments("Region", [data], { keepId: true, ...OUT_OF_HISTORY }));
+  return { changes, wrote: true };
 }
 
 /** Back to « only the opener » (or « and their neighbours »): an effect area this window made is removed (put back on undo). */
@@ -264,4 +363,20 @@ async function dropMadeArea(target, op, label) {
   await target.delete({ dloTrapAsk: false, ...OUT_OF_HISTORY });
   op.did(label, () => target.parent.createEmbeddedDocuments("Region", [data], { keepId: true, ...OUT_OF_HISTORY }));
   return { changes: {}, wrote: true };
+}
+
+/**
+ * TRP-122: at « Save », an effect area of its own still wearing a colour the module gave it before (orange, dark red) takes the
+ * effect area's orange. Any other colour is the GM's choice and stays; a region that is also the trigger keeps the trigger's.
+ * @param {foundry.abstract.Document} doc  the trap's carrier document
+ * @returns {Promise<boolean>} true when repainted
+ */
+export async function repaintFormerArea(doc) {
+  const h = trapHandle(doc);
+  const region = h?.effectRegion;
+  if ( !region || (region === h.triggerRegion) || !region.canUserModify(game.user, "update") ) return false;
+  if ( !FORMER_AREA_COLORS.includes(String(region._source.color ?? "").toLowerCase()) ) return false;
+  try { await region.update({ color: AREA_COLOR }, { ...NO_FOLLOW, ...OUT_OF_HISTORY }); }
+  catch(err) { log.warn("trap area: could not repaint", region.uuid, err.message); return false; }
+  return true;
 }

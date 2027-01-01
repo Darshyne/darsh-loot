@@ -1,16 +1,16 @@
 /**
- * Vol à la tire (SPEC §3.3) — règles pures, testées par tests/theft.test.mjs.
+ * Pickpocketing (SPEC §3.3) — pure rules, tested by tests/theft.test.mjs.
  *
- * PHB 2024 : Escamotage (Dextérité) sert à « faire les poches ». Le DD de base est la Perception passive de la victime
- * (ou son jet de Perception si elle est sur ses gardes), au moins 10, majoré par la valeur et le poids de l'objet visé :
- * voler est difficile, et l'objet le plus précieux est le plus dur à subtiliser. Ce qui est porté (armure, arme en main)
- * ne se vole pas ; au-delà de 15 lb, rien ne se glisse dans une poche.
+ * PHB 2024: Sleight of Hand (Dexterity) is used to « faire les poches ». The base DC is the victim's passive Perception
+ * (or their Perception roll if they are on their guard), at least 10, raised by the value and weight of the targeted object:
+ * stealing is hard, and the most precious object is the hardest to lift. What is worn (armour, weapon in hand)
+ * cannot be stolen; above 15 lb, nothing slips into a pocket.
  */
 
-/** Majoration selon la valeur en po : seuil haut exclu → bonus. */
+/** Increase by value in gp: upper bound excluded → bonus. */
 export const VALUE_STEPS = [[10, 0], [100, 2], [1000, 5], [Infinity, 10]];
 
-/** Majoration selon le poids en lb (pile entière) : seuil haut inclus → bonus ; au-delà du dernier, impossible. */
+/** Increase by weight in lb (whole stack): upper bound included → bonus; beyond the last, impossible. */
 export const WEIGHT_STEPS = [[1, 0], [5, 2], [15, 5]];
 
 export const MIN_DC = 10;
@@ -19,16 +19,16 @@ export function valueBonus(gp) {
   return VALUE_STEPS.find(([max]) => (Number(gp) || 0) < max)[1];
 }
 
-/** null : trop lourd pour être volé. */
+/** null: too heavy to be stolen. */
 export function weightBonus(lb) {
   const row = WEIGHT_STEPS.find(([max]) => (Number(lb) || 0) <= max);
   return row ? row[1] : null;
 }
 
 /**
- * Le DD pour voler un objet, ou null s'il ne peut pas l'être.
+ * The DC to steal an object, or null if it cannot be stolen.
  * @param {{ perception: number, value: number, weight: number, equipped?: boolean }} data
- *   perception : Perception passive, ou le jet si la victime est sur ses gardes ; value en po, weight en lb.
+ *   perception: passive Perception, or the roll if the victim is on their guard; value in gp, weight in lb.
  */
 export function theftDC({ perception, value, weight, equipped=false }) {
   if ( equipped ) return null;
@@ -38,8 +38,8 @@ export function theftDC({ perception, value, weight, equipped=false }) {
 }
 
 /**
- * Difficulté montrée au joueur (le DD exact reste chez le MJ) : d'après ce que l'objet ajoute à la difficulté, et la
- * vigilance connue de la victime.
+ * Difficulty shown to the player (the exact DC stays with the GM): based on what the object adds to the difficulty, and the
+ * victim's known alertness.
  */
 export function difficultyOf({ value, weight, alert=false }) {
   const extra = valueBonus(value) + (weightBonus(weight) ?? 0) + (alert ? 5 : 0);
@@ -49,35 +49,35 @@ export function difficultyOf({ value, weight, alert=false }) {
   return "veryHard";
 }
 
-/** Valeur en po d'un prix dnd5e (`conversion` : nombre de pièces pour 1 po, CONFIG.DND5E.currencies). */
+/** Value in gp of a dnd5e price (`conversion`: number of coins for 1 gp, CONFIG.DND5E.currencies). */
 export function priceInGp(value, conversion) {
   const c = Number(conversion) || 1;
   return (Number(value) || 0) / c;
 }
 
-/** Valeur en po d'une bourse (pièces → po, mêmes conversions). */
+/** Value in gp of a purse (coins → gp, same conversions). */
 export function purseInGp(currency, conversions) {
   return Object.entries(currency ?? {}).reduce((sum, [key, n]) => sum + priceInGp(n, conversions[key]), 0);
 }
 
-/** Le drapeau posé sur un objet volé. */
+/** The flag set on a stolen object. */
 export function stolenFlag({ from, fromUuid, place, time }) {
   return { from, fromUuid: fromUuid ?? null, place: place ?? null, time: time ?? null };
 }
 
-/* ---- 0.21.0 (issue #5) : réglage du vol à la tire, vol par un PNJ ---- */
+/* ---- 0.21.0 (issue #5): pickpocket setting, theft by an NPC ---- */
 
-/** Réglage de monde `pickpocket` : activé, coupé, ou chaque visite des poches demande l'accord du MJ. */
+/** World setting `pickpocket`: enabled, disabled, or each visit to the pockets asks for the GM's consent. */
 export const PICKPOCKET_MODES = Object.freeze(["on", "off", "approval"]);
 
-/** Un mode de réglage valide (un monde ancien ou une valeur inconnue : activé). */
+/** A valid setting mode (an old world or an unknown value: enabled). */
 export function pickpocketMode(value) {
   return PICKPOCKET_MODES.includes(value) ? value : "on";
 }
 
 /**
- * L'entrée « Voler » du menu : absente (`hidden`), offerte (`ok`), ou visible mais sans effet avec sa raison (`combat`) — 2026-11-07,
- * issue #5 : un joueur ne trouvait pas l'entrée, cachée en combat.
+ * The « Voler » menu entry: absent (`hidden`), offered (`ok`), or visible but without effect with its reason (`combat`) — 2026-11-07,
+ * issue #5: a player did not find the entry, hidden in combat.
  */
 export function stealMenuState({ mode, inCombat }) {
   if ( pickpocketMode(mode) === "off" ) return "hidden";
@@ -85,8 +85,8 @@ export function stealMenuState({ mode, inCombat }) {
 }
 
 /**
- * La poignée prise dans une bourse par un PNJ voleur : `percent` % de chaque pièce, arrondi à l'unité inférieure (jamais toute la bourse
- * d'un personnage). @returns {Record<string, number>} les pièces prises (valeurs positives seulement).
+ * The handful taken from a purse by a thieving NPC: `percent`% of each coin, rounded down (never a character's
+ * whole purse). @returns {Record<string, number>} the coins taken (positive values only).
  */
 export function purseHandful(currency, percent) {
   const p = Math.max(0, Math.min(100, Number(percent) || 0));
@@ -99,7 +99,7 @@ export function purseHandful(currency, percent) {
 }
 
 /**
- * « Au hasard » : un objet possible et pas encore tenté, la bourse comprise (`id: "coins"`). `random` : un nombre dans [0, 1[.
+ * « Au hasard »: a possible and not yet tried object, the purse included (`id: "coins"`). `random`: a number in [0, 1[.
  * @param {{ id: string, possible: boolean, tried: boolean }[]} entries
  * @returns {string|null}
  */
@@ -110,11 +110,11 @@ export function pickRandom(entries, random=Math.random()) {
 }
 
 /**
- * La marque à poser sur un objet qui change de mains : un objet qui revient à celui à qui il a été volé redevient honnête (sa marque
- * saute, même si on le reprend en volant) ; sinon la nouvelle marque, ou l'ancienne.
- * @param {object|null} previous  marque `stolen` que l'objet portait
- * @param {object|null} stolen    marque du transfert (un vol, un coffre qui a un propriétaire)
- * @param {string} recipientUuid  UUID de l'acteur qui reçoit
+ * The mark to set on an object changing hands: an object returning to the one it was stolen from becomes honest again (its mark
+ * drops, even if it is taken back by stealing); otherwise the new mark, or the old one.
+ * @param {object|null} previous  `stolen` mark the object carried
+ * @param {object|null} stolen    mark of the transfer (a theft, a chest that has an owner)
+ * @param {string} recipientUuid  UUID of the receiving actor
  * @returns {object|null}
  */
 export function nextStolenMark(previous, stolen, recipientUuid) {

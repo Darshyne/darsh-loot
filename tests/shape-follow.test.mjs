@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { tileBounds, tileTransform, transformShape, transformShapes, shapeDelta, shapesShift, elevationShift }
+import { tileBounds, tileTransform, transformShape, transformShapes, shapeDelta, shapesShift, elevationShift, floorShift }
   from "../module/scripts/core/shape-follow.mjs";
 import { fitsTile } from "../module/scripts/core/tile-link.mjs";
 
@@ -80,6 +80,18 @@ describe("the zone moved as a whole: its image follows", () => {
     expect(elevationShift({ bottom: 0, top: 10 }, { bottom: 5, top: 15 })).toBe(5);
     expect(elevationShift({ bottom: 0, top: 10 }, { bottom: 0, top: 20 })).toBeNull();
     expect(elevationShift({ bottom: 0, top: null }, { bottom: 5, top: null })).toBeNull();
+  });
+});
+
+describe("a source region raised: its image follows its floor (TRP-125)", () => {
+  it("the floor's own shift, whatever the top", () => {
+    expect(floorShift({ bottom: 10, top: null }, { bottom: 25, top: null }, 99)).toBe(15);
+    expect(floorShift({ bottom: 10, top: 20 }, { bottom: 5, top: 20 })).toBe(-5);
+  });
+  it("no floor yet: from the image's height; a floor taken away: the image stays", () => {
+    expect(floorShift({ bottom: null, top: null }, { bottom: 30, top: null }, 20)).toBe(10);
+    expect(floorShift({ bottom: 30, top: null }, { bottom: null, top: null }, 20)).toBe(0);
+    expect(floorShift({ bottom: -Infinity }, { bottom: 5 })).toBe(5);
   });
 });
 

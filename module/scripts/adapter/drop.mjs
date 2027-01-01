@@ -1,7 +1,7 @@
 /**
- * Tas au sol (SPEC §3.8) : une **tuile** d'une demi-case avec l'icône de l'objet (ce que tout le monde voit) et une
- * **région** « Conteneur » de même emprise (§3.2 : fouille, curseur, coffre Groupe). Les deux se reconnaissent par
- * `flags.darsh-loot.pile`. Règles : core/drop.mjs.
+ * Pile on the ground (SPEC §3.8): a half-square **tile** with the object's icon (what everyone sees) and a
+ * « Conteneur » **region** with the same footprint (§3.2: search, cursor, Group chest). Both are recognised by
+ * `flags.darsh-loot.pile`. Rules: core/drop.mjs.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { CONTAINER_TYPE } from "./container-behavior.mjs";
@@ -9,9 +9,9 @@ import { stackTarget, canLeaveOwner, addCoins, clampCoins, COINS } from "../core
 import { PILE_FRACTION, pileSpot, pileLevelFix, choosePile } from "../core/drop.mjs";
 import { levelBase } from "./sight.mjs";
 import { inTurn, operation } from "./ledger.mjs";
-import { snapshotWithContents, clearAttunement } from "./dnd5e.mjs";
+import { snapshotWithContents, clearAttunement, weaponLine } from "./dnd5e.mjs";
 
-/** Icône d'un tas de plusieurs objets différents. */
+/** Icon of a pile of several different objects. */
 export const MIXED_PILE_IMG = "icons/containers/bags/sack-cloth-stitched-brown.webp";
 
 /** Lot 1: the icon of a pile that holds coins only. */
@@ -24,7 +24,7 @@ export function pileImage(store) {
   return ((store.items.size === 1) && !coins) ? store.items.contents[0].img : MIXED_PILE_IMG;
 }
 
-/** La région d'un tas. */
+/** The region of a pile. */
 export const isPileRegion = region => !!region?.getFlag(MODULE_ID, "pile");
 
 /**
@@ -37,22 +37,22 @@ export function pileAt(scene, point, level, { gmOwnDrop=false }={}) {
   return id ? scene.regions.get(id) : null;
 }
 
-/** La tuile d'un tas. */
+/** The tile of a pile. */
 export function pileTile(region) {
   const id = region.getFlag(MODULE_ID, "pile")?.tile;
   return id ? region.parent.tiles.get(id) : null;
 }
 
-/** Le centre d'un tas : celui de sa région (la tuile y est ancrée par son centre). */
+/** The centre of a pile: that of its region (the tile is anchored there by its centre). */
 export function pileCenter(region) {
   const b = region.bounds;
   return { x: b.x + (b.width / 2), y: b.y + (b.height / 2) };
 }
 
 /**
- * Chez le MJ, au chargement : les tas posés par une version antérieure (tuile décalée avant la 0.7.1, tas centré sur
- * sa case en 0.7.1–0.7.2) sont remis à leur place, le **quart haut-gauche** de la case où ils sont (0.7.3) : région et
- * tuile. Et un tas resté transparent (révélation manquée) est révélé. Since 2026-11-25, on a V14 upper floor: the region takes its
+ * On the GM side, on load: piles placed by an earlier version (offset tile before 0.7.1, pile centred on
+ * its square in 0.7.1–0.7.2) are put back in place, the **top-left quarter** of the square they are in (0.7.3): region and
+ * tile. And a pile left transparent (missed reveal) is revealed. Since 2026-11-25, on a V14 upper floor: the region takes its
  * tile's levels and a tile under the floor of its level is raised onto it (`pileLevelFix`).
  */
 export async function realignPiles() {
@@ -79,8 +79,8 @@ export async function realignPiles() {
       if ( !chest && tile && ((tile.x !== x) || (tile.y !== y) || (tile.texture.anchorX !== 0.5) || (tile.texture.anchorY !== 0.5)) ) {
         tiles.push({ _id: tile.id, x, y, "texture.anchorX": 0.5, "texture.anchorY": 0.5 });
       }
-      // Un tas naît transparent et n'est révélé qu'à la fin du vol, par le MJ : s'il a rechargé ou s'est déconnecté
-      // entre-temps, le tas est resté invisible pour tout le monde.
+      // A pile is born transparent and is only revealed at the end of the flight, by the GM: if the GM reloaded or disconnected
+      // in the meantime, the pile stayed invisible to everyone.
       if ( tile?.alpha === 0 ) unseen.push({ _id: tile.id, alpha: 1 });
       // V14 levels: the region follows its tile's floor, and a tile left under the floor of its level is raised onto it.
       if ( tile ) {
@@ -104,19 +104,19 @@ export async function realignPiles() {
 }
 
 /**
- * Crée un tas centré sur `center` : la tuile (née transparente : l'effet de lancer la révèle à l'atterrissage) puis la
- * région et son conteneur (déjà tiré, rien à tirer).
+ * Creates a pile centred on `center`: the tile (born transparent: the throw effect reveals it on landing) then the
+ * region and its container (already rolled, nothing to roll).
  * @returns {Promise<{ region: RegionDocument, behavior: RegionBehavior, tile: TileDocument }>}
  */
 export async function createPile(scene, center, { level=null, elevation=0, img, name, lastDrop, cells=PILE_FRACTION, shown=false, encounter=null }) {
   // Lot 3: `cells` (the encounter chest takes a whole square), `shown` (no throw reveals it: drawn at once), `encounter` (the id of
   // the encounter record whose chest it is: it keeps its chest icon, `clearIfEmpty`).
   const size = scene.grid.size * cells;
-  const x = Math.round(center.x - (size / 2));   // coin de la région (ses formes se donnent par le coin)
+  const x = Math.round(center.x - (size / 2));   // corner of the region (its shapes are given by the corner)
   const y = Math.round(center.y - (size / 2));
   const levels = level ? [level] : [];
-  // V14 : `x`/`y` d'une tuile sont son point d'ancrage, le centre de l'image par défaut (`texture.anchorX/Y` 0,5 —
-  // client/documents/tile.mjs:47, canvas/placeables/tile.mjs:275), pas son coin : la tuile se pose sur le centre.
+  // V14: a tile's `x`/`y` are its anchor point, the centre of the image by default (`texture.anchorX/Y` 0.5 —
+  // client/documents/tile.mjs:47, canvas/placeables/tile.mjs:275), not its corner: the tile is placed on the centre.
   const [tile] = await scene.createEmbeddedDocuments("Tile", [{
     texture: { src: img, anchorX: 0.5, anchorY: 0.5 }, x: Math.round(center.x), y: Math.round(center.y),
     width: size, height: size, elevation, levels, alpha: shown ? 1 : 0, sort: 1000,
@@ -132,10 +132,10 @@ export async function createPile(scene, center, { level=null, elevation=0, img, 
 }
 
 /**
- * 0.15.5 : un objet « conteneur » du monde ou d'un compendium posé sur la carte par le MJ devient un **conteneur posé** (pas un
- * tas) : une tuile d'une case à son image, centrée sur la case, et une région « Conteneur » de même emprise liée à elle
- * (`flags.darsh-loot.tile`), à son nom. Il reste vide une fois fouillé. Son coffre reçoit le **contenu** du sac (objets et
- * argent), pas le sac. À appeler chez le MJ.
+ * 0.15.5: a « conteneur » object from the world or a compendium placed on the map by the GM becomes a **placed container** (not a
+ * pile): a one-square tile with its image, centred on the square, and a « Conteneur » region with the same footprint linked to it
+ * (`flags.darsh-loot.tile`), with its name. It stays empty once searched. Its chest receives the bag's **contents** (objects and
+ * money), not the bag. To be called on the GM side.
  * @returns {Promise<RegionDocument>}
  */
 export async function createPlacedContainer(scene, center, item, { level=null, elevation=0 }={}) {
@@ -149,16 +149,16 @@ export async function createPlacedContainer(scene, center, item, { level=null, e
     name: item.name, color: "#b58a45", levels, visibility: CONST.REGION_VISIBILITY.LAYER,
     shapes: [{ type: "rectangle", x: Math.round(center.x - (size / 2)), y: Math.round(center.y - (size / 2)), width: size, height: size }],
     flags: { [MODULE_ID]: { tile: tile.id } },
-    // 2026-10-28 : un coffre posé a le son de porte par défaut du conteneur (bois) ; seuls les tas sont muets.
+    // 2026-10-28: a placed chest has the container's default door sound (wood); only piles are silent.
     behaviors: [{ name: item.name, type: CONTAINER_TYPE, system: { label: item.name, rolled: true } }]
   }]);
   return region;
 }
 
 /**
- * 2026-10-28 : un token d'acteur **Groupe** converti en conteneur par le MJ (menu contextuel) — une tuile à l'image du token,
- * de son emprise, et une région « Conteneur » de même emprise liée à elle, au nom de l'acteur. Le contenu se copie ensuite
- * (`fillFromActor`). Le token, lui, est retiré par l'appelant. À appeler chez un MJ.
+ * 2026-10-28: a **Group** actor token converted into a container by the GM (context menu) — a tile with the token's image,
+ * with its footprint, and a « Conteneur » region with the same footprint linked to it, with the actor's name. The contents are copied afterwards
+ * (`fillFromActor`). The token itself is removed by the caller. To be called on a GM's side.
  * @returns {Promise<RegionDocument>}
  */
 export async function createContainerFromToken(token) {
@@ -168,10 +168,10 @@ export async function createContainerFromToken(token) {
   const width = s.width * size, height = s.height * size;
   const levels = s.level ? [s.level] : [];
   const name = token.name || token.actor?.name || "?";
-  // Même visuel que le token : la tuile et le token se dessinent par le même `mesh.resize(width, height, { fit, scaleX, scaleY })`
-  // et la même ancre (canvas/placeables/tile.mjs `_refreshSize`, token.mjs `_refreshMeshSizeAndScale`) — on recopie toute la
-  // texture (échelle, miroir, ajustement, teinte, ancre) et l'opacité, posée au centre du token. Avec l'anneau dynamique, l'image est
-  // celle du sujet de l'anneau ; l'anneau lui-même n'existe pas pour une tuile.
+  // Same look as the token: the tile and the token are drawn by the same `mesh.resize(width, height, { fit, scaleX, scaleY })`
+  // and the same anchor (canvas/placeables/tile.mjs `_refreshSize`, token.mjs `_refreshMeshSizeAndScale`) — the whole
+  // texture (scale, mirror, fit, tint, anchor) and the opacity are copied, placed at the token's centre. With the dynamic ring, the image is
+  // that of the ring's subject; the ring itself does not exist for a tile.
   const { src, fit, scaleX, scaleY, anchorX, anchorY, offsetX, offsetY, tint, alphaThreshold } = s.texture;
   const subject = s.ring?.enabled ? s.ring.subject?.texture : null;
   const [tile] = await scene.createEmbeddedDocuments("Tile", [{
@@ -189,7 +189,7 @@ export async function createContainerFromToken(token) {
   return region;
 }
 
-/** Le contenu d'un acteur (objets, rangement dans les sacs gardé, et argent), copié dans `store`. */
+/** An actor's contents (objects, bag nesting kept, and money), copied into `store`. */
 export async function fillFromActor(store, actor) {
   const items = actor.items.map(i => i.toObject());
   if ( items.length ) await CONFIG.Item.documentClass.createDocuments(items, { keepId: true, parent: store });
@@ -200,11 +200,11 @@ export async function fillFromActor(store, actor) {
   if ( Object.keys(update).length ) await store.update(update);
 }
 
-/** Le contenu d'un sac (objets, sous-sacs compris, et argent), prêt à créer dans `store` : le sac lui-même n'y est pas. */
+/** A bag's contents (objects, sub-bags included, and money), ready to create in `store`: the bag itself is not in it. */
 export async function fillWithContents(store, bag) {
   const Item5e = CONFIG.Item.documentClass;
   const [first, ...inside] = await Item5e.createWithContents([bag]);
-  // Ce qui était au premier niveau du sac est au premier niveau du coffre.
+  // What was at the bag's first level is at the chest's first level.
   for ( const d of inside ) if ( d.system?.container === first._id ) d.system.container = null;
   if ( inside.length ) await Item5e.createDocuments(inside, { keepId: true, parent: store });
   const coins = bag.system.currency ?? {};
@@ -216,8 +216,8 @@ export async function fillWithContents(store, bag) {
 }
 
 /**
- * Après une prise dans un tas, chez le MJ : un tas vidé disparaît (tuile et région — le coffre part avec la région) ;
- * sinon son icône suit ce qui reste (l'objet s'il est seul, un sac sinon).
+ * After taking from a pile, on the GM side: an emptied pile disappears (tile and region — the chest goes with the region);
+ * otherwise its icon follows what is left (the object if it is alone, a bag otherwise).
  */
 export async function clearIfEmpty(region) {
   if ( !isPileRegion(region) ) return;
@@ -232,17 +232,17 @@ export async function clearIfEmpty(region) {
     if ( tile && (tile.texture.src !== img) ) await tile.update({ "texture.src": img });
     return;
   }
-  // La tuile part avec la région (lien zone ↔ tuile, runtime/tile-zone.mjs) ; supprimer les deux ici ferait un doublon.
+  // The tile goes with the region (area ↔ tile link, runtime/tile-zone.mjs); deleting both here would be a duplicate.
   // `dloTrapAsk: false`: an emptied pile that kept an old trap goes without the GM's whole-trap confirmation (runtime/trap-delete.mjs).
   await region.delete({ dloTrapAsk: false });
 }
 
 /**
- * Déplace `quantity` exemplaires d'un objet d'un acteur à un autre (le contenu d'un sac suit), en le déséquipant ; un
- * consommable ou un objet de butin identique déjà présent reçoit la quantité. À appeler chez le MJ.
- * Options (marchands, §3.7) : `anyType` — empiler aussi armes, outils… identiques (l'étal d'un marchand) ; `launder` — la
- * marque de vol est ôtée (un objet revendu) ; `shop` — drapeaux `flags.darsh-loot.shop` posés sur l'objet créé (rien : ceux
- * de la source sont retirés) ; `copy` — la source garde sa quantité (stock infini).
+ * Moves `quantity` copies of an object from one actor to another (a bag's contents follow), unequipping it; an identical
+ * consumable, loot object or weapon (core/same-weapon.mjs) already there receives the quantity. To be called on the GM side.
+ * Options (merchants, §3.7): `anyType` — also stack identical weapons, tools… (a merchant's stall); `launder` — the
+ * stolen mark is removed (a resold object); `shop` — `flags.darsh-loot.shop` flags set on the created object (nothing: those
+ * of the source are removed); `copy` — the source keeps its quantity (infinite stock).
  * @returns {Promise<{ name: string, quantity: number }>}
  */
 export function moveItem(from, to, itemId, quantity, options={}) {
@@ -295,18 +295,12 @@ async function moveItemSteps(from, to, itemId, quantity, { anyType=false, launde
   const owned = to.items.map(i => ({ id: i.id, type: i.type, name: i.name,
     source: i._stats?.compendiumSource ?? null, container: to.items.has(i.system.container) ? i.system.container : null, price: priceOf(i) }));
   const stolen = !launder && !!item.getFlag(MODULE_ID, "stolen");
-  const stackOn = ((item.type !== "container") && !stolen)
+  let stackOn = ((item.type !== "container") && !stolen)
     ? stackTarget(owned, { type: item.type, name: item.name, source: item._stats?.compendiumSource ?? null, price: priceOf(item) }, { anyType }) : null;
   const what = moved > 1 ? `${item.name} (${moved})` : item.name;
-  if ( stackOn ) {
-    const target = to.items.get(stackOn);
-    await target.update({ "system.quantity": (target.system.quantity ?? 0) + moved });
-    op.did(loc("Op.Step.Received", { who: to.name, what }), async () => {
-      const stack = to.items.get(stackOn);
-      if ( stack ) await stack.update({ "system.quantity": Math.max(0, (stack.system.quantity ?? 0) - moved) });
-    });
-  } else {
-    const data = await Item5e.createWithContents([item]);
+  let data = null;
+  if ( !stackOn ) {
+    data = await Item5e.createWithContents([item]);
     // The « gear » version of an NPC item keeps the id of the NPC's item (`keepId`): no clash at the taker's.
     foundry.utils.setProperty(data[0], "system.quantity", moved);
     if ( foundry.utils.hasProperty(data[0], "system.equipped") ) foundry.utils.setProperty(data[0], "system.equipped", false);
@@ -318,6 +312,17 @@ async function moveItemSteps(from, to, itemId, quantity, { anyType=false, launde
       clearAttunement(d);
     }
     if ( shop ) foundry.utils.setProperty(data[0], `flags.${MODULE_ID}.shop`, shop);
+    // A weapon joins the identical line of the taker; a stall keeps its own looser rule (`anyType`, above).
+    if ( (item.type === "weapon") && !anyType ) stackOn = weaponLine(to, data[0]);
+  }
+  if ( stackOn ) {
+    const target = to.items.get(stackOn);
+    await target.update({ "system.quantity": (target.system.quantity ?? 0) + moved });
+    op.did(loc("Op.Step.Received", { who: to.name, what }), async () => {
+      const stack = to.items.get(stackOn);
+      if ( stack ) await stack.update({ "system.quantity": Math.max(0, (stack.system.quantity ?? 0) - moved) });
+    });
+  } else {
     await Item5e.createDocuments(data, { keepId: true, parent: to });
     const top = data[0]._id;
     op.did(loc("Op.Step.Received", { who: to.name, what }), async () => {

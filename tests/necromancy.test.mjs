@@ -18,7 +18,7 @@ describe("nécromancie", () => {
     expect(feetToSceneUnits(SPELL_RANGE_FT, "ft")).toBe(10);
     expect(feetToSceneUnits(SPELL_RANGE_FT, undefined)).toBe(10);
     expect(feetToSceneUnits(SPELL_RANGE_FT, "m")).toBeCloseTo(3);
-    // Ce que le MJ a tapé, sans casse ni accents (« mètres » d'une scène française).
+    // What the GM typed, without case or accents (« mètres » of a French scene).
     expect(feetToSceneUnits(SPELL_RANGE_FT, "Mètres")).toBeCloseTo(3);
     expect(feetToSceneUnits(SPELL_RANGE_FT, " Meters ")).toBeCloseTo(3);
   });
@@ -39,7 +39,7 @@ describe("nécromancie par le sort (moteur §118)", () => {
   it("le mort-vivant se lit dans le profil d'invocation choisi", () => {
     expect(undeadKindOf("animate-dead", { name: "Skeleton (bones)", uuid: "Compendium.dnd-players-handbook.actors.Actor.phbmobSkeleton00" })).toBe("skeleton");
     expect(undeadKindOf("animate-dead", { name: "Zombi (cadavre)", uuid: "Compendium.dnd-players-handbook.actors.Actor.phbmobZombie0000" })).toBe("zombie");
-    // Nom traduit et acteur inconnu : le nom anglais seul ne suffit plus — rien.
+    // Translated name and unknown actor: the English name alone is no longer enough — nothing.
     expect(undeadKindOf("animate-dead", { name: "Squelette", uuid: "Actor.abc" })).toBeNull();
     expect(undeadKindOf("finger-of-death", null)).toBe("zombie");
     expect(undeadKindOf("fireball", { name: "Zombie" })).toBeNull();

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { goalCells } from "../module/scripts/core/approach.mjs";
+import { goalCells, boxesMeet } from "../module/scripts/core/approach.mjs";
 import { edgeDistance } from "../module/scripts/core/loot.mjs";
 
 const mover = { col: 0, row: 0, w: 1, h: 1 };
@@ -30,5 +30,27 @@ describe("cases d'où l'on atteint une cible", () => {
       expect(edgeDistance({ col: j, row: i, w: 2, h: 2 }, { col: 5, row: 5, w: 1, h: 1 }, 5)).toBeLessThanOrEqual(5);
     }
     expect(cells.length).toBe(12);
+  });
+});
+
+describe("walking to disarm a trap never stops on its spotted trigger (owner, 2026-12-26)", () => {
+  const mover = { col: 10, row: 5, w: 1, h: 1 };
+  it("boxesMeet: sharing surface counts, touching edges does not", () => {
+    expect(boxesMeet({ col: 0, row: 0, w: 2, h: 2 }, { col: 1, row: 1, w: 1, h: 1 })).toBe(true);
+    expect(boxesMeet({ col: 0, row: 0, w: 2, h: 2 }, { col: 2, row: 0, w: 1, h: 1 })).toBe(false);
+  });
+  it("a source beside a 2 × 2 trigger: no goal square lies in the trigger", () => {
+    const source = { col: 2, row: 5, w: 1, h: 1 }, trigger = { col: 3, row: 4, w: 2, h: 2 };
+    const free = goalCells(source, mover, 5, 5);
+    const safe = goalCells(source, mover, 5, 5, trigger);
+    expect(free.some(c => boxesMeet({ col: c.j, row: c.i, w: 1, h: 1 }, trigger))).toBe(true);
+    expect(safe.length).toBeGreaterThan(0);
+    expect(safe.some(c => boxesMeet({ col: c.j, row: c.i, w: 1, h: 1 }, trigger))).toBe(false);
+  });
+  it("the trigger as the place: the character stops at its edge, never inside", () => {
+    const trigger = { col: 3, row: 3, w: 3, h: 3 };
+    const cells = goalCells(trigger, mover, 5, 5);
+    expect(cells.length).toBeGreaterThan(0);
+    expect(cells.some(c => boxesMeet({ col: c.j, row: c.i, w: 1, h: 1 }, trigger))).toBe(false);
   });
 });

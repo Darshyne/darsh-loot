@@ -5,10 +5,11 @@
  *  3. out of play, disarmed: it opens at once;
  *  4. locked: the lock gives way, the trap goes off, the chest is unlocked but its window closes; the next try opens it;
  *  5. the trap fails while it is played: the chest is not locked out, the next try opens it;
- *  6. advanced mode, a combat running: still closed while the GM's window is open, opens once it is answered;
- *  7. advanced mode, no combat: still closed while the trap waits for its turn, opens once the GM ended that combat;
+ *  6. a combat running (TRP-166): struck at once, no window, the next try opens; set off by hand by the GM (TRP-172):
+ *     armed until the GM clicks the creature, which is struck; the next try opens it;
+ *  7. no combat (TRP-151): the trap strikes at once, with no combat, no pause and no window; the next try opens it;
  *  8. a GM with no token in hand opens it, nothing goes off.
- * Everything is found by id. Restored: the setting, the viewed scene; the test scene, actors, stores and combats are deleted.
+ * Everything is found by id. Restored: the viewed scene; the test scene, actors, stores and combats are deleted.
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
  */
@@ -35,8 +36,6 @@ const SETUP = `
   const user = game.users.find(u => u.name === "claude player");
   if ( !user ) return { missing: true };
   const TEST = { "darsh-loot": { test: true } };
-  const advanced = game.settings.get("darsh-loot", "advancedTraps");
-  await game.settings.set("darsh-loot", "advancedTraps", false);
   const previous = canvas.scene?.id ?? null;
   const scene = await Scene.create({ name: args.title, width: 1500, height: 1000, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
     tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, ownership: { default: 2 }, flags: TEST });
@@ -48,10 +47,9 @@ const SETUP = `
   const [region] = await scene.createEmbeddedDocuments("Region", [{ name: "Test chest", shapes: [{ type: "rectangle", x: 500, y: 400, width: 100, height: 100 }],
     behaviors: [{ type: "darsh-loot.container", name: "Test chest", system: { label: "Test chest" } }] }]);
   await new Promise(r => setTimeout(r, 1000));
-  return { advanced, previous, scene: scene.id, user: user.id, hero: hero.id, token: token.id, chest: region.behaviors.contents[0].uuid };`;
+  return { previous, scene: scene.id, user: user.id, hero: hero.id, token: token.id, chest: region.behaviors.contents[0].uuid };`;
 
 const CLEAN = `
-  await game.settings.set("darsh-loot", "advancedTraps", args.advanced);
   for ( const a of [...foundry.applications.instances.values()].filter(a => a.element?.classList.contains("dlo-trap-editor")) ) { a.created = false; await a.close(); }
   for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
   await closeAll();
@@ -148,35 +146,42 @@ export default {
     await gm(`delete globalThis.dloUse?.use; delete globalThis.dloUse; return true;`);
     ctx.expect(shut(a) && b?.shown, `the trap fails while played: the next try opens the chest (${tell([a, b])})`);
 
-    // 6. Advanced mode, a combat running.
-    await gm(`await game.settings.set("darsh-loot", "advancedTraps", true);
-      const combat = await Combat.implementation.create({ scene: scene.id });
+    // 6. A combat running.
+    await gm(`const combat = await Combat.implementation.create({ scene: scene.id });
       await combat.createEmbeddedDocuments("Combatant", [{ tokenId: args.token, sceneId: scene.id, initiative: 10 }]);
       await combat.activate(); await combat.startCombat(); return true;`);
     await reset();
     a = await open(); b = await open();
-    const answered = await gm(`
-      const d = [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.querySelector('button[data-action="fire"]') && a.element.querySelector('button[data-action="cancel"]'));
-      d?.element.querySelector('button[data-action="cancel"]').click(); await wait(800); return !!d;`);
-    const after = await open();
-    ctx.expect(shut(a) && shut(b) && answered, `in combat: closed, and still closed while the GM's window is open (${tell([a, b, answered])})`);
-    ctx.expect(after?.shown, `in combat: the GM answered, it opens (${tell(after)})`);
-
-    // 7. Advanced mode, no combat: the trap starts one.
-    await gm(`for ( const c of game.combats.filter(c => c.scene?.id === scene.id) ) await c.delete(); await wait(500); return true;`);
+    ctx.expect(shut(a) && a.fired && a.lost > 0 && b?.shown, `in combat: struck at once, closed, the next try opens it (${tell([a, b])})`);
     await reset();
-    a = await open(); b = await open();
-    const ended = await gm(`
-      const list = game.combats.filter(c => c.scene?.id === scene.id);
-      for ( const c of list ) await c.delete(); await wait(500);
-      const d = [...foundry.applications.instances.values()].find(a => a.rendered && a.element?.querySelector('button[data-action="fire"]') && a.element.querySelector('button[data-action="cancel"]'));
-      d?.element.querySelector('button[data-action="cancel"]').click();
-      if ( game.paused ) await game.togglePause(false, { broadcast: true });
-      await wait(800); return { combats: list.length, window: !!d };`);
-    const freed = await open();
-    ctx.expect(shut(a) && shut(b) && ended?.combats === 1, `out of combat: closed, and still closed while the trap waits for its turn (${tell([a, b, ended])})`);
-    ctx.expect(freed?.shown, `the GM ended that combat: it opens (${tell(freed)})`);
-    await gm(`await game.settings.set("darsh-loot", "advancedTraps", false); return true;`);
+    const byHand = await gm(`
+      const { gmFire } = await import(S + "runtime/traps.mjs"); const { pickOpen } = await import(S + "runtime/pick.mjs");
+      const hero = scene.tokens.get(args.token), hp = () => hero.actor.system.attributes.hp.value, was = hp();
+      const run = gmFire(chest());
+      for ( let i = 0; i < 50 && !pickOpen(); i++ ) await wait(100);
+      const out = { asked: pickOpen(), armed: trap().armed };
+      const p = canvas.clientCoordinatesFromCanvas(hero.object.center);
+      canvas.app.view.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, cancelable: true, composed: true, clientX: p.x, clientY: p.y, button: 0, buttons: 1, pointerId: 1, pointerType: "mouse", isPrimary: true }));
+      out.fired = await run; await wait(2500);
+      return { ...out, lost: was - hp(), after: trap().armed };`);
+    const after = await open();
+    ctx.expect(byHand?.asked && byHand.armed && byHand.fired && byHand.lost > 0 && !byHand.after, `set off by hand: the creature clicked is struck, no window (${tell(byHand)})`);
+    ctx.expect(after?.shown, `then it opens (${tell(after)})`);
+
+    // 7. No combat: the trap strikes at once.
+    await gm(`for ( const c of game.combats.filter(c => c.scene?.id === scene.id) ) await c.delete();
+      if ( game.paused ) await game.togglePause(false, { broadcast: true }); await wait(500); return true;`);
+    await reset();
+    const dialogs = known => gm(`return [...foundry.applications.instances.values()].filter(a => a.rendered && (a instanceof foundry.applications.api.DialogV2))
+      .map(a => a.id + " " + a.title).filter(d => !args.known.includes(d));`, { known });
+    const before = await dialogs([]);   // another module's window can stand open on the bench since the world was loaded
+    ctx.log(`dialogs already open: ${tell(before)}`);
+    a = await open();
+    const calm = await gm(`return { combats: game.combats.filter(c => c.scene?.id === scene.id).length, paused: game.paused };`);
+    calm.windows = await dialogs(before);
+    b = await open();
+    ctx.expect(shut(a) && a.fired && a.lost > 0 && calm?.combats === 0 && !calm.paused && !calm.windows.length, `out of combat: struck at once, no combat, no pause, no window (${tell([a, calm])})`);
+    ctx.expect(b?.shown && !b.lost, `out of combat: the next try opens it (${tell(b)})`);
 
     // 8. The GM, no token in hand.
     await reset();

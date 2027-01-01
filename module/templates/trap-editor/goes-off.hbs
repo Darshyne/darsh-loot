@@ -1,0 +1,29 @@
+{{!-- When it goes off, and on whom: the trigger's part, or a hazard's one area (TRP-138) --}}
+{{#if has.activation}}
+<div class="form-group">
+  <label>{{localize "DLO.TrapEditor.GoesOff"}}</label>
+  <div class="form-fields"><select data-draft="activation">{{selectOptions lists.activation selected=draft.activation}}</select></div>
+</div>
+{{/if}}
+{{#if has.trigger}}
+<div class="form-group">
+  <label>{{localize "DLO.TrapEditor.GoesOff"}}</label>
+  <div class="form-fields"><select data-draft="trigger">{{selectOptions lists.trigger selected=draft.trigger}}</select></div>
+  {{#if is.door}}<p class="hint">{{localize "DLO.TrapEditor.DoorHint"}}</p>{{/if}}
+</div>
+{{/if}}
+{{#if has.minSize}}
+<div class="form-group">
+  <label>{{localize "DLO.TrapEditor.MinSize.Label"}}</label>
+  <div class="form-fields"><select data-draft="minSize">{{selectOptions lists.minSize selected=draft.minSize}}</select></div>
+  <p class="hint">{{localize "DLO.TrapEditor.MinSize.Hint"}}</p>
+</div>
+{{/if}}
+{{#if has.height}}
+<div class="form-group">
+  <label>{{localize "DLO.TrapEditor.Height.Label"}}</label>
+  <div class="form-fields"><input type="number" min="0" step="1" class="dlo-trap-short" data-draft="height" value="{{draft.height}}">
+    <span>{{localize "DLO.TrapEditor.Height.Unit"}}</span></div>
+  <p class="hint">{{localize "DLO.TrapEditor.Height.Hint"}}</p>
+</div>
+{{/if}}

@@ -5,7 +5,7 @@
  * - **One area**: a hazard is its own region; it has no separate trigger (`toHazard` clears it, and gives it back with the rest when the
  *   zone becomes a trap again) — the owner's decision (2026-12-21), set in one place: core/hazards.mjs `HAZARD_ONE_AREA`.
  * - **Entry**: runtime/traps.mjs `entered` does not stop a token entering a hazard, and its `fireTrap` hands a hazard over to
- *   `hazardStrike`: no pause, no combat, no advanced mode, no `armed: false` written (TRP-54, TRP-55). It hits only the creature that
+ *   `hazardStrike`: no pause, no combat, no `armed: false` written (TRP-54, TRP-55). It hits only the creature that
  *   entered (TRP-87), at most once per combat turn (`hazardHits`, written by the GM who strikes).
  * - **Turn start**: the core sends `tokenTurnStart` from ONE designated GM to every client (client/documents/combat.mjs `#onStartTurn`,
  *   client/documents/region.mjs `_triggerEvent`). The GM who sent it acts — whether or not it is the module's active GM (lot 3 study §J).
@@ -22,6 +22,7 @@
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { feedbackCard } from "./feedback.mjs";
+import { tellNobody } from "./trap-by-hand.mjs";
 import { TrapZoneType, TRAP_ZONE } from "../adapter/trap-behavior.mjs";
 import { trapHandle, trapMasked, isTrapToken } from "../adapter/trapped.mjs";
 import { engineObjectToken } from "../adapter/engine.mjs";
@@ -64,7 +65,7 @@ const memoryOf = h => h.doc?.system?.hazardHits ?? h.trap.hazardHits;
  * At a GM, in the queue: the hazard strikes this creature — unless it was already hit in this combat turn (`key`), the hazard is disarmed
  * or out of play. `force` (the GM's own « Set off »): no memory checked. Resolves to true when it struck.
  */
-async function hitNow(h, token, { key, force }) {
+async function hitNow(h, token, { key, force, favour }) {
   const hits = memoryOf(h);
   if ( !force && (!armedAt(h.trap, game.time.worldTime) || trapMasked(h) || !hitDue(hits, token.id, key)) ) return false;
   const memory = hitsAfter(hits, token.id, key);
@@ -76,13 +77,13 @@ async function hitNow(h, token, { key, force }) {
   await feedbackCard(token, loc("Hazard.HitCard", names), { kind: "refused", icon: "fa-solid fa-skull-crossbones", sound: HIT_SOUND,
     float: loc("Hazard.FloatHit") });
   log.info(`hazard ${hazardName(h)}: strikes ${token.name}${key ? ` (turn ${key})` : ""}`);
-  return resolve({ ...h, kind: "hazard" }, token, { targets: [token] });
+  return resolve({ ...h, kind: "hazard" }, token, { targets: [token], favour });
 }
 
 /** Queue a strike: each one waits for the one before, whatever happened to it. */
-function hit(h, token, { key=turnKey(combatOf(h.scene)), force=false }={}) {
+function hit(h, token, { key=turnKey(combatOf(h.scene)), force=false, favour=null }={}) {
   if ( !resolve || !token ) return Promise.resolve(false);
-  const run = queue.then(() => hitNow(h, token, { key, force })).catch(err => {
+  const run = queue.then(() => hitNow(h, token, { key, force, favour })).catch(err => {
     log.warn(`hazard ${hazardName(h)}:`, err.message);
     return false;
   });
@@ -92,13 +93,16 @@ function hit(h, token, { key=turnKey(combatOf(h.scene)), force=false }={}) {
 
 /**
  * runtime/traps.mjs `fireTrap` on a hazard, at the active GM: a creature that entered (or a lever's user) is struck alone, once per
- * turn; the GM's own « Set off » (no creature) strikes every creature inside, memory or not. Never a pause or a combat (TRP-55).
+ * turn; the GM's own « Set off » (no creature) strikes every creature inside, memory or not; with nobody inside, the chat says so
+ * (TRP-172). Never a pause or a combat (TRP-55).
  */
-export async function hazardStrike(h, triggerer=null, { gm=false }={}) {
+export async function hazardStrike(h, triggerer=null, { gm=false, favour=null }={}) {
   if ( triggerer ) return hit(h, triggerer);
   if ( !gm ) return false;
+  const inside = creaturesIn(h);
+  if ( !inside.length ) await tellNobody(h);
   let struck = false;
-  for ( const token of creaturesIn(h) ) struck = (await hit(h, token, { force: true })) || struck;
+  for ( const token of inside ) struck = (await hit(h, token, { force: true, favour })) || struck;
   return struck;
 }
 
@@ -153,9 +157,10 @@ async function writeSwitch(behavior, hazard, { disarmable=false, system=behavior
 }
 
 /**
- * GM (module API, macro; the trap window gets its « hazard view » at lot 4c): make a « DAS · Trap » zone a hazard — one area visible to
- * everyone at once, not disarmable unless `disarmable` — or a trap again (`hazard: false`), with what it had before. Takes the behavior
- * or its region.
+ * At a GM's: make a « DAS · Trap » zone a hazard — one area visible to everyone at once, not disarmable unless `disarmable` — or a trap
+ * again (`hazard: false`), with what it had before. Takes the behavior or its region. TRP-138: an inner function — a trap and a hazard are
+ * made apart (runtime/trap-create.mjs) and nothing the GM or another module reaches turns one into the other; the bench calls it through
+ * `api.mcp` (runtime/testing.mjs), to check what a zone converted by an older version keeps.
  */
 export async function setHazard(target, { hazard=true, disarmable=false }={}) {
   if ( !game.user.isGM ) return null;

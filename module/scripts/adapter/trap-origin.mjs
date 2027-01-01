@@ -10,11 +10,13 @@
  * - a tile made by `createTrap` (`flags.darsh-loot.trapOrigin`) stays hidden while its origin is unspotted, even once the trap is
  *   disarmed, and stays hidden when it is no longer any trap's origin (the GM removed or swapped it in the trap window): the GM sees it,
  *   may delete it or pick it again. Its memo always reads « shown once found ».
+ * TRP-124: the origin may be a region the module made, whose linked tile is its image: that tile is the « origin tile » here
+ * (`sourceTile`), so one owner still hides and shows it, wherever the GM moved it.
  * A tile the GM placed and named as origin keeps the 0.17 behavior (shown once its trap is disarmed).
  */
 import { MODULE_ID } from "../shared.mjs";
 import { concealed } from "../core/hidden.mjs";
-import { allTraps, trapMasked, regionHiddenByTraps } from "./trapped.mjs";
+import { allTraps, trapMasked, regionHiddenByTraps, createdSource } from "./trapped.mjs";
 import { tilesIn, regionConcealed } from "./hidden.mjs";
 
 /** The memo of what an origin tile was before its trap hid it. */
@@ -24,9 +26,18 @@ const MEMO = "concealedTile";
 export const createdOrigin = tile => tile?.getFlag?.(MODULE_ID, "trapOrigin") === true;
 export const createdTrapRegion = region => region?.getFlag?.(MODULE_ID, "createdTrap") === true;
 
-/** A region that carries a Loot & Trade object (lot 1a): one of its behaviors, or a linked image (a pile's, a placed container's). */
+/** The tile that shows a trap's origin: the origin itself when it is a tile, or the image of the source region the module made. */
+export function sourceTile(doc) {
+  if ( doc?.documentName === "Tile" ) return doc;
+  return createdSource(doc) ? (doc.parent?.tiles.get(doc.getFlag(MODULE_ID, "tile") ?? "") ?? null) : null;
+}
+
+/**
+ * A region that carries a Loot & Trade object (lot 1a): one of its behaviors, or a linked image (a pile's, a placed container's). A
+ * source region is no object: hidden, it takes its own image out of play (`originStates`), never a decoration standing on its square.
+ */
 export const carriesObject = region => region.behaviors.some(b => b.type?.startsWith(`${MODULE_ID}.`))
-  || !!region.getFlag(MODULE_ID, "pile") || !!region.getFlag(MODULE_ID, "tile");
+  || !!region.getFlag(MODULE_ID, "pile") || (!!region.getFlag(MODULE_ID, "tile") && !createdSource(region));
 
 /** The tiles that draw a region's object: its linked image and the tiles anchored in it. */
 export function objectImages(region) {
@@ -39,8 +50,8 @@ export function objectImages(region) {
 /** The tiles of the objects masked from players on this scene (their region hidden by the GM). */
 const objectMaskedTiles = scene => new Set(scene.regions.filter(r => r.hidden && carriesObject(r)).flatMap(objectImages));
 
-/** The tiles that are the origin of a trap of this scene. */
-export const trapSourceTiles = scene => new Set(allTraps(scene).map(h => h.source.doc).filter(d => d?.documentName === "Tile"));
+/** The tiles that are the origin of a trap of this scene, or its source region's image. */
+export const trapSourceTiles = scene => new Set(allTraps(scene).map(h => sourceTile(h.source.doc)).filter(Boolean));
 
 /**
  * The tiles a concealed region hides with it (runtime/concealed-regions.mjs `syncRegion`): those in it, except a trap's origin tile — and none for
@@ -72,8 +83,8 @@ export function restoredTiles(scene, entries) {
 function originStates(scene) {
   const hide = new Set(), sources = new Set(), objects = objectMaskedTiles(scene);
   for ( const h of allTraps(scene) ) {
-    const tile = h.source.doc;
-    if ( tile?.documentName !== "Tile" ) continue;
+    const tile = sourceTile(h.source.doc);
+    if ( !tile ) continue;
     sources.add(tile);
     if ( trapMasked(h) || objects.has(tile) ) hide.add(tile);
     else if ( concealed(h.source.hidden) && (!h.trap.disarmed || createdOrigin(tile)) ) hide.add(tile);

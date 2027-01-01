@@ -5,6 +5,7 @@
 import { loc } from "../shared.mjs";
 import { setDraftValue } from "../core/trap-draft.mjs";
 import { isDmgActor } from "../adapter/trap-carrier.mjs";
+import { playedActor } from "../adapter/trap-actor.mjs";
 import { lockedTrapActor, trapSheetOf } from "../adapter/trap-sheet.mjs";
 
 /** Why « Edit » is not offered (the button's tooltip). */
@@ -17,9 +18,13 @@ export function chooseActor(app, uuid) {
   if ( uuid || app.simple?.uuid ) app.simple = null;   // another trap: what the simple form held is dropped (TRP-117, TRP-118)
 }
 
-/** The « Edit » button: `{ locked, tip }`, or null without an actor to open (a token or a prototype is its own actor). */
+/**
+ * The « Edit » button: `{ locked, tip }`, or null without an actor to open. An unlinked trap token's actor is its own copy, premium or not:
+ * a change there is this trap's only (TRP-173).
+ */
 export function editStrikeContext(app, actor) {
-  if ( !actor || app.carrier.actor ) return null;
+  if ( !actor ) return null;
+  if ( actor.isToken ) return { locked: false, tip: loc("TrapEditor.EditStrike.TokenTip") };
   const locked = lockedTrapActor(actor);
   return { locked: !!locked, tip: loc(locked ? LOCKED[locked] : "TrapEditor.EditStrike.Tip") };
 }
@@ -31,9 +36,10 @@ export function editStrikeContext(app, actor) {
 export function followActor(app, actor) {
   if ( app.followed === actor ) return;
   if ( app.followed ) delete app.followed.apps[app.id];
-  app.followed = (actor && !actor.pack && !app.carrier.actor) ? actor : null;
-  if ( app.followed ) app.followed.apps[app.id] = { render: () => app.render(),
-    close: async () => { app.actorCache?.clear(); app.render(); } };
+  app.followed = (actor && !actor.pack) ? actor : null;
+  // A token's or a prototype's own actor gone, so is the trap: nothing left to draw.
+  if ( app.followed ) app.followed.apps[app.id] = { render: () => { if ( app.rendered ) app.render(); },
+    close: async () => { if ( app.carrier.actor ) return; app.render(); } };
 }
 
 /** An actor dropped on the window (sidebar, compendium) becomes the trap actor (TRP-40, « My own trap »). */
@@ -61,8 +67,9 @@ function onRemoveActor() {
 
 /** « Edit »: the dnd5e sheet of what the trap launches. */
 async function onEditStrike() {
-  const actor = this.draft.actor ? await fromUuid(this.draft.actor).catch(() => null) : null;
-  if ( !actor || this.carrier.actor || lockedTrapActor(actor) ) return;
+  const { kind, doc, actor: own } = this.carrier;
+  const actor = own ? ((kind === "token") ? doc.actor : own) : await playedActor(this.draft.actor);
+  if ( !actor || editStrikeContext(this, actor).locked ) return;
   trapSheetOf(actor, this.draft.activity).render({ force: true });
 }
 

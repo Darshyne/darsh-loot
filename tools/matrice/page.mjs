@@ -16,14 +16,13 @@ export const START = String.raw`
 const user = game.users.find(u => u.name === "claude player");
 if ( !user || !game.modules.get("dnd5e-combat")?.active || !game.settings.settings.has("dnd5e-combat.menuPortraits") ) return { missing: true };
 const TEST = { "darsh-loot": { test: true, mx: A.run } };
-const LOOT = ["combatLoot", "corpseLoot", "reach", "autoTreasure", "whoLoots", "freeModeDefault", "advancedTraps"];
+const LOOT = ["combatLoot", "corpseLoot", "reach", "autoTreasure", "whoLoots", "freeModeDefault"];
 const before = { paused: game.paused, viewed: canvas.scene?.id ?? null, active: game.scenes.active?.id ?? null, character: user.character?.id ?? null,
   settings: Object.fromEntries(LOOT.map(k => [k, game.settings.get("darsh-loot", k)])) };
 if ( before.paused ) await game.togglePause(false, { broadcast: true });
 const S = (k, v) => game.settings.set("darsh-loot", k, v);
 await S("combatLoot", "action"); await S("corpseLoot", true); await S("reach", 10); await S("autoTreasure", false); await S("whoLoots", "all");
-await S("freeModeDefault", "never"); await S("advancedTraps", false);
-const weapon = (name, kind, range) => ({ name, type: "weapon", img: "icons/svg/sword.svg", system: { quantity: 1, equipped: true, proficient: 1, type: { value: kind }, range,
+await S("freeModeDefault", "never");const weapon = (name, kind, range) => ({ name, type: "weapon", img: "icons/svg/sword.svg", system: { quantity: 1, equipped: true, proficient: 1, type: { value: kind }, range,
   damage: { base: { number: 1, denomination: 4, types: ["piercing"] } },
   activities: { dasAttack0000000: { _id: "dasAttack0000000", type: "attack", attack: { bonus: "20", type: { value: kind === "simpleR" ? "ranged" : "melee", classification: "weapon" } } } } } });
 const abilities = Object.fromEntries(["str", "dex", "con", "int", "wis", "cha"].map(k => [k, { value: 16 }]));
@@ -274,7 +273,8 @@ install();
 if ( canvas.scene?.id !== A.scene ) await sc.view();
 await until(() => (canvas.scene?.id === A.scene) && canvas.ready, 25000); await wait(1200);
 canvas.tokens.activate();
-const WANT = { "darsh-loot": { clickToLoot: "reach" }, "dnd5e-combat": { clickToAttack: "always", clickToMove: "always", situationalCursor: true, menuPortraits: true, actorMenuGesture: "right" } };
+const WANT = { "darsh-loot": { clickToLoot: "reach" }, "dnd5e-combat": { clickToAttack: "always", clickToMove: "always", situationalCursor: true, menuPortraits: true, actorMenuGesture: "right",
+  stackUnfold: false } };   // the Core's dynamic stack, on by default, takes the place of the portraits and of the aim's Tab this matrix reads
 const was = {};
 for ( const [module, keys] of Object.entries(WANT) ) for ( const [key, value] of Object.entries(keys) ) {
   if ( !game.settings.settings.has(module + "." + key) ) continue;

@@ -23,6 +23,7 @@ import { convertedTrap } from "../adapter/trap-backup.mjs";
 import { rivalCopy } from "./trap-convert-writes.mjs";
 import { operation } from "../adapter/ledger.mjs";
 import { confirmTrapDelete } from "../apps/trap-delete-dialog.mjs";
+import { TrapEditor } from "../apps/trap-editor.mjs";
 import { copiesOf, tellCopies } from "./trap-copies.mjs";
 import { sendBare, fillMessage, noButton, messageInfo, DELETED, KEPT } from "./gm-message.mjs";
 
@@ -61,9 +62,10 @@ export function planTrapDeletion(scene, { starts=[], whole=[] }={}) {
 
 /**
  * Ask the GM, then delete the whole trap. Returns whether it was deleted: false when there was nothing to delete or the GM said no
- * (the trap window then stays open — lot 4c, TRP-68).
+ * (the trap window then stays open — lot 4c, TRP-68). The windows open on the deleted traps close, and take back what they draw on
+ * the scene; `own`: the carrier's uuid of the window whose trash asked, which closes by itself.
  */
-export async function askAndDelete(scene, what) {
+export async function askAndDelete(scene, what, own=null) {
   const plan = planTrapDeletion(scene, what);
   if ( !plan ) return false;
   if ( !(await confirmTrapDelete(plan, copiesOf(scene, plan.traps).map(c => c.name))) ) {
@@ -71,6 +73,7 @@ export async function askAndDelete(scene, what) {
     return false;
   }
   await deleteTrapPlan(scene, plan);
+  for ( const { uuid } of plan.traps ) if ( uuid !== own ) await TrapEditor.open.get(uuid)?.close();
   return true;
 }
 

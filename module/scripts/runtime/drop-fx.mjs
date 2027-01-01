@@ -1,9 +1,9 @@
 /**
- * Effet de lancer « à la Diablo » (SPEC §3.8), joué par chaque client, sans rien écrire : quand une tuile de tas
- * naît ou reçoit un objet (`flags.darsh-loot.lastDrop`, posé par le MJ), un sprite de l'objet vole en arc du personnage
- * au tas en faisant un tour sur lui-même, s'écrase un peu à l'arrivée, puis le son d'atterrissage joue (canal
- * Interface : suit le volume de chaque joueur). Trajectoire : core/drop.mjs. Rien ne se voit ni ne s'entend si le point
- * d'arrivée est hors de vue du joueur.
+ * "Diablo-style" throw effect (SPEC §3.8), played by each client, without writing anything: when a pile tile
+ * is born or receives an object (`flags.darsh-loot.lastDrop`, set by the GM), a sprite of the object flies in an arc from the character
+ * to the pile while making a turn on itself, squashes a little on arrival, then the landing sound plays (Interface
+ * channel: follows each player's volume). Trajectory: core/drop.mjs. Nothing is seen or heard if the arrival
+ * point is out of the player's sight.
  */
 import { MODULE_ID } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -17,25 +17,25 @@ const SOUNDS = {
 };
 const VOLUME = 0.6;
 
-/** Le son d'atterrissage. */
+/** The landing sound. */
 export function landingSound(kind) {
   return game.audio.play(SOUNDS[kind] ?? SOUNDS.soft, { context: game.audio.interface, volume: VOLUME });
 }
 
-/** Le joueur voit-il ce point ? (Toujours pour le MJ, et sur une scène sans vision de token.) */
+/** Does the player see this point? (Always for the GM, and on a scene without token vision.) */
 function visible(point) {
   if ( game.user.isGM || !canvas.visibility?.tokenVision ) return true;
   return canvas.visibility.testVisibility(point, { tolerance: canvas.grid.size / 4 });
 }
 
 /**
- * Le vol d'un objet vers un tas (tuile) ou une créature (token : arme plantée, §3.10), puis le son.
+ * The flight of an object towards a pile (tile) or a creature (token: stuck weapon, §3.10), then the sound.
  * @param {TileDocument|TokenDocument} doc
  */
 export async function playDrop(doc, drop) {
   if ( !canvas.ready || (doc.parent !== canvas.scene) || !drop?.to ) return;
   if ( !visible(drop.to) ) return;
-  // Arme de jet (§3.10) : pas de vol (le moteur anime déjà le lancer), le son seul.
+  // Thrown weapon (§3.10): no flight (the engine already animates the throw), the sound only.
   if ( drop.noFlight ) return landingSound(drop.sound);
   const texture = await foundry.canvas.loadTexture(drop.img).catch(() => null);
   // The scene may change at any moment: this one's canvas is torn down with the sprites on it (their `position` is then null).
@@ -59,7 +59,7 @@ export async function playDrop(doc, drop) {
         sprite.scale.set(base * f.scaleX, base * f.scaleY);
         if ( t >= 1 ) done();
       };
-      // Un onglet caché ne fait pas tourner le ticker : la fin arrive quand même, par la minuterie.
+      // A hidden tab does not run the ticker: the end arrives anyway, through the timer.
       const timer = setTimeout(() => done(), FLIGHT_MS + 250);
       let finished = false;
       function done() {
@@ -85,8 +85,8 @@ function onCreateTile(tile) {
 }
 
 /**
- * Le diff d'une mise à jour ne porte que les sous-champs modifiés (même tas : `from` et `to` inchangés n'y sont pas) :
- * on ne s'en sert que pour savoir qu'un objet vient d'arriver, et on lit le drapeau complet sur le document.
+ * The diff of an update only carries the modified subfields (same pile: unchanged `from` and `to` are not in it):
+ * it is only used to know that an object has just arrived, and the complete flag is read on the document.
  */
 function onUpdateTile(tile, changes) {
   if ( !foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.lastDrop`) ) return;

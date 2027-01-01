@@ -1,5 +1,5 @@
 /**
- * Butin et commerce (darsh-loot) — point d'entrée. Voir SPEC.md.
+ * Loot and trade (darsh-loot) — entry point. See SPEC.md.
  */
 import { MODULE_ID, log } from "./shared.mjs";
 import { registerSettings } from "./runtime/settings.mjs";
@@ -32,21 +32,32 @@ import { registerHiddenInit, registerHidden, requestSearch } from "./runtime/hid
 import { registerSearchMerged } from "./runtime/search-merged.mjs";
 import { registerHighlight } from "./runtime/highlight.mjs";
 import { registerTrapsInit, registerTraps, gmFire, resolveTrap } from "./runtime/traps.mjs";
-import { registerHazards, setHazard } from "./runtime/hazards.mjs";
+import { registerHazards } from "./runtime/hazards.mjs";
+import { registerTrapRounds } from "./runtime/trap-rounds.mjs";
 import { registerTrapEntryInit, registerTrapEntry } from "./runtime/trap-entry.mjs";
 import { createTrap } from "./runtime/trap-create.mjs";
 import { registerTrapGroups } from "./runtime/trap-groups.mjs";
 import { registerTrapDeleteInit, registerTrapDelete } from "./runtime/trap-delete.mjs";
 import { registerTrapCopiesInit, registerTrapCopies } from "./runtime/trap-copies.mjs";
 import { repairConversions } from "./runtime/trap-convert-back.mjs";
-import { registerTrapNoticeInit, tellTrapTokens } from "./runtime/trap-notice.mjs";
+import { repairZoneConversions } from "./runtime/trap-to-token-back.mjs";
 import { registerAimedSearch } from "./runtime/aimed-search.mjs";
 import { registerTrapDoors } from "./runtime/trap-door.mjs";
 import { registerTrapLid } from "./runtime/trap-lid.mjs";
 import { registerTrapRelease } from "./runtime/trap-release.mjs";
 import { registerTrapReady } from "./runtime/trap-ready.mjs";
+import { registerTrapAttackArea } from "./runtime/trap-attack-area.mjs";
+import { registerTrapAim } from "./runtime/trap-aim.mjs";
+import { registerTrapCardInit } from "./runtime/trap-card.mjs";
+import { registerTrapShot } from "./runtime/trap-shot.mjs";
 import { registerTrapSound } from "./runtime/trap-sound.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
+import { registerTrapZones } from "./runtime/trap-zones.mjs";
+import { registerTrapTokenMenu } from "./runtime/trap-token-menu.mjs";
+import { registerTrapTokenState } from "./runtime/trap-token-state.mjs";
+import { registerDestructibleTraps } from "./runtime/trap-destructible.mjs";
+import { registerTrapPaste } from "./runtime/trap-paste.mjs";
+import { registerTrapTokenLook } from "./runtime/trap-token-look.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
 import { registerHandoutInit, registerHandout, showHandout } from "./runtime/handout.mjs";
 import { registerFreeModeInit, registerFreeMode } from "./runtime/free-mode.mjs";
@@ -56,7 +67,8 @@ import { registerStolenMark } from "./runtime/stolen-mark.mjs";
 import { registerNecromancyInit, registerNecromancy, requestAnimate, raisable } from "./runtime/necromancy.mjs";
 import { registerDropInit, registerDrop, requestDrop, requestDropCoins, dropEnabled } from "./runtime/drop.mjs";
 import { registerTrapDrop } from "./runtime/trap-drop.mjs";
-import { registerTrapItemMark } from "./runtime/trap-item-mark.mjs";
+import { registerTrapMark } from "./runtime/trap-mark.mjs";
+import { registerSimpleModelInit, ensureSimpleModel } from "./runtime/simple-trap-drop.mjs";
 import { registerTrapToolInit } from "./runtime/trap-tool.mjs";
 import { registerDropFx } from "./runtime/drop-fx.mjs";
 import { registerThrow } from "./runtime/throw.mjs";
@@ -68,14 +80,15 @@ import { lazyTestApi } from "./runtime/test-loader.mjs";
 import { lootView, corpseToken } from "./adapter/dnd5e.mjs";
 import { corpseSource, containerSource, pocketSource, merchantSource } from "./adapter/sources.mjs";
 import { createGenericTables } from "./adapter/treasure.mjs";
+import { cursorKinds } from "./core/cursor-kinds.mjs";
 
 const doc = token => token?.document ?? token;
-/** L'acteur d'un token, d'un document de token ou d'un acteur. */
+/** The actor of a token, a token document or an actor. */
 const actorOf = thing => { const d = doc(thing); return (d instanceof Actor) ? d : (d?.actor ?? null); };
 
-// 2026-10-28 : la taille des objets posés s'inscrit dès le chargement du script, avant le `init` des autres modules, pour passer
-// la première dans `refreshTile` / `refreshToken` : un voisin qui relève l'échelle de l'image à ce moment-là (la perspective de
-// DAS · Shadows & Ambience) multiplie alors la taille réduite au lieu de l'écraser.
+// 2026-10-28: the size of placed objects is registered as soon as the script loads, before other modules' `init`, so as to go
+// first in `refreshTile` / `refreshToken`: a neighbour that reads the image's scale at that moment (the perspective of
+// DAS · Shadows & Ambience) then multiplies the reduced size instead of overwriting it.
 registerObjectSize();
 registerObjectLook();
 registerObjectSwitches();
@@ -98,8 +111,8 @@ Hooks.once("init", () => {
   registerHiddenInit();
   registerTrapsInit();
   registerTrapDeleteInit();   // their private messages: the chat is drawn before "ready"
+  registerTrapCardInit();   // TRP-171: the players' chat card, for the same reason
   registerTrapCopiesInit();
-  registerTrapNoticeInit();   // lot 5d: the one message about trap tokens, once per world
   registerHazards(resolveTrap);   // lot 3d
   registerTrapEntryInit();   // lot 4: the single trap window, from the behavior sheet and the container window
   registerHandoutInit();
@@ -107,8 +120,9 @@ Hooks.once("init", () => {
   registerTheft();
   registerNecromancyInit();
   registerDropInit();
-  registerTrapItemMark();   // lot 5a: « Mark as trap (DAS) » in the items sidebar (its hook runs before ready)
-  registerTrapToolInit();   // lot 5b: « Create a trap » among the regions tools
+  registerTrapMark();   // lot 5a, TRP-168: « Mark as trap (DAS) » in the items and actors sidebars (their hooks run before ready)
+  registerSimpleModelInit();   // TRP-168: the « Simple trap » actor, made once per world
+  registerTrapToolInit();   // TRP-137: « Create a hazard » among the regions tools
   registerTradeInit();
   registerShopInit((source, looter) => openSource(source, looter));
 });
@@ -134,13 +148,23 @@ Hooks.once("ready", () => {
   registerTrapDelete();
   registerTrapCopies();   // lot 5d: the message naming the copy kept of a converted trap token
   registerTrapReady();
+  registerTrapAttackArea();   // TRP-157: a trap token whose attack has an area of its own
+  registerTrapAim();   // TRP-163: set off by hand, the GM aims it
+  registerTrapShot();   // TRP-165: the fixed direction of its shot, always shown to the GM
   registerTrapRelease();
   registerTrapLid();
   registerTrapDoors();
   registerAimedSearch();
   registerTrapSound();
   registerTrapMask();
+  registerTrapZones();
+  registerTrapTokenMenu();
+  registerTrapTokenState();
+  registerDestructibleTraps();
+  registerTrapPaste();   // TRP-195
+  registerTrapTokenLook();
   registerTraps();
+  registerTrapRounds();   // TRP-159
   registerTrapEntry();   // lot 4: « Trapped » + « Trap… » in the door and token windows (before the ambience image section)
   registerHandout();
   registerFreeMode();   // lot 6: the scene's free mode field
@@ -151,7 +175,8 @@ Hooks.once("ready", () => {
   registerStolenMark();
   registerNecromancy();
   registerDrop();
-  registerTrapDrop();   // lot 5a: a trap actor or item dropped makes an image trap
+  registerTrapDrop();   // lot 5a: a trap actor or item dropped places a trap token
+  ensureSimpleModel().catch(err => log.warn("simple trap: its model was not made:", err.message));
   registerDropFx();
   registerThrow();
   registerTrade();
@@ -160,19 +185,21 @@ Hooks.once("ready", () => {
   registerRewards();
   // Lot 5d, once every hook listens: a trap token half replaced when the page was reloaded is put back.
   repairConversions().catch(err => log.warn("trap token conversions:", err.message))
-    .then(() => tellTrapTokens()).catch(err => log.warn("trap tokens message:", err.message));   // counted once each is back in place
+    .then(() => repairZoneConversions()).catch(err => log.warn("zone trap conversions:", err.message));
   game.modules.get(MODULE_ID).api = {
+    /** The map cursors and the CSS variable that replaces each: `[{ kind, variable, image, hotspot: [x, y], fallback }]`. */
+    cursorKinds,
     /* ---- marchands (SPEC §3.7) ---- */
     /**
-     * Ouvre la boutique d'un marchand (son token, ou l'acteur pour une boutique sans token) pour un personnage (token ou
-     * acteur) ; sans personnage : l'étal seul (MJ).
+     * Opens a merchant's shop (their token, or the actor for a shop without a token) for a character (token or
+     * actor); without a character: the stall alone (GM).
      */
     shop: (token, looter=null) => openSource(merchantSource(doc(token)), doc(looter)),
-    /** MJ : montrer la boutique aux joueurs connectés (elle s'ouvre chez chacun pour son personnage). */
+    /** GM: show the shop to connected players (it opens for each for their character). */
     showShop: token => showShop(merchantSource(doc(token))),
-    /** MJ : les réglages de marchand d'un PNJ (acteur ou token). */
+    /** GM: the merchant settings of an NPC (actor or token). */
     configureMerchant: actorOrToken => configureMerchant(doc(actorOrToken)?.actor ?? actorOrToken),
-    /** MJ : fait d'un PNJ un marchand (ou le modifie) sans fenêtre — `{ enabled, buy, sell, attitude, tables… }`. */
+    /** GM: makes an NPC a merchant (or modifies them) without a window — `{ enabled, buy, sell, attitude, tables… }`. */
     setMerchant: async (actorOrToken, flag={}) => {
       const actor = doc(actorOrToken)?.actor ?? actorOrToken;
       const first = !actor.getFlag(MODULE_ID, "merchant")?.purse;
@@ -182,10 +209,10 @@ Hooks.once("ready", () => {
     },
     isMerchant: actorOrToken => isMerchant(doc(actorOrToken)?.actor ?? actorOrToken),
     merchant: actorOrToken => merchantOf(doc(actorOrToken)?.actor ?? actorOrToken),
-    /** L'étal tel qu'un personnage le voit, et le devis d'un panier `{ buy: [{ id, quantity }], sell: […] }`. */
+    /** The stall as a character sees it, and the quote of a cart `{ buy: [{ id, quantity }], sell: […] }`. */
     stock: (token, looter=null) => stockView(actorOf(token), actorOf(looter), { gm: game.user.isGM }),
     quote: (token, looter, cart) => quote(actorOf(token), doc(token), actorOf(looter), cart),
-    /** Conclure un troc sans fenêtre (tests) : le MJ refait le devis et exécute. */
+    /** Conclude a trade without a window (tests): the GM redoes the quote and executes. */
     deal: (token, looter, cart) => requestDeal(merchantSource(doc(token)), doc(looter), cart),
     /**
      * GM: restock — `mode` "full" (default: drawn and bought items leave, fixed stock and till back to their reference, tables drawn),
@@ -198,11 +225,11 @@ Hooks.once("ready", () => {
     /** The merchant's sales and theft log (oldest first). */
     salesLog: actorOrToken => salesLog(doc(actorOrToken)?.actor ?? actorOrToken),
     memorizeStock: actorOrToken => memorizeStock(doc(actorOrToken)?.actor ?? actorOrToken),
-    /** MJ : reprendre un marchand d'Item Piles (ses drapeaux restent en place). */
+    /** GM: take over an Item Piles merchant (its flags stay in place). */
     convertItemPiles: actorOrToken => convertItemPiles(doc(actorOrToken)?.actor ?? actorOrToken),
-    /** MJ : reprendre tous les marchands d'Item Piles du monde ; rend un bilan par marchand. `{ force: true }` : refaire. */
+    /** GM: take over all the world's Item Piles merchants; returns a report per merchant. `{ force: true }`: redo. */
     convertAllItemPiles: options => (game.user.isGM ? convertAllItemPiles(options) : null),
-    /** Poser au sol sans glisser : un objet du personnage, un point de la scène, une quantité (toute la pile sinon). */
+    /** Put on the ground without dragging: one object of the character, a point of the scene, a quantity (the whole stack otherwise). */
     drop: (item, point, quantity) => requestDrop(item, point, quantity),
     /**
      * Give an item and / or coins of a character to another one, token to token: `{ item: id, quantity, coins: { gp: 5 } }`.
@@ -211,49 +238,46 @@ Hooks.once("ready", () => {
     give: (giver, receiver, what={}) => requestGive(doc(giver), doc(receiver), what),
     /** Drop coins of a character (actor or token) on the ground at a point of the viewed scene: `{ gp: 5, sp: 2 }`. */
     dropCoins: (actorOrToken, point, coins) => requestDropCoins(actorOf(actorOrToken), point, coins),
-    /** Ouvrir un échange entre son personnage et un autre PJ (acteurs, ou tokens). Aussi : « Échanger » au clic droit. */
+    /** Open a trade between one's character and another PC (actors, or tokens). Also: « Échanger » on right-click. */
     trade: (from, to) => startTrade(from?.actor ?? from, to?.actor ?? to),
-    /** Le geste « glisser un objet sur la carte » est-il actif (réglage `dropMode`) ? */
+    /** Is the « glisser un objet sur la carte » gesture active (`dropMode` setting)? */
     dropEnabled: () => dropEnabled(),
     /**
-     * Relever un cadavre d'humanoïde (Petit ou Moyen) : kind "skeleton" ou "zombie", caster = token du lanceur
-     * (propriétaire du mort-vivant ; un joueur doit le posséder et être à 10 ft). `spell` ("animate-dead", "finger-of-death") :
-     * les règles de ce sort (portée, taille). Lancer le sort sur le cadavre fait la même chose (moteur, SPEC §3.4).
+     * Raise a humanoid corpse (Small or Medium): kind "skeleton" or "zombie", caster = the caster's token
+     * (owner of the undead; a player must possess it and be within 10 ft). `spell` ("animate-dead", "finger-of-death"):
+     * that spell's rules (range, size). Casting the spell on the corpse does the same thing (engine, SPEC §3.4).
      */
     animate: (corpse, { kind, caster=null, spell=null }={}) => requestAnimate(doc(corpse), { kind, caster: doc(caster), spell }),
     raisable: (token, spell=null) => raisable(doc(token), spell),
-    /** Ouvre les poches d'un PNJ vivant (vol à la tire). */
+    /** Opens a living NPC's pockets (pickpocketing). */
     openPockets: (token, thief) => openSource(pocketSource(doc(token)), doc(thief)),
-    /** Tenter un vol sans fenêtre (tests) : un id d'objet, ou "coins" pour la bourse. */
+    /** Attempt a theft without a window (tests): an object id, or "coins" for the purse. */
     steal: (token, thief, itemId) => requestSteal(pocketSource(doc(token)), doc(thief), itemId),
     /**
-     * MJ (0.21.0, issue #5) : un PNJ (token) tente de voler un personnage (token) — jet caché d'Escamotage contre sa Perception passive.
-     * `itemId` : id d'un objet du personnage, "coins" (une poignée de la bourse) ou "random" (défaut). `options` : `{ allowCombat, total }`
-     * (un module voisin qui joue un PNJ voleur en combat, un jet déjà fait). Rend `{ ok, itemId, dc, total, what }` ; `ok: null` = refusé.
+     * GM (0.21.0, issue #5): an NPC (token) tries to steal from a character (token) — hidden Sleight of Hand roll against their passive Perception.
+     * `itemId`: id of an object of the character, "coins" (a handful from the purse) or "random" (default). `options`: `{ allowCombat, total }`
+     * (a neighbouring module playing a thieving NPC in combat, a roll already made). Returns `{ ok, itemId, dc, total, what }`; `ok: null` = refused.
      */
     npcSteal: (thief, victim, itemId="random", options={}) => npcSteal({ thief: doc(thief), victim: doc(victim), itemId, ...options }),
-    /** MJ : ouvrir les poches d'un personnage pour un PNJ voleur (le PNJ y va d'abord s'il est trop loin). */
+    /** GM: open a character's pockets for a thieving NPC (the NPC goes there first if too far). */
     openVictimPockets: (victim, thief) => (game.user.isGM ? visitVictim(doc(victim), doc(thief)) : null),
-    /** Objet volé ? Renvoie le drapeau { from, fromUuid, place, time } ou null. */
+    /** Stolen object? Returns the flag { from, fromUuid, place, time } or null. */
     stolen: item => item?.getFlag(MODULE_ID, "stolen") ?? null,
-    /** Mettre un PNJ sur ses gardes (jet de Perception au lieu de la passive), ou l'en retirer. */
+    /** Put an NPC on guard (Perception roll instead of passive), or take it off. */
     setAlert: (actorOrToken, alert=true) => {
       const actor = actorOrToken?.actor ?? actorOrToken;
       return alert ? actor.setFlag(MODULE_ID, "alert", true) : actor.unsetFlag(MODULE_ID, "alert");
     },
-    /** Ouvre la fenêtre de fouille d'un token mort (TokenDocument ou Token). */
+    /** Opens the search window of a dead token (TokenDocument or Token). */
     open: (token, looter) => openLoot(doc(token), doc(looter)),
-    /** MJ : faire partir un piège (comportement « DAS · Piège ») maintenant, comme si quelqu'un y entrait. */
+    /** GM: set off a trap (« DAS · Piège » behaviour) now, as if someone were entering it. */
     // Like the GM's "Set off" entry, it also works on a trap masked from players (TRAPS.md, lot 1a review).
     fireTrap: behavior => (game.user.isGM ? gmFire(behavior) : null),
     /**
-     * GM (lot 3d): make a « DAS · Trap » zone (its behavior or its region) a hazard — visible to everyone at once, striking the creature
-     * that enters or starts its turn inside, once per turn — `{ disarmable }` off by default; `{ hazard: false }`: a trap again.
-     */
-    setHazard: (target, options) => setHazard(doc(target), options),
-    /**
      * GM (lot 3c, TRP-07): create a trap with its three elements on a grid space — `{ point | cell, scene, level, actor, area, name, img }`
      * (`area`: `cell` / `one` / `two`, the world setting `trapArea` by default), or trap a container / door (`{ carrier, actor }`).
+     * `hazard: true` (TRP-137): a hazard instead — one region (`area` around the space), visible to everyone, striking the creature that enters
+     * or starts its turn inside, once per turn; `system: { disarmable: true }` for one that can be disarmed.
      * Resolves to `{ kind, behavior, trigger, effect, origin }`; null from a player's client, or when refused (the GM gets a warning
      * with the reason: an object already trapped, a scene of several levels with no level given…).
      */
@@ -267,18 +291,18 @@ Hooks.once("ready", () => {
      * `{ mode: "screen"|"chat", users: [ids]|null, self }`. Resolves to how many players saw it; 0 from a player's client.
      */
     showHandout: (thing, options) => showHandout(doc(thing), options),
-    /** « Fouiller les environs » pour ce personnage (token) : jet caché, le joueur n'apprend que ce qu'il trouve (SPEC §3.12). */
+    /** « Fouiller les environs » for this character (token): hidden roll, the player only learns what they find (SPEC §3.12). */
     search: token => requestSearch(doc(token)),
-    /** Se servir d'une zone « DAS · … » (macro, scène, document) comme par un clic, pour un personnage (token) ou personne. */
+    /** Use a "DAS · …" area (macro, scene, document) as by a click, for a character (token) or nobody. */
     useZone: (behavior, looter=null) => runZone(behavior, doc(looter)),
     /**
-     * Actionner une région (étape 13) comme d'un clic, pour un personnage (token) : ses « DAS · Mécanisme » réglés pour le clic et les
-     * pièges dont elle est le déclencheur au clic (un levier piégé). Un piège repéré demande d'abord.
+     * Operate a region (step 13) as by a click, for a character (token): its « DAS · Mécanisme » set for the click and the
+     * traps it is the click trigger of (a booby-trapped lever). A spotted trap asks first.
      */
     actuate: (region, looter=null) => actuate(region?.region ?? region, doc(looter)),
-    /** MJ : remettre un mécanisme dans sa première position, sans faire ses actions. */
+    /** GM: put a mechanism back to its first position, without doing its actions. */
     resetMechanism: behavior => (game.user.isGM ? resetMechanism(behavior) : null),
-    /** MJ : créer une zone de la forme d'une tuile — `{ kind: "container"|"macro"|"scene"|"document", name, system }`. */
+    /** GM: create an area in the shape of a tile — `{ kind: "container"|"macro"|"scene"|"document", name, system }`. */
     tileToZone: (tile, options) => tileToZone(doc(tile), { openSheet: false, ...options }),
     /**
      * Players' deposit (2026-12-06): put an item and / or coins of a character (token) into a container (its region behavior):
@@ -289,9 +313,9 @@ Hooks.once("ready", () => {
     deposit: (behavior, depositor, what={}) => requestDeposit(containerSource(behavior), doc(depositor), what),
     /** Does this container (region behavior) take deposits from this client's user? */
     acceptsDeposit: behavior => acceptsDeposit(containerSource(behavior)),
-    /** Ouvre un conteneur (le comportement de région « Conteneur »). */
+    /** Opens a container (the « Conteneur » region behaviour). */
     openContainer: (behavior, looter) => openSource(containerSource(behavior), doc(looter)),
-    /** Ce qu'un token mort ou un coffre (acteur) porte, tel que la fenêtre le montre. */
+    /** What a dead token or a chest (actor) carries, as the window shows it. */
     view: tokenOrActor => lootView(doc(tokenOrActor)?.actor ?? tokenOrActor),
     isCorpse: token => corpseToken(doc(token)),
     /**
@@ -302,19 +326,19 @@ Hooks.once("ready", () => {
       const d = doc(thing);
       return requestShareCoins((d?.documentName === "Token") ? corpseSource(d) : containerSource(d), doc(looter));
     },
-    /** Prendre sans fenêtre (tests) : { itemIds, coins }. */
+    /** Take without a window (tests): { itemIds, coins }. */
     take: (corpse, looter, what) => requestTake(corpseSource(doc(corpse)), doc(looter), what),
     takeFromContainer: (behavior, looter, what) => requestTake(containerSource(behavior), doc(looter), what),
-    /** Déverrouiller : "key", "pick" (test d'outils de voleur du joueur), "gm". */
+    /** Unlock: "key", "pick" (the player's thieves' tools check), "gm". */
     unlock: (behavior, looter, method) => requestUnlock(containerSource(behavior), doc(looter), method),
-    /** Tirer le trésor d'un cadavre, ou préparer un conteneur, maintenant (sinon à la première ouverture). */
+    /** Roll a corpse's treasure, or prepare a container, now (otherwise on first opening). */
     roll: token => ensureRolled(doc(token)),
     prepareContainer: behavior => ensureContainer(behavior),
-    /** MJ : créer dans le monde les tables génériques de conteneurs (coffre, tonneau, caisse…), sans doublon. */
+    /** GM: create the generic container tables in the world (chest, barrel, crate…), without duplicates. */
     createTables: () => createGenericTables(),
     /**
-     * Donner à un PNJ sa propre table de butin, tirée en plus de son trésor (UUID d'une RollTable ; null pour l'ôter).
-     * Résultats : objet lié, lien @UUID d'objet dans le texte (tables d'objets magiques du DMG), sinon objet « butin ».
+     * Give an NPC their own loot table, rolled on top of their treasure (UUID of a RollTable; null to remove it).
+     * Results: linked object, @UUID object link in the text (DMG magic item tables), otherwise « butin » object.
      */
     setTable: (actorOrToken, uuid) => {
       const actor = actorOrToken?.actor ?? actorOrToken;

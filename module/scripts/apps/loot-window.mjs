@@ -1,7 +1,7 @@
 /**
- * Fenêtre de fouille d'une source de butin — cadavre ou conteneur (SPEC §3.1, §3.2) — première version, l'habillage
- * BG3 définitif viendra ensuite. Une fenêtre par source. Elle ne décide rien : les actions sont les fonctions reçues à
- * l'ouverture (`onTake`, `onUnlock`).
+ * Search window of a loot source — corpse or container (SPEC §3.1, §3.2) — first version, the definitive
+ * BG3 styling will come later. One window per source. It decides nothing: the actions are the functions received on
+ * opening (`onTake`, `onUnlock`).
  * Players' deposit (2026-12-06): when `canDeposit(source)` says so, an item or coins dragged from a character sheet onto the
  * window go to `onDeposit(source, looter, dragData)`.
  */
@@ -40,10 +40,10 @@ export class LootWindow extends ApplicationV2 {
     }
   };
 
-  /** Les fenêtres ouvertes, par clé de source. */
+  /** The open windows, by source key. */
   static open = new Map();
 
-  /** Ouvre (ou ramène au premier plan) la fenêtre de cette source. */
+  /** Opens (or brings to the front) the window of this source. */
   static show(source, looter, handlers) {
     const existing = LootWindow.open.get(source.key);
     if ( existing ) {
@@ -60,7 +60,7 @@ export class LootWindow extends ApplicationV2 {
     return loc("Window.Title", { name: this.source.name });
   }
 
-  /** Pourquoi on ne peut rien prendre maintenant (null : on peut). */
+  /** Why nothing can be taken right now (null: it can). */
   #blocked() {
     if ( !looterActor(this.looter) ) return loc("Window.NoLooter");
     if ( game.user.isGM ) return null;
@@ -178,8 +178,8 @@ export class LootWindow extends ApplicationV2 {
   }
 
   /**
-   * Après un changement de la source ou du pilleur : redessiner ; fermer si la source a disparu, ou si elle vient
-   * d'être vidée (on a tout pris — une fenêtre ouverte sur une source déjà vide reste, pour dire « Rien à prendre »).
+   * After a change of the source or of the looter: redraw; close if the source has disappeared, or if it has just
+   * been emptied (everything was taken — a window opened on an already empty source stays, to say « Rien à prendre »).
    */
   refresh() {
     if ( !this.source.exists() ) return this.close();

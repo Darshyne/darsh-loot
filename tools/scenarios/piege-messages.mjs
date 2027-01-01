@@ -8,11 +8,12 @@
  *
  * Run on the bench: `npm run banc:passe -- --module darsh-loot "<worktree>" "<this path>"`.
  */
-const TOOLS = `
+import { OLD_CONVERSION } from "../old-conversion-page.mjs";
+
+const TOOLS = `${OLD_CONVERSION}
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const until = async (test, ms=8000) => { const end = Date.now() + ms; while ( Date.now() < end ) { const r = await test(); if ( r ) return r; await wait(100); } return null; };
   const { trapBackups, markTrapBackup } = await import("/modules/darsh-loot/scripts/adapter/trap-backup.mjs");
-  const { convertToken } = await import("/modules/darsh-loot/scripts/runtime/trap-convert.mjs");
   const { planTrapDeletion, deleteTrapPlan } = await import("/modules/darsh-loot/scripts/runtime/trap-delete.mjs");
   const { trapHandle } = await import("/modules/darsh-loot/scripts/adapter/trapped.mjs");
   const scene = game.scenes.get(args.scene);
@@ -87,7 +88,7 @@ export default {
 
     // 4. The button works.
     const put = await gm(`
-      const dialog = () => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered);
+      const dialog = () => [...foundry.applications.instances.values()].find(a => (a instanceof foundry.applications.api.DialogV2) && a.rendered && (a.title === game.i18n.localize("DLO.TrapConvert.BackTitle")));
       drawn(args.copy)?.querySelector('button[data-do="back"]')?.click();
       const d = await until(dialog); d?.element.querySelector('button[data-action="yes"]')?.click();
       const token = await until(() => scene.tokens.has(args.tokens["SECRET deleted"]), 8000);

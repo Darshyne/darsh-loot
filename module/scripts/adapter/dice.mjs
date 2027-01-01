@@ -1,7 +1,7 @@
 /**
- * Dés 3D — Dice So Nice, Dicer… (règle DAS, 2026-10-27) : un résultat qui suit un jet n'apparaît qu'une fois les dés 3D arrêtés. Même règle que le
- * moteur (`waitForDice`, dnd5e-combat runtime/shared.mjs) : attente bornée — `waitFor3DAnimationByMessageID` ne rend la main qu'au
- * hook `diceSoNiceRollComplete` du message, qui ne vient jamais si le rendu est suspendu (fenêtre en arrière-plan).
+ * 3D dice — Dice So Nice, Dicer… (DAS rule, 2026-10-27): a result that follows a roll appears only once the 3D dice have stopped. Same rule as the
+ * engine (`waitForDice`, dnd5e-combat runtime/shared.mjs): bounded wait — `waitFor3DAnimationByMessageID` only returns on the
+ * message's `diceSoNiceRollComplete` hook, which never comes if rendering is suspended (window in the background).
  */
 
 import { log } from "../shared.mjs";
@@ -14,12 +14,12 @@ export const DICE_WAIT_MAX_MS = 8000;
  */
 const dice3d = () => globalThis.game?.dice3d;
 
-/** Les messages de jet de ce client créés depuis `known` (ensemble d'ids relevé avant le jet) : le dernier, ou null. */
+/** This client's roll messages created since `known` (set of ids taken before the roll): the last one, or null. */
 export function newRollMessage(known) {
   return game.messages.contents.findLast(m => !known.has(m.id) && m.isAuthor && m.rolls?.length) ?? null;
 }
 
-/** Attend la fin de l'animation des dés 3D de ce message (rien sans dés 3D, ni fenêtre masquée ; au plus `maxMs`). */
+/** Waits for the end of this message's 3D dice animation (nothing without 3D dice, nor with a hidden window; at most `maxMs`). */
 export async function waitForDice(message, maxMs=DICE_WAIT_MAX_MS) {
   if ( !message || !dice3d()?.waitFor3DAnimationByMessageID ) return;
   if ( document.hidden ) return log.info("3D dice: continuing without waiting (window in the background)");
@@ -30,8 +30,8 @@ export async function waitForDice(message, maxMs=DICE_WAIT_MAX_MS) {
 }
 
 /**
- * 0.21.0 (issue #5) : un jet secret sans message de chat (le cœur montre aux joueurs qu'un jet caché a eu lieu : « X lance des dés
- * en privé » trahirait un vol). Les dés 3D roulent chez ce client seul (`showForRoll`, sans synchroniser), au plus `maxMs`.
+ * 0.21.0 (issue #5): a secret roll without a chat message (the core shows players that a hidden roll happened: « X lance des dés
+ * en privé » would give a theft away). The 3D dice roll on this client only (`showForRoll`, without synchronising), at most `maxMs`.
  */
 export async function showDiceLocally(roll, maxMs=DICE_WAIT_MAX_MS) {
   if ( !roll || !dice3d()?.showForRoll ) return;

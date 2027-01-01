@@ -11,12 +11,12 @@ describe("isCorpse", () => {
 describe("gearEntries", () => {
   const items = [
     { id: "scim", type: "weapon", quantity: 1, properties: ["gear", "fin"] },
-    { id: "bite", type: "weapon", quantity: 1, properties: [] },                  // arme naturelle : pas de gear
+    { id: "bite", type: "weapon", quantity: 1, properties: [] },                  // natural weapon: no gear
     { id: "multi", type: "feat", quantity: undefined, properties: [] },
     { id: "bag", type: "container", quantity: 1, properties: ["gear"] },
     { id: "coin", type: "loot", quantity: 3, properties: ["gear"], container: "bag" },
     { id: "rope", type: "loot", quantity: 1, properties: ["gear"], container: "bag" },
-    { id: "used", type: "consumable", quantity: 0, properties: ["gear"] },       // épuisé
+    { id: "used", type: "consumable", quantity: 0, properties: ["gear"] },       // used up
     { id: "stray", type: "loot", quantity: 1, properties: ["gear"], container: "gone" }
   ];
   const entries = gearEntries(items);
@@ -57,7 +57,7 @@ describe("stackTarget", () => {
   it("pas dans un contenant", () => {
     expect(stackTarget(owned, { type: "consumable", name: "Potion de soins", source: "Compendium.x.Item.pot" })).toBeNull();
   });
-  it("pas les armes, ni sans source", () => {
+  it("pas les armes (core/same-weapon.mjs), ni sans source", () => {
     expect(stackTarget(owned, { type: "weapon", name: "Dague", source: "Compendium.x.Item.dagger" })).toBeNull();
     expect(stackTarget(owned, { type: "consumable", name: "Flèches", source: null })).toBeNull();
   });

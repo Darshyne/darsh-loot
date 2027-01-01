@@ -1,7 +1,7 @@
 /**
- * Fenêtre d'échange (SPEC §3.6, étape 7), la même chez les deux joueurs : à gauche ce que je donne (glisser des objets de
- * ma fiche, quantités, pièces), à droite ce que je reçois (lecture seule), les validations des deux côtés. Elle ne décide
- * rien : chaque geste part au MJ par `actions` (runtime/trade.mjs), qui renvoie l'état à tous.
+ * Trade window (SPEC §3.6, step 7), the same for both players: on the left what I give (drag objects from
+ * my sheet, quantities, coins), on the right what I receive (read only), the validations on both sides. It decides
+ * nothing: each gesture goes to the GM through `actions` (runtime/trade.mjs), which sends the state back to everyone.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { COINS } from "../core/loot.mjs";
@@ -31,13 +31,13 @@ export class TradeWindow extends ApplicationV2 {
 
   static open = new Map();
 
-  /** Ouvre ou met à jour la fenêtre de cet échange ; la ferme s'il est conclu ou annulé. */
+  /** Opens or updates the window of this trade; closes it if it is concluded or cancelled. */
   static show(state, actions) {
     let app = TradeWindow.open.get(state.id);
     if ( state.cancelled ) {
       // `reason`: cancelled by something else than a player (the GM client left, the trade was abandoned) — lot 0, defect 8.
       if ( app || !state.reason ) ui.notifications.info(state.reason ?? loc("Trade.Cancelled", { name: state.cancelledBy ?? "" }));
-      if ( app ) app.trade = state;   // déjà annulé : la fermeture ne renvoie pas d'annulation
+      if ( app ) app.trade = state;   // already cancelled: closing does not send a cancellation back
       return app?.close();
     }
     if ( !app ) {
@@ -63,7 +63,7 @@ export class TradeWindow extends ApplicationV2 {
     return hit.length;
   }
 
-  /** Mon côté : celui que je tiens (le MJ peut tenir l'un ou l'autre). */
+  /** My side: the one I hold (the GM can hold either one). */
   get mine() {
     return (this.trade.a.user === game.user.id) ? "a" : "b";
   }
@@ -135,15 +135,15 @@ export class TradeWindow extends ApplicationV2 {
   _onRender(context, options) {
     super._onRender?.(context, options);
     const el = this.element;
-    // Quantités et pièces : l'offre repart au MJ à chaque changement.
+    // Quantities and coins: the offer goes back to the GM on each change.
     el.querySelectorAll(".dlo-trade-qty, [data-coin]").forEach(input => input.addEventListener("change", () => this.#send()));
-    // Glisser un objet de ma fiche dans la fenêtre : il s'ajoute à mon offre.
+    // Dragging an object from my sheet into the window: it is added to my offer.
     const mine = el.querySelector(".dlo-trade-mine");
     mine?.addEventListener("dragover", event => event.preventDefault());
     mine?.addEventListener("drop", event => this.#onDrop(event));
   }
 
-  /** Mon offre telle qu'affichée, avec les changements saisis. */
+  /** My offer as displayed, with the changes entered. */
   #readOffer({ without=null, add=null }={}) {
     const el = this.element;
     const items = [...el.querySelectorAll(".dlo-trade-mine .dlo-trade-item")]
@@ -171,7 +171,7 @@ export class TradeWindow extends ApplicationV2 {
   _onClose(options) {
     super._onClose(options);
     TradeWindow.open.delete(this.trade.id);
-    // Fermer la fenêtre d'un échange en cours l'annule (pour les deux).
+    // Closing the window of a trade in progress cancels it (for both).
     if ( !this.trade.done && !this.trade.cancelled ) this.actions.cancel(this.trade.id);
   }
 

@@ -9,7 +9,7 @@ import { MODULE_ID } from "../shared.mjs";
 import { trapElements, elementIndex } from "../core/trap-group.mjs";
 import { prettyName } from "../core/outline.mjs";
 import { trapLinked } from "../core/traps.mjs";
-import { allTraps } from "./trapped.mjs";
+import { allTraps, createdSource } from "./trapped.mjs";
 import { TRAP_ZONE, TRAP_RELAY } from "./trap-behavior.mjs";
 import { MECHANISM_ZONE } from "./zone-behaviors.mjs";
 
@@ -48,7 +48,8 @@ function keptTrigger(h) {
 
 /**
  * The trap as a block: `{ uuid, kind, name, elements }` (core/trap-group.mjs). A trapped container (its behavior, region, tile) and a
- * door are marked `keep`: they are never deleted with their trap.
+ * door are marked `keep`: they are never deleted with their trap. TRP-131: the source region the module made brings its image; the
+ * picture of a region the GM named as origin (a chest, a slab) is not the trap's.
  */
 export function describeTrap(h) {
   const raw = [];
@@ -62,8 +63,8 @@ export function describeTrap(h) {
   const kept = keptTrigger(h);
   if ( kept ) raw.push(element("trigger", kept), imageOf(kept));
   if ( h.effectRegion ) raw.push(element("effect", h.effectRegion), imageOf(h.effectRegion));
-  if ( h.source?.doc ) raw.push(element("origin", h.source.doc));
-  return { uuid: h.uuid, kind: h.kind, name: h.name || docName(h.doc), linked: trapLinked(h.trap),
+  if ( h.source?.doc ) raw.push(element("origin", h.source.doc), createdSource(h.source.doc) ? imageOf(h.source.doc) : null);
+  return { uuid: h.uuid, kind: h.kind, name: h.name || docName(h.doc), linked: trapLinked(h.trap), free: !!h.trap.effectOn,
     elements: trapElements(raw.filter(Boolean)) };
 }
 

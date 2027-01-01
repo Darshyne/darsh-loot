@@ -60,8 +60,6 @@ export default {
       const user = game.users.find(u => u.name === "claude player");
       if ( !user || !game.settings.settings.has("dnd5e-combat.menuPortraits") ) return { missing: true };
       const TEST = { "darsh-loot": { test: true } };
-      const advanced = game.settings.get("darsh-loot", "advancedTraps");
-      await game.settings.set("darsh-loot", "advancedTraps", false);
       const paused = game.paused, previous = canvas.scene?.id ?? null;
       if ( paused ) await game.togglePause(false, { broadcast: true });
       const scene = await Scene.create({ name: "DAS Loot — portraits (test)", width: 3000, height: 1500, padding: 0, grid: { size: 100, distance: 5, units: "ft" },
@@ -99,20 +97,20 @@ export default {
       for ( let n = 0; n < 20 && !chest.system.actor; n++ ) await new Promise(r => setTimeout(r, 250));
       await fromUuidSync(chest.system.actor ?? "", { strict: false })?.createEmbeddedDocuments("Item", [{ name: "DAS test lantern", type: "loot" }]);
       await new Promise(r => setTimeout(r, 1500));
-      return { paused, advanced, previous, scene: scene.id, actor: actor.id, other: other.id, token: token.id, guard: guard.id, at, regions };`, {}, ""));
+      return { paused, previous, scene: scene.id, actor: actor.id, other: other.id, token: token.id, guard: guard.id, at, regions };`, {}, ""));
     if ( s.missing ) { ctx.log("no user « claude player », or a Core with no portraits: not applicable"); return; }
     if ( !ctx.expect(s.scene && Object.keys(s.regions ?? {}).length === 11, `the test scene is ready (${tell(s)})`) ) return;
     ctx.restore(() => gm(`
       closeMenu();
       const stores = game.actors.filter(a => (a.getFlag("darsh-loot", "containerOf") ?? "").startsWith(scene.uuid + ".")).map(a => a.id);
-      await game.settings.set("darsh-loot", "advancedTraps", args.advanced);
       if ( args.previous ) await game.scenes.get(args.previous)?.view();
       await scene.delete();
       await Actor.deleteDocuments([...stores, args.actor, args.other].filter(id => game.actors.has(id)));
       if ( args.paused ) await game.togglePause(true, { broadcast: true });
       return true;`));
     const SET = `const before = {};
-      for ( const [key, value] of [["menuPortraits", true], ["actorMenuGesture", "right"]] ) { before[key] = game.settings.get("dnd5e-combat", key); await game.settings.set("dnd5e-combat", key, value); }`;
+      // The Core's dynamic stack, on by default, takes the portraits' place where a creature is among the elements: off here.
+      for ( const [key, value] of [["menuPortraits", true], ["stackUnfold", false], ["actorMenuGesture", "right"]] ) { if ( !game.settings.settings.has("dnd5e-combat." + key) ) continue; before[key] = game.settings.get("dnd5e-combat", key); await game.settings.set("dnd5e-combat", key, value); }`;
     const BACK = `document.querySelector(".dnd5e-combat-menu")?.remove(); canvas.tokens.releaseAll(); for ( const [key, value] of Object.entries(args.before) ) await game.settings.set("dnd5e-combat", key, value); return true;`;
     const gmBefore = await gm(`${SET} return before;`);
     ctx.restore(() => gm(BACK, { before: gmBefore }));

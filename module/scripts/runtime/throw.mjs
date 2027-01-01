@@ -1,17 +1,17 @@
 /**
- * Armes de jet (SPEC §3.10) : une arme **lancée** (action « Lancer » du moteur, ou cible hors d'allonge — voir
- * adapter/engine.mjs `thrownAttack`) quitte la main du lanceur.
- *  - Touché : une fois sur deux elle reste **plantée** dans la cible (dans son inventaire : volable, récupérable à sa
- *    mort) — sinon elle **tombe au sol** dans la case de la cible.
- *  - Raté : elle file **au-delà** de la cible (1 à 3 cases, un peu de côté) et tombe, **arrêtée par les murs**.
- * Chez le MJ actif, une fois par attaque, à la fin de la résolution du moteur (son hook public). Au sol : un tas (§3.8),
- * **sans effet de vol** (demande utilisateur : le lancer est déjà animé par le moteur), le son d'atterrissage seul ;
- * plantée : rien.
+ * Thrown weapons (SPEC §3.10): a **thrown** weapon (the engine's « Lancer » action, or a target beyond reach — see
+ * adapter/engine.mjs `thrownAttack`) leaves the thrower's hand.
+ *  - Hit: one time in two it stays **stuck** in the target (in its inventory: stealable, recoverable on its
+ *    death) — otherwise it **falls to the ground** in the target's square.
+ *  - Miss: it flies **past** the target (1 to 3 squares, a bit to the side) and falls, **stopped by walls**.
+ * On the active GM's side, once per attack, at the end of the engine's resolution (its public hook). On the ground: a pile (§3.8),
+ * **without a flight effect** (user request: the throw is already animated by the engine), the landing sound only;
+ * stuck: nothing.
  *
- * 0.15.1 : dnd5e retire déjà l'unité lancée de la fiche (documents/activity/attack.mjs:191-192, sauf arme « de retour ») — on ne
- * la décompte pas une seconde fois (`copy`, `alreadySpent`). Une arme de retour (`ret`) revient dans la main : rien ne tombe.
+ * 0.15.1: dnd5e already removes the thrown unit from the sheet (documents/activity/attack.mjs:191-192, except a « de retour » weapon) — it
+ * is not counted down a second time (`copy`, `alreadySpent`). A returning weapon (`ret`) comes back to the hand: nothing falls.
  * Core §727: a weapon that vanishes after the attack (Core content `vanishes`, Psychic Blade) leaves nothing behind either.
- * D'un PNJ, l'objet qui tombe est sa version « équipement » ; une attaque de créature ne tombe pas (adapter/drop.mjs `moveItem`).
+ * From an NPC, the object that falls is its « équipement » version; a creature attack does not fall (adapter/drop.mjs `moveItem`).
  */
 import { setting, log } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -20,7 +20,7 @@ import { RESOLUTION_HOOK, thrownAttack, engineVanishes } from "../adapter/engine
 import { moveItem } from "../adapter/drop.mjs";
 import { lodges, missLanding, stopBefore } from "../core/throw.mjs";
 
-/** Attaques déjà traitées (le moteur publie chaque étape, parfois deux fois la dernière). */
+/** Attacks already processed (the engine publishes each step, sometimes the last one twice). */
 const handled = new Set();
 
 const centerOf = token => {
@@ -31,7 +31,7 @@ const centerOf = token => {
 
 const roll = async formula => (await new Roll(formula).evaluate({ allowInteractive: false })).total;
 
-/** Le point de chute d'une arme ratée, ramené devant le premier mur entre la cible et lui (scène affichée par le MJ). */
+/** The landing point of a missed weapon, brought back in front of the first wall between the target and it (scene viewed by the GM). */
 function blockedByWalls(scene, origin, landing) {
   if ( canvas.scene !== scene ) return landing;
   const hit = CONFIG.Canvas.polygonBackends.move.testCollision(origin, landing, { type: "move", mode: "closest" });
@@ -56,7 +56,7 @@ async function onResolution(resolution) {
   const elevation = target.token._source.elevation ?? 0;
 
   if ( target.hit && lodges(await roll("1d2")) && target.token.actor && (target.token.actor !== thrower.actor) ) {
-    // Plantée : aucun effet de notre part (le lancer est déjà animé par le moteur et ses animations).
+    // Stuck: no effect from us (the throw is already animated by the engine and its animations).
     const moved = await moveItem(thrower.actor, target.token.actor, item.id, 1, { copy: true });
     log.info(moved.kept ? `${item.name}: a creature's attack, nothing lodged` : `${item.name} lodged in ${target.token.name}`);
     return;

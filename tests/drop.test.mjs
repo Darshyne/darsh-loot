@@ -30,9 +30,9 @@ describe("où tombe le tas", () => {
   it("jamais sous son propre token", () => {
     const rect = { x: 0, y: 0, w: 100, h: 100 };
     expect(outsideRect(rect, { x: 200, y: 50 }, 25)).toEqual({ x: 200, y: 50 });
-    expect(outsideRect(rect, { x: 90, y: 50 }, 25)).toEqual({ x: 125, y: 50 });   // sort par la droite, la plus proche
-    expect(outsideRect(rect, { x: 50, y: 5 }, 25)).toEqual({ x: 50, y: -25 });    // par le haut
-    expect(outsideRect(rect, { x: 50, y: 50 }, 25)).toEqual({ x: 125, y: 50 });   // au centre : à droite
+    expect(outsideRect(rect, { x: 90, y: 50 }, 25)).toEqual({ x: 125, y: 50 });   // exits to the right, the closest
+    expect(outsideRect(rect, { x: 50, y: 5 }, 25)).toEqual({ x: 50, y: -25 });    // through the top
+    expect(outsideRect(rect, { x: 50, y: 50 }, 25)).toEqual({ x: 125, y: 50 });   // at the centre: to the right
   });
 });
 

@@ -19,9 +19,9 @@ import { trapHandle, trapMasked, maskingRegions } from "../adapter/trapped.mjs";
 import { describeTrap, trapsOfElement } from "../adapter/trap-group.mjs";
 import { objectTiles, carriesObject } from "./masked.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
-import { lockTrapEntry } from "./trap-menu.mjs";
+import { lockTrapEntries } from "./trap-menu.mjs";
 import { syncTrapParts } from "./concealed-regions.mjs";
-import { convertEntries } from "./trap-convert.mjs";
+import { toTokenEntries } from "./trap-to-token.mjs";
 import { copyEntries } from "./trap-copies.mjs";
 import { trapSourceTiles, objectImages } from "../adapter/trap-origin.mjs";
 
@@ -62,7 +62,7 @@ export async function maskTrapGroup(h, masked) {
 async function hideKept(doc, masked, extra={}) {
   const was = doc.getFlag(MODULE_ID, WAS);
   if ( masked && (was === undefined) ) await doc.update({ ...extra, hidden: true, [`flags.${MODULE_ID}.${WAS}`]: doc.hidden }, OPTIONS());
-  else if ( !masked && (was !== undefined) ) await doc.update({ ...extra, hidden: was, [`flags.${MODULE_ID}.-=${WAS}`]: null }, OPTIONS());
+  else if ( !masked && (was !== undefined) ) await doc.update({ ...extra, hidden: was, [`flags.${MODULE_ID}.${WAS}`]: new foundry.data.operators.ForcedDeletion() }, OPTIONS());
   else if ( Object.keys(extra).length ) await doc.update(extra, OPTIONS());
 }
 
@@ -118,10 +118,10 @@ export function maskTrapEntries(h) {
 }
 
 /**
- * The whole-group entries of the GM's trap menu: mask / show (lot 3a-4), lock / unlock (lot 3b), replace a trap token or go back to it
- * (lot 5d), delete the whole trap (lot 3a-3).
+ * The whole-group entries of the GM's trap menu: mask / show (lot 3a-4), lock / unlock (lot 3b), convert a zone trap into a token
+ * (TRP-154), go back to a token replaced in 0.28.0 (lot 5d), delete the whole trap (lot 3a-3).
  */
-export const trapGroupEntries = h => [...maskTrapEntries(h), lockTrapEntry(h), ...convertEntries(h), ...copyEntries(h), deleteTrapEntry(h)];
+export const trapGroupEntries = h => [...maskTrapEntries(h), ...lockTrapEntries(h), ...toTokenEntries(h), ...copyEntries(h), deleteTrapEntry(h)];
 
 export function registerTrapMask() {
   route("updateRegion", "trap: mask the whole group", onUpdateRegion);

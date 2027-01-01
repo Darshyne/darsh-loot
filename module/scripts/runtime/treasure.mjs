@@ -1,6 +1,6 @@
 /**
- * Tirage du trésor à la première fouille (SPEC §3.1, étape 2) : le MJ actif tire une fois par cadavre,
- * le résultat est mémorisé sur l'acteur (`flags.darsh-loot.rolled`, dans le delta d'un token non lié).
+ * Treasure roll on first search (SPEC §3.1, step 2): the active GM rolls once per corpse,
+ * the result is remembered on the actor (`flags.darsh-loot.rolled`, in the delta of an unlinked token).
  */
 import { MODULE_ID, setting, log } from "../shared.mjs";
 import { searchableCorpse } from "../adapter/dnd5e.mjs";
@@ -10,10 +10,10 @@ import { heldBy, keepSpecialWeapons } from "../adapter/end-loot.mjs";
 
 const ROLL_QUERY = `${MODULE_ID}.roll`;
 
-/** Tirages en cours chez le MJ, par UUID de token : deux fouilles simultanées n'en font qu'un. */
+/** Rolls in progress on the GM side, by token UUID: two simultaneous searches make only one. */
 const pending = new Map();
 
-/** Avant d'ouvrir la fenêtre : s'assurer que le cadavre a été tiré. Ne lève jamais. */
+/** Before opening the window: make sure the corpse has been rolled. Never throws. */
 export async function ensureRolled(corpse) {
   if ( !setting("autoTreasure") || !corpse.actor || isRolled(corpse.actor) ) return;
   const gm = game.users.activeGM;
@@ -26,14 +26,14 @@ export async function ensureRolled(corpse) {
   }
 }
 
-/** Chez le MJ. Un PNJ mort (fouille) ou vivant (vol à la tire, §3.3) : le trésor tiré de son vivant ne l'est pas deux fois. */
+/** On the GM side. A dead NPC (search) or a living one (pickpocketing, §3.3): the treasure rolled while alive is not rolled twice. */
 async function handleRoll({ corpse: uuid }, { user=null }={}) {
   const corpse = fromUuidSync(uuid);
   if ( !corpse?.actor || !(searchableCorpse(corpse) || livingNPC(corpse)) || isRolled(corpse.actor) ) return null;
   // Lot 3: a corpse held for the end-of-combat loot is rolled when the GM validates, not at the first search.
   if ( heldBy(corpse) ) return null;
-  // D'un joueur : seulement si le MJ a laissé le tirage automatique, et avec une créature à lui sur la scène ; le contenu ne lui est
-  // pas rendu (il le voit en ouvrant, comme tout le monde).
+  // From a player: only if the GM has left automatic rolling, and with a creature of theirs on the scene; the contents are not
+  // returned to them (they see it by opening, like everyone).
   if ( user && !user.isSelf && !user.isGM ) {
     if ( !setting("autoTreasure") || !corpse.parent?.tokens.some(t => t.actor?.testUserPermission(user, "OWNER")) ) {
       log.warn(`treasure roll query from ${user.name} refused for ${corpse.name}`);

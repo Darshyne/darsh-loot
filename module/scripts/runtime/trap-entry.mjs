@@ -1,13 +1,15 @@
 /**
  * Lot 4 (TRP-71): where the single trap window opens from. The five places that used to hold their own trap settings now hold only
- * a « Trapped » box and a « Trap… » button: the core's window of a door (wall) and of a token or prototype token, the container's
- * window (apps/trap-config.mjs, through `setTrapActions`); the « DAS · Trap » behavior's own window *is* the trap window (a sheet that
- * opens it instead of drawing itself). The core's window only ever sends the box: never the trap's other settings.
+ * a « Trapped » box and a « Trap… » button: the core's window of a door (wall) and of an actor's prototype token (what every token of
+ * that kind is born with), the container's window (apps/trap-config.mjs, through `setTrapActions`); the « DAS · Trap » behavior's own
+ * window *is* the trap window (a sheet that opens it instead of drawing itself). The core's window only ever sends the box: never the
+ * trap's other settings. TRP-167: a placed token's window has no trap box any more, and « DAS · Trap » is not offered among the
+ * behaviors to add to a region.
  */
 import { MODULE_ID, loc } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { TRAP_ZONE } from "../adapter/trap-behavior.mjs";
-import { isTrapActor, isTrapToken } from "../adapter/trapped.mjs";
+import { isTrapActor } from "../adapter/trapped.mjs";
 import { setTrapActions } from "../apps/trap-config.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
 
@@ -70,20 +72,25 @@ function onRenderWallConfig(app, html) {
   app.setPosition?.({ height: "auto" });
 }
 
-/** A placed token's or a prototype token's window, Identity tab, an NPC only (TRP-71). */
-function onRenderTokenConfig(app, html) {
+/** A prototype token's window, Identity tab, an NPC only (TRP-71): the settings every trap token of this actor is born with. */
+function onRenderPrototypeConfig(app, html) {
   if ( !game.user.isGM ) return;
   const root = (html instanceof HTMLElement) ? html : app.element;
   const tab = root?.querySelector('.tab[data-tab="identity"]');
   if ( !tab || tab.querySelector(".dlo-token-trap") ) return;
-  const prototype = app.document?.documentName !== "Token";
-  const actor = prototype ? (app.actor ?? app.document?.actor ?? app.token?.actor) : app.document.actor;
+  const actor = app.actor ?? app.document?.actor ?? app.token?.actor;
   if ( actor?.type !== "npc" ) return;
-  const raw = (prototype ? actor.prototypeToken?.flags?.[MODULE_ID]?.trap : app.document.getFlag(MODULE_ID, "trap")) ?? {};
-  const enabled = (typeof raw.enabled === "boolean") ? raw.enabled : (prototype ? isTrapActor(actor) : isTrapToken(app.document));
-  const target = prototype ? actor : app.document;
   tab.append(trapBox(root, { className: "dlo-token-trap", legend: loc("TrapEditor.Box.TokenLegend"), label: loc("TrapEditor.Box.Token"),
-    enabled, open: on => openTrapEditor(target, { enabled: on }) }));
+    enabled: isTrapActor(actor), open: on => openTrapEditor(actor, { enabled: on }) }));
+}
+
+/**
+ * TRP-167: the core's « create a region behavior » dialog does not offer « DAS · Trap »: a trap is dropped on the scene, or made from a
+ * chest or a door. The type stays registered — zone traps already placed keep playing (TRP-154).
+ */
+export function hideTrapType(app, html) {
+  const root = (html instanceof HTMLElement) ? html : app.element;
+  root?.querySelector(`select[name="type"] option[value="${TRAP_ZONE}"]`)?.remove();
 }
 
 /** At `init`: the « DAS · Trap » behavior's window, and the container window's « Trap… » button. */
@@ -95,6 +102,6 @@ export function registerTrapEntryInit() {
 
 export function registerTrapEntry() {
   route("renderWallConfig", "trapped door settings", onRenderWallConfig);
-  route("renderTokenConfig", "trap token settings", onRenderTokenConfig);
-  route("renderPrototypeTokenConfig", "trap token settings", onRenderTokenConfig);
+  route("renderPrototypeTokenConfig", "trap settings of an actor's tokens", onRenderPrototypeConfig);
+  route("renderDialogV2", "no trap among the region behaviors to add", hideTrapType);
 }

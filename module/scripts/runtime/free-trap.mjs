@@ -8,6 +8,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { askGM, freeReceiverFor, freePending } from "./take.mjs";
 import { springNow, fireNow, wentOff, trapArmed } from "./traps.mjs";
 import { trapPlaying } from "./trap-playing.mjs";
+import { victimsByHand } from "./trap-by-hand.mjs";
 import { trapHandle, anyKnown, trapMasked } from "../adapter/trapped.mjs";
 import { freeSource } from "../adapter/free-mode.mjs";
 import { resolveSource } from "../adapter/sources.mjs";
@@ -97,9 +98,10 @@ function decideQueued(h, actor, moment) {
 }
 
 /**
- * The GM's window: set the trap off (as the GM's own « Fire », with no opener: the character has no token) or leave it armed. With no
- * opener, lot 4b's targets apply (adapter/trap-targets.mjs `trapTargets`): the creatures in its effect area, or, set to « the opener
- * and their neighbours », the creatures around the container; set to « the opener alone », nobody.
+ * The GM decides: set the trap off (with no opener: the character has no token) or leave it armed. Set off, it strikes at once, as the GM's
+ * own « Set off » (TRP-172): the creatures in its effect area, or, set to « the opener and their neighbours », the creatures around the
+ * container (adapter/trap-targets.mjs `trapTargets`); set to « the opener alone », the GM's targets or the creature clicked — given up,
+ * the trap stays armed.
  */
 async function askGMToDecide(h, actor, moment) {
   const esc = text => foundry.utils.escapeHTML(String(text ?? ""));
@@ -116,7 +118,9 @@ async function askGMToDecide(h, actor, moment) {
     rejectClose: false
   });
   log.info(`trap ${h.name || h.kind}: opened in free mode by ${actor.name} with no token — the GM chose « ${choice ?? "hold"} »`);
-  return (choice === "fire") ? fireNow(h, null, { gm: true }) : false;
+  if ( choice !== "fire" ) return false;
+  const targets = await victimsByHand(h);
+  return (targets === null) ? false : fireNow(h, null, { gm: true, choice: { targets } });
 }
 
 /** At the GM: a player opens this trapped container in free mode. The GM checks free mode, the container and the opener itself. */

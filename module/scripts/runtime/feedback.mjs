@@ -1,29 +1,29 @@
 /**
- * Retours d'action (règles DAS du 2026-10-27) : chaque geste donne un retour **visuel** et **sonore**, et rien de ce qui suit un jet
- * n'apparaît avant la fin des dés 3D (adapter/dice.mjs).
- *  - `channel` : un geste qui prend du temps (désamorcer…) — la minuterie du moteur au-dessus du token, vue de tous (repli : barre de
- *    progression chez le joueur), un ping autour du token et un bruit d'outils entendus de tous ; un déplacement l'interrompt.
- *  - `feedbackCard` : l'issue, chez le MJ actif — une carte de chat publique marquée `flags.darsh-loot.feedback`, un son diffusé à tous.
- *    À la création de la carte, **chaque** client dessine le texte flottant au-dessus du token (moteur, `dnd5e-combat.notice`) : le hook
- *    du moteur est local, la carte le fait voir partout.
+ * Action feedback (DAS rules of 2026-10-27): each gesture gives **visual** and **sound** feedback, and nothing that follows a roll
+ * appears before the end of the 3D dice (adapter/dice.mjs).
+ *  - `channel`: a gesture that takes time (disarming…) — the engine's timer above the token, seen by everyone (fallback: progress
+ *    bar on the player's side), a ping around the token and a tool noise heard by everyone; a movement interrupts it.
+ *  - `feedbackCard`: the outcome, on the active GM's side — a public chat card marked `flags.darsh-loot.feedback`, a sound played to everyone.
+ *    When the card is created, **each** client draws the floating text above the token (engine, `dnd5e-combat.notice`): the engine's
+ *    hook is local, the card makes it seen everywhere.
  */
 
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { engineNotice, engineTimer } from "../adapter/engine.mjs";
 import { route } from "./router.mjs";
 
-/** Sons du cœur de Foundry (public/sounds/doors/metal), présents sur toute installation. */
+/** Foundry core sounds (public/sounds/doors/metal), present on every installation. */
 export const SOUNDS = Object.freeze({
   tools: "sounds/doors/metal/test.ogg",
   success: "sounds/doors/metal/unlock.ogg",
   failure: "sounds/doors/metal/lock.ogg",
-  // 2026-10-28 : quelque chose de caché est trouvé (porte secrète, piège, cachette), en fouillant ou en passant.
+  // 2026-10-28: something hidden is found (secret door, trap, hiding place), by searching or in passing.
   discover: "sounds/notify.wav",
-  // 2026-10-28 : fouiller (un cadavre, les environs) — le bruissement ; prendre un objet — les pièces.
+  // 2026-10-28: searching (a corpse, the surroundings) — the rustle; taking an object — the coins.
   rummage: `modules/${MODULE_ID}/assets/sounds/drop-soft.mp3`,
   coins: `modules/${MODULE_ID}/assets/sounds/drop-coins.mp3`,
-  // 2026-11-05 (étape 13, règle DAS : toute action a un retour sonore) : se servir d'une zone, actionner un levier, un mécanisme
-  // qui allume ou éteint, ouvrir un document.
+  // 2026-11-05 (step 13, DAS rule: every action has sound feedback): using an area, operating a lever, a mechanism
+  // that lights or puts out, opening a document.
   use: "sounds/doors/industrial/unlock.ogg",
   lever: "sounds/doors/industrial/lock.ogg",
   click: "sounds/lock.wav",
@@ -33,16 +33,16 @@ export const SOUNDS = Object.freeze({
   xp: "sounds/combat/epic-next-horn.ogg"
 });
 
-/** Une carte plus vieille que ça (chargement du journal) ne refait pas son texte flottant. */
+/** A card older than this (chat log loading) does not redo its floating text. */
 const FRESH_MS = 10000;
 
-/** Joue un son chez tout le monde (`AudioHelper.play`, `socketOptions` true = diffusé). */
+/** Plays a sound for everyone (`AudioHelper.play`, `socketOptions` true = broadcast). */
 export function playForAll(src, volume=0.8) {
   if ( !src ) return;
   foundry.audio.AudioHelper.play({ src, volume, loop: false }, true).catch?.(() => {});
 }
 
-/** Un ping « pulse » autour du token, vu de tous (`canvas.ping` le diffuse, client/canvas/board.mjs). */
+/** A "pulse" ping around the token, seen by everyone (`canvas.ping` broadcasts it, client/canvas/board.mjs). */
 function pingAt(token) {
   const placeable = token?.object;
   if ( !placeable || !canvas.ready ) return;
@@ -51,15 +51,15 @@ function pingAt(token) {
 }
 
 /**
- * Un geste de `seconds` secondes réelles pour ce token (TokenDocument) : minuterie au-dessus du token intitulée `timerLabel` (repli : barre
- * de progression intitulée `label` chez ce joueur), ping
- * et bruit d'outils toutes les 2,5 s chez tous. Rend false si le token a bougé (interrompu), true sinon (ou s'il n'y a rien à attendre).
+ * A gesture of `seconds` real seconds for this token (TokenDocument): timer above the token titled `timerLabel` (fallback: progress
+ * bar titled `label` for that player), ping
+ * and tool noise every 2.5 s for everyone. Returns false if the token moved (interrupted), true otherwise (or if there is nothing to wait for).
  */
 export async function channel(token, { seconds=0, label="", timerLabel=label, sound=SOUNDS.tools }={}) {
   if ( !token || !(seconds > 0) ) return true;
   const start = { x: token._source.x, y: token._source.y, elevation: token._source.elevation };
   const moved = () => !token.parent || (token._source.x !== start.x) || (token._source.y !== start.y) || (token._source.elevation !== start.elevation);
-  // 2026-10-28 : la minuterie au-dessus du token, vue de toute la table ; la barre de notification seulement sans elle.
+  // 2026-10-28: the timer above the token, seen by the whole table; the notification bar only without it.
   const timer = engineTimer(token, { seconds, label: timerLabel });
   const bar = timer ? null : ui.notifications.info(label, { progress: true });
   const began = Date.now();
@@ -80,18 +80,18 @@ export async function channel(token, { seconds=0, label="", timerLabel=label, so
 }
 
 /**
- * Chez le MJ actif : la carte publique d'une issue, son texte flottant chez tous (à sa création) et son son.
+ * On the active GM's side: the public card of an outcome, its floating text for everyone (on creation) and its sound.
  * @param {TokenDocument} token
- * @param {string} text            Texte de la carte et du texte flottant (déjà traduit, sans HTML).
- * @param {{kind?: string, icon?: string, sound?: string|null, float?: string}} [options]  `kind` : gain / refused…
+ * @param {string} text            Text of the card and the floating text (already translated, without HTML).
+ * @param {{kind?: string, icon?: string, sound?: string|null, float?: string}} [options]  `kind`: gain / refused…
  *   `flags` (lot 1): more `flags.darsh-loot.*` for the card (what each client animates: the coins of a share).
  */
 export async function feedbackCard(token, text, { kind="gain", icon="fa-solid fa-screwdriver-wrench", sound=null, float=text, ping=false,
   also=[], flags={} }={}) {
   if ( !token || !text ) return null;
   if ( sound ) playForAll(sound);
-  // 0.21.0 (issue #5) : `ping` — un ping vu de tous autour de chaque token nommé ; `also` — d'autres textes flottants
-  // (`{ token, text, kind }`), dessinés chez tous avec celui de la carte (la victime d'un vol raté).
+  // 0.21.0 (issue #5): `ping` — a ping seen by everyone around each named token; `also` — other floating texts
+  // (`{ token, text, kind }`), drawn for everyone with the card's (the victim of a failed theft).
   const others = also.filter(o => o?.token && o.text);
   if ( ping ) for ( const t of [token, ...others.map(o => o.token)] ) pingAt(t);
   // Lot 6: a character with no token (free mode) gets the card and the sound, nothing floats over it.

@@ -143,3 +143,25 @@ describe("defect 6: a spotted trap the GM put out of play offers no « Disarm th
     expect(disarmOffered(h)).toBe(false);
   });
 });
+
+describe("experimental (unfolded stack): a trap away from its trigger is declared as an area", () => {
+  const declaredAt = async point => {
+    const scene = await world();
+    const plate = put(scene, "Region", { _id: "plate", name: "plate", viewed: true, elevation: { bottom: 0 }, shapes: square(6000, 5000) });
+    put(scene, "Region", { _id: "blast", name: "blast", viewed: true, elevation: { bottom: 0 }, shapes: square(5000, 5000),
+      behaviors: [{ _id: "trap", type: `${DAS}.trap`, name: "Blast", system: { armed: true, triggerRegion: plate.uuid, hidden: { enabled: true, found: true } } }] });
+    Object.assign(canvas, { scene });
+    game.user.isGM = true;
+    const targets = [];
+    onPointTargets(targets, { token: null, point });
+    return targets.filter(t => t.id.endsWith("#trap")).map(t => ({ name: t.name, area: t.area }));
+  };
+
+  it("in its zone of effect, away from its trigger: `area` — the Core's unfolded stack gives it no chip", async () => {
+    expect(await declaredAt({ x: 5050, y: 5050 })).toEqual([{ name: "Blast", area: true }]);
+  });
+
+  it("opposite: on its trigger it is a thing standing there", async () => {
+    expect(await declaredAt({ x: 6050, y: 5050 })).toEqual([{ name: "Blast", area: false }]);
+  });
+});

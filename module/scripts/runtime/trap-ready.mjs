@@ -8,7 +8,7 @@
 import { MODULE_ID, loc, log, sentence } from "../shared.mjs";
 import { askGM } from "./take.mjs";
 import { tellGMs } from "./feedback.mjs";
-import { worldCopyOf, makeWorldCopy, canPlay } from "../adapter/trap-actor.mjs";
+import { worldCopyOf, makeWorldCopy, canPlay, playedActor } from "../adapter/trap-actor.mjs";
 import { trapLevelOf } from "../adapter/dnd5e.mjs";
 import { pickTier, targetsLevel } from "../core/traps.mjs";
 
@@ -26,21 +26,30 @@ async function actorOf(uuid) {
 }
 
 /** At the active GM: the world copy of this compendium trap actor. */
-async function handleCopy({ uuid }, { user }) {
+async function handleCopy({ uuid, toPlace=false }, { user }) {
   if ( !user.isGM ) throw new Error(loc("TrapCreate.GmOnly"));
   const actor = await actorOf(uuid);
-  if ( !actor?.pack || !canPlay(actor) ) throw new Error(loc("TrapReady.gone"));
+  if ( !actor?.pack || (!toPlace && !canPlay(actor)) ) throw new Error(loc("TrapReady.gone"));
   return { uuid: (await makeWorldCopy(actor)).uuid };
 }
 
 /** The actor that plays: a world actor as it is, a compendium one through its copy (dnd5e uses nothing from a compendium). */
 async function playable(uuid) {
-  if ( !uuid.startsWith("Compendium.") ) return actorOf(uuid);
-  const copy = worldCopyOf(uuid);   // first: its compendium may be gone since (module turned off)
-  if ( copy ) return copy;
-  const actor = await actorOf(uuid);
-  if ( !canPlay(actor) ) return actor;   // nothing to play: said so (« empty »), not copied
+  const actor = await playedActor(uuid);   // the trap window shows this one's values (TRP-180)
+  if ( !actor?.pack || !canPlay(actor) ) return actor;   // nothing to play: said so (« empty »), not copied
   const made = await askGM(COPY_QUERY, handleCopy, { uuid });
+  return made ? actorOf(made.uuid) : null;
+}
+
+/**
+ * TRP-142: the world actor whose token is placed for this trap — itself, or its one world copy, even with nothing to play (the GM may
+ * place a trap they narrate).
+ */
+export async function placeableActor(uuid) {
+  if ( !uuid?.startsWith("Compendium.") ) return actorOf(uuid);
+  const copy = await worldCopyOf(uuid);
+  if ( copy ) return copy;
+  const made = await askGM(COPY_QUERY, handleCopy, { uuid, toPlace: true });
   return made ? actorOf(made.uuid) : null;
 }
 

@@ -1,13 +1,13 @@
 /**
- * Échange entre joueurs (SPEC §3.6, étape 7) — état pur, testé par tests/trade.test.mjs. L'état vit chez le MJ actif, qui
- * le relaie aux deux joueurs ; chacun ne modifie que son côté (« a » : celui qui propose, « b » : l'autre).
+ * Trade between players (SPEC §3.6, step 7) — pure state, tested by tests/trade.test.mjs. The state lives with the active GM, who
+ * relays it to both players; each only modifies their side ("a": the one proposing, "b": the other).
  *
- * Règle : toute modification d'une offre retire les deux validations (on ne valide que ce qu'on a vu) ; l'échange se
- * fait quand les deux côtés ont validé.
+ * Rule: any change to an offer removes both validations (one only validates what one has seen); the trade
+ * happens when both sides have validated.
  */
 import { COINS, PHYSICAL_TYPES } from "./loot.mjs";
 
-/** Un échange neuf entre deux personnages. */
+/** A new trade between two characters. */
 export function newTrade({ id, a, b }) {
   const side = s => ({ actor: s.actor, name: s.name, user: s.user ?? null, items: [], coins: {}, accepted: false });
   // `rev`: the revision of the offers, raised at each change (lot 0, defect 11) — an agreement names the revision it agrees to.
@@ -30,10 +30,10 @@ export function staleTrades(trades, now, maxIdle=TRADE_MAX_IDLE_MS) {
   return [...trades].filter(t => (now - (t.touched ?? now)) > maxIdle).map(t => t.id);
 }
 
-/** L'autre côté. */
+/** The other side. */
 export const other = side => (side === "a" ? "b" : "a");
 
-/** Des pièces propres : entiers positifs seulement, dans les monnaies connues. */
+/** Clean coins: positive integers only, in the known currencies. */
 export function cleanCoins(coins={}) {
   const out = {};
   for ( const key of COINS ) {
@@ -44,8 +44,8 @@ export function cleanCoins(coins={}) {
 }
 
 /**
- * Remplace l'offre d'un côté (objets `{ id, quantity }`, pièces) : les deux validations tombent.
- * Un objet en double est fusionné ; une quantité nulle le retire.
+ * Replaces one side's offer (objects `{ id, quantity }`, coins): both validations drop.
+ * A duplicate object is merged; a zero quantity removes it.
  */
 export function setOffer(trade, side, { items=[], coins={} }={}) {
   const merged = new Map();
@@ -63,17 +63,17 @@ export function setOffer(trade, side, { items=[], coins={} }={}) {
   };
 }
 
-/** Un côté valide l'échange tel qu'il est. */
+/** One side validates the trade as it is. */
 export function accept(trade, side) {
   return { ...trade, [side]: { ...trade[side], accepted: true } };
 }
 
-/** Un côté retire sa validation. */
+/** One side withdraws its validation. */
 export function unaccept(trade, side) {
   return { ...trade, [side]: { ...trade[side], accepted: false } };
 }
 
-/** Les deux ont validé, et il y a quelque chose à échanger. */
+/** Both have validated, and there is something to trade. */
 export function ready(trade) {
   const something = s => (s.items.length > 0) || (Object.keys(s.coins).length > 0);
   return !trade.done && !trade.cancelled && trade.a.accepted && trade.b.accepted && (something(trade.a) || something(trade.b));
@@ -114,8 +114,8 @@ export function withoutContained(items, containerOf={}) {
 }
 
 /**
- * Ce qu'un côté peut vraiment donner, confronté à ce qu'il possède : quantités plafonnées, objets disparus retirés,
- * pièces plafonnées à la bourse. `owned` : `{ [id]: quantity }` ; `purse` : sa bourse.
+ * What a side can really give, checked against what it owns: quantities capped, vanished objects removed,
+ * coins capped at the purse. `owned`: `{ [id]: quantity }`; `purse`: its purse.
  * @returns {{ items: {id: string, quantity: number}[], coins: object, changed: boolean }}
  */
 export function clampOffer(offer, owned, purse) {

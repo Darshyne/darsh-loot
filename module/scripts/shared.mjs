@@ -1,5 +1,5 @@
 /**
- * Ce que toutes les couches (hors core/) partagent : identifiant, journal, traductions, réglages.
+ * What all layers (outside core/) share: identifier, log, translations, settings.
  */
 import { feetToSceneUnits } from "./core/units.mjs";
 
@@ -11,7 +11,7 @@ export const log = {
   error: (...args) => console.error(`${MODULE_ID} |`, ...args)
 };
 
-/** Texte traduit de la clé `DLO.<key>`. */
+/** Translated text of the key `DLO.<key>`. */
 export function loc(key, data) {
   const full = `DLO.${key}`;
   return data ? game.i18n.format(full, data) : game.i18n.localize(full);
@@ -25,8 +25,8 @@ export function setting(key) {
 }
 
 /**
- * Un réglage de distance (`reach`, `searchRadius`), écrit en pieds, dans l'unité de cette scène (scène affichée par défaut) :
- * 5 ft = 1,5 m sur une scène en mètres (issue darsh-loot#1).
+ * A distance setting (`reach`, `searchRadius`), written in feet, in this scene's unit (viewed scene by default):
+ * 5 ft = 1.5 m on a scene in metres (issue darsh-loot#1).
  */
 export function sceneSetting(key, scene=canvas?.scene) {
   return feetToSceneUnits(Number(setting(key)) || 0, scene?.grid?.units);

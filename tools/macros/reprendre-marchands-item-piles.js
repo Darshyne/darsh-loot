@@ -1,17 +1,17 @@
 /**
- * Macro de MJ (darsh-loot ≥ 0.13.0) : reprend tous les marchands d'Item Piles du monde — étape 9 du SPEC.
+ * GM macro (darsh-loot ≥ 0.13.0): takes over all the world's Item Piles merchants — step 9 of the SPEC.
  *
- * Pour chaque PNJ marchand d'Item Piles : ses réglages deviennent ceux de darsh-loot (coefficients, tables de réassort,
- * présentation, caisse finie ou non), les drapeaux « caché » / « pas à vendre » de ses objets sont repris, et son stock
- * présent devient la référence du réassort. Les drapeaux d'Item Piles restent en place : rien n'est perdu, et un marchand
- * déjà repris n'est pas refait. Deux choix : « Rapport » (n'écrit rien, dit ce qui serait repris) ou « Reprendre ». Le bilan
- * est chuchoté au MJ.
+ * For each Item Piles merchant NPC: their settings become darsh-loot's (coefficients, restock tables,
+ * presentation, finite till or not), the « caché » / « pas à vendre » flags of their objects are taken over, and their present
+ * stock becomes the restock reference. The Item Piles flags stay in place: nothing is lost, and a merchant
+ * already taken over is not redone. Two choices: « Rapport » (writes nothing, says what would be taken over) or « Reprendre ». The report
+ * is whispered to the GM.
  *
- * À lancer une fois, Item Piles encore installé ou non (ses drapeaux suffisent). Ensuite, désactiver Item Piles : tant
- * qu'il est actif, ses propres fenêtres s'ouvrent aussi sur ces marchands.
+ * To run once, with Item Piles still installed or not (its flags are enough). Then disable Item Piles: as long as
+ * it is active, its own windows also open on these merchants.
  *
- * Textes : clés `DLO.Macro.ConvertItemPiles.*` des fichiers de langue du module (chargés tant que le module est actif ; sans
- * lui, seul le message qui le réclame s'affiche, en anglais).
+ * Texts: `DLO.Macro.ConvertItemPiles.*` keys of the module's language files (loaded as long as the module is active; without
+ * it, only the message asking for it shows, in English).
  */
 const L = (key, data) => data ? game.i18n.format(key, data) : game.i18n.localize(key);
 const api = game.modules.get("darsh-loot")?.api;

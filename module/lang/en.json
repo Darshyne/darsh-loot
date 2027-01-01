@@ -123,10 +123,6 @@
         "Name": "Disarm duration",
         "Hint": "Real seconds that « Disarm the trap » takes before the roll: a progress bar for the player, a ping and a tool noise around the token; moving interrupts it (0: at once)."
       },
-      "AdvancedTraps": {
-        "Name": "Advanced trap mode",
-        "Hint": "Out of combat, a trap that goes off stops movement, pauses the game (next setting) and starts a combat with the scene's player characters (player characters Surprised if nobody had spotted it); the trap acts at its own initiative (20 by default). In combat, initiative isn't rerolled. Either way, no automatic roll: the GM gives each creature in the area Advantage or Disadvantage, then launches the trap. Off: the trap strikes at once."
-      },
       "TrapImmunities": {
         "Name": "Traps: object immunities",
         "Hint": "A placed trap token gets the immunities of an object (Dungeon Master's Guide): Poison and Psychic damage, and the conditions an object can't have (all but Invisible). Existing ones stay; nothing is removed if you uncheck this."
@@ -134,10 +130,6 @@
       "ObjectSize": {
         "Name": "Size of placed objects (%)",
         "Hint": "Chests, piles and traps placed by the module are drawn at most at this share of their squares, to leave some room around them. Display only: the search or trigger area keeps its squares. Map tiles turned into a zone are not changed."
-      },
-      "TrapPause": {
-        "Name": "Pause when a trap goes off",
-        "Hint": "Advanced trap mode, out of combat: the game pauses when a trap goes off. Off: no pause, only movement stops, and the trap's combat starts."
       },
       "Pickpocket": {
         "Name": "Pickpocketing",
@@ -178,6 +170,10 @@
         "Hint": "When something to discover is found (passive Perception or a search), a ping on the scene shows where it is. The GM always sees it.",
         "Finder": "Only the players of the character who found it",
         "Table": "The whole table"
+      },
+      "TrapPieceColors": {
+        "Name": "Trap piece colours (GM)",
+        "Hint": "On the scene, the GM sees each piece of a trap in the colour the trap window gives it: the trigger in red, the origin in purple, the effect area in orange. Every piece of every trap is always drawn, in combat too. The line tells the state: full for a piece the players see, dashed for a piece they do not see yet, dashed and pale for a trap out of play. Of a disarmed trap, only the trigger stays drawn, as a thin pale line. Nothing changes for players: they still see spotted traps in red. Unchecked, the GM gets the red and mauve outline back. A setting of this computer."
       },
       "TrapArea": {
         "Name": "Traps: effect area of a new trap",
@@ -351,7 +347,6 @@
       "InCombat": "Not during combat.",
       "AlreadyTried": "You already tried for that.",
       "Impossible": "That cannot be stolen.",
-      "Success": "Got it, unnoticed.",
       "SuccessWhat": "Got it, unnoticed: {what}.",
       "Caught": "{name} caught you!",
       "StolenFrom": "Stolen from {name}",
@@ -704,10 +699,7 @@
       "Rectangle": "Zone \"{name}\" ({type}) created on the tile rectangle: the image cannot be read.",
       "Hidden": "To discover",
       "Skill": "Skill",
-      "Dc": "Detection DC",
-      "Actor": "Trap actor",
-      "Activity": "Activity",
-      "FirstActivity": "By the targets' level"
+      "Dc": "Detection DC"
     },
     "Hidden": {
       "FIELDS": {
@@ -748,7 +740,38 @@
       "SearchTraps": "Search for traps",
       "SearchingTraps": "{name} searches {object} for traps.",
       "NothingOn": "You notice nothing unusual on {name}.",
-      "SilentRoll": "{name} searches, {skill}: {total}. The players do not see this roll.",
+      "RollCard": "Search roll",
+      "Report": {
+        "Title": "{name} searches the surroundings (rolls hidden from the players)",
+        "TitleAimed": "{name} searches {object} for traps (rolls hidden from the players)",
+        "Roll": "{skill}: {total}",
+        "RollAdded": "{skill}: {total} (without the addition: {before})",
+        "Added": {
+          "die": "Die added to every roll: {die} ({formula}), +{total}",
+          "reroll": "Added to every roll: {die}, d20 rerolled, better result kept",
+          "set": "Added to every roll: {die}, d20 replaced by {total}"
+        },
+        "Thing": "{thing}, {skill} DC {dc}: {outcome}",
+        "Named": "{kind} \"{name}\"",
+        "None": "Nothing hidden within reach.",
+        "NoneAimed": "No hidden trap there.",
+        "Outcome": {
+          "found": "found",
+          "missed": "missed",
+          "tried": "already tried, not judged again"
+        },
+        "Kind": {
+          "Cache": "Hidden cache",
+          "Mechanism": "Mechanism",
+          "Passage": "Passage",
+          "Inscription": "Inscription",
+          "SecretDoor": "Secret door",
+          "Trap": "Trap",
+          "TrapDoor": "Trap on a door",
+          "TrapSource": "Origin of the trap",
+          "Something": "Hidden object"
+        }
+      },
       "Interrupted": "{name} moved: search interrupted.",
       "Nothing": "You notice nothing special.",
       "Found": {
@@ -828,6 +851,10 @@
             "label": "Source",
             "hint": "A region or a tile of the scene, picked on the map. Empty: the trigger itself. Once spotted, the effect area shows too."
           },
+          "likeTrigger": {
+            "label": "Same as the trigger",
+            "hint": "Ticked: the origin is hidden and found together with the trigger. Unticked: it has a detection of its own."
+          },
           "hidden": {
             "label": "Hidden source",
             "enabled": {
@@ -862,7 +889,7 @@
         },
         "initiative": {
           "label": "Initiative",
-          "hint": "Its place in the initiative in advanced trap mode: 20 by default, lower for a slow trap (a descending ceiling)."
+          "hint": "The trap's place in the initiative. Used by a trap token that acts each round."
         },
         "armed": {
           "label": "Armed",
@@ -956,20 +983,6 @@
           "hint": "The DAS · Trap behavior this region sets off."
         }
       }
-    },
-    "TrapWindow": {
-      "Title": "Trap: {name}",
-      "HintSave": "The trap strikes. For each creature in its area, favour their saving throw (Advantage) or not (Disadvantage) according to how the players played it, or remove them; then launch it.",
-      "HintAttack": "The trap strikes. For each creature in its area, favour them (the trap's attack roll against them has Disadvantage) or not (Advantage) according to how the players played it, or remove them; then launch it.",
-      "Nobody": "Nobody is in the effect area any more.",
-      "Advantage": "Advantage",
-      "Normal": "Normal",
-      "Disadvantage": "Disadvantage",
-      "Tier": "Level tier",
-      "Fire": "Launch the trap",
-      "Cancel": "Cancel the trap",
-      "Surprised": "Surprised",
-      "SurprisedHint": "Caught off guard: nobody had spotted the trap (Disadvantage on Initiative). Keep it in mind for their save."
     },
     "Pack": {
       "Outils": "DAS · Loot & Trade · GM tools"
@@ -1086,7 +1099,7 @@
           },
           "initiative": {
             "label": "Initiative",
-            "hint": "Its place in the initiative in advanced trap mode (20 by default)."
+            "hint": "The trap's place in the initiative. Used by a trap token that acts each round."
           },
           "source": {
             "label": "Source",
@@ -1175,12 +1188,14 @@
       "Nothing": "Nothing to pick there.",
       "PromptDoor": "Click a door on the map (right-click or Escape: cancel).",
       "PromptLight": "Click a light on the map (right-click or Escape: cancel).",
-      "PromptTrap": "Click a trap's region or a trap token on the map (right-click or Escape: cancel)."
+      "PromptTrap": "Click a trap's region or a trap token on the map (right-click or Escape: cancel).",
+      "PromptVictim": "Click the creature that is hit (right click or Escape: give up, the trap stays armed).",
+      "NoCreature": "No creature here: click the creature that is hit."
     },
     "ContainerMenu": {
       "Reveal": "To discover: mark as found",
       "Conceal": "Set back to « To discover »",
-      "Hide": "Disable (out of play)",
+      "Hide": "Put out of play",
       "Show": "Put back in play",
       "Lock": "Lock the container",
       "Unlock": "Unlock the container (GM)",
@@ -1208,6 +1223,21 @@
     "TrapMask": {
       "AlsoOut": "Also disabled (out of play), through an element they share with it: {names}."
     },
+    "TrapAttack": {
+      "Layout": "The attack's own area",
+      "Card": "The attack's own area",
+      "Hint": "Laid from the token when the trap goes off, as the attack defines it and as far as the walls: every creature inside is hit, whoever set the trap off. Before that, players see only the trigger.",
+      "NoArea": "This trap's attack has no area: only the creature that sets it off is hit.",
+      "Aim": {
+        "Label": "Aim",
+        "triggerer": "At whoever sets it off",
+        "fixed": "In a fixed direction",
+        "Orient": "Orient the shot…",
+        "Banner": "{name}: the attack's area follows the mouse — left click to fix the direction of the shot (right click or Escape to give up).",
+        "Release": "Aim at whoever sets it off",
+        "Mark": "The arrow at the edge of the token shows the direction, to the GM only. The area shows while the mouse is over the token."
+      }
+    },
     "TrapReady": {
       "Title": "{name}: the trap went off, but it has nothing to launch. Nothing was rolled.",
       "none": "No trap is chosen. If you describe its effect yourself, there is nothing to do. Otherwise, open its settings and answer “Which trap?”.",
@@ -1216,19 +1246,20 @@
     },
     "TrapMenu": {
       "Fire": "Set off the trap",
-      "Reset": "Reset the trap",
-      "ResetDone": "{name}: reset (armed, hidden again).",
-      "GmDisarm": "Disarm (GM, no roll)",
+      "Reset": "Rearm the trap",
+      "ResetDone": "{name}: rearmed, hidden again.",
+      "GmDisarm": "Disarm without a roll",
       "Reveal": "Mark the trap as found",
       "Conceal": "Hide the trap (stays active)",
       "Configure": "Trap settings",
       "ConfigureNoTrap": "Trap settings (out of play: no trap chosen)",
       "Release": "Its trap is over: let the container open",
       "ReleaseDoor": "Its trap is over: let the door open",
-      "Lock": "Lock the trap elements",
-      "Unlock": "Unlock the trap elements",
-      "LockDone": "{name}: locked — its elements (trigger, effect area, origin) move together.",
-      "UnlockDone": "{name}: unlocked — each element moves alone."
+      "Lock": "Group the trap's elements",
+      "Unlock": "Ungroup the trap's elements",
+      "LockDone": "{name}: grouped — its elements move together.",
+      "UnlockDone": "{name}: ungrouped — each element moves alone.",
+      "FireTip": "Alt + click: Advantage on the trap's attack roll. Ctrl + click: Disadvantage."
     },
     "TrapDelete": {
       "Menu": "Delete the trap",
@@ -1276,42 +1307,13 @@
         "Deleted": "deleted: {type}"
       }
     },
-    "TrapNotice": {
-      "Title": "Traps placed as tokens",
-      "Count": "Trap tokens in this world: {count}.",
-      "Scene": "{name}: {count}",
-      "Works": "They work as before. You have nothing to do, and nothing is changed without you.",
-      "Where": "If you prefer a zone trap, you can replace a token: open the token's configuration, Identity tab, “Trap…” button, then “Replace this token with a zone trap…”. The same entry is in the token's right-click menu.",
-      "Copies": "Tokens already replaced, with a copy kept. “Back to the trap token” and “Forget the old token” are in the zone trap's menu:",
-      "Copy": "{name} (scene “{scene}”)"
-    },
     "TrapConvert": {
-      "Menu": "Replace this token with a zone trap…",
-      "Title": "Replace this token with a zone trap?",
-      "Yes": "Replace",
       "Cancel": "Cancel",
-      "Text": "The token “{name}” will be removed from the scene and replaced by a zone trap, with its image. Its settings, its state, its trigger and its effect area are kept. Its actor is not deleted. A copy of the token stays in the scene: “Back to the trap token” puts it back.",
-      "NotCarriedTitle": "Not kept:",
-      "NotCarried": {
-        "actor": "What was changed on this token's own sheet only (items, effects, statistics): the zone trap uses the world actor.",
-        "activity": "The activity chosen for the trap: the world actor does not have it. The choice becomes automatic.",
-        "picture": "The token's picture: the trap's origin is another element of the scene.",
-        "shownByHand": "The token shown by hand: the trap has not been spotted, so its image will be hidden from players.",
-        "ring": "The token's dynamic ring."
-      },
       "InCombat": "A combat is under way on this scene.",
-      "LeavesInitiative": "This token is in the initiative: it will leave it, and the zone trap will not take its place there.",
-      "LosesTurn": "If this trap is still waiting for its turn in the initiative, that turn will be lost.",
       "WindowOpen": "This trap was just created and its window is still open. Save it or cancel it first.",
       "Unsaved": "Its settings window holds changes that are not saved: they will be lost. To keep them, cancel, save, then try again.",
       "WindowLost": "Another GM removed or replaced the trap “{name}”. Its settings window was closed: the changes you had not saved are lost.",
-      "BoxLegend": "Zone trap",
-      "BoxHint": "The token is removed and a zone trap takes its place, with the same settings. You are asked first, and you can go back to the token.",
-      "NotATrap": "This token is not a trap.",
-      "NoRegion": "The region of this trap token is missing: move the token by one square, then try again.",
-      "NoActor": "This token has no actor in the world any more: the zone trap would have nothing to use.",
       "Attached": "The region “{region}” is attached to a token. Detach it or delete it yourself first, in its settings, then try again. Careful: once detached from a hidden token, a region is active and visible again.",
-      "Shared": "“{element}” is an element of this trap, and “{user}” uses it too. Give one of them another element first, then try again.",
       "BackShared": "“{element}” belongs to the old trap token, and “{user}” now uses it. Give “{user}” another element first, then try again; or forget the old token.",
       "Vetoed": "Another module refused one of the changes.",
       "NoCopy": "No usable copy of the trap token is left.",
@@ -1321,11 +1323,6 @@
       "BackNoLevel": "The level where the token “{name}” or an element of its trap stood was deleted: there is no place left to put it back.",
       "Unchanged": "Nothing was changed.",
       "ZoneTookOver": "Its replacement had been cut short: the zone trap has been switched on and takes its place for good.",
-      "Label": "Replace the trap token “{name}” with a zone trap",
-      "DidCopy": "copy of the token",
-      "DidZone": "zone trap, switched off",
-      "DidToken": "token removed",
-      "Done": "“{name}” is now a zone trap. “Back to the trap token” is in its menu.",
       "BackMenu": "Back to the trap token",
       "BackMenuOf": "Back to the trap token “{name}”",
       "BackTitle": "Back to the trap token?",
@@ -1364,13 +1361,60 @@
         "NotRepaired": "“{name}” (scene “{scene}”): the token could not be put back. Check this trap; it will be tried again when the world is next loaded."
       }
     },
+    "TrapToToken": {
+      "Menu": "Convert into a trap token…",
+      "Title": "Convert into a trap token?",
+      "Yes": "Convert",
+      "Text": "The zone trap “{name}” becomes a trap token. Its settings, its state, its two detections, its trigger and its effect area are kept.",
+      "Picture": {
+        "token": "Its picture becomes the token, in the same place.",
+        "stays": "Its origin stays on the scene. The token is placed in the middle of the trigger, with no image for the players.",
+        "none": "This trap has no picture: the token is placed in the middle of the trigger, with no image for the players."
+      },
+      "Copy": "A copy of the zone trap stays in the scene: “Back to the zone trap”, in the token's menu, puts it back.",
+      "BoxLegend": "Trap token",
+      "BoxHint": "The same trap with the same settings, carried by a token. A question comes first, and going back to the zone trap stays possible.",
+      "NotAZone": "This is not a zone trap.",
+      "Click": "This trap goes off on a click (lever, button). A trap token only goes off when a creature enters: that setting would be lost.",
+      "NoTrap": "No trap is chosen in its settings: the token would have no actor.",
+      "ActorGone": "This trap's actor no longer exists. Choose another trap in its settings, then try again.",
+      "OldCopy": "The copy of its former token is still kept. Go back to that token or forget it first, in the trap's menu.",
+      "Label": "Convert “{name}” into a trap token",
+      "DidCopy": "copy of the zone trap",
+      "DidZone": "zone trap put back",
+      "DidLevers": "levers",
+      "Done": "“{name}” is now a trap token. “Back to the zone trap” is in its menu.",
+      "BackMenu": "Back to the zone trap…",
+      "BackTitle": "Back to the zone trap?",
+      "BackYes": "Go back",
+      "BackText": "The token “{name}” will be removed and the zone trap put back as it was on the day of the conversion. Everything changed on the token since then is lost.",
+      "BackLabel": "Go back to the zone trap “{name}”",
+      "BackDone": "The zone trap “{name}” is back.",
+      "BackNoLevel": "The level where the zone trap “{name}” or one of its elements stood was deleted: there is no place left to put it back.",
+      "ForgetMenu": "Forget the old zone trap",
+      "ForgetTitle": "Forget the old zone trap?",
+      "ForgetYes": "Forget",
+      "ForgetText": "The copy of the zone trap “{name}” will be erased: going back will no longer be possible. The token does not change.",
+      "ForgetDone": "The copy of the zone trap “{name}” is erased.",
+      "NoCopy": "No copy of the old zone trap is left.",
+      "Unreadable": "The copy of the old zone trap cannot be read.",
+      "UnderWay": "Another GM is converting this trap.",
+      "RepairedToken": "The conversion of the trap “{name}” (scene “{scene}”) had been cut short by a reload. It is finished: the token works.",
+      "RepairedZone": "The way back to the zone trap “{name}” (scene “{scene}”) had been cut short by a reload. It is finished: the zone trap works.",
+      "NotRepaired": "The conversion of the trap “{name}” (scene “{scene}”) was cut short by a reload and could not be finished. Check this trap; it will be tried again when the world is next loaded."
+    },
     "TrapCreate": {
       "Label": "Create the trap « {name} »",
+      "LabelHazard": "Create the hazard « {name} »",
       "DefaultName": "Trap",
+      "DefaultHazard": "Hazard",
       "TriggerName": "{name} — trigger",
       "EffectName": "{name} — effect area",
+      "SourceName": "{name} — origin",
       "DidOrigin": "origin image created",
-      "DidRegions": "trigger and effect area created",
+      "DidRegions": "trigger, origin and effect area created",
+      "DidSource": "origin region created",
+      "DidUnlink": "trigger untied from the origin's image",
       "GmOnly": "Only the GM creates a trap.",
       "NoPlace": "No square given to create the trap on.",
       "NoLevel": "This level is not in the scene.",
@@ -1862,32 +1906,33 @@
     },
     "TrapArea": {
       "Layout": {
-        "opener": "Only the opener",
-        "openerAround": "The opener and their neighbours",
+        "opener": "The opener",
+        "openerAround": "With their neighbours",
         "single": "The square alone",
-        "area3": "1 square around (3 × 3)",
-        "area5": "2 squares around (5 × 5)",
+        "tile": "A single tile",
+        "area3": "3 × 3 square",
+        "area5": "5 × 5 square",
         "cross": "A cross",
-        "ring": "Around, not on it (statue, altar)",
+        "ring": "All around",
         "pit": "2 × 2 pit",
         "line": "Line of {n} squares",
-        "corridor": "Corridor, {n} on each side",
+        "corridor": "Corridor, {n} a side",
         "cone": "Cone of {n} squares",
-        "custom": "Other shape (advanced view)",
-        "front": "Line of {n} squares in front of {obj}",
-        "frontCone": "Cone of {n} squares in front of {obj}",
+        "custom": "Other shape",
+        "front": "Line of {n} from {obj}",
+        "frontCone": "Cone of {n} from {obj}",
         "sides": "Both sides of the door",
         "around3": "Around {obj} (3 × 3)",
         "around5": "Around {obj} (5 × 5)"
       },
-      "Legend": "Area hit",
+      "Legend": "Effect area",
       "Hint": "One click lays out what the trap hits around its trigger, or from the opener. Nothing is written before « Save ».",
       "Hex": {
         "single": "The hex alone",
-        "area3": "1 hex around",
-        "area5": "2 hexes around",
-        "around3": "1 hex around {obj}",
-        "around5": "2 hexes around {obj}"
+        "area3": "1 ring around",
+        "area5": "2 rings around",
+        "around3": "1 ring around {obj}",
+        "around5": "2 rings around {obj}"
       },
       "Object": {
         "container": {
@@ -1909,7 +1954,7 @@
       },
       "Rotate": "Rotate",
       "Key": {
-        "hit": "hit",
+        "hit": "effect area",
         "trigger": "trigger",
         "object": "chest or door",
         "opener": "opener"
@@ -1917,12 +1962,12 @@
       "CentreHint": "An area hits a creature whose centre is inside it.",
       "AroundHint": "Worked out when the trap goes off: the opener and every creature on a square next to them.",
       "Blocked": {
-        "trigger": "The trigger is the area itself. Pick a trigger of its own in the advanced view, or draw the area with « Other shape ».",
+        "trigger": "The trigger is the area itself. Pick a trigger of its own in the advanced options, or draw the area with « Other shape ».",
         "scene": "Show the trap's scene to lay out its area.",
         "shared": "Another trap or element also uses this region: it is not reshaped here. Draw the area with « Other shape »."
       },
       "Undo": "Trap area",
-      "RegionName": "{name} — area hit"
+      "RegionName": "{name} — effect area"
     },
     "TrapExport": {
       "Import": "Import",
@@ -1963,6 +2008,7 @@
         "initiative": "Initiative",
         "minSize": "Minimum size",
         "hidden": "To discover (trigger)",
+        "source_likeTrigger": "Origin: same as the trigger",
         "source_hidden": "To discover (origin)",
         "rearm": "Rearm",
         "delay": "Rearm delay",
@@ -1974,10 +2020,13 @@
         "height": "Height",
         "handout": "Ambience image",
         "effectMode": "Who is hit",
+        "noImage": "No image for the players",
+        "eachRound": "Acts each round",
+        "destructible": "Destructible",
         "animation": "Animation when it goes off",
         "sound": "Sound when it goes off",
         "enabled": "Trapped",
-        "area": "Area hit"
+        "area": "Effect area"
       },
       "DoneName": "Trap « {name} » exported. Its actor « {actor} » was made in this world: the file holds only its name, the trap is to be chosen in the window on import.",
       "Warn": "If you made it from premium content, do not share this file.",
@@ -2009,15 +2058,15 @@
         "prototype": "Trap actor (prototype token)"
       },
       "View": {
-        "simple": "Simple view",
-        "advanced": "Advanced view"
+        "simple": "Basic settings",
+        "advanced": "Advanced options"
       },
       "Pill": {
         "Armed": "Armed",
         "NotArmed": "Not armed",
         "ToDiscover": "To discover",
-        "Linked": "Elements tied",
-        "Free": "Elements free",
+        "Linked": "Elements grouped",
+        "Free": "Elements ungrouped",
         "OutOfPlay": "Disabled (out of play)"
       },
       "Which": {
@@ -2037,20 +2086,18 @@
       },
       "EditStrike": {
         "Button": "Edit",
-        "Tip": "Open the dnd5e sheet of the chosen effect. When automatic: the actor's sheet, with all its effects.",
+        "Tip": "Open the dnd5e sheet of the chosen effect. With none chosen: the actor's sheet, with all its effects.",
         "Compendium": "A compendium trap is not edited from here.",
-        "Copy": "This actor is the copy of a premium trap, shared by every trap that uses it: it is not edited from here."
+        "Copy": "This actor is the copy of a premium trap, shared by every trap that uses it: it is not edited from here.",
+        "Sheet": "Open the sheet",
+        "TokenTip": "Open this trap's dnd5e sheet. A change made there is this trap's only."
       },
       "Strike": {
-        "Actor": "Trap actor",
-        "TokenActor": "This token's actor ({name})",
         "Remove": "Remove",
-        "Legend": "What strikes",
-        "ActorHint": "Drop a trap actor here (sidebar or compendium).",
         "Effect": "Effect used",
-        "EffectHint": "Automatic: the activity that fits today's band.",
-        "Initiative": "Trap's initiative",
-        "InitiativeHint": "Its place in a fight it starts."
+        "First": "The first on the sheet",
+        "OnSheet": "Roll and damage: set on the trap's sheet.",
+        "ChangedHere": "This world's sheet “{name}”, different from the original."
       },
       "Power": {
         "Label": "Power",
@@ -2061,20 +2108,27 @@
       "Difficulty": {
         "Legend": "Difficulty",
         "Spot": "DC to spot it",
-        "SpotHint": "Passive Perception in passing, or a search.",
-        "SpotBoth": "The trigger and the origin both get this DC; the advanced view gives each its own.",
-        "Differs": "different — see the advanced view",
+        "SpotHint": "Skill: {skill} — its passive value in passing, or a search. The advanced options change the skill.",
+        "SpotBoth": "The trigger and the origin both get this DC; the advanced options give each its own.",
+        "Differs": "different — see the advanced options",
         "Disarm": "DC to disarm it",
         "DisarmHint": "Thieves' tools check.",
-        "DisarmHintArcana": "Arcana check (a magical trap; set in the advanced view)."
+        "DisarmHintArcana": "Arcana check (a magical trap; set in the advanced options).",
+        "NoDisarm": "With no DC, disarming always succeeds (a trap's sheet does not always give one)."
       },
       "After": {
         "Legend": "After it goes off"
       },
+      "EachRound": {
+        "Label": "Acts each round",
+        "Hint": "In combat, the trap has its own line in the tracker and strikes the creatures in its area on its turn. It stays armed until it is disarmed, destroyed or the combat ends. While it is hidden, only the GM sees its line.",
+        "Initiative": "Initiative",
+        "InitiativeHint": "From 1 to 40."
+      },
       "Rearm": {
         "Label": "Rearms",
         "never": "Never",
-        "gm": "When the GM resets it",
+        "gm": "When the GM rearms it",
         "time": "By itself, after a delay",
         "Delay": "Delay",
         "Minutes": "min of world time",
@@ -2137,15 +2191,9 @@
         "TheToken": "The token itself",
         "NoOrigin": "Where it was set off",
         "Opener": "The one who opens",
-        "None": "None",
-        "Id": "Identifier (to copy and paste)",
-        "Paste": "Paste an identifier",
-        "Pick": "Pick on the scene",
-        "PickOther": "Pick another region",
-        "ClearTrigger": "Back to the default trigger",
-        "ClearOrigin": "No origin of its own",
-        "ClearArea": "Back to the default area",
-        "OtherScene": "Show the trap's scene first to pick on it.",
+        "Id": "Identifier (to copy)",
+        "Image": "Its image:",
+        "OtherScene": "The trap is on another scene: view that scene first.",
         "Named": "“{name}”"
       },
       "GoesOff": "Goes off when",
@@ -2171,6 +2219,8 @@
         "Text": "What is seen",
         "TextHint": "A slab sits slightly lower than the others.",
         "OriginTitle": "Origin to discover",
+        "Same": "Same as the trigger",
+        "SameHint": "Ticked: the origin is hidden and found together with the trigger. Unticked: a detection of its own, found apart.",
         "OriginHint": "The origin hidden on its own: found apart from the trigger.",
         "OriginTextHint": "Tiny holes in the wall."
       },
@@ -2184,13 +2234,13 @@
         "Last": "Last went off",
         "Never": "Never",
         "Ago": "{minutes} min ago (world time)",
-        "Reset": "Reset",
+        "Reset": "Rearm the trap",
         "ResetHint": "Armed again, not disarmed, hidden again: written at once."
       },
       "Note": {
         "container": "The container's own settings (contents, lock, image) stay in its own window.",
         "door": "The door itself (wall, lock) stays in the wall's window.",
-        "token": "This trap is carried by this token only; the actor's model is set in its prototype token.",
+        "token": "Settings of this token's trap. When there are other traps of this kind, “Save” asks which ones to change.",
         "prototype": "A model: every new token of this actor starts with this trap."
       },
       "Open": "Trap…",
@@ -2202,9 +2252,14 @@
         "Hint": "Its settings are in the trap window (« Trap… »), saved apart from this one."
       },
       "SceneEdit": {
-        "Button": "Edit on the scene",
-        "Prompt": "Move or reshape it with the scene's own tools, then:",
-        "Done": "Done"
+        "Prompt": "Move or reshape with the scene's own tools, then:",
+        "Done": "Done",
+        "Regions": "Edit the regions",
+        "Image": "Edit the image",
+        "RegionsTip": "Trigger, origin and effect area on the scene, to move or reshape.",
+        "ImageTip": "The origin's image on the scene, to move, turn or resize. The regions stay.",
+        "NoRegion": "This trap has no region: nothing to edit on the scene.",
+        "NoImage": "This trap has no origin image: nothing to edit on the scene."
       },
       "Invalid": {
         "Range": "Enter a whole number from {min} to {max}.",
@@ -2212,10 +2267,14 @@
         "Save": "A field is not valid: fix it before saving."
       },
       "Lock": {
-        "Lock": "Lock",
-        "Unlock": "Unlock",
-        "TipLinked": "Locked: moving one element moves all the others. A click unlocks it, at once.",
-        "TipFree": "Unlocked: each element moves alone. A click locks it, at once."
+        "Lock": "Group the elements",
+        "Unlock": "Ungroup the elements",
+        "LockShort": "Group",
+        "UnlockShort": "Ungroup",
+        "StateLinked": "Elements grouped",
+        "StateFree": "Elements ungrouped",
+        "TipLinked": "Grouped: moving one element moves all the others. A click ungroups it, at once.",
+        "TipFree": "Ungrouped: each element moves alone. A click groups it, at once."
       },
       "Trash": "Delete the trap (a confirmation lists what shares its elements)",
       "OutOfPlay": {
@@ -2224,29 +2283,6 @@
         "HintDoor": "The door's trap goes out of play: the door stays visible and opens like an ordinary door, its trap can be neither found nor set off. Written at once. Untick to put the trap back in play.",
         "HintContainer": "The chest's trap is out of play (left so by a trap made here and never saved): the chest stays as it is, its trap can be neither found nor set off. Untick to put the trap back in play.",
         "Tip": "Ticked: disabled (out of play). Untick: put back in play."
-      },
-      "Kind": {
-        "Legend": "Trap or hazard",
-        "Label": "Trap / Hazard",
-        "Hint": "Written at once. A hazard is visible to everyone and strikes on entry and at turn start; made a trap again, it gets back its earlier settings.",
-        "Disarmable": "Disarmable",
-        "DisarmableHint": "Unticked: the hazard cannot be disarmed (players get no « Disarm »). Written at once.",
-        "HazardDone": "{name}: now a hazard.",
-        "TrapDone": "{name}: a trap again, with its earlier settings.",
-        "DisarmableOn": "{name}: the hazard can be disarmed.",
-        "DisarmableOff": "{name}: the hazard cannot be disarmed.",
-        "StrayTrigger": "The separate trigger region stays on the scene but is no longer used: a hazard has one area. It is used again if the hazard becomes a trap again.",
-        "Unsaved": {
-          "Title": "Unsaved changes",
-          "Content": "This switch rewrites detection, minimum size and trigger at once. Unsaved changes will be lost: {fields}.",
-          "Go": "Switch anyway",
-          "Stay": "Stay",
-          "Fields": {
-            "hidden": "detection",
-            "minSize": "minimum size",
-            "triggerRegion": "trigger"
-          }
-        }
       },
       "Fx": {
         "Legend": "Animation and sound",
@@ -2299,7 +2335,7 @@
       "TrapText": "{name} is opening {container}, which has a trap. {name} has no token on this scene: the trap has not gone off. The player waits for your choice before it opens.",
       "TrapFire": "Set off the trap",
       "TrapHold": "Do not set it off",
-      "TrapFireNote": "Set off the trap: this character has no token and is not targeted; the trap hits only the creatures in its effect area, or those around the container, as it is set. Apply the damage to the character's sheet yourself.",
+      "TrapFireNote": "Set off the trap: this character has no token and is not targeted. The trap hits the creatures in its area, or those around the container, as it is set; when it hits only the opener, click the creature that is hit next. Apply the damage to the character's sheet yourself.",
       "TrapWait": "This container has a trap: the GM decides what happens.",
       "TrapPending": "The GM is deciding about this container's trap: wait for the answer.",
       "DepositOther": "In free mode only your assigned character deposits: drag from its sheet.",
@@ -2307,6 +2343,7 @@
     },
     "TrapGesture": {
       "Title": "Create a trap",
+      "TitleHazard": "Create a hazard",
       "GiveUp": "Give up",
       "CreateAnyway": "Create anyway",
       "OpenIts": "Open its trap",
@@ -2317,13 +2354,22 @@
       },
       "Unnamed": "no name",
       "NoRight": "You may not create regions and tiles: the trap cannot be made.",
+      "NoRightHazard": "You may not create regions: the hazard cannot be created.",
       "OutOfScene": "That point is outside the scene: no trap made.",
+      "OutOfSceneHazard": "This point is outside the scene: no hazard created.",
       "Refused": "No trap made: {reason}",
+      "RefusedHazard": "No hazard created: {reason}",
       "Created": "Trap created: {name}. Its window is open: « Save » keeps it, « Cancel » removes it.",
+      "CreatedHazard": "Hazard created: {name}. Its window is open: « Save » keeps it, « Cancel » removes it.",
       "Cancelled": "Creation cancelled: nothing was kept.",
-      "AlreadyOpen": "A trap window is already open on this object: it is brought forward. Finish it (Save or Cancel) before making another trap here."
+      "AlreadyOpen": "A trap window is already open on this object: it is brought forward. Finish it (Save or Cancel) before making another trap here.",
+      "OccupiedHazard": {
+        "trap": "This square already holds an element of the trap or hazard « {name} ». A hazard here would mix them.",
+        "container": "This square already holds the container « {name} ». A hazard here would strike the creature that comes to open it."
+      }
     },
     "SimpleTrap": {
+      "Model": "Simple trap",
       "Create": "Create a simple trap",
       "CreateHazard": "Create a simple hazard",
       "Head": "Simple trap",
@@ -2370,32 +2416,166 @@
         "formula": "Write dice and numbers, with + or −. Example: 1d4 + 1.",
         "type": "Choose the damage type.",
         "condition": "This condition does not exist in dnd5e: choose another one.",
+        "ac": "Write a whole number, from {min} to {max}.",
+        "hp": "Write a whole number, from {min} to {max}.",
         "noDamage": "Write the damage. Example: 1d4 + 1.",
         "nothing": "Give damage, a condition, or both."
       }
+    },
+    "TrapToken": {
+      "KeyToken": "the trap's token",
+      "RegionsTip": "The trigger and the effect area on the scene, to move or reshape.",
+      "Show": "Show to the players",
+      "Hide": "Hide from the players",
+      "Lock": "Lock in place",
+      "Unlock": "Unlock (to move it)",
+      "NoRight": "You cannot create tokens: the trap cannot be placed.",
+      "NoActor": "The trap's actor was not found: no trap placed.",
+      "Placed": "Trap placed: {name}, hidden from the players. Its options are in its menu (right-click).",
+      "DrawTrigger": "The trap's trigger: draw the zone on the scene (other shapes in the left bar).",
+      "DrawEffect": "The trap's effect area: draw the zone on the scene (other shapes in the left bar).",
+      "DrawCancel": "Cancel",
+      "TriggerName": "Trigger — {name}",
+      "EffectName": "Effect area — {name}",
+      "TriggerDrawn": "{name}: the trap now goes off in the drawn zone.",
+      "EffectDrawn": "{name}: the trap now hits the drawn zone.",
+      "ZonesNotCopied": "Drawn zones not copied: {names}. The pasted trap uses its own squares, or whoever sets it off; draw new zones in its settings.",
+      "Destroy": "Destroy the trap",
+      "Players": "What the players see",
+      "NoImage": "No image for the players",
+      "NoImageHint": "For a trap with no visible object (a glyph, a poisoned lock): once spotted, the players only see the squares to avoid. The GM still sees the token, with a crossed-out picture in a corner.",
+      "Destructible": {
+        "Legend": "Destruction",
+        "Label": "Destructible",
+        "Hint": "Once spotted, the trap can be attacked and takes area damage. At 0 Hit Points it is destroyed and no longer goes off. For a trap that explodes when destroyed: “Set off the trap”, in its menu.",
+        "Linked": "{name}: this token is linked to its actor, so damage will not destroy the trap. Untick “Link Actor Data” in the token’s configuration.",
+        "Ac": "Armor Class",
+        "Hp": "Hit Points",
+        "Di": "Damage immunities",
+        "Dr": "Damage resistances",
+        "DiLine": "Damage immunities: {list}",
+        "DrLine": "Damage resistances: {list}",
+        "ObjectHint": "Poison and psychic: always there, from the setting “Traps: object immunities”.",
+        "None": "none",
+        "Sheet": "AC {ac} · {hp} HP",
+        "OnSheet": "Armor Class and Hit Points: set on the trap's sheet.",
+        "DefensesOnSheet": "Immunities and resistances: set on the trap's sheet.",
+        "NoImage": "No image for the players: this trap cannot be aimed at."
+      },
+      "HpLeft": "{value}/{max} HP",
+      "NoHealing": "A trap is not healed: “Rearm the trap” gives its Hit Points back.",
+      "State": {
+        "hidden": "Hidden",
+        "spotted": "Spotted",
+        "sprung": "Gone off",
+        "disarmed": "Disarmed",
+        "destroyed": "Destroyed",
+        "out": "Out of play"
+      },
+      "When": {
+        "Legend": "Goes off",
+        "cells": "on its squares",
+        "cellsHint": "A step on the token's squares.",
+        "zone": "in the drawn zone",
+        "zoneHint": "A step in the zone drawn on the scene."
+      },
+      "Hits": {
+        "Legend": "Hits",
+        "opener": "whoever sets it off",
+        "openerHint": "One creature, wherever the trap stands.",
+        "cells": "those on its squares",
+        "cellsHint": "Every creature on the token's squares.",
+        "zone": "those in the drawn zone",
+        "zoneHint": "Every creature in the zone drawn on the scene.",
+        "attack": "those in its attack's own area",
+        "attackHint": "The area its sheet gives, laid from the token."
+      },
+      "Zone": {
+        "Draw": "Draw the region",
+        "Edit": "Edit the region",
+        "DrawTip": "Draw a first zone on the scene.",
+        "EditTip": "Move or reshape this region with the scene's tools.",
+        "OffTip": "Choose the drawn zone first, or a template.",
+        "None": "No zone yet.",
+        "Missing": "“{part}”: the zone is not drawn yet. Draw it, or choose another answer."
+      },
+      "Shapes": "Templates",
+      "ConcealedHint": "Ticked: invisible to the players until found. Unticked: spotted, seen by everyone. Written at once.",
+      "StateHint": "Written at once. Hidden or out of play, the trap is invisible to the players; out of play, it does not go off."
     },
     "TrapActor": {
       "Folder": "DAS · Traps",
       "Name": "Trap — {name}",
       "Mark": "Mark as trap (DAS)",
       "Unmark": "Remove the trap mark (DAS)",
-      "Marked": "« {name} » is marked as a trap: dropped on the scene by the GM, it makes a trap.",
-      "Unmarked": "« {name} » is no longer marked as a trap: dropped on the scene, it falls on the ground as loot."
+      "Marked": "« {name} » is marked as a trap: dropped on the scene by the GM, it places a trap.",
+      "Unmarked": "« {name} » is no longer marked as a trap: dropped on the scene, it falls on the ground as loot.",
+      "UnmarkedActor": "« {name} » is no longer marked as a trap: dropped on the scene, it places a creature's token."
     },
     "TrapTool": {
-      "Title": "Create a trap (DAS)",
-      "Prompt": "Click a square to create a trap there (right click or Escape: give up)."
+      "TitleHazard": "Create a hazard (DAS)",
+      "PromptHazard": "Click a square to create a hazard there (right click or Escape: give up)."
     },
     "PointTargets": {
       "Trap": "Trap"
     },
+    "TrapOnto": {
+      "container": "The container « {name} » is here. Trapped, it carries its trap itself, with no token on the scene: the trap goes off when it is opened.",
+      "door": "A door is here. Trapped, it carries its trap itself, with no token on the scene: the trap goes off when it is opened.",
+      "containerTrapped": "The container « {name} » is here. It already carries a trap, and has room for one only.",
+      "doorTrapped": "A door is here. It already carries a trap, and has room for one only.",
+      "OnScene": "Place the trap on the scene"
+    },
     "PlaceMenu": {
-      "CreateTrap": "Create a trap here",
-      "CreateChest": "Create a chest here",
       "TrapChest": "Trap this chest",
-      "TrapDoor": "Trap this door",
-      "ChestName": "Chest",
-      "ChestCreated": "Chest created: its window is open."
+      "TrapDoor": "Trap this door"
+    },
+    "HazardEditor": {
+      "Title": "Hazard — {name}",
+      "TitleBare": "Hazard",
+      "Name": "Name of the hazard",
+      "Pill": "Hazard",
+      "Trash": "Delete the hazard (a confirmation lists what shares its elements)",
+      "Saved": "Hazard saved.",
+      "SaveFailed": "The hazard could not be saved: the window stays open with your changes.",
+      "RegionsTip": "The hazard's area on the scene, to move or to redraw.",
+      "PowerHint": "Automatic: a hazard with one effect per band of levels takes the band of the highest character on the scene (no character: the highest CR among the targets).",
+      "Arming": "Disarming",
+      "Failure": "The hazard strikes",
+      "Disarmable": "Can be disarmed",
+      "DisarmableHint": "Unticked: the hazard cannot be disarmed (players get no « Disarm »). Written at once.",
+      "DisarmableOn": "{name}: the hazard can be disarmed.",
+      "DisarmableOff": "{name}: the hazard cannot be disarmed.",
+      "DisarmCheckHint": "Thieves' tools (the default), or Arcana for a magical hazard. Same DC, same failure.",
+      "DisarmHintArcana": "Arcana check (a magical hazard; set in the advanced options).",
+      "ResetHint": "The hazard is active again and no longer disarmed. Written at once.",
+      "OutOfPlayHint": "The hazard disappears for players and strikes nobody. Written at once. Untick to put it back in play.",
+      "SoundHint": "By default, Loot & Trade plays no sound of this hazard's own when it strikes. « Choose a file… »: that sound is played, heard by everyone.",
+      "AnimationsActive": "DAS · Animations is active: it still plays its own sound when the hazard strikes. A sound chosen here is heard on top of it.",
+      "AreaHint": "One click shapes the hazard's area, from the square it started on. Nothing is written before « Save ».",
+      "ConditionOnly": "Leave it empty if the hazard only gives a condition.",
+      "None": {
+        "Title": "No hazard is chosen",
+        "Text": "Without an answer to “Which hazard?”, the hazard has nothing to launch. Saved like this, a new hazard stays out of play: players do not see it and it strikes nobody. It goes in play once you have chosen a hazard and saved. If you want to describe its effect yourself, save it, then put it back in play: in its settings, untick “Disabled (out of play)”.",
+        "TextInPlay": "Without an answer to “Which hazard?”, the hazard has nothing to launch. It is in play and stays so: when it strikes, nothing is rolled, and you describe its effect yourself.",
+        "Back": "Choose a hazard",
+        "Hint": "No hazard is chosen: it strikes, but nothing is rolled. You describe its effect.",
+        "HintOut": "Out of play: no hazard is chosen. Choose one, then save; or put it back in play as it is to describe its effect yourself."
+      },
+      "Reset": "Rearm the hazard"
+    },
+    "TrapByHand": {
+      "Nobody": "The trap goes off: nobody is hit."
+    },
+    "TrapScope": {
+      "Title": "This trap only, or every trap of this kind?",
+      "TextOne": "Another trap is of the same kind: “{name}”. “Every trap of this kind” changes it too, and the next ones placed.",
+      "TextMany": "{n} other traps are of the same kind: “{name}”. “Every trap of this kind” changes them too, and the next ones placed.",
+      "One": "This trap only",
+      "Kind": "Every trap of this kind",
+      "SaveLabel": "Changes to every trap “{name}”",
+      "DoneOne": "1 other trap of the same kind changed too.",
+      "DoneMany": "{n} other traps of the same kind changed too."
     }
   },
   "TYPES": {

@@ -1,21 +1,23 @@
 /**
- * Les DD d'un piège du DMG 2024, lus dans le texte de sa capacité (SPEC §3.12). Le DMG ne les range dans aucun champ : ils
- * sont dans le paragraphe « Détection et désarmement », sous forme de liens de jet de dnd5e (`[[/check prc 15]]`,
- * `[[/check DC prc 10]]`, `[[/check skill=inv dc=15]]`), qui gardent la même forme en anglais et en français.
+ * The DCs of a DMG 2024 trap, read from the text of its feature (SPEC §3.12). The DMG files them in no field: they
+ * are in the « Détection et désarmement » paragraph, as dnd5e roll links (`[[/check prc 15]]`,
+ * `[[/check DC prc 10]]`, `[[/check skill=inv dc=15]]`), which keep the same form in English and in French.
  *
- * - **Détection** : parmi les tests de Perception ou d'Investigation, le plus petit DD (un piège peut en avoir deux : le
- *   glyphe de la statue, DD 10, et sa dalle, DD 15 — repérer l'un ou l'autre, c'est repérer le piège).
- * - **Désamorçage** : le test d'Escamotage (outils de voleur) s'il y en a un ; le DMG dit alors qu'un échec déclenche le
- *   piège (l'aiguille empoisonnée). Sans test, le piège se neutralise une fois repéré (fil à couper, pointe à caler) : DD 1,
- *   un échec ne fait rien.
+ * - **Detection**: among the Perception or Investigation checks, the smallest DC (a trap may have two: the
+ *   statue's glyph, DC 10, and its plate, DC 15 — spotting one or the other is spotting the trap).
+ * - **Disarming**: the Sleight of Hand check (thieves' tools) if there is one; the DMG then says a failure triggers the
+ *   trap (the poisoned needle). Without a check, the trap is neutralised once spotted (wire to cut, spike to wedge): DC 1,
+ *   a failure does nothing.
  */
 
 import { disarmCheckOf } from "./trap-disarm.mjs";
+import { effectOnOf } from "./trap-token.mjs";
+import { shotDirection } from "./trap-attack-area.mjs";
 
 const DETECT = new Set(["prc", "inv"]);
 const DISARM = new Set(["slt"]);
 
-/** Les tests `[[/check …]]` d'un texte : `{ skill, dc }` (compétence en abrégé dnd5e, DD). */
+/** The `[[/check …]]` checks of a text: `{ skill, dc }` (skill in dnd5e abbreviation, DC). */
 export function checksIn(text) {
   const out = [];
   for ( const match of String(text ?? "").matchAll(/\[\[\/check\s+([^\]]+)\]\]/gi) ) {
@@ -34,9 +36,9 @@ export function checksIn(text) {
 }
 
 /**
- * Les réglages d'un piège tirés de ses textes : `{ hidden: { skill, dc } | null, disarmDc, failure }` ; null si aucun test de
- * détection n'est trouvé (un acteur fait main : on ne touche à rien).
- * @param {string[]} texts  Les descriptions de ses objets (HTML).
+ * A trap's settings drawn from its texts: `{ hidden: { skill, dc } | null, disarmDc, failure }`; null if no detection
+ * check is found (a homemade actor: nothing is touched).
+ * @param {string[]} texts  The descriptions of its objects (HTML).
  */
 export function trapChecks(texts) {
   const checks = texts.flatMap(t => checksIn(t));
@@ -51,8 +53,8 @@ export function trapChecks(texts) {
 }
 
 /**
- * La tranche de niveaux qu'une activité de piège annonce dans son nom (DMG 2024 : « Déclenchement (niveaux 1 à 4) »,
- * « Trigger (Levels 5–10) ») : `{ min, max }`, ou null si le nom n'en dit rien.
+ * The level range a trap activity announces in its name (DMG 2024: « Déclenchement (niveaux 1 à 4) »,
+ * « Trigger (Levels 5–10) »): `{ min, max }`, or null if the name says nothing about it.
  */
 export function tierRange(name) {
   const match = String(name ?? "").match(/(\d+)\s*(?:–|—|-|à|a|to)\s*(\d+)/i);
@@ -62,8 +64,8 @@ export function tierRange(name) {
 }
 
 /**
- * L'activité d'un piège qui convient à ce niveau (SPEC §3.12) : celle dont la tranche le contient ; au-dessus de toutes, la
- * plus haute ; en dessous, la plus basse. Null si aucune activité n'annonce de tranche (piège fait main) ou sans niveau.
+ * The activity of a trap that fits this level (SPEC §3.12): the one whose range contains it; above all of them, the
+ * highest; below, the lowest. Null if no activity announces a range (homemade trap) or without a level.
  * @param {{ id: string, name: string }[]} activities
  * @param {number|null} level
  */
@@ -78,8 +80,8 @@ export function pickTier(activities, level) {
 }
 
 /**
- * Le niveau qui choisit la tranche, d'après les cibles : le plus haut niveau des personnages ; sans personnage parmi elles,
- * le plus haut FP des créatures (au moins 1). Null sans cible.
+ * The level that chooses the range, from the targets: the highest character level; with no character among them,
+ * the highest CR of the creatures (at least 1). Null without a target.
  * @param {{ character: boolean, level: number }[]} targets
  */
 export function targetsLevel(targets) {
@@ -89,17 +91,18 @@ export function targetsLevel(targets) {
   return Math.max(...pool.map(t => (t.character ? t.level : Math.max(1, Math.floor(t.level)))));
 }
 
-/* ---- coffres et portes piégés (0.16.0) ---- */
+/* ---- trapped chests and doors (0.16.0) ---- */
 
 /**
- * Réglages d'un piège posé sur un coffre (`system.trap` du conteneur) ou une porte (`flags.darsh-loot.trap` du mur), par défaut.
- * Mêmes champs que le comportement « DAS · Piège », plus `enabled` (le coffre ou la porte est-il piégé ?) et `trigger` (quand il
- * part : à l'ouverture, au crochetage raté, ou les deux). Sans zone d'effet, il ne touche que celui qui ouvre.
+ * Settings of a trap set on a chest (the container's `system.trap`) or a door (the wall's `flags.darsh-loot.trap`), by default.
+ * Same fields as the « DAS · Piège » behaviour, plus `enabled` (is the chest or door trapped?) and `trigger` (when it goes
+ * off: on opening, on a failed lockpick, or both). Without an effect area, it only affects the one who opens.
  */
 export const TRAP_DEFAULTS = Object.freeze({
   enabled: false, actor: null, activity: "", effectRegion: null, effectMode: "opener", triggerRegion: null, trigger: "open", armed: true, rearm: "never", delay: 60,
-  triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {} }),
-  linked: true, disarmCheck: "thief", masked: false
+  triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {}, likeTrigger: false }),
+  linked: true, disarmCheck: "thief", masked: false, effectOn: null, direction: null, destroyed: false, noImage: false, eachRound: false,
+  destructible: false
 });
 
 /**
@@ -108,10 +111,16 @@ export const TRAP_DEFAULTS = Object.freeze({
  */
 export const trapLinked = trap => trap?.linked !== false;
 
+/**
+ * TRP-175: on a chest or a door the trap belongs to the object: nothing to ungroup. One ungrouped before may still be grouped again.
+ * @param {string} kind   a carrier of core/trap-draft.mjs
+ */
+export const carrierGroups = kind => ["container", "door"].includes(kind);
+
 const TRIGGERS = ["open", "pick", "both"];
 const REARMS = ["never", "gm", "time"];
 
-/** Les réglages complets d'un piège de coffre ou de porte ; `hidden` passe par `normalizeHiddenTrap` (fourni par l'appelant). */
+/** The complete settings of a chest or door trap; `hidden` goes through `normalizeHiddenTrap` (provided by the caller). */
 export function normalizeTrap(raw={}) {
   const d = TRAP_DEFAULTS;
   const num = (v, def, min) => (Number.isFinite(Number(v)) && (v !== null) && (v !== "") && (Number(v) >= min)) ? Number(v) : def;
@@ -124,32 +133,39 @@ export function normalizeTrap(raw={}) {
     effectMode: (raw.effectMode === "openerAround") ? "openerAround" : d.effectMode,   // lot 4b (TRP-82): without an effect area
     triggerRegion: uuid(raw.triggerRegion),
     trigger: TRIGGERS.includes(raw.trigger) ? raw.trigger : d.trigger,
-    armed: raw.armed !== false,
+    armed: (raw.armed !== false) && (raw.destroyed !== true),
     rearm: REARMS.includes(raw.rearm) ? raw.rearm : d.rearm,
     delay: num(raw.delay, d.delay, 0),
     triggeredAt: (Number.isFinite(Number(raw.triggeredAt)) && (raw.triggeredAt !== null) && (raw.triggeredAt !== "")) ? Number(raw.triggeredAt) : null,
-    disarmDc: Math.min(40, Math.round(num(raw.disarmDc, d.disarmDc, 1))),
+    disarmDc: (raw.disarmDc === null) ? null : Math.min(40, Math.round(num(raw.disarmDc, d.disarmDc, 1))),   // TRP-176: null, emptied by the GM
     failure: (raw.failure === "nothing") ? "nothing" : "trigger",
-    disarmed: raw.disarmed === true,
+    disarmed: (raw.disarmed === true) || (raw.destroyed === true),   // TRP-147: a destroyed trap neither goes off nor is disarmed
+    destroyed: raw.destroyed === true,
     minSize: SIZES.includes(raw.minSize) ? raw.minSize : d.minSize,
     initiative: normalizeInitiative(raw.initiative),
-    source: { uuid: uuid(raw.source?.uuid), hidden: raw.source?.hidden ?? {} },
+    // TRP-136: ticked, the origin has no detection of its own (adapter/trapped.mjs); absent, it has, as before.
+    source: { uuid: uuid(raw.source?.uuid), hidden: raw.source?.hidden ?? {}, likeTrigger: raw.source?.likeTrigger === true },
     linked: trapLinked(raw),
     // Lot 3a-4: a door or a token trap out of play (adapter/trapped.mjs `trapMasked`); dropped here, it was never read as such.
     masked: raw.masked === true,
-    disarmCheck: disarmCheckOf(raw)   // lot 3e (TRP-89)
+    disarmCheck: disarmCheckOf(raw),   // lot 3e (TRP-89)
+    noImage: raw.noImage === true,   // TRP-148: a trap token the players never see, only its squares
+    eachRound: raw.eachRound === true,   // TRP-159: a trap token that acts each round of a combat
+    destructible: raw.destructible === true,   // TRP-153: a trap token that can be attacked once spotted
+    effectOn: effectOnOf(raw),   // TRP-143, TRP-157: a trap token's effect without a region (null: any other trap)
+    direction: shotDirection(raw.direction)   // TRP-165: the fixed direction of its attack's own line or cone
   };
 }
 
-/** Le piège part-il à ce moment (« open » : on ouvre ; « pick » : un crochetage raté) ? Un piège de zone n'a pas de `trigger`. */
+/** Does the trap go off at this moment ("open": one opens; "pick": a failed lockpick)? An area trap has no `trigger`. */
 export function triggersOn(trap, moment) {
   const trigger = trap?.trigger ?? "open";
   return (trigger === "both") || (trigger === moment);
 }
 
 /**
- * Le piège est-il armé à cet instant (temps du monde, secondes) ? Désamorcé : non ; armé : oui ; sinon, réarmé par délai si le délai
- * (minutes) est écoulé depuis son dernier déclenchement.
+ * Is the trap armed at this instant (world time, seconds)? Disarmed: no; armed: yes; otherwise, rearmed by delay if the delay
+ * (minutes) has elapsed since its last triggering.
  */
 export function armedAt(trap, now) {
   if ( !trap || trap.disarmed ) return false;
@@ -158,29 +174,28 @@ export function armedAt(trap, now) {
 }
 
 /**
- * Ce qu'un piège écrit sur lui-même en partant, à cet instant (temps du monde, secondes) : désarmé, avec l'heure — celle d'un
- * réarmement par délai. Sans réarmement (« jamais »), il ne repartira plus : il est aussi noté désamorcé, sinon il resterait en
- * surbrillance, à éviter et à désamorcer pour rien (issue #6). « Remettre en état » ou les cases du MJ le réarment.
+ * What a trap writes on itself when going off, at this instant (world time, seconds): unarmed, with the time — that of a
+ * rearm by delay. Without rearm (« jamais »), it will not go off again: it is also noted as disarmed, otherwise it would stay
+ * highlighted, to be avoided and disarmed for nothing (issue #6). « Remettre en état » or the GM's checkboxes rearm it.
  */
 export function firedUpdate(trap, now) {
   const spent = !["gm", "time"].includes(trap?.rearm);
   return { armed: false, triggeredAt: now, ...(spent ? { disarmed: true } : {}) };
 }
 
-/* ---- pièges v2 (étape 11) ---- */
+/* ---- traps v2 (step 11) ---- */
 
-/** Les tailles dnd5e, de la plus petite à la plus grande (`CONFIG.DND5E.actorSizes`), recopiées pour rester pur. */
 /**
- * 2026-10-28 (demande de l'utilisateur) : un piège est un objet (DMG 2024, « Objects ») — immunisé aux dégâts de poison et psychiques,
- * et aux états qu'un objet ne peut pas subir (tout sauf Invisible). Les immunités du MJ restent ; on n'ajoute que ce qui manque.
+ * 2026-10-28 (user request): a trap is an object (DMG 2024, "Objects") — immune to poison and psychic damage,
+ * and to the conditions an object cannot suffer (all but Invisible). The GM's immunities remain; only what is missing is added.
  */
 export const TRAP_DAMAGE_IMMUNITIES = Object.freeze(["poison", "psychic"]);
 export const TRAP_CONDITION_IMMUNITIES = Object.freeze(["blinded", "charmed", "deafened", "exhaustion", "frightened", "grappled",
   "incapacitated", "paralyzed", "petrified", "poisoned", "prone", "restrained", "stunned", "unconscious"]);
 
 /**
- * La mise à jour qui ajoute à un acteur les immunités d'objet qui lui manquent (`di`, `ci` : listes actuelles), ou null s'il les a.
- * `known` : les états que le système connaît (on n'écrit pas une clé qu'il refuserait).
+ * The update that adds to an actor the object immunities it lacks (`di`, `ci`: current lists), or null if it has them.
+ * `known`: the conditions the system knows (a key it would refuse is not written).
  */
 export function objectImmunities(di=[], ci=[], known=null) {
   const has = (list, k) => list.includes(k);
@@ -193,18 +208,19 @@ export function objectImmunities(di=[], ci=[], known=null) {
   return update;
 }
 
+/** The dnd5e sizes, from the smallest to the largest (`CONFIG.DND5E.actorSizes`), copied here so that this file stays pure. */
 export const SIZES = Object.freeze(["tiny", "sm", "med", "lg", "huge", "grg"]);
 
 /**
- * Une créature de cette taille déclenche-t-elle un piège réglé à cette taille minimale (« sm » par défaut : un rat, un familier
- * Très petit passent) ? Une taille inconnue déclenche.
+ * Does a creature of this size trigger a trap set to this minimum size ("sm" by default: a rat, a Tiny
+ * familiar pass)? An unknown size triggers.
  */
 export function bigEnough(size, minSize="sm") {
   const i = SIZES.indexOf(size), min = SIZES.indexOf(minSize);
   return (i < 0) || (min < 0) || (i >= min);
 }
 
-/** La taille d'un token sans acteur, d'après sa largeur en cases (½ : Très petite, 1 : Moyenne, 2 : Grande…). */
+/** The size of a token without an actor, from its width in squares (½: Tiny, 1: Medium, 2: Large…). */
 export function sizeOfSpan(cells) {
   const n = Number(cells);
   if ( !(n > 0) ) return "med";
@@ -212,16 +228,16 @@ export function sizeOfSpan(cells) {
   return SIZES[Math.min(5, Math.floor(n) + 1)];
 }
 
-/** L'initiative d'un piège (2026-10-27) : un entier de 1 à 40, 20 par défaut. */
+/** A trap's initiative (2026-10-27): an integer from 1 to 40, 20 by default. */
 export function normalizeInitiative(value) {
   const n = Number(value);
   return ((value === null) || (value === "") || !Number.isFinite(n)) ? 20 : Math.min(40, Math.max(1, Math.round(n)));
 }
 
 /**
- * La reprise d'un piège de zone de la 0.16.0 (posé sur sa dalle, la zone d'effet ailleurs) vers la 0.17.0 (posé sur sa zone
- * d'effet, la dalle désignée comme déclencheur). `system` : les données du comportement ; `regionUuid` : sa région. Null s'il n'y a
- * rien à reprendre (pas de zone d'effet à part, ou déjà repris).
+ * The migration of a 0.16.0 area trap (placed on its plate, the effect area elsewhere) to 0.17.0 (placed on its effect
+ * area, the plate designated as trigger). `system`: the behaviour's data; `regionUuid`: its region. Null if there is
+ * nothing to migrate (no separate effect area, or already migrated).
  * @returns {{ effectRegion: string, system: object }|null}
  */
 export function migrateZoneTrap(system, regionUuid) {
@@ -232,11 +248,11 @@ export function migrateZoneTrap(system, regionUuid) {
 
 const clone = o => JSON.parse(JSON.stringify(o ?? {}));
 
-/* ---- piège porté par un acteur (étape 11 bis) ---- */
+/* ---- trap carried by an actor (step 11 bis) ---- */
 
 /**
- * Un acteur piège à sa nature : un PNJ au type de créature libre « Trap » (les pièges du DMG 2024 : `details.type.value` « custom »,
- * `custom` « Trap ») ou « Piège » (traduit). `type` : `system.details.type` de dnd5e.
+ * An actor trap by nature: an NPC with the free creature type "Trap" (the DMG 2024 traps: `details.type.value` "custom",
+ * `custom` « Trap ») or « Piège » (translated). `type`: dnd5e's `system.details.type`.
  */
 export function isTrapCreatureType(type) {
   return (type?.value === "custom") && /^(traps?|pièges?)$/i.test(String(type?.custom ?? "").trim());

@@ -7,8 +7,9 @@
  *  4. a good roll finds the trap of the chest, and of the door; only the object aimed at: the other trap beside it is not found nor tried;
  *  5. out of reach: the character walks there first;
  *  6. in combat: costs the action; once spent, refused, no roll, no try;
- *  7. a trap asking for Arcana: the player's client receives no more messages than for an untrapped chest, the GM is notified;
- *     2, 3 and 7 are played with « One Search » off, then on, and compare every message the player's client holds, whispers included;
+ *  7. a trap asking for Arcana: the player sees nothing more than for an untrapped chest, the GMs' message names Arcana (OBJ-57);
+ *     2, 3 and 7 are played with « One Search » off, then on, and compare every message the player's client holds, but the GMs' one (it is
+ *     received, never shown: checked);
  *  8. « One Search » on: the Core's Search is used, and only the object aimed at is judged, even « done anyway » in the Core's window;
  *  9. a forged request for a door still hidden is refused, as for something that does not exist.
  * Everything is found by id. Restored: the settings, the viewed scene; the test documents are deleted.
@@ -32,7 +33,8 @@ const TOOLS = `
     const said = [], back = {};
     for ( const k of ["info", "warn", "error"] ) { back[k] = ui.notifications[k]; ui.notifications[k] = function(m, ...rest) { said.push(k + ": " + m); return back[k].call(this, m, ...rest); }; }
     const known = new Set(game.messages.keys());
-    const fresh = () => game.messages.filter(m => !known.has(m.id));
+    const all = () => game.messages.filter(m => !known.has(m.id)), report = m => !!m.getFlag("darsh-loot", "searchReport");
+    const fresh = () => all().filter(m => !report(m));
     try {
       await run();
       for ( let n = -1, end = Date.now() + 15000; (fresh().length !== n) && (Date.now() < end); ) { n = fresh().length; await wait(2000); }
@@ -41,7 +43,9 @@ const TOOLS = `
     // Every message this client holds, shown or not: ids and numbers left out (the dice differ from one time to the next).
     const plain = text => text.replace(/\\b[A-Za-z0-9]{16}\\b/g, "ID").replace(/[+-]?\\s*\\d+(\\.\\d+)?/g, "N");
     const data = fresh().map(m => { const o = m.toObject(); return plain(JSON.stringify({ type: o.type, whisper: o.whisper.length, blind: o.blind, flavor: o.flavor, content: o.content, flags: o.flags, system: o.system, rolls: m.rolls.map(r => r.formula) })); }).sort();
-    return { said: said.map(plain), seen: seen.map(plain), data };
+    // The GMs' message: one per search, not drawn here (OBJ-57).
+    const reports = all().filter(report).map(m => m.visible || !!document.querySelector('[data-message-id="' + m.id + '"]'));
+    return { said: said.map(plain), seen: seen.map(plain), data, reports };
   };
   const aimed = async key => { hero().object.control({ releaseOthers: true }); await wait(100); const e = entry(key); return { entry: !!e, ...(await told(() => e?.run(new Event("click")))) }; };
   const around = () => told(() => game.modules.get("darsh-loot").api.search(hero()));`;
@@ -130,8 +134,7 @@ export default {
 
     // 2, 3, 7. Every miss, with « One Search » off, then on (the default): what the player's client receives is compared, not only what it shows.
     const arcanaName = await gm(`return game.i18n.localize("DND5E.SkillArc");`);
-    const spyGM = on => gm(`if ( args.on ) { const own = ui.notifications.info; globalThis.dloTold = { list: [], own }; ui.notifications.info = function(m, ...rest) { globalThis.dloTold.list.push(m); return own.call(this, m, ...rest); }; return true; }
-      const { list, own } = globalThis.dloTold; ui.notifications.info = own; delete globalThis.dloTold; return list;`, { on });
+    const reported = () => gm(`const m = game.messages.contents.findLast(m => m.getFlag("darsh-loot", "searchReport")); return m ? { text: m.content.replace(/<[^>]+>/g, " "), visible: m.visible } : null;`);
     for ( const merge of [false, true] ) {
       const mode = `One Search ${merge ? "on" : "off"}`;
       await reset("-30");
@@ -140,6 +143,7 @@ export default {
       const plain = await player(`return aimed("plain");`);
       const miss = await player(`return aimed("trapped");`);
       const noted = await at("trapped"), others = await at("beside");
+      ctx.expect(tell([plain?.reports, miss?.reports]) === "[[false],[false]]", `${mode}: one message for the GMs per search, not shown to the player (${tell([plain?.reports, miss?.reports])})`);
       ctx.expect(plain?.said.at(-1)?.startsWith("info") && plain.data.length > 0 && tell(plain) === tell(miss), `${mode}: a missed trap: word for word what an untrapped chest says (${tell([plain, miss])})`);
       ctx.expect(noted?.found === false && noted.tried === 1 && others?.tried === 0, `${mode}: the try is noted on that chest only (${tell([noted, others])})`);
       await bonus("+30");
@@ -163,10 +167,9 @@ export default {
       ctx.expect(doorPlain?.entry && doorPlain.data.length > 0 && tell(doorPlain) === tell(doorMiss), `${mode}: an untrapped door and a missed one: the same words (${tell([doorPlain, doorMiss])})`);
       // 7. A trap asking for Arcana.
       await reset("-30", "arc");
-      await spyGM(true);
       const arcana = await player(`return aimed("trapped");`);
-      const gmTold = await spyGM(false);
-      ctx.expect(gmTold?.some(m => m.includes(arcanaName)), `${mode}: the GM is notified of that roll (${tell(gmTold)})`);
+      const gmTold = await reported();
+      ctx.expect(gmTold?.visible && gmTold.text.includes(arcanaName), `${mode}: the GMs' message gives that roll (${tell(gmTold)})`);
       const arcanaState = await at("trapped");
       ctx.expect(tell(arcana) === tell(plain) && arcanaState?.tried === 1, `${mode}: a trap asking for Arcana, missed: nothing more is seen by the player (${tell([arcana, arcanaState])})`);
 
@@ -174,8 +177,8 @@ export default {
       await reset("-30", "arc");
       const wide = await player(`return around();`);
       const wideState = await at("trapped");
-      ctx.expect(wideState?.tried === 1 && wide.data.filter(d => !d.includes('"rolls":[]')).length === 1 && !wide.data.some(d => d.includes('"skill":"arc"')),
-        `${mode}: « Search the surroundings » near a trap asking for Arcana: one roll received, Perception (${tell([wide?.data?.map(d => d.slice(0, 60)), wideState])})`);
+      ctx.expect(wideState?.tried === 1 && wide.data.filter(d => !d.includes('"rolls":[]')).length === (merge ? 1 : 0) && !wide.data.some(d => d.includes('"skill":"arc"')),
+        `${mode}: « Search the surroundings » near a trap asking for Arcana: ${merge ? "one roll received, the Core's Perception" : "no roll received"} (${tell([wide?.data?.map(d => d.slice(0, 60)), wideState])})`);
     }
     await gm(`await game.settings.set("darsh-loot", "searchMerge", false); return true;`);
 

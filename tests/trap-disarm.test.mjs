@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { DISARM_CHECKS, disarmCheckOf, disarmCheckChoices } from "../module/scripts/core/trap-disarm.mjs";
+import { DISARM_CHECKS, disarmCheckOf, disarmCheckChoices, disarmSucceeds, hasDisarmDc } from "../module/scripts/core/trap-disarm.mjs";
 import { normalizeTrap, trapChecks, TRAP_DEFAULTS } from "../module/scripts/core/traps.mjs";
 
 describe("lot 3e (TRP-89): a trap's disarm check", () => {
@@ -19,6 +19,14 @@ describe("lot 3e (TRP-89): a trap's disarm check", () => {
   it("schema choices are full i18n keys", () => {
     expect(Object.keys(DISARM_CHECKS)).toEqual(["thief", "arc"]);
     expect(disarmCheckChoices()).toEqual({ thief: "DLO.TrapZone.DisarmCheck.Thief", arc: "DND5E.SkillArc" });
+  });
+});
+
+describe("TRP-176: a trap with no DC to disarm it", () => {
+  it("any roll succeeds, even below 1; a trap with a DC compares", () => {
+    for ( const disarmDc of [null, 1] ) expect([-2, 0, 20].map(n => disarmSucceeds({ disarmDc }, n))).toEqual([true, true, true]);
+    expect([11, 12].map(n => disarmSucceeds({ disarmDc: 12 }, n))).toEqual([false, true]);
+    expect([null, 1, 2].map(disarmDc => hasDisarmDc({ disarmDc }))).toEqual([false, false, true]);
   });
 });
 

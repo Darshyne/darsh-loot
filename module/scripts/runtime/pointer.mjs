@@ -1,6 +1,6 @@
 /**
- * Souris sur la carte (SPEC §3.1, §3.2, §3.12) : curseur au survol d'un cadavre, d'un conteneur ou d'une zone « DAS · … »,
- * clic pour fouiller ou pour se servir de la zone.
+ * Mouse on the map (SPEC §3.1, §3.2, §3.12): cursor on hovering a corpse, a container or a "DAS · …" area,
+ * click to search or to use the area.
  *
  * In combat the left click belongs to the Core (basic attack on a foe, moving on the ground — dnd5e-combat ui/pointer.mjs; SPEC §4),
  * except, since 0.25.0, on a corpse, a chest or a pile within reach when the world setting `combatLoot` lets them open
@@ -26,8 +26,8 @@ import { mayHaveTreasure } from "../adapter/treasure.mjs";
 import { corpseSource, containerSource, merchantSource, zoneSource, trapSource, leverSource } from "../adapter/sources.mjs";
 import { requestDisarm, gmTrapEntries } from "./traps.mjs";
 import { closedInCombat, containerEntries, mechanismEntries } from "./thing-entries.mjs";
-import { trapHandle, disarmOffered, isTrapToken, clickTrapsOn } from "../adapter/trapped.mjs";
-import { trapPlaceAt, disarmEntry, trapGroundEntries } from "./trap-ground-menu.mjs";
+import { trapHandle, disarmOffered, isTrapToken, isTokenTrap, clickTrapsOn } from "../adapter/trapped.mjs";
+import { trapPlaceAt, disarmEntry, trapGroundEntries, openSquareMenu } from "./trap-ground-menu.mjs";
 import { merchantToken } from "../adapter/shop.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
 import { CLAIM_CLICK_HOOK, TOKEN_MENU_HOOK, GROUND_MENU_HOOK, TARGETING_HOOK, engineTargeting } from "../adapter/engine.mjs";
@@ -44,11 +44,11 @@ import { freeHere } from "../adapter/free-mode.mjs";
 const inCombat = () => game.combat?.started === true;
 const onBoard = event => !!canvas.ready && (event.target === canvas.app?.view);
 const plain = event => !event.shiftKey && !event.ctrlKey && !event.altKey && !event.metaKey;
-/** Le MJ n'ouvre un conteneur que depuis la couche des tokens : les outils d'édition gardent leurs clics. */
+/** The GM only opens a container from the token layer: the editing tools keep their clicks. */
 const tokenLayer = () => canvas.activeLayer === canvas.tokens;
 const LONG_PRESS_MS = 350;
 
-/* ---- ce qui est sous la souris (the tokens: runtime/pointer-tokens.mjs) ---- */
+/* ---- what is under the mouse (the tokens: runtime/pointer-tokens.mjs) ---- */
 
 /** The source, marked when a creature stands on it: a living token there, over a corpse, a merchant or what lies on the ground. */
 function marked(source, covered) {
@@ -57,23 +57,23 @@ function marked(source, covered) {
 }
 
 /**
- * Le conteneur sous ce point de la scène. Seulement les régions du niveau affiché (V14 : `viewed`,
- * client/documents/abstract/canvas-document.mjs:86) ; test en plan, l'élévation compte dans la portée.
+ * The container under this point of the scene. Only the regions of the viewed level (V14: `viewed`,
+ * client/documents/abstract/canvas-document.mjs:86); planar test, elevation counts in the reach.
  */
 function containerAt(point) {
   return regionAt(sceneContainers(canvas.scene), point);
 }
 
-/** La zone « DAS · … » sous ce point (SPEC §3.12), mêmes règles qu'un conteneur. */
+/** The "DAS · …" area under this point (SPEC §3.12), same rules as a container. */
 function zoneAt(point) {
-  // Étape 13 : une dalle (mécanisme qui ne part qu'à l'entrée) ne se clique pas.
+  // Step 13: a plate (mechanism that only goes off on entry) cannot be clicked.
   const zones = sceneZones(canvas.scene).filter(b => (b.type !== MECHANISM_ZONE) || activatesOn(b.system.activation, "click"));
   return regionAt(zones, point);
 }
 
 /**
- * Étape 13 (issue darsh-loot#4) : la région sous ce point qui est le déclencheur au clic d'un piège (un levier, un bouton piégé), sans
- * « DAS · Mécanisme » (celui-ci passe par `zoneAt`). Chez un joueur : seulement ce qu'il voit, pas une région cachée.
+ * Step 13 (issue darsh-loot#4): the region under this point that is a trap's click trigger (a lever, a booby-trapped button), without
+ * « DAS · Mécanisme » (that one goes through `zoneAt`). For a player: only what they see, not a hidden region.
  */
 function leverAt(point) {
   for ( const region of canvas.scene?.regions ?? [] ) {
@@ -83,12 +83,12 @@ function leverAt(point) {
   return null;
 }
 
-/** Le MJ sans token sélectionné garde son clic d'édition sur un levier ou un mécanisme (rien ne part en préparant la carte). */
+/** The GM without a selected token keeps their editing click on a lever or a mechanism (nothing goes off while preparing the map). */
 const gmPreparing = () => game.user.isGM && !gmToken();
 
 function regionAt(behaviors, point) {
   for ( const behavior of behaviors ) {
-    // 0.17.0 : un joueur ne trouve pas un coffre à travers le brouillard, un mur ou un toit (adapter/sight.mjs).
+    // 0.17.0: a player does not find a chest through the fog, a wall or a roof (adapter/sight.mjs).
     if ( regionUnder(behavior.region, point) ) return behavior;
   }
   return null;
@@ -105,24 +105,27 @@ function tokenSource(event, doc) {
 }
 
 /**
- * La source sous la souris. Le vol à la tire n'est plus un geste de souris (« Voler » au menu contextuel, SPEC §3.3).
+ * The source under the mouse. Pickpocketing is no longer a mouse gesture (« Voler » in the context menu, SPEC §3.3).
  * Nothing when a living enemy that the Core's click attacks is struck there (`underMouse`): the click and the cursor are its own.
  * Otherwise the pile is read from the top, the order of the menu's portraits (owner, 2026-12-23): the first token with something to
  * offer, the next below when the top one has nothing (an empty corpse on a corpse to search, on a chest), then what lies on the ground.
  */
 function sourceAt(event, { point, tokens, own, enemy }=underMouse(event)) {
   if ( enemy ) return null;
-  // 0.14.2 (retour de séance) : chez le MJ, le clic gauche sur un token reste celui du cœur — sélection, HUD. Fouiller un corps :
-  // « Fouiller le corps » au clic droit (menu du moteur). OBJ-52: one's own token keeps its click, a chest or a corpse under it too.
+  // 0.14.2 (session feedback): for the GM, the left click on a token stays the core's — selection, HUD. Searching a body:
+  // « Fouiller le corps » on right-click (the engine's menu). OBJ-52: one's own token keeps its click, a chest or a corpse under it too.
   if ( own ) return null;
   for ( const t of tokens ) {
     const source = tokenSource(event, t.document);
     if ( source ) return marked(source, tokens.some(other => (other !== t) && standing(other)));
   }
-  // Un token qu'on ne contrôle pas laisse voir le conteneur dessous (un mort-vivant debout sur les affaires qu'il vient de laisser
-  // tomber, §3.4).
+  // A token one does not control lets the container underneath show (an undead standing on the belongings it just
+  // dropped, §3.4).
   if ( !tokenLayer() ) return null;
-  return marked(groundSourceAt(point), tokens.some(standing));
+  const ground = groundSourceAt(point), covered = tokens.some(standing);
+  // TRP-160: a trap token never takes the click of the creature standing on it; its menu is the right-click's.
+  if ( covered && (ground?.kind === "trap") && isTokenTrap(trapHandle(ground.doc)) ) return null;
+  return marked(ground, covered);
 }
 
 /** What lies on the ground under this point: a container, a zone, a lever, a spotted trap. */
@@ -133,9 +136,9 @@ function groundSourceAt(point) {
   if ( zone && !((zone.type === MECHANISM_ZONE) && gmPreparing()) ) return zoneSource(zone);
   const lever = leverAt(point);
   if ( lever && !gmPreparing() ) return leverSource(lever);
-  // Un piège repéré se désamorce d'un clic (SPEC §3.12) : son déclencheur, ou (0.17.0) sa source.
+  // A spotted trap is disarmed with a click (SPEC §3.12): its trigger, or (0.17.0) its source.
   const trap = trapPlaceAt(point);
-  return trap ? trapSource(trap.h.doc, trap.place) : null;
+  return trap ? trapSource(trap.h.doc, trap.place, trap.h) : null;
 }
 
 /* ---- curseur ---- */
@@ -147,11 +150,11 @@ function setCursor(kind) {
 }
 
 /**
- * Le curseur d'une source : « loot » à portée, « locked » verrouillée, « shop » un marchand, « far » trop loin ; rien si elle est vide et
- * n'a plus rien à tirer, en combat, ou sans droit de fouille.
+ * A source's cursor: "loot" within reach, "locked" locked, "shop" a merchant, "far" too far; nothing if it is empty and
+ * has nothing left to roll, in combat, or without the right to search.
  */
 function cursorFor(source) {
-  // La visée du moteur passe avant la fouille (§3.4, 2026-10-09) : *Animation des morts* vise le cadavre qu'on fouillerait.
+  // The engine's targeting comes before searching (§3.4, 2026-10-09): *Animate Dead* targets the corpse one would search.
   if ( !source || closedInCombat(source.kind) || engineTargeting() ) return null;
   const actor = source.actor;
   if ( source.kind === "zone" ) return zoneCursor(source);
@@ -171,8 +174,8 @@ function cursorFor(source) {
     const me = actingToken();
     if ( !me || (source.distance(me) > sceneSetting("reach", me.parent)) ) return tooFar(me);
   }
-  // Le MJ n'a pas de limite de portée ; mais avec un token sélectionné hors de portée, il y marche comme un joueur
-  // (décision utilisateur 2026-09-30) — sans sélection, il ouvre de loin (préparation).
+  // The GM has no reach limit; but with a selected token out of reach, they walk there like a player
+  // (user decision 2026-09-30) — without a selection, they open from afar (preparation).
   else if ( game.user.isGM && gmToken() && canApproach() && (source.distance(gmToken()) > sceneSetting("reach", gmToken().parent)) ) {
     return "go";   // lot 6: GM only (a player in free mode reaches this branch too, and walks nowhere)
   }
@@ -180,8 +183,8 @@ function cursorFor(source) {
 }
 
 /**
- * Le curseur d'une zone « DAS · … » : « use » à portée (ou si la zone n'exige pas de portée), « go » / « far » sinon. Le
- * MJ a les mêmes règles qu'un conteneur : pas de limite, sauf s'il a sélectionné un token hors de portée.
+ * The cursor of a "DAS · …" area: "use" within reach (or if the area requires no reach), "go" / "far" otherwise. The
+ * GM has the same rules as for a container: no limit, unless they selected a token out of reach.
  */
 function zoneCursor(source) {
   if ( !source.doc.system.reach ) return "use";
@@ -193,19 +196,19 @@ function zoneCursor(source) {
   return "use";
 }
 
-/** Le curseur d'un piège repéré : « disarm » à portée, « go » / « far » sinon (le MJ : comme pour une zone). */
+/** The cursor of a spotted trap: "disarm" within reach, "go" / "far" otherwise (the GM: as for an area). */
 function trapCursor(source) {
   const cursor = zoneCursor({ ...source, doc: { system: { reach: true } } });
   return (cursor === "use") ? "disarm" : cursor;
 }
 
 /**
- * 2026-10-28 (demande de l'utilisateur, comme le clic-déplacement et le clic-attaque du moteur) : réglage par poste `clickToLoot` —
- * « jamais » (par défaut : le clic droit propose « Fouiller »), « à portée » (le clic ouvre ce qui est à portée, sans marcher) ou
- * « y aller » (le clic fait marcher jusqu'à portée puis ouvre). Le **survol reste** dans tous les cas (le curseur montre ce qu'on
- * peut fouiller — retour de l'utilisateur) ; seul le clic suit le réglage, sinon il reste au cœur (sélection, glisser). Hors « y
- * aller », un objet hors de portée montre « trop loin » plutôt que « y aller ». Les zones « DAS · … » (macro, scène, document) se
- * cliquent toujours : c'est leur geste. Le MJ sans token sélectionné ouvre encore de loin (préparation), même à « jamais ».
+ * 2026-10-28 (user request, like the engine's click-to-move and click-to-attack): per-device setting `clickToLoot` —
+ * « jamais » (the default: right-click offers « Fouiller »), « à portée » (the click opens what is within reach, without walking) or
+ * « y aller » (the click walks to within reach then opens). **Hover stays** in all cases (the cursor shows what can
+ * be searched — user feedback); only the click follows the setting, otherwise it stays the core's (selection, dragging). Outside « y
+ * aller », an object out of reach shows « trop loin » rather than « y aller ». The "DAS · …" areas (macro, scene, document) are always
+ * clickable: that is their gesture. The GM without a selected token still opens from afar (preparation), even at « jamais ».
  */
 function clickMode() {
   const mode = setting("clickToLoot");
@@ -219,13 +222,13 @@ function openCursor(source) {
   return ((cursor === "go") && (clickMode() !== "walk")) ? "far" : cursor;
 }
 
-/** Le curseur au survol. Under a creature, only what the click opens: otherwise the click, and so the cursor, are that creature's. */
+/** The hover cursor. Under a creature, only what the click opens: otherwise the click, and so the cursor, are that creature's. */
 export function shownCursor(source) {
   return source?.covered ? clickCursor(source) : openCursor(source);
 }
 
 /**
- * Ce que le clic gauche fera sur cette source : le curseur du survol si le réglage le permet, sinon null (clic laissé au cœur).
+ * What the left click will do on this source: the hover cursor if the setting allows it, otherwise null (click left to the core).
  * 0.25.0: in combat, out of reach, the click is never ours (the Core moves the character to a chest) — never « too far » here.
  */
 export function clickCursor(source) {
@@ -238,15 +241,15 @@ export function clickCursor(source) {
   return ((game.user.isGM && !gmToken()) || freeHere(source)) ? cursor : null;   // lot 6: in free mode one click opens
 }
 
-/** Le token que le MJ a sélectionné (un seul), ou null. */
+/** The token the GM has selected (only one), or null. */
 function gmToken() {
   const controlled = canvas.tokens?.controlled ?? [];
   return (controlled.length === 1) ? controlled[0].document : null;
 }
 
 /**
- * Hors de portée : « go » si le personnage peut y aller en marchant (moteur, §3.9), « far » sinon (pas de personnage,
- * ou le moteur n'expose pas encore sa marche).
+ * Out of reach: "go" if the character can walk there (engine, §3.9), "far" otherwise (no character,
+ * or the engine does not expose its walk yet).
  */
 function tooFar(me) {
   return (me && canApproach()) ? "go" : "far";
@@ -255,8 +258,8 @@ function tooFar(me) {
 let lastMove = null;
 
 /**
- * 2026-11-05 (demande de l'utilisateur) : survoler un élément interactif visible met sa région (ou son token, son contour de tuile) en
- * très légère surbrillance (runtime/highlight.mjs), en plus du curseur.
+ * 2026-11-05 (user request): hovering a visible interactive element puts its region (or its token, its tile outline) in a
+ * very light highlight (runtime/highlight.mjs), in addition to the cursor.
  */
 function hoverPlace(source) {
   if ( !source ) return null;
@@ -268,7 +271,8 @@ function hoverPlace(source) {
 
 function showSource(source) {
   const cursor = shownCursor(source);
-  setCursor(cursor);
+  // A trap out of reach has its own « too far » picture: the crossed bag is a chest's (owner, 2026-12-26).
+  setCursor(((cursor === "far") && (source?.kind === "trap")) ? "disarm-far" : cursor);
   setHover(cursor ? hoverPlace(source) : null);
 }
 
@@ -296,7 +300,7 @@ function onPointerMove(event) {
   scanUnderMouse(event);
 }
 
-/** Survol d'un token : le curseur change aussi sans bouger la souris (token qui meurt sous le pointeur). */
+/** Hovering a token: the cursor also changes without moving the mouse (token dying under the pointer). */
 function onHoverToken(token, hovered) {
   if ( !hovered ) return showSource(null);
   const point = lastMove ? canvas.canvasCoordinatesFromClient({ x: lastMove.clientX, y: lastMove.clientY }) : null;
@@ -340,7 +344,7 @@ function pressAt(event) {
   return under.stall ? {} : null;
 }
 
-/** La source que ce clic gauche ouvrirait (geste simple), ou null. */
+/** The source this left click would open (simple gesture), or null. */
 function clickedSource(event) {
   const press = pressAt(event);
   return press?.cursor ? press.source : null;
@@ -375,8 +379,8 @@ function onDoublePress(event) {
 }
 
 /**
- * Appui gauche simple sur une source, hors combat : on le garde pour nous (ni sélection ni glisser du token par le
- * cœur ; le MJ déplace un cadavre avec Maj).
+ * Simple left press on a source, outside combat: we keep it for ourselves (no selection or dragging of the token by the
+ * core; the GM moves a corpse with Shift).
  */
 function onPointerDown(event) {
   down = null;
@@ -389,8 +393,8 @@ function onPointerDown(event) {
 }
 
 /**
- * Le moteur demande s'il peut prendre ce clic (son SPEC §39.3) : non, s'il ouvre une source de butin — sinon le moteur
- * ferait aussi marcher le personnage au point cliqué (clic-déplacement hors combat), quel que soit l'ordre des écouteurs.
+ * The engine asks whether it can take this click (its SPEC §39.3): no, if it opens a loot source — otherwise the engine
+ * would also walk the character to the clicked point (click-to-move outside combat), whatever the order of the listeners.
  * Nor may it take the press on a corpse, a chest or a pile that shows our cursor without opening (`pressAt`): its « Basic attack on enemy
  * click » would strike the corpse under a loot cursor, its click-to-move would walk the character onto the chest. The Core asks the same question while hovering, to preview only what its click will do.
  */
@@ -403,12 +407,13 @@ function onPointerUp(event) {
   down = null;
   if ( !start || (event.button !== 0) || !onBoard(event) ) return;
   if ( Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6 ) return;
-  if ( (Date.now() - start.at) > LONG_PRESS_MS ) return;   // appui long : le ping du cœur
+  if ( (Date.now() - start.at) > LONG_PRESS_MS ) return;   // long press: the core's ping
+  if ( (start.source.kind === "trap") && isTokenTrap(trapHandle(start.source.doc)) ) return openSquareMenu(event);   // TRP-160
   if ( start.cursor === "go" ) return goThenOpen(start.source, start.looter);
   activate(start.source, start.looter);
 }
 
-/** Ouvrir la fenêtre d'une source, ou se servir d'une zone. */
+/** Open a source's window, or use an area. */
 function activate(source, looter) {
   if ( source.kind === "zone" ) return runZone(source.doc, looter);
   if ( source.kind === "trap" ) return requestDisarm(source.doc, looter);
@@ -416,7 +421,7 @@ function activate(source, looter) {
   return openSource(source, looter);
 }
 
-/** Marcher jusqu'à portée (moteur), puis ouvrir la fenêtre (ou se servir de la zone) si l'on y est arrivé. */
+/** Walk within reach (engine), then open the window (or use the area) if one got there. */
 let walking = false;
 async function goThenOpen(source, looter) {
   if ( walking ) return;
@@ -425,14 +430,14 @@ async function goThenOpen(source, looter) {
   finally { walking = false; }
 }
 
-/** Recalcule le curseur sous la souris après un changement (coffre vidé, serrure ouverte, combat commencé). */
+/** Recompute the cursor under the mouse after a change (chest emptied, lock opened, combat started). */
 function recheck() {
   if ( lastMove && canvas.ready ) showSource((onBoard(lastMove) && !idle()) ? sourceAt(lastMove) : null);
 }
 
 /** « Search the body » in the Core's right-click menu on a corpse, for the character in hand (in combat: when `combatLoot` allows it). */
 function onTokenMenu(entries, { token, target }) {
-  // 0.17.0 : un token piège — le désamorcer (repéré, pour le personnage en main), les gestes du MJ.
+  // 0.17.0: a trap token — disarm it (spotted, for the character in hand), the GM's gestures.
   if ( target && isTrapToken(target) ) {
     const h = trapHandle(target);
     const looter = (token && (token !== target)) ? token : null;
@@ -447,9 +452,9 @@ function onTokenMenu(entries, { token, target }) {
 /** 0.15.5: « Search » in the Core's menu on a cell holding a container or a pile (hook `groundMenu`); in combat when `combatLoot` allows it. */
 function onGroundMenu(entries, { token, point }) {
   if ( !token?.actor || !point ) return;
-  // 0.17.0 : un piège sur cette case (en combat aussi) — le désamorcer s'il est repéré et vu, les gestes du MJ.
+  // 0.17.0: a trap on this square (in combat too) — disarm it if it is spotted and seen, the GM's gestures.
   trapGroundEntries(entries, token, point);
-  // Étape 13 : « Actionner » un levier, un bouton (en combat aussi : l'action Utiliser), et les gestes du MJ sur ses mécanismes.
+  // Step 13: « Actionner » a lever, a button (in combat too: the Use action), and the GM's gestures on its mechanisms.
   mechanismGroundEntries(entries, token, point);
   const behavior = containerAt(point);
   if ( behavior ) entries.push(...containerEntries(behavior, token));   // the GM's own entries too, in combat as well
@@ -466,10 +471,10 @@ export function registerPointer() {
   route(GROUND_MENU_HOOK, "menu: Search a container", onGroundMenu);
   route("hoverToken", "search cursor", onHoverToken);
   route("canvasTearDown", "search cursor", () => setCursor(null));
-  // La visée du moteur qui s'ouvre ou se ferme sous la souris : le curseur de fouille s'efface ou revient.
+  // The engine's targeting opening or closing under the mouse: the search cursor disappears or comes back.
   route(TARGETING_HOOK, "search cursor", () => recheck());
-  // Tout ce qui change ce qu'un clic ferait sans que la souris bouge : un tas qui apparaît sous elle, un autre
-  // personnage sélectionné (la portée change), une créature qui meurt, un coffre vidé ou ouvert, un combat.
+  // Everything that changes what a click would do without the mouse moving: a pile appearing under it, another
+  // selected character (the reach changes), a creature dying, a chest emptied or opened, a combat.
   for ( const hook of ["updateRegionBehavior", "createRegionBehavior", "deleteRegionBehavior", "createRegion", "updateRegion", "deleteRegion", "createTile", "deleteTile", "updateActor",
     "createItem", "updateItem", "deleteItem", "createActiveEffect", "deleteActiveEffect", "updateToken", "controlToken",
     "updateCombat", "deleteCombat"] ) {

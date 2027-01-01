@@ -1,9 +1,9 @@
 /**
- * Tirage du trésor d'un cadavre (SPEC §3.1, étape 2), une fois, chez le MJ, à la première fouille.
- * Règles : core/treasure.mjs. Sources : DMG 2024 (tables et objets génériques de trésor), PHB 2024 (équipement,
- * babioles) — sans le PHB, le SRD 2024 de dnd5e, qui porte les mêmes objets et la même table de babioles sous les mêmes ids
- * (`dnd5e.equipment24`, `dnd5e.tables24`) ; un module absent retire seulement ce qu'il fournit (le DMG : gemmes, objets d'art,
- * objets magiques des repaires, sans équivalent dans le SRD).
+ * Rolling a corpse's treasure (SPEC §3.1, step 2), once, on the GM side, on the first search.
+ * Rules: core/treasure.mjs. Sources: DMG 2024 (generic treasure tables and objects), PHB 2024 (equipment,
+ * trinkets) — without the PHB, the dnd5e SRD 2024, which carries the same objects and the same trinket table under the same ids
+ * (`dnd5e.equipment24`, `dnd5e.tables24`); an absent module only removes what it provides (the DMG: gems, art objects,
+ * hoard magic items, with no equivalent in the SRD).
  */
 import { MODULE_ID, log, setting } from "../shared.mjs";
 import {
@@ -20,7 +20,7 @@ const SRD_EQUIPMENT = "dnd5e.equipment24";
 const SRD_TABLES = "dnd5e.tables24";
 const TRINKET_IMG = "icons/commodities/treasure/box-jade-tassel.webp";
 
-/** Objets génériques et tables de noms du DMG, par valeur (ids du pack `equipment` et du pack `tables`). */
+/** Generic objects and name tables of the DMG, by value (ids of the `equipment` pack and of the `tables` pack). */
 const GEM = {
   10: ["dmgGemstone10GP0", "dmg10GpGemstones"], 50: ["dmgGemstone50GP0", "dmg50GpGemstones"],
   100: ["dmgGemstone100GP", "dmg100GpGemstone"], 500: ["dmgGemstone500GP", "dmg500GpGemstone"],
@@ -32,7 +32,7 @@ const ART = {
   7500: ["dmgJewelry7500GP", "dmg7500GpArtObje"]
 };
 
-/** Tables d'objets magiques du DMG par thème et rareté (pack `tables`, « Arcana - Common »…). */
+/** DMG magic item tables by theme and rarity (`tables` pack, "Arcana - Common"…). */
 const MAGIC_TABLES = {
   arcana: { common: "dmgArcanaCommon0", uncommon: "dmgArcanaUncommo", rare: "dmgArcanaRare000",
     veryRare: "dmgArcanaVeryRar", legendary: "dmgArcanaLegenda" },
@@ -45,7 +45,7 @@ const MAGIC_TABLES = {
 };
 
 const active = id => !!game.modules.get(id)?.active;
-/** L'équipement et les tables du PHB, sinon ceux du SRD 2024 de dnd5e (mêmes ids) ; null si aucun n'est là. */
+/** The PHB's equipment and tables, otherwise those of the dnd5e SRD 2024 (same ids); null if neither is there. */
 const equipmentPack = () => active(PHB) ? `${PHB}.equipment` : (game.packs.get(SRD_EQUIPMENT) ? SRD_EQUIPMENT : null);
 const phbTablesPack = () => active(PHB) ? `${PHB}.tables` : SRD_TABLES;
 const rollTotal = async formula => (await new Roll(formula).evaluate({ allowInteractive: false })).total;
@@ -62,7 +62,7 @@ function once(key, run) {
   return rolling.get(key);
 }
 
-/** Le cadavre a-t-il déjà été tiré ? */
+/** Has the corpse already been rolled? */
 export function isRolled(actor) {
   return !!actor.getFlag(MODULE_ID, "rolled");
 }
@@ -79,8 +79,8 @@ export function lootRuleFor(actor) {
 }
 
 /**
- * Peut-il y avoir quelque chose à tirer (pour le curseur avant la première fouille) ?
- * Une préférence de trésor, des poches, ou une table propre au PNJ.
+ * Can there be something to roll (for the cursor before the first search)?
+ * A treasure preference, pockets, or a table specific to the NPC.
  */
 export function mayHaveTreasure(actor) {
   if ( isRolled(actor) ) return false;
@@ -89,7 +89,7 @@ export function mayHaveTreasure(actor) {
     || !!actor.getFlag(MODULE_ID, "table") || !!lootRuleFor(actor);
 }
 
-/** Données d'un objet de compendium, prêtes à créer (null si introuvable). */
+/** Data of a compendium object, ready to create (null if not found). */
 async function fromPack(uuid, changes={}) {
   const item = await fromUuid(uuid).catch(() => null);
   if ( !(item instanceof Item) ) return null;
@@ -97,7 +97,7 @@ async function fromPack(uuid, changes={}) {
   return foundry.utils.mergeObject(data, changes);
 }
 
-/** Un résultat de table tiré sans message de chat, en texte (vide si la table manque). */
+/** A table result rolled without a chat message, as text (empty if the table is missing). */
 async function drawText(uuid) {
   const table = await fromUuid(uuid).catch(() => null);
   if ( !table ) return "";
@@ -106,7 +106,7 @@ async function drawText(uuid) {
   return result?.description || result?.name || result?.text || "";
 }
 
-/** Une gemme ou un objet d'art du DMG, nommé d'après sa table (« Hématite »), la précision en description. */
+/** A DMG gem or art object, named after its table (« Hématite »), the detail in the description. */
 async function valuable(kind, value, count) {
   const [itemId, tableId] = (kind === "gem" ? GEM : ART)[value];
   const out = [];
@@ -116,7 +116,7 @@ async function valuable(kind, value, count) {
     if ( !data ) continue;
     if ( text ) {
       data.name = shortName(text);
-      // Sans ce drapeau, asGear() rendrait au joueur l'objet générique du compendium (physical-item.mjs:372).
+      // Without this flag, asGear() would return the compendium's generic object to the player (physical-item.mjs:372).
       foundry.utils.setProperty(data, "flags.dnd5e.gear.preserve", true);
       data.system.description ??= {};
       data.system.description.value = `<p>${text}</p>${data.system.description.value ?? ""}`;
@@ -127,8 +127,8 @@ async function valuable(kind, value, count) {
 }
 
 /**
- * Un résultat de table devenu objet : document lié, lien @UUID dans le texte, ou objet « butin » nommé d'après le
- * texte. Une case « rien » des tables génériques (`flags.darsh-loot.nothing`) ne donne rien.
+ * A table result turned into an object: linked document, @UUID link in the text, or « butin » object named after the
+ * text. A « rien » entry of the generic tables (`flags.darsh-loot.nothing`) gives nothing.
  */
 async function itemFromResult(result) {
   if ( result.flags?.[MODULE_ID]?.nothing ) return null;
@@ -136,8 +136,8 @@ async function itemFromResult(result) {
   if ( uuid ) {
     const data = await fromPack(uuid);
     if ( data ) return data;
-    // Un résultat qui désigne un document introuvable (compendium absent de ce monde) ne donne rien : mieux que de
-    // fabriquer un objet « butin » au nom du sort attendu (vu le 2026-10-01 sur les tables de sorts de la campagne).
+    // A result that designates a document not found (compendium absent from this world) gives nothing: better than
+    // making a « butin » object with the name of the expected spell (seen on 2026-10-01 on the campaign's spell tables).
     if ( result.type === "document" ) {
       console.warn(`${MODULE_ID} | table: document not found, result skipped —`, uuid);
       return null;
@@ -150,9 +150,9 @@ async function itemFromResult(result) {
 }
 
 /**
- * Tire le trésor d'un cadavre : pièces du trésor individuel (sous forme de gemmes / objets d'art selon son thème),
- * poches d'un humanoïde, table propre au PNJ (`flags.darsh-loot.table`, une UUID de table). À appeler chez le MJ.
- * @returns {Promise<{ items: object[], coins: object }>}  Ce qui a été ajouté (pour les journaux et les tests).
+ * Rolls a corpse's treasure: individual treasure coins (as gems / art objects according to its theme),
+ * a humanoid's pockets, the NPC's own table (`flags.darsh-loot.table`, a table UUID). To be called on the GM side.
+ * @returns {Promise<{ items: object[], coins: object }>}  What was added (for journals and tests).
  */
 export function rollTreasure(actor, options={}) {
   if ( isRolled(actor) ) return Promise.resolve({ items: [], coins: {}, already: true });
@@ -217,9 +217,9 @@ async function rollTreasureNow(actor, { pockets=true, individual=true }={}) {
 }
 
 /**
- * Crée dans le monde les tables génériques de conteneurs (core/tables.mjs), dans le dossier « Butin — tables », sans
- * doublon (une table déjà créée, reconnue par son drapeau, est laissée telle que le MJ l'a modifiée). À appeler chez le MJ.
- * @returns {Promise<RollTable[]>}  Les tables créées cette fois-ci.
+ * Creates in the world the generic container tables (core/tables.mjs), in the « Butin — tables » folder, without
+ * duplicates (a table already created, recognised by its flag, is left as the GM modified it). To be called on the GM side.
+ * @returns {Promise<RollTable[]>}  The tables created this time.
  */
 export async function createGenericTables() {
   const equipment = equipmentPack();
@@ -249,7 +249,7 @@ export async function createGenericTables() {
   return created;
 }
 
-/** Les objets tirés sur une table (UUID), `draws` fois. */
+/** The objects rolled from a table (UUID), `draws` times. */
 export async function drawItems(uuid, draws) {
   const table = await fromUuid(uuid).catch(() => null);
   const items = [];
@@ -265,8 +265,8 @@ export async function drawItems(uuid, draws) {
 }
 
 /**
- * Un objet magique du DMG pour un repaire : thème (celui du conteneur, ou 1d4), rareté selon la tranche (d100),
- * puis la table « <thème> - <rareté> ». null si la table ne donne pas d'objet (texte seul).
+ * A DMG magic item for a hoard: theme (the container's, or 1d4), rarity by tier (d100),
+ * then the table « <thème> - <rareté> ». null if the table gives no object (text only).
  */
 async function magicItem(band, theme) {
   const chosen = themeFor(theme, await rollTotal("1d4"));
@@ -279,11 +279,11 @@ async function magicItem(band, theme) {
 }
 
 /**
- * Tire le contenu d'un conteneur (SPEC §3.2), une fois, chez le MJ : sa table (`draws` tirages), puis son trésor de
- * repaire (DMG 2024 « Random Treasure Hoard » : pièces selon la tranche de FP, mises en forme selon le thème, et
- * objets magiques par thème et rareté). Les objets vont dans l'acteur du coffre ; le comportement est marqué `rolled`.
+ * Rolls a container's contents (SPEC §3.2), once, on the GM side: its table (`draws` draws), then its hoard
+ * treasure (DMG 2024 "Random Treasure Hoard": coins by CR tier, shaped according to the theme, and
+ * magic items by theme and rarity). The objects go into the chest's actor; the behaviour is marked `rolled`.
  * @param {RegionBehavior} behavior
- * @param {Actor} actor  L'acteur Groupe du coffre.
+ * @param {Actor} actor  The chest's Group actor.
  */
 export function rollContainer(behavior, actor) {
   if ( behavior.system.rolled ) return Promise.resolve({ items: [], coins: {}, already: true });

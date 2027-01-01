@@ -1,0 +1,41 @@
+{{!-- The state at this moment (TRP-67); a prototype is a model and has none --}}
+{{#if has.armed}}
+<fieldset class="dlo-trap-part dlo-part-state">
+  <legend><i class="fa-solid fa-circle-half-stroke" inert></i> {{localize "DLO.TrapEditor.State.Legend"}}</legend>
+  {{#if group.states}}
+  <div class="dlo-trap-states">
+    {{#each group.states}}
+    <button type="button" data-action="tokenState" data-state="{{id}}" class="{{#if active}}active{{/if}}" aria-pressed="{{#if active}}true{{else}}false{{/if}}">
+      <img class="dlo-state-icon" src="{{icon}}" alt=""> <span>{{label}}</span>
+    </button>
+    {{/each}}
+  </div>
+  <p class="hint">{{localize "DLO.TrapToken.StateHint"}}</p>
+  {{else}}
+  <div class="form-group">
+    <label>{{localize "DLO.TrapEditor.State.Armed"}}</label>
+    <div class="form-fields"><input type="checkbox" data-draft="armed" {{checked draft.armed}}></div>
+  </div>
+  <div class="form-group">
+    <label>{{localize "DLO.TrapEditor.State.Disarmed"}}</label>
+    <div class="form-fields"><input type="checkbox" data-draft="disarmed" {{checked draft.disarmed}}></div>
+  </div>
+  {{/if}}
+  <div class="form-group">
+    <label>{{localize "DLO.TrapEditor.State.Last"}}</label>
+    <div class="form-fields"><input type="text" value="{{cards.state.last}}" readonly></div>
+  </div>
+  {{#unless group.states}}{{#if group.maskable}}
+  <div class="form-group">
+    <label data-tooltip="DLO.TrapEditor.OutOfPlay.Tip">{{localize "DLO.TrapEditor.OutOfPlay.Label"}}</label>
+    <div class="form-fields"><input type="checkbox" data-apply="masked" {{checked group.masked}}
+         data-tooltip="DLO.TrapEditor.OutOfPlay.Tip" aria-label="{{localize "DLO.TrapEditor.OutOfPlay.Tip"}}"></div>
+    <p class="hint">{{#if group.door}}{{localize "DLO.TrapEditor.OutOfPlay.HintDoor"}}{{else if group.container}}{{localize "DLO.TrapEditor.OutOfPlay.HintContainer"}}{{else}}{{words.outOfPlayHint}}{{/if}}</p>
+  </div>
+  {{/if}}{{/unless}}
+  <div class="dlo-trap-state">
+    <button type="button" data-action="reset"><i class="fa-solid fa-rotate" inert></i> {{words.reset}}</button>
+    <span class="hint">{{words.resetHint}}</span>
+  </div>
+</fieldset>
+{{/if}}

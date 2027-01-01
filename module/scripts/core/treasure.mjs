@@ -1,14 +1,14 @@
 /**
- * Trésor d'un cadavre (SPEC §3.1, étape 2) — règles pures, testées par tests/treasure.test.mjs.
+ * A corpse's treasure (SPEC §3.1, step 2) — pure rules, tested by tests/treasure.test.mjs.
  *
- * DMG 2024, « Monster Treasure Preferences » (dnd-dungeon-masters-guide.content, page ur0r2zuMASyRpcr4) : « Tous » et
- * les thèmes (Arcanes, Armement, Ustensiles, Reliques) désignent le TRÉSOR DE REPAIRE ; seul le trésor individuel est
- * sur la créature. Sur un cadavre on tire donc le trésor individuel (page EBcNErEifQuAkTR5) pour toute créature qui a
- * une préférence de trésor, et son thème décide seulement de la forme : gemmes (Arcanes), objets d'art (Reliques),
- * pièces sinon (page fQpftaSbOhQlbEJK, « Treasure Themes »). Le repaire se tirera avec les conteneurs (étape 3).
+ * DMG 2024, "Monster Treasure Preferences" (dnd-dungeon-masters-guide.content, page ur0r2zuMASyRpcr4): « Tous » and
+ * the themes (Arcana, Armaments, Implements, Relics) designate the HOARD; only individual treasure is
+ * on the creature. So on a corpse, individual treasure is rolled (page EBcNErEifQuAkTR5) for any creature that has
+ * a treasure preference, and its theme only decides the shape: gems (Arcana), art objects (Relics),
+ * coins otherwise (page fQpftaSbOhQlbEJK, "Treasure Themes"). The hoard will be rolled with containers (step 3).
  */
 
-/** Trésor individuel aléatoire par FP (DMG 2024) : dés × multiplicateur, dans une monnaie. */
+/** Random individual treasure by CR (DMG 2024): dice × multiplier, in one currency. */
 export const INDIVIDUAL_TREASURE = [
   { maxCr: 4, dice: "3d6", mult: 1, denom: "gp" },
   { maxCr: 10, dice: "2d8", mult: 10, denom: "gp" },
@@ -17,8 +17,8 @@ export const INDIVIDUAL_TREASURE = [
 ];
 
 /**
- * Trésor de repaire aléatoire (DMG 2024, « Treasure Hoards », page BPBTY8qIVTjIZ9Zl), par tranche de FP :
- * pièces (dés × multiplicateur, en po) et nombre d'objets magiques.
+ * Random treasure hoard (DMG 2024, "Treasure Hoards", page BPBTY8qIVTjIZ9Zl), by CR tier:
+ * coins (dice × multiplier, in gp) and number of magic items.
  */
 export const HOARDS = {
   0: { dice: "2d4", mult: 100, magic: "1d4 - 1" },
@@ -27,12 +27,12 @@ export const HOARDS = {
   17: { dice: "6d10", mult: 10000, magic: "1d6" }
 };
 
-/** Thèmes de trésor (Monster Manual 2024) qui ont leurs tables d'objets magiques dans le DMG. */
+/** Treasure themes (Monster Manual 2024) that have their magic item tables in the DMG. */
 export const THEMES = ["arcana", "armaments", "implements", "relics"];
 
 /**
- * Rareté d'un objet magique par tranche (DMG 2024, tables « Level 1-4 » … « Level 17-20», d100) : seuil haut de
- * chaque rareté. Les tranches de niveau des personnages sont prises pour les tranches de FP du repaire.
+ * Rarity of a magic item by tier (DMG 2024, tables "Level 1-4" … "Level 17-20", d100): upper bound of
+ * each rarity. The character level tiers are taken for the hoard's CR tiers.
  */
 export const RARITY = {
   0: [[54, "common"], [91, "uncommon"], [100, "rare"]],
@@ -41,38 +41,38 @@ export const RARITY = {
   17: [[20, "rare"], [64, "veryRare"], [100, "legendary"]]
 };
 
-/** La rareté d'un objet magique pour un d100 dans une tranche. */
+/** The rarity of a magic item for a d100 in a tier. */
 export function rarityFor(band, roll) {
   return RARITY[band].find(([max]) => roll <= max)?.[1] ?? RARITY[band].at(-1)[1];
 }
 
-/** Le thème de la table d'objets magiques : celui du trésor, ou 1d4 si « Tous » / sans thème (DMG, « Random Magic Items »). */
+/** The theme of the magic item table: that of the treasure, or 1d4 if « Tous » / no theme (DMG, "Random Magic Items"). */
 export function themeFor(theme, d4) {
   return THEMES.includes(theme) ? theme : THEMES[Math.min(Math.max(d4, 1), 4) - 1];
 }
 
-/** Valeurs des gemmes et des objets d'art du DMG 2024 (tables « N GP Gemstones », « N GP Art Objects »). */
+/** Values of the DMG 2024 gems and art objects (tables "N GP Gemstones", "N GP Art Objects"). */
 export const GEM_VALUES = [5000, 1000, 500, 100, 50, 10];
 export const ART_VALUES = [7500, 2500, 750, 250, 25];
 
-/** Valeur d'une pièce en po. */
+/** Value of a coin in gp. */
 const GP = { pp: 10, gp: 1, ep: 0.5, sp: 0.1, cp: 0.01 };
 
-/** La créature a-t-elle un trésor (toute préférence, « Individuel », « Tous » ou un thème) ? */
+/** Does the creature have treasure (any preference, « Individuel », « Tous » or a theme)? */
 export function hasTreasure(preferences) {
   return new Set(preferences ?? []).size > 0;
 }
 
-/** La ligne de trésor individuel d'un FP (un FP inconnu compte comme 0). */
+/** The individual treasure row of a CR (an unknown CR counts as 0). */
 export function individualRow(cr) {
   const value = Number(cr) || 0;
   return INDIVIDUAL_TREASURE.find(row => value <= row.maxCr);
 }
 
 /**
- * Découpe une somme en objets de valeur, du plus précieux au moins précieux, sans dépasser la somme.
- * @param {number} gp          Somme en po.
- * @param {number[]} values    Valeurs possibles, décroissantes.
+ * Splits a sum into objects of value, from most to least precious, without exceeding the sum.
+ * @param {number} gp          Sum in gp.
+ * @param {number[]} values    Possible values, decreasing.
  * @returns {{ pieces: {value: number, count: number}[], rest: number }}
  */
 export function splitValue(gp, values) {
@@ -89,11 +89,11 @@ export function splitValue(gp, values) {
 }
 
 /**
- * La forme du trésor individuel : pièces, gemmes et objets d'art.
- * Arcanes → gemmes ; Reliques → objets d'art ; les deux → moitié-moitié ; sinon (Tous, Individuel, Armement,
- * Ustensiles) → pièces. Ce qui ne fait pas une gemme ou un objet entier reste en pièces, dans la monnaie de la ligne.
- * @param {number} amount        Montant tiré, dans `denom`.
- * @param {string} denom         Monnaie de la ligne (« gp » ou « pp »).
+ * The shape of individual treasure: coins, gems and art objects.
+ * Arcana → gems; Relics → art objects; both → half and half; otherwise (Any, Individual, Armaments,
+ * Implements) → coins. What does not make a whole gem or object stays in coins, in the row's currency.
+ * @param {number} amount        Rolled amount, in `denom`.
+ * @param {string} denom         Currency of the row ("gp" or "pp").
  * @param {Iterable<string>} preferences
  * @returns {{ coins: object, gems: {value: number, count: number}[], art: {value: number, count: number}[] }}
  */
@@ -111,16 +111,16 @@ export function shapeTreasure(amount, denom, preferences) {
   return { coins: toCoins(leftover, denom), gems: gems.pieces, art: art.pieces };
 }
 
-/** Une somme en po exprimée dans la monnaie de la ligne : des pp (et le reste en po), ou des po. */
+/** A sum in gp expressed in the row's currency: pp (and the rest in gp), or gp. */
 export function toCoins(gp, denom) {
   if ( denom === "pp" ) return { pp: Math.floor(gp / 10), gp: gp % 10 };
   return { gp };
 }
 
 /**
- * Ce qu'un humanoïde a dans les poches (table du module, d10). `items` : identifiants d'objets du PHB
- * (`Compendium.dnd-players-handbook.equipment.Item.<id>`) et quantités ; `trinket` : une babiole de la table
- * « Trinkets » du PHB.
+ * What a humanoid has in their pockets (module table, d10). `items`: PHB object identifiers
+ * (`Compendium.dnd-players-handbook.equipment.Item.<id>`) and quantities; `trinket`: a trinket from the PHB's
+ * "Trinkets" table.
  */
 export const POCKETS = [
   { range: [1, 4], items: [] },
@@ -133,16 +133,16 @@ export const POCKETS = [
 ];
 export const POCKETS_FORMULA = "1d10";
 
-/** Types de créature qui ont des poches. */
+/** Creature types that have pockets. */
 export const POCKET_TYPES = new Set(["humanoid"]);
 
-/** La ligne d'une table à plages pour un résultat de dé. */
+/** The row of a ranged table for a die result. */
 export function pickRange(table, roll) {
   return table.find(row => (roll >= row.range[0]) && (roll <= row.range[1])) ?? null;
 }
 
 /**
- * Nom court d'un résultat de table en texte : sans HTML, sans la précision entre parenthèses
+ * Short name of a text table result: without HTML, without the detail in parentheses
  * (« Hematite (gray black) » → « Hematite »).
  */
 export function shortName(text) {
@@ -150,7 +150,7 @@ export function shortName(text) {
   return plain.replace(/\s*\([^)]*\)\s*$/, "").trim() || plain;
 }
 
-/** Le premier lien `@UUID[...]` vers un objet dans un texte de résultat (tables d'objets magiques du DMG). */
+/** The first `@UUID[...]` link to an object in a result text (DMG magic item tables). */
 export function linkedItemUuid(text) {
   const match = /@UUID\[([^\]]+\.Item\.[^\].]+)\]/.exec(String(text ?? ""));
   return match?.[1] ?? null;

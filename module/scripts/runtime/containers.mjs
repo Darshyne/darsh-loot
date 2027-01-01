@@ -1,6 +1,6 @@
 /**
- * Conteneurs (SPEC §3.2) : le coffre (acteur Groupe) de chaque comportement « Conteneur », son tirage à la première
- * ouverture, et le déverrouillage (clé, crochetage aux outils de voleur, ou le MJ). Toute écriture se fait chez le MJ.
+ * Containers (SPEC §3.2): the chest (Group actor) of each « Conteneur » behaviour, its roll on first
+ * opening, and unlocking (key, lockpicking with thieves' tools, or the GM). All writing is done on the GM side.
  */
 import { MODULE_ID, loc, log, setting } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -26,12 +26,12 @@ const FOLDER_FLAG = "containers";
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
 
 /* -------------------------------------------- */
-/*  Le coffre : un acteur Groupe                */
+/*  The chest: a Group actor                    */
 /* -------------------------------------------- */
 
 /**
- * Le dossier « Butin — conteneurs » des acteurs, créé au besoin — une seule fois même si plusieurs coffres naissent
- * ensemble (trois régions créées d'un coup avaient donné deux dossiers).
+ * The « Butin — conteneurs » actor folder, created if needed — only once even if several chests are born
+ * together (three regions created at once had produced two folders).
  */
 let folderPending = null;
 function storeFolder() {
@@ -63,13 +63,13 @@ export function storeState(behavior) {
 }
 
 /**
- * Chez le MJ : l'acteur du coffre de ce comportement, créé s'il manque — and repaired when it is missing or shared (see
+ * On the GM side: the actor of this behaviour's chest, created if missing — and repaired when it is missing or shared (see
  * `storeState`), with a message to the GMs.
  */
 export function ensureStore(behavior) {
   const state = storeState(behavior);
   if ( state === "ok" ) return Promise.resolve(fromUuidSync(behavior.system.actor, { strict: false }));
-  // Un seul coffre par comportement, même si le hook de création et un appel direct arrivent ensemble.
+  // A single chest per behaviour, even if the creation hook and a direct call arrive together.
   if ( !pendingStores.has(behavior.uuid) ) {
     pendingStores.set(behavior.uuid, repairStore(behavior, state).finally(() => pendingStores.delete(behavior.uuid)));
   }
@@ -104,8 +104,8 @@ async function createStore(behavior) {
     type: "group",
     img: "icons/containers/chest/chest-reinforced-steel-oak-tan.webp",
     folder: folder.id,
-    // Aucun droit : le coffre ne s'affiche pas dans la barre des acteurs des joueurs. La fenêtre de butin lit son
-    // contenu (les acteurs sont tous envoyés aux clients) et toute prise passe par le MJ.
+    // No ownership: the chest does not show in the players' actor bar. The loot window reads its
+    // contents (actors are all sent to the clients) and every taking goes through the GM.
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
     flags: { [MODULE_ID]: { containerOf: behavior.uuid } }
   });
@@ -113,7 +113,7 @@ async function createStore(behavior) {
   return actor;
 }
 
-/** Chez le MJ : coffre créé et contenu tiré (une fois), si le conteneur est ouvert. */
+/** On the GM side: chest created and contents rolled (once), if the container is open. */
 async function prepare(behavior) {
   const actor = await ensureStore(behavior);
   if ( !behavior.system.rolled && !behavior.system.locked ) {
@@ -128,7 +128,7 @@ const pending = new Map();
 async function handleRoll({ behavior: uuid }, { user=null }={}) {
   const behavior = fromUuidSync(uuid, { strict: false });
   if ( behavior?.type !== CONTAINER_TYPE ) return null;
-  // D'un joueur : comme ensureContainer — pas un coffre verrouillé déjà là, et une créature à lui sur la scène.
+  // From a player: like ensureContainer — not a locked chest already there, and a creature of theirs on the scene.
   const scene = behavior.parent?.parent ?? null;
   // A locked chest that is already there has nothing to prepare — unless its store needs a repair (`storeState`).
   const sound = ["ok"].includes(storeState(behavior));
@@ -144,7 +144,7 @@ async function handleRoll({ behavior: uuid }, { user=null }={}) {
   return true;
 }
 
-/** Avant d'ouvrir la fenêtre : le coffre existe et, s'il n'est pas verrouillé, son contenu est tiré. Ne lève jamais. */
+/** Before opening the window: the chest exists and, if not locked, its contents are rolled. Never throws. */
 export async function ensureContainer(behavior) {
   // Lot 0 (defect 20): a store that is missing or shared is repaired by the GM client before the window opens.
   if ( (storeState(behavior) === "ok") && (behavior.system.rolled || behavior.system.locked) ) return;
@@ -159,21 +159,21 @@ export async function ensureContainer(behavior) {
 }
 
 /* -------------------------------------------- */
-/*  Serrure                                     */
+/*  Lock                                        */
 /* -------------------------------------------- */
 
 /**
- * Tenter d'ouvrir une serrure. Clé ou MJ : directement. Crochetage : le joueur lance lui-même son test d'outils de
- * voleur (dés visibles, sans dialogue), le MJ compare au DD. Un échec ne coûte rien de plus qu'un nouvel essai.
+ * Try to open a lock. Key or GM: directly. Lockpicking: the player rolls their thieves' tools check
+ * themselves (visible dice, without dialog), the GM compares with the DC. A failure costs nothing more than another try.
  */
 export async function requestUnlock(source, looter, method) {
   const payload = { source: sourceRef(source), looter: looter?.uuid ?? null, method };
-  // 0.16.0 : un coffre au piège repéré, réglé pour partir au crochetage raté ou à l'ouverture : on demande d'abord.
+  // 0.16.0: a chest with a spotted trap, set to go off on a failed lockpick or on opening: ask first.
   // Lot 6: a character with no token (free mode) cannot disarm from here — open anyway, or give up.
   const gate = (looter instanceof Actor) ? (doc, _l, moments) => freeTrapGate(doc, moments) : trapGate;
   if ( (method !== "gm") && !game.user.isGM && !(await gate(source.doc, looter, (method === "pick") ? ["pick", "open"] : ["open"])) ) return null;
   if ( method === "pick" ) {
-    // 0.17.2 (règles DAS du 2026-10-27) : le verdict n'arrive qu'après la fin des dés 3D.
+    // 0.17.2 (DAS rules of 2026-10-27): the verdict only arrives after the 3D dice have ended.
     const known = new Set(game.messages.keys());
     const rolls = await looterActor(looter).rollToolCheck({ tool: "thief", target: source.doc.system.dc }, { configure: false });
     const total = rolls?.[0]?.total;
@@ -189,7 +189,7 @@ export async function requestUnlock(source, looter, method) {
 }
 
 async function handleUnlock(payload, { user }) {
-  // Le MJ ouvre sans personnage ni portée ; les autres méthodes passent par les contrôles communs.
+  // The GM opens without character or reach; the other methods go through the common checks.
   const { source, looter } = ((payload.method === "gm") && user.isGM)
     ? { source: resolveSource(payload.source), looter: null }
     : checkAccess(payload, user, { free: true });
@@ -200,8 +200,8 @@ async function handleUnlock(payload, { user }) {
   if ( payload.method === "gm" ) ok = user.isGM;
   else if ( payload.method === "key" ) ok = !!keyItem(looterActor(looter), behavior.system.key);
   else if ( payload.method === "pick" ) ok = Number(payload.total) >= behavior.system.dc;
-  // 0.16.0 : coffre piégé — la serrure qui résiste (crochetage raté) ou le couvercle qui s'ouvre font partir le piège, s'il est
-  // réglé pour ce moment.
+  // 0.16.0: trapped chest — the resisting lock (failed lockpick) or the opening lid set off the trap, if it is
+  // set for that moment.
   if ( !ok ) {
     await unlockFeedback(looter, source, payload.method, false);
     if ( (payload.method === "pick") && looter ) await springAfterLock(behavior, looter, "pick");
@@ -218,11 +218,11 @@ async function handleUnlock(payload, { user }) {
 }
 
 /**
- * 0.17.2 (règles DAS du 2026-10-27) : chez le MJ actif, l'issue d'une serrure se voit et s'entend chez tous — carte publique, texte
- * flottant au-dessus du token, son de serrure (runtime/feedback.mjs). Le MJ qui ouvre lui-même : le son seul.
+ * 0.17.2 (DAS rules of 2026-10-27): on the active GM's side, the outcome of a lock is seen and heard by everyone — public card, floating
+ * text above the token, lock sound (runtime/feedback.mjs). A GM opening it themselves: the sound only.
  */
 async function unlockFeedback(looter, source, method, ok) {
-  // 2026-10-28 : le jeu de sons du coffre (ceux des portes), sinon la serrure de métal du cœur.
+  // 2026-10-28: the chest's sound set (that of the doors), otherwise the core's metal lock.
   const set = containerSounds(source.doc);
   const success = set?.unlock ?? SOUNDS.success, failure = set?.test ?? SOUNDS.failure;
   if ( !looter ) { if ( ok ) playForAll(success); return; }
@@ -239,13 +239,13 @@ async function unlockFeedback(looter, source, method, ok) {
 }
 
 /* -------------------------------------------- */
-/*  Cycle de vie                                */
+/*  Lifecycle                                   */
 /* -------------------------------------------- */
 
 /**
- * Un conteneur supprimé emporte son coffre (seulement l'acteur créé pour lui) — 0.15.6 : seulement si le réglage de monde
- * `deleteStores` le demande (désactivé par défaut, décision de l'utilisateur : supprimer un acteur en cascade est risqué ; le coffre
- * reste alors dans « Butin — conteneurs », au MJ de le retirer).
+ * A deleted container takes its chest with it (only the actor created for it) — 0.15.6: only if the world setting
+ * `deleteStores` asks for it (disabled by default, user decision: deleting an actor in cascade is risky; the chest
+ * then stays in « Butin — conteneurs », for the GM to remove).
  */
 async function onDeleteBehavior(behavior, options) {
   if ( (behavior.type !== CONTAINER_TYPE) || options?.dloTrapDelete || !isActiveGM() || !behavior.system.actor || !setting("deleteStores") ) return;
@@ -253,20 +253,20 @@ async function onDeleteBehavior(behavior, options) {
   if ( actor?.getFlag(MODULE_ID, "containerOf") === behavior.uuid ) await actor.delete();
 }
 
-/** Un conteneur créé par le MJ reçoit son coffre tout de suite (le MJ peut le remplir avant la partie). */
+/** A container created by the GM receives its chest right away (the GM can fill it before the game). */
 async function onCreateBehavior(behavior) {
   if ( (behavior.type !== CONTAINER_TYPE) || !isActiveGM() || behavior.system.actor ) return;
   await ensureStore(behavior);
 }
 
 /* -------------------------------------------- */
-/*  Un token Groupe devient un conteneur        */
+/*  A Group token becomes a container           */
 /* -------------------------------------------- */
 
 /**
- * 2026-10-28 (demande de l'utilisateur) : le MJ convertit un token d'acteur Groupe posé sur la carte en conteneur — tuile à son
- * image, région « Conteneur », coffre qui reçoit une copie de ses objets et de son argent ; le token est retiré, l'acteur du monde
- * reste. Le contenu étant celui du groupe, rien n'est tiré.
+ * 2026-10-28 (user request): the GM converts a Group actor token placed on the map into a container — tile with its
+ * image, « Conteneur » region, chest that receives a copy of its objects and money; the token is removed, the world
+ * actor stays. Since the contents are the group's, nothing is rolled.
  * @param {TokenDocument} token
  * @returns {Promise<RegionDocument|null>}
  */
@@ -279,7 +279,7 @@ export async function convertGroupToken(token) {
   return region;
 }
 
-/** L'entrée du menu contextuel du MJ sur un token Groupe (menu du moteur, hook `tokenMenu`). */
+/** The GM's context menu entry on a Group token (the engine's menu, `tokenMenu` hook). */
 function onTokenMenu(entries, { target }) {
   if ( !game.user.isGM || (target?.actor?.type !== "group") ) return;
   entries.push({ icon: "fa-solid fa-box-open", label: loc("Container.ConvertMenu"),
@@ -295,7 +295,7 @@ export function registerContainersInit() {
   CONFIG.queries[UNLOCK_QUERY] = handleUnlock;
 }
 
-/** Chez le MJ : les coffres créés en « Limité » avant la 0.15.5 ne s'affichent plus chez les joueurs. */
+/** On the GM side: chests created as « Limité » before 0.15.5 no longer show for players. */
 async function hideOldStores() {
   const { LIMITED, NONE } = CONST.DOCUMENT_OWNERSHIP_LEVELS;
   const updates = game.actors.filter(a => a.getFlag(MODULE_ID, "containerOf") && (a.ownership.default === LIMITED))
@@ -307,7 +307,7 @@ export function registerContainers() {
   if ( isActiveGM() ) hideOldStores().catch(err => log.warn("could not hide the container actors:", err.message));
   route("createRegionBehavior", "container store", behavior => onCreateBehavior(behavior));
   route("deleteRegionBehavior", "container store", (behavior, options) => onDeleteBehavior(behavior, options));
-  // Des comportements créés avec leur région (ou supprimés avec elle) ne tirent que les hooks de la région.
+  // Behaviours created with their region (or deleted with it) only fire the region's hooks.
   route("createRegion", "container store", region => { for ( const b of region.behaviors ) onCreateBehavior(b); });
   route("deleteRegion", "container store", (region, options) => { for ( const b of region.behaviors ) onDeleteBehavior(b, options); });
   route(TOKEN_MENU_HOOK, "menu: group → container", onTokenMenu);

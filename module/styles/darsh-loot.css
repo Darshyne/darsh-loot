@@ -12,9 +12,9 @@
   /* Edges of the trap / container / mechanism sheet sections. Those sheets stay Foundry's (user's decision, 2026-11-28): only
      their colours are variables, here, for a theme to repaint. */
   --dlo-section-trap: #c0504d;
-  --dlo-section-area: #e08a2c;
+  --dlo-section-area: #ff9f1c;
   --dlo-section-source: #8e6fc8;
-  --dlo-section-trigger: #3f8fd2;
+  --dlo-section-trigger: #e0312b;
   --dlo-section-arming: #4d9a5b;
   --dlo-section-contents: #a08a5a;
 }
@@ -59,15 +59,16 @@ body.theme-dark .dlo-loot:not(.theme-light), .dlo-loot.theme-dark {
 
 /* ---- cursors (canvas) ----
  * Prefixed with `html`: stronger than the Core's (`body[data-dnd5e-combat-cursor] #board`), which shows « move » over the
- * ground out of combat — a chest or a pile on the ground must show ours. */
-html body[data-darsh-loot-cursor="loot"] #board { cursor: url("../assets/cursors/loot.svg") 4 4, pointer !important; }
-html body[data-darsh-loot-cursor="far"] #board { cursor: url("../assets/cursors/loot-far.svg") 4 4, not-allowed !important; }
-html body[data-darsh-loot-cursor="go"] #board { cursor: url("../assets/cursors/go.svg") 4 4, pointer !important; }
-html body[data-darsh-loot-cursor="steal"] #board { cursor: url("../assets/cursors/steal.svg") 4 4, grab !important; }
-html body[data-darsh-loot-cursor="locked"] #board { cursor: url("../assets/cursors/locked.svg") 4 4, pointer !important; }
-html body[data-darsh-loot-cursor="use"] #board { cursor: url("../assets/cursors/use.svg") 4 4, pointer !important; }
-html body[data-darsh-loot-cursor="disarm"] #board { cursor: url("../assets/cursors/disarm.svg") 4 4, pointer !important; }
-html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors/shop.svg") 4 4, pointer !important; }
+ * ground out of combat — a chest or a pile on the ground must show ours. Each image can be replaced by a variable on the root:
+ * core/cursor-kinds.mjs. */
+html body[data-darsh-loot-cursor="loot"] #board { cursor: var(--darsh-loot-cursor-loot, url("../assets/cursors/loot.svg") 4 4), pointer !important; }
+html body[data-darsh-loot-cursor="far"] #board { cursor: var(--darsh-loot-cursor-far, url("../assets/cursors/loot-far.svg") 4 4), not-allowed !important; }
+html body[data-darsh-loot-cursor="go"] #board { cursor: var(--darsh-loot-cursor-go, url("../assets/cursors/go.svg") 4 4), pointer !important; }
+html body[data-darsh-loot-cursor="steal"] #board { cursor: var(--darsh-loot-cursor-steal, url("../assets/cursors/steal.svg") 4 4), grab !important; }
+html body[data-darsh-loot-cursor="locked"] #board { cursor: var(--darsh-loot-cursor-locked, url("../assets/cursors/locked.svg") 4 4), pointer !important; }
+html body[data-darsh-loot-cursor="use"] #board { cursor: var(--darsh-loot-cursor-use, url("../assets/cursors/use.svg") 4 4), pointer !important; }
+html body[data-darsh-loot-cursor="disarm"] #board { cursor: var(--darsh-loot-cursor-disarm, url("../assets/cursors/disarm.svg") 4 4), pointer !important; }
+html body[data-darsh-loot-cursor="shop"] #board { cursor: var(--darsh-loot-cursor-shop, url("../assets/cursors/shop.svg") 4 4), pointer !important; }
 
 /* ---- every module window ---- */
 .dlo-loot .window-content {
@@ -422,13 +423,8 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
   flex-shrink: 0;
 }
 
-/* 0.17.0: the GM's window when a trap strikes in advanced mode. */
-.dlo-trap-window .dlo-trap-targets { width: 100%; margin: 0.5rem 0; }
-.dlo-trap-window .dlo-trap-targets td { vertical-align: middle; padding: 2px 4px; }
-.dlo-trap-window .dlo-trap-who { display: flex; align-items: center; gap: 0.5rem; }
-.dlo-trap-window .dlo-trap-who img { width: 32px; height: 32px; object-fit: contain; border: none; }
-/* 2026-11-06: a character caught by surprise, in the GM's trap window. */
-.dlo-trap-window .dlo-trap-surprised { color: var(--dlo-caution); font-weight: 600; font-size: var(--font-size-12, 12px); white-space: nowrap; }
+/* TRP-172: a creature to click on the scene. */
+canvas.dlo-picking { cursor: crosshair !important; }
 
 /* 0.17.0: « Pick on the map » beside a field naming a region or a tile. */
 .dlo-pick { flex: 0 0 auto; width: 28px; }
@@ -574,14 +570,12 @@ html body[data-darsh-loot-cursor="shop"] #board { cursor: url("../assets/cursors
 .dlo-trap-editor details.dlo-trap-id { margin-bottom: 6px; color: var(--dlo-muted); }
 .dlo-trap-editor details.dlo-trap-id summary { cursor: pointer; }
 .dlo-trap-editor details.dlo-trap-id code { display: block; margin: 4px 0; word-break: break-all; }
-.dlo-trap-editor .dlo-trap-sub { margin-top: 8px; padding-top: 6px; border-top: 1px dashed var(--dlo-edge); }
-.dlo-trap-editor .dlo-trap-sub h4 { margin: 0 0 4px; font-family: var(--dnd5e-font-roboto-slab, inherit); }
 .dlo-trap-editor .dlo-trap-state { display: flex; align-items: center; gap: 10px; margin-top: 6px; }
 .dlo-trap-editor .dlo-trap-state button { flex: 0 0 auto; width: auto; padding: 0 12px; }
-/* Lot 4a-4: « Trapped » + « Trap… » in the core's windows; the bar of « Edit on the scene » (top of the scene, never over the bottom bar). */
+/* Lot 4a-4: « Trapped » + « Trap… » in the core's windows; the bar of an edit on the scene (top of the scene, never over the bottom bar). */
 .dlo-trap-open { flex: 0 0 auto; width: auto; padding: 0 10px; }
-.dlo-scene-edit-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 100; display: flex; align-items: center;
-  gap: 10px; padding: 6px 12px; border: 1px solid var(--dlo-edge); border-radius: 6px; background: var(--dlo-card); color: var(--dlo-text); }
+.dlo-scene-edit-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 9000; display: flex; align-items: center;
+  gap: 10px; padding: 6px 12px; border: 1px solid var(--dlo-edge); border-radius: 6px; background: var(--dlo-bar); color: var(--dlo-bar-ink); }
 .dlo-scene-edit-bar button { width: auto; padding: 0 12px; }
 
 /* Lot 4: a number out of its bounds in the trap window (the draft keeps the old value). */

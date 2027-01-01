@@ -1,6 +1,6 @@
 /**
- * Poser au sol chez le MJ (runtime/drop.mjs `putOnGround`), sur le faux Foundry de tests/fake-foundry.mjs : un seul tas par
- * case (SPEC §3.8), même quand deux objets y tombent ensemble.
+ * Putting on the ground on the GM side (runtime/drop.mjs `putOnGround`), on the fake Foundry of tests/fake-foundry.mjs: a single pile per
+ * square (SPEC §3.8), even when two objects fall into it together.
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { installFakeFoundry, FakeActor, FakeItem, FakeCollection, settings, tick } from "./fake-foundry.mjs";
@@ -8,7 +8,7 @@ import { installFakeFoundry, FakeActor, FakeItem, FakeCollection, settings, tick
 installFakeFoundry();
 const { putOnGround } = await import("../module/scripts/runtime/drop.mjs");
 
-/** Une scène dont les tuiles et les régions se créent après un délai, comme sur le serveur. */
+/** A scene whose tiles and regions are created after a delay, as on the server. */
 function fakeScene() {
   const cell = v => Math.floor(v / 100) * 100;
   const scene = { id: "s", grid: { size: 100, getTopLeftPoint: p => ({ x: cell(p.x), y: cell(p.y) }) },

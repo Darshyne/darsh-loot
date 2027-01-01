@@ -1,13 +1,26 @@
-{{!-- Lot 4b (TRP-76 to TRP-82): the « Area hit » block of the simple view, one-click layouts drawn as small grids. --}}
-<fieldset class="dlo-trap-area">
-  <legend>{{localize "DLO.TrapArea.Legend"}}</legend>
+{{!-- Lot 4b (TRP-76 to TRP-82): the « Effect area » block of the simple view, one-click layouts drawn as small grids. --}}
+<fieldset class="dlo-trap-area dlo-trap-part dlo-part-{{#if (eq area.part "trigger")}}trigger{{else}}area{{/if}}{{#if area.token}} dlo-token-part{{/if}}">
+  <legend>{{area.legend}}</legend>
   {{#if area.blocked}}<p class="hint dlo-trap-area-blocked"><i class="fa-solid fa-circle-info" inert></i> {{area.blocked}}</p>{{/if}}
-  <div class="dlo-trap-sizes">
+  {{#if area.choices}}
+  {{!-- TRP-169: « Goes off » / « Hits », then the ready-made shapes of the zone --}}
+  <div class="dlo-trap-answers">
+    {{#each area.choices}}
+      <button type="button" data-action="areaLayout" data-layout="{{id}}" data-part="{{../area.part}}" aria-pressed="{{#if chosen}}true{{else}}false{{/if}}"
+              class="{{#if chosen}}active{{/if}}">
+        <i class="{{icon}}" inert></i> <span><strong>{{label}}</strong><small>{{hint}}</small></span>
+      </button>
+    {{/each}}
+  </div>
+  {{#if area.layouts}}<p class="dlo-trap-shapes">{{localize "DLO.TrapToken.Shapes"}}</p>{{/if}}
+  {{/if}}
+  {{#if area.layouts}}
+  <div class="dlo-trap-sizes{{#if area.opener}} dlo-wide{{/if}}">
     {{#each area.layouts}}
-      <button type="button" data-action="areaLayout" data-layout="{{id}}" aria-pressed="{{#if chosen}}true{{else}}false{{/if}}"
+      <button type="button" data-action="areaLayout" data-layout="{{id}}" data-part="{{../area.part}}" aria-pressed="{{#if chosen}}true{{else}}false{{/if}}"
               class="{{#if chosen}}active{{/if}}" {{#if disabled}}disabled{{/if}}>
-        {{#if custom}}
-          <i class="fa-solid fa-pen-ruler dlo-trap-area-custom" inert></i>
+        {{#if icon}}
+          <i class="{{icon}} dlo-trap-area-custom" inert></i>
         {{else}}
           <span class="dlo-grid" style="grid-template-columns:repeat({{thumb.cols}},{{size}}px)" inert>
             {{#each thumb.cells}}<i class="{{this}}" style="width:{{../size}}px;height:{{../size}}px"></i>{{/each}}
@@ -17,22 +30,57 @@
       </button>
     {{/each}}
   </div>
+  {{/if}}
+  {{#if area.tools}}
   <div class="dlo-trap-legend">
-    <span><i class="dlo-c on" inert></i> {{localize "DLO.TrapArea.Key.hit"}}</span>
+    {{#if area.layouts}}
+    <span><i class="dlo-c on" inert></i> {{#if (eq area.part "trigger")}}{{localize "DLO.TrapArea.Key.trigger"}}{{else}}{{localize "DLO.TrapArea.Key.hit"}}{{/if}}</span>
     {{#if area.opener}}
       <span><i class="dlo-c obj" inert></i> {{localize "DLO.TrapArea.Key.object"}}</span>
       <span><i class="dlo-c on opener" inert></i> {{localize "DLO.TrapArea.Key.opener"}}</span>
+    {{else if area.token}}
+      <span><i class="dlo-c trig" inert></i> {{localize "DLO.TrapToken.KeyToken"}}</span>
     {{else}}
       <span><i class="dlo-c trig" inert></i> {{localize "DLO.TrapArea.Key.trigger"}}</span>
     {{/if}}
     {{#if area.length}}
       <span><label>{{localize "DLO.TrapArea.Length.Label"}}
-        <input type="number" class="dlo-trap-short" data-area="length" value="{{area.length.value}}" min="{{area.length.min}}"
+        <input type="number" class="dlo-trap-short" data-area="length" data-part="{{area.part}}" value="{{area.length.value}}" min="{{area.length.min}}"
                max="{{area.length.max}}" step="1"></label> {{area.length.unit}}</span>
     {{/if}}
-    <button type="button" data-action="areaRotate" {{#unless area.canRotate}}disabled{{/unless}}>
+    {{/if}}
+    <span class="dlo-trap-legend-tools">
+    {{#if area.byHand.missing}}<span class="hint">{{localize "DLO.TrapToken.Zone.None"}}</span>{{/if}}
+    {{#if area.layouts}}
+    <button type="button" data-action="areaRotate" data-part="{{area.part}}" {{#unless area.canRotate}}disabled{{/unless}}>
       <i class="fa-solid fa-rotate-right" inert></i> {{localize "DLO.TrapArea.Rotate"}}
     </button>
+    {{/if}}
+    {{#if area.byHand}}
+    <span data-tooltip="{{area.byHand.tip}}">
+      <button type="button" data-action="zoneByHand" data-part="{{area.part}}" {{disabled area.byHand.off}} aria-description="{{area.byHand.tip}}">
+        <i class="fa-solid fa-draw-polygon" inert></i> {{area.byHand.label}}
+      </button>
+    </span>
+    {{/if}}
+    </span>
   </div>
-  <p class="hint">{{#if area.aroundHint}}{{localize "DLO.TrapArea.AroundHint"}}{{else}}{{localize "DLO.TrapArea.Hint"}}{{/if}}{{#if area.centreHint}} {{localize "DLO.TrapArea.CentreHint"}}{{/if}}</p>
+  {{/if}}
+  {{#if area.attack}}
+    {{#if area.attack.directional}}
+      <div class="form-group">
+        <label>{{localize "DLO.TrapAttack.Aim.Label"}}</label>
+        <div class="form-fields"><select data-area="aim">{{selectOptions area.attack.aims selected=area.attack.aim}}</select></div>
+        {{#if area.attack.fixed}}
+          <button type="button" data-action="areaOrient"><i class="fa-solid fa-location-arrow" inert></i> {{localize "DLO.TrapAttack.Aim.Orient"}}</button>
+          <p class="hint">{{localize "DLO.TrapAttack.Aim.Mark"}}</p>
+        {{/if}}
+      </div>
+    {{/if}}
+    <p class="hint">{{area.attack.hint}}</p>
+  {{else if area.token}}
+    {{#if area.centreHint}}<p class="hint">{{localize "DLO.TrapArea.CentreHint"}}</p>{{/if}}
+  {{else}}
+    <p class="hint">{{#if area.aroundHint}}{{localize "DLO.TrapArea.AroundHint"}}{{else}}{{words.areaHint}}{{/if}}{{#if area.centreHint}} {{localize "DLO.TrapArea.CentreHint"}}{{/if}}</p>
+  {{/if}}
 </fieldset>

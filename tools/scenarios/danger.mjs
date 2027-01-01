@@ -1,6 +1,7 @@
 /**
  * Lot 3d (2026-12-21) — hazards (TRP-53 to TRP-56, TRP-87). On a temporary scene, at the GM:
- *  1. a trap zone made a hazard through `api.setHazard`: visible from the start, also read so by « claude player » (TRP-53);
+ *  1. a hazard created as one (`api.createTrap({ hazard: true })`, TRP-137): one region, its area, no trigger, no origin, no image; visible from
+ *     the start, also read so by « claude player » (TRP-53); nothing public turns it into a trap (`api.setHazard` is gone, TRP-138);
  *  2. a creature walks into it: struck once (`darsh-loot.trapFired` with `kind: "hazard"`, only that creature, a public card), not
  *     stopped, no pause, no combat (TRP-55, TRP-87);
  *  3. it walks on inside the hazard: nothing more (several squares of the same hazard count once); out and back in: struck again;
@@ -8,8 +9,9 @@
  *  4b. a jump of the combat that passes over its turn (`skipped`): nothing (lot 3d review, point 1);
  *  4c. two creatures entering together, in combat: struck one after the other, once each, both remembered; out and back in together
  *      in that turn: nothing (review, points 3 and 4);
- *  4d. made a trap again: hidden and Small again, as it was before (review, point 2); then a hazard once more;
- *  4e. a zone with a distant trigger made a hazard: stepping on the old trigger does nothing; a trap again: the trigger works again
+ *  4d. a plain trap zone converted by the inner function (`api.mcp.hazardSet`, as an older version did) keeps what it had: made a trap
+ *      again, hidden and Small as before (review, point 2);
+ *  4e. a zone with a distant trigger converted the same way: stepping on the old trigger does nothing; a trap again: the trigger works again
  *      (one area per hazard: the owner's decision, 2026-12-21);
  *  5. the box « can be disarmed » unticked: a disarm from « claude player » is refused; ticked: accepted (TRP-56).
  * Needs the bench's player client (steps 1 and 5): without it, those parts are not applicable.
@@ -48,9 +50,12 @@ export default {
       const source = await Actor.implementation.create({ ...data, name: "DAS test mould", flags: TEST });
       const scene = await Scene.create({ name: "DAS Loot — hazard (test)", width: 2000, height: 2000, padding: 0,
         grid: { size: 100, distance: 5 }, tokenVision: false, environment: { darknessLevel: 0, globalLight: { enabled: true } }, flags: TEST });
-      const [zone] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test hazard",
-        shapes: [{ type: "rectangle", x: 500, y: 500, width: 300, height: 300 }],
-        behaviors: [{ type: "darsh-loot.trap", name: "Brown mould", system: { label: "Brown mould", actor: source.uuid } }] }]);
+      const before = { regions: scene.regions.size, tiles: scene.tiles.size };
+      const made = await game.modules.get("darsh-loot").api.createTrap({ hazard: true, scene, point: { x: 650, y: 650 }, area: "one",
+        level: scene.levels.contents[0]?.id ?? null, name: "Brown mould", actor: source });
+      const zone = made.effect;
+      const born = { regions: scene.regions.size - before.regions, tiles: scene.tiles.size - before.tiles, origin: made.origin, image: made.image,
+        same: made.trigger === made.effect, shape: zone.shapes.map(s => [s.x, s.y, s.width, s.height]).join(";"), name: zone.name };
       const npc = await Actor.implementation.create({ name: "DAS test walker", type: "npc", flags: TEST,
         system: { attributes: { hp: { value: 50, max: 50 } } } });
       const other = await Actor.implementation.create({ name: "DAS test bystander", type: "npc", flags: TEST,
@@ -68,10 +73,8 @@ export default {
       await until(() => (canvas.scene?.id === scene.id) && canvas.ready, 10000);
       await new Promise(r => setTimeout(r, 1000));
       const behavior = scene.regions.get(zone.id).behaviors.contents[0];
-      const hidden0 = { enabled: behavior.system.hidden.enabled, variant: behavior.system.variant };
-      await game.modules.get("darsh-loot").api.setHazard(behavior);
       return { previous, scene: scene.id, zone: zone.id, hazard: behavior.uuid, walker: walker.id, bystander: bystander.id,
-        actors: [source.id, npc.id, other.id], since: Date.now() - 1, hidden0, viewed: canvas.scene?.id === scene.id };` }).then(r => r?.result);
+        actors: [source.id, npc.id, other.id], since: Date.now() - 1, born, publicSwitch: "setHazard" in game.modules.get("darsh-loot").api, viewed: canvas.scene?.id === scene.id };` }).then(r => r?.result);
 
     ctx.restore(() => gm(`
       Hooks.off("darsh-loot.trapFired", globalThis.dloDangerHook);
@@ -93,10 +96,15 @@ export default {
 
     // 1. Visible from the start (TRP-53), at the GM and at the player's.
     const made = await gm(`const b = hazard(); return { variant: b.system.variant, disarmable: b.system.disarmable,
-      enabled: b.system.hidden.enabled, found: b.system.hidden.found, minSize: b.system.minSize };`, setup);
-    ctx.expect(setup.hidden0.enabled === true && setup.hidden0.variant === "trap", "a new trap zone is a hidden trap (the default)");
-    ctx.expect(made?.variant === "hazard" && made.disarmable === false && made.enabled === false && made.found === true && made.minSize === "tiny",
-      `setHazard: a hazard, visible, any size, not disarmable by default (${JSON.stringify(made)})`);
+      enabled: b.system.hidden.enabled, found: b.system.hidden.found, minSize: b.system.minSize, trigger: b.system.triggerRegion,
+      source: b.system.source.uuid, memo: b.getFlag("darsh-loot", "beforeHazard") ?? null };`, setup);
+    const born = setup.born;
+    ctx.expect(born.regions === 1 && born.tiles === 0 && !born.origin && !born.image && born.same && born.shape === "500,500,300,300" && born.name === "Brown mould",
+      `a hazard created: one region, its area, no image (${JSON.stringify(born)})`);
+    ctx.expect(setup.publicSwitch === false, "the public API no longer turns a trap into a hazard (no api.setHazard)");
+    ctx.expect(made?.variant === "hazard" && made.disarmable === false && made.enabled === false && made.found === true && made.minSize === "tiny"
+      && made.trigger === null && made.source === null && made.memo === null,
+    `born a hazard: visible, any size, no trigger, no origin, no former trap, not disarmable by default (${JSON.stringify(made)})`);
     const seen = await ctx.asPlayer(`const read = () => fromUuidSync(args.hazard, { strict: false });
       for ( let i = 0; (i < 50) && (read()?.system.variant !== "hazard"); i++ ) await new Promise(r => setTimeout(r, 100));   // the update may still be on its way
       const b = read();
@@ -181,25 +189,33 @@ export default {
     ctx.expect([...(together?.memory?.ids ?? [])].sort().join() === pair, "both are remembered for this turn (no lost write)");
     ctx.expect(together?.again === 0, "out and back in together during that turn: nothing more");
 
-    // 4d. Back to a trap: what it had before (hidden, Small), then a hazard once more for step 5.
+    // 4d. A plain trap zone converted by the inner function, as an older version did, then a trap again: what it had before (hidden, Small).
     const back = await gm(`
-      const api = game.modules.get("darsh-loot").api;
-      await api.setHazard(hazard(), { hazard: false });
-      const b = hazard();
-      const trap = { variant: b.system.variant, enabled: b.system.hidden.enabled, found: b.system.hidden.found, minSize: b.system.minSize,
-        memo: b.getFlag("darsh-loot", "beforeHazard") ?? null };
-      await api.setHazard(hazard());
-      return { trap, again: hazard().system.variant };`, setup);
+      const { hazardSet } = game.modules.get("darsh-loot").api.mcp;
+      const [zone] = await scene.createEmbeddedDocuments("Region", [{ name: "DAS test plain zone", shapes: [{ type: "rectangle", x: 1700, y: 100, width: 100, height: 100 }],
+        behaviors: [{ type: "darsh-loot.trap", name: "Plain", system: { label: "Plain" } }] }]);
+      const b = zone.behaviors.contents[0];
+      const read = () => ({ variant: b.system.variant, enabled: b.system.hidden.enabled, found: b.system.hidden.found, minSize: b.system.minSize,
+        memo: b.getFlag("darsh-loot", "beforeHazard") ?? null });
+      const start = read();
+      await hazardSet({ uuid: b.uuid });
+      const switched = read();
+      await hazardSet({ uuid: b.uuid, hazard: false });
+      const trap = read();
+      await zone.delete({ dloTrapDelete: true });
+      return { start, switched, trap };`, setup);
+    ctx.expect(back?.start?.variant === "trap" && back.start.enabled === true, "a new trap zone is a hidden trap (the default)");
+    ctx.expect(back?.switched?.variant === "hazard" && back.switched.enabled === false && back.switched.found && !!back.switched.memo,
+      `converted: visible, what it had kept (${JSON.stringify(back?.switched)})`);
     ctx.expect(back?.trap?.variant === "trap" && back.trap.enabled === true && back.trap.found === false && back.trap.minSize === "sm"
       && back.trap.memo === null, `made a trap again: hidden and Small as before, the memo forgotten (${JSON.stringify(back)})`);
-    ctx.expect(back?.again === "hazard", "then a hazard once more");
 
     // 4e. A zone whose trigger is elsewhere: made a hazard, the old trigger does nothing; a trap again, it works again (one area:
     // the owner's decision, 2026-12-21 — core/hazards.mjs HAZARD_ONE_AREA).
     // (one short call per action, each logged: the connector waits 30 s at most per call)
     const step = async (label, code, extra={}) => { const t0 = Date.now(); const r = await gm(code, { ...setup, ...extra });
       ctx.log(`4e ${label}: ${Date.now() - t0} ms ${JSON.stringify(r)}`); return r; };
-    const FAR = `const b = () => scene.regions.get(args.area).behaviors.contents[0]; const api = game.modules.get("darsh-loot").api;`;
+    const FAR = `const b = () => scene.regions.get(args.area).behaviors.contents[0]; const { hazardSet } = game.modules.get("darsh-loot").api.mcp;`;
     await step("combat ended", `for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete(); return true;`);
     await step("walker away", `return await walk(1700, 1700);`);
     const far = await step("zone made", `
@@ -211,19 +227,17 @@ export default {
         system: { label: "Far trap", triggerRegion: slab.uuid } }]);
       await pause(1500);
       return { slab: slab.uuid, area: area.id };`);
-    const asHazard = await step("made a hazard", FAR + `await api.setHazard(b()); await pause(1500);
+    const asHazard = await step("made a hazard", FAR + `await hazardSet({ uuid: b().uuid }); await pause(1500);
       return { trigger: b().system.triggerRegion, memo: b().getFlag("darsh-loot", "beforeHazard")?.triggerRegion ?? null };`, far);
     const onOld = await step("on the old trigger", `const n = await walk(1250, 250); await walk(1700, 250); return n;`);
-    const asTrap = await step("a trap again", FAR + `await api.setHazard(b(), { hazard: false }); await pause(1500);
+    const asTrap = await step("a trap again", FAR + `await hazardSet({ uuid: b().uuid, hazard: false }); await pause(1500);
       return b().system.triggerRegion;`, far);
-    // A trap (no actor here) shows it went off by its own state: no longer armed, found (runtime/traps.mjs fireTrap); advanced mode
-    // may open its combat — ended right after.
+    // A trap (no actor here) shows it went off by its own state: no longer armed, found (runtime/traps.mjs fireTrap).
     const onTrigger = await step("on the trigger", FAR + `const before = fired(); await walk(1250, 250);
       const went = { armed: b().system.armed, found: b().system.hidden.found };
       const last = globalThis.dloDangerFired.slice(before).map(f => f.kind);
-      for ( const c of game.combats.filter(c => c.scene?.id === args.scene) ) await c.delete();
-      if ( game.paused ) game.togglePause(false, { broadcast: true });
-      return { went, last };`, far);
+      return { went, last, combats: game.combats.filter(c => c.scene?.id === args.scene).length, paused: game.paused };`, far);
+    ctx.expect(onTrigger?.combats === 0 && onTrigger.paused === false, `a trap out of combat: no combat, no pause (TRP-151; ${JSON.stringify(onTrigger)})`);
     await step("walker away again", `return await walk(1700, 1700);`);
     const distant = { slab: far?.slab, asHazard, onOld, asTrap, went: onTrigger?.went, last: onTrigger?.last ?? [] };
     ctx.expect(distant?.asHazard?.trigger === null && distant.asHazard.memo === distant.slab && distant.onOld === 0,
@@ -248,7 +262,7 @@ export default {
     const refused = await forge();
     if ( refused === undefined ) { ctx.log("no player client: step 5 not applicable"); return; }
     ctx.expect(String(refused).startsWith("refused") && !/DLO\./.test(String(refused)), `box unticked: the disarm is refused (${refused})`);
-    await gm(`await game.modules.get("darsh-loot").api.setHazard(hazard(), { disarmable: true }); return true;`, setup);
+    await gm(`await hazard().update({ "system.disarmable": true }); return true;`, setup);
     const known = await gm(`return game.messages.contents.map(m => m.id);`, setup);
     const accepted = await forge();
     const after = await gm(`await new Promise(r => setTimeout(r, 500)); const card = game.i18n.format("DLO.TrapZone.DisarmCard", { name: fromUuidSync(args.pc).name, trap: hazard().system.displayName });

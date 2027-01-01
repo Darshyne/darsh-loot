@@ -1,6 +1,6 @@
 /**
- * Les requêtes au MJ ne font que ce que l'expéditeur a le droit de demander (journal, 2026-11-18) : chaque test l'envoie depuis un
- * joueur. Joués sur le faux Foundry de tests/fake-foundry.mjs.
+ * Queries to the GM only do what the sender has the right to ask (journal, 2026-11-18): each test sends it from a
+ * player. Played on the fake Foundry of tests/fake-foundry.mjs.
  *
  * Lot 0 (audit of 2026-11-26, defects 10–19), second half of this file: the checks the GM client was missing. Every request is
  * sent as a player would send a crafted one; the GM client must refuse what the player's own interface would never have offered.
@@ -11,7 +11,7 @@ import { installFakeFoundry, FakeActor, FakeCollection, documents, settings } fr
 installFakeFoundry();
 const { transfer, tokenDistance } = await import("../module/scripts/adapter/dnd5e.mjs");
 const { moveItem } = await import("../module/scripts/adapter/drop.mjs");
-const { livingNPC } = await import("../module/scripts/adapter/theft.mjs");
+const { livingNPC, victimDC } = await import("../module/scripts/adapter/theft.mjs");
 const { waresView } = await import("../module/scripts/adapter/shop.mjs");
 const { merchantSource } = await import("../module/scripts/adapter/sources.mjs");
 const { registerTake } = await import("../module/scripts/runtime/take.mjs");
@@ -36,7 +36,7 @@ beforeAll(() => {
   registerTheft();
   registerTradeInit();
   registerShopInit();
-  try { registerMechanismsInit(); } catch { /* la feuille de réglages n'existe pas ici : seule la requête compte */ }
+  try { registerMechanismsInit(); } catch { /* the settings sheet does not exist here: only the query counts */ }
   try { registerHiddenInit(); } catch { /* idem */ }
 });
 beforeEach(() => {
@@ -50,7 +50,7 @@ beforeEach(() => {
   delete CONFIG.Canvas;
 });
 
-/** Une scène de 5 ft par case, et un token posé dessus pour `actor`. */
+/** A scene of 5 ft per square, and a token placed on it for `actor`. */
 function scene() {
   return { name: "Scène", tokens: new FakeCollection(), regions: new FakeCollection(), grid: { size: 100, distance: 5 } };
 }
@@ -338,5 +338,47 @@ describe("defects 18–19 — pickpocketing", () => {
     expect(results.map(r => r.status).sort()).toEqual(["fulfilled", "rejected"]);
     expect(results.find(r => r.status === "rejected").reason.message).toBe("DLO.Steal.Gone");
     expect(one.actor.count(sword.name) + two.actor.count(sword.name)).toBe(1);
+  });
+
+  it("two identical daggers planted in a creature: one theft takes one, judged on one; the other keeps its own try", async () => {
+    settings.pickpocket = "on";
+    const where = scene();
+    const line = (type, id) => ({ _id: id, name: id, type, system: { quantity: 2, properties: ["gear"], weight: { value: 10, units: "lb" } } });
+    const npc = new FakeActor({ id: "pnj", name: "Garde", type: "npc", items: [line("weapon", "dagues"), line("loot", "lingots")] });
+    const victim = tokenOn(where, npc, 100);
+    const thief = tokenOn(where, new FakeActor({ id: "v1", name: "Roublard", owners: ["uA"] }), 0);
+    const steal = (itemId, total) => CONFIG.queries["darsh-loot.steal"](
+      { source: { kind: "pocket", uuid: victim.uuid }, looter: thief.uuid, itemId, total }, { user: alice });
+    await steal("dagues", 30);
+    expect([npc.count("dagues"), thief.actor.count("dagues")]).toEqual([1, 1]);
+    await steal("dagues", 30);
+    expect([npc.count("dagues"), thief.actor.count("dagues")]).toEqual([0, 2]);
+    // Anything else is still judged as a whole line: 20 lb is too heavy.
+    await expect(steal("lingots", 30)).rejects.toThrow("DLO.Steal.Impossible");
+  });
+
+  it("one weapon of a character's line is judged on itself, whatever the count and the rounding of its unit", () => {
+    // As dnd5e gives it for daggers of 0.4 kg: 0.4 × quantity × 2.5 lb.
+    const dc = (type, quantity) => {
+      const pc = new FakeActor({ id: "pc", name: "Clerc", items: [{ _id: "x", name: "x", type, system: { quantity } }] });
+      const item = pc.items.get("x");
+      item.system.totalWeightIn = () => 0.4 * item.system.quantity * 2.5;
+      return victimDC(pc, "x");
+    };
+    expect([1, 2, 3, 12, 40].map(n => dc("weapon", n))).toEqual([10, 10, 10, 10, 10]);
+    expect([dc("consumable", 1), dc("consumable", 12), dc("consumable", 40)]).toEqual([10, 15, null]);
+  });
+
+  it("a missed theft still closes that line to the same thief", async () => {
+    settings.pickpocket = "on";
+    const where = scene();
+    const npc = new FakeActor({ id: "pnj", name: "Garde", type: "npc", items: [{ ...sword, system: { ...sword.system, quantity: 2 } }] });
+    const victim = tokenOn(where, npc, 100);
+    const thief = tokenOn(where, new FakeActor({ id: "v1", name: "Roublard", owners: ["uA"] }), 0);
+    const steal = total => CONFIG.queries["darsh-loot.steal"](
+      { source: { kind: "pocket", uuid: victim.uuid }, looter: thief.uuid, itemId: "epee", total }, { user: alice });
+    expect((await steal(1)).ok).toBe(false);
+    await expect(steal(30)).rejects.toThrow("DLO.Steal.AlreadyTried");
+    expect(npc.count(sword.name)).toBe(2);
   });
 });

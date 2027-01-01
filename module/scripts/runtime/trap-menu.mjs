@@ -1,5 +1,5 @@
 /**
- * Lot 3b (TRP-08): the GM's « Lock / Unlock the trap elements » entry, added to the trap entries of the right-click menu (runtime/traps.mjs
+ * Lot 3b (TRP-08): the GM's « Group / Ungroup the trap's elements » entry (« Lock / Unlock » until TRP-122: clearer, owner 2026-12-26), added to the trap entries of the right-click menu (runtime/traps.mjs
  * `gmTrapEntries`, which already shows nothing to a player).
  *
  * Locked (the default, and every trap made before lot 3b): moving one of its elements — trigger, effect area, origin — moves the others
@@ -9,16 +9,17 @@
  * A GM gesture with nothing for the players to see: a notification to the GM, no sound.
  */
 import { loc, log, sentence } from "../shared.mjs";
-import { trapLinked } from "../core/traps.mjs";
+import { trapLinked, carrierGroups } from "../core/traps.mjs";
 
-/** The lock entry of a trap handle (adapter/trapped.mjs). */
-export function lockTrapEntry(h) {
+/** The grouping entry of a trap handle (adapter/trapped.mjs), none for a grouped chest or door (TRP-175); a trap token's is in its window (TRP-169). */
+export function lockTrapEntries(h) {
   const linked = trapLinked(h.trap);
-  return {
-    icon: linked ? "fa-solid fa-lock-open" : "fa-solid fa-lock",
+  if ( linked && carrierGroups(h.kind) ) return [];
+  return [{
+    icon: linked ? "fa-solid fa-object-ungroup" : "fa-solid fa-object-group",
     label: loc(linked ? "TrapMenu.Unlock" : "TrapMenu.Lock"),
     run: () => setTrapLinked(h, !linked)
-  };
+  }];
 }
 
 /** Lock or unlock a trap; the GM is told what it changes. True when written, false when refused (the GM is told why). */

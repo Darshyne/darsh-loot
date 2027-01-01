@@ -1,7 +1,7 @@
 /**
- * Un piège qui part (runtime/traps.mjs `fireTrap`), sur le faux Foundry de tests/fake-foundry.mjs : ce qu'il écrit sur lui-même
- * selon son réarmement. Sans réarmement (« jamais »), il ne repartira plus : il est noté désamorcé — plus de surbrillance, plus
- * de désamorçage proposé aux joueurs (issue #6). Réarmé à la main ou après un délai, il reste à désamorcer.
+ * A trap going off (runtime/traps.mjs `fireTrap`), on the fake Foundry of tests/fake-foundry.mjs: what it writes on itself
+ * according to its rearm. Without rearm (« jamais »), it will not go off again: it is noted as disarmed — no more highlight, no more
+ * disarming offered to players (issue #6). Rearmed by hand or after a delay, it remains to be disarmed.
  */
 import { describe, it, expect } from "vitest";
 import { installFakeFoundry, chat } from "./fake-foundry.mjs";

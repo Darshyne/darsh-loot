@@ -36,8 +36,8 @@ export const FORMAT = "darsh-loot.trap";
 export const VERSION = 1;
 
 /** Draft paths that are state or scene ids, or that travel apart: never in `settings`. */
-const NOT_EXPORTED = new Set(["armed", "disarmed", "triggeredAt", "triggerRegion", "source.uuid", "effectRegion", "enabled", "actor",
-  "handout"]);
+const NOT_EXPORTED = new Set(["armed", "disarmed", "triggeredAt", "triggerRegion", "source.uuid", "effectRegion", "enabled", "actor", "effectOn",
+  "direction", "handout"]);
 const HIDDEN_KEYS = ["enabled", "skill", "dc", "passive", "radius", "text"];   // `found` is state
 
 /* -------------------------------------------- */
@@ -168,7 +168,7 @@ export function parseTrapFile(text) {
 
 const ACTIVATIONS = ["enter", "click", "both"];
 const STRINGS = { label: 120, activity: 64, "hidden.text": 2000, "source.hidden.text": 2000 };
-const BOOLEANS = new Set(["hidden.enabled", "source.hidden.enabled"]);
+const BOOLEANS = new Set(["hidden.enabled", "source.likeTrigger", "source.hidden.enabled", "noImage", "eachRound", "destructible"]);
 const ENUMS = {
   activation: v => ACTIVATIONS.includes(v),
   trigger: v => normalizeTrap({ trigger: v }).trigger === v,
@@ -190,6 +190,7 @@ const IMPORT_MAX = { height: 1000, delay: 525600 };   // 1,000 units; one year
 
 /** Does this value from a file fit the window's field exactly (type, bounds, choices)? A value that does not is refused, not coerced. */
 export function valueFits(path, value) {
+  if ( (path === "disarmDc") && (value === null) ) return true;   // TRP-176: no DC
   if ( NUMBERS.has(path) ) return (typeof value === "number") && Number.isFinite(value) && !numberProblem(path, value)
     && !(value > (IMPORT_MAX[path] ?? Infinity));
   if ( BOOLEANS.has(path) ) return typeof value === "boolean";
@@ -211,6 +212,9 @@ function flatSettings(settings) {
   for ( const [key, value] of Object.entries(settings) ) {
     if ( key === "source" ) {
       const hidden = value?.hidden;
+      // TRP-136: a file written before the box describes an origin found on its own.
+      const like = value?.likeTrigger ?? (hidden ? false : undefined);
+      if ( like !== undefined ) out.push(["source.likeTrigger", like, "source.likeTrigger"]);
       if ( hidden && (typeof hidden === "object") ) for ( const [k, v] of Object.entries(hidden) ) out.push([`source.hidden.${k}`, v, "source.hidden"]);
     } else if ( key === "hidden" ) {
       if ( value && (typeof value === "object") ) for ( const [k, v] of Object.entries(value) ) out.push([`hidden.${k}`, v, "hidden"]);

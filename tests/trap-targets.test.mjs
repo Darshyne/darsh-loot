@@ -134,3 +134,25 @@ describe("set off from afar (owner 2026-12-21, « Autour du coffre »)", () => {
     expect(trapTargets(h, puller).map(t => t.id).sort()).toEqual(["above", "below", "end"]);
   });
 });
+
+describe("who stepped on it (TRP-199)", () => {
+  const token = (id, col, row) => ({ id, _source: { x: col * S, y: row * S, width: 1, height: 1, level: null }, flags: {} });
+  /** An area on the right of x = 5.6 squares: it covers less than half of the square (5, 5). */
+  const setUp = () => {
+    const walker = token("walker", 5, 5), inside = token("inside", 6, 5), scene = { grid: { size: S }, tokens: [walker, inside] };
+    for ( const t of scene.tokens ) t.parent = scene;
+    const area = () => ({ parent: scene, polygonTree: { testPoint: p => p.x >= 5.6 * S } });
+    return { walker, area: area(), elsewhere: area() };
+  };
+  const ids = list => list.map(t => t.id);
+
+  it("struck by the area it entered, even if the centre of its square lies outside", () => {
+    const { walker, area } = setUp();
+    expect(ids(trapTargets({ triggerRegion: area, effectRegion: area, trap: {} }, walker, { entered: true }))).toEqual(["walker", "inside"]);
+  });
+  it("not when the effect is another area, nor when it did not step on it (a lever)", () => {
+    const { walker, area, elsewhere } = setUp();
+    expect(ids(trapTargets({ triggerRegion: area, effectRegion: elsewhere, trap: {} }, walker, { entered: true }))).toEqual(["inside"]);
+    expect(ids(trapTargets({ triggerRegion: area, effectRegion: area, trap: {} }, walker))).toEqual(["inside"]);
+  });
+});

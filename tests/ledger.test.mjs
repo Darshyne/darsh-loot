@@ -1,6 +1,6 @@
 /**
- * Les gestes du MJ qui déplacent objets et pièces, lancés **deux à la fois** : rien ne doit se créer ni se perdre.
- * Joués sur le faux Foundry de tests/fake-foundry.mjs, dont chaque écriture arrive après un délai.
+ * The GM's gestures that move objects and coins, launched **two at a time**: nothing must be created or lost.
+ * Played on the fake Foundry of tests/fake-foundry.mjs, where each write arrives after a delay.
  */
 import { describe, it, expect, beforeAll, beforeEach } from "vitest";
 import { installFakeFoundry, FakeActor, FakeCollection, documents, tick } from "./fake-foundry.mjs";
@@ -133,7 +133,7 @@ describe("échange entre joueurs", () => {
   const alice = { id: "uA", isGM: false, name: "A", active: true, isSelf: false, query: see };
   const bob = { id: "uB", isGM: false, name: "B", active: true, isSelf: false, query: see };
 
-  /** Un échange ouvert par Alice, son offre posée et validée : il ne manque que la validation de Bob. */
+  /** A trade opened by Alice, her offer set and validated: only Bob's validation is missing. */
   async function tradeAwaitingBob(offer) {
     game.users.splice(0, game.users.length, alice, bob);
     const a = new FakeActor({ id: "a", name: "Alice", currency: { gp: 100 }, items: [sword], owners: ["uA"] });
@@ -174,7 +174,7 @@ describe("échange entre joueurs", () => {
 });
 
 describe("troc chez un marchand", () => {
-  // `gear` : d'un PNJ, seul l'équipement change de mains (core/loot.mjs `canLeaveOwner`).
+  // `gear`: from an NPC, only the equipment changes hands (core/loot.mjs `canLeaveOwner`).
   const rope = { _id: "corde", name: "Corde", type: "loot",
     system: { quantity: 2, price: { value: 10, denomination: "gp" }, properties: ["gear"] } };
   const merchantOf = () => new FakeActor({ id: "m", name: "Marchand", type: "npc", items: [rope],

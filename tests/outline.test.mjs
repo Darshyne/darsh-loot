@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { alphaMask, largestContour, simplify, outlinePolygon, opaqueHull, footprint, prettyName } from "../module/scripts/core/outline.mjs";
 
-/** Image RGBA w × h, opaque là où `opaque(x, y)` est vrai. */
+/** w × h RGBA image, opaque where `opaque(x, y)` is true. */
 function image(w, h, opaque) {
   const px = new Uint8ClampedArray(w * h * 4);
   for ( let y = 0; y < h; y++ ) for ( let x = 0; x < w; x++ ) if ( opaque(x, y) ) px[((y * w) + x) * 4 + 3] = 255;
@@ -20,7 +20,7 @@ describe("contour d'une image", () => {
     const { mask, W, H } = alphaMask(image(10, 10, (x, y) => (x >= 2) && (x <= 7) && (y >= 2) && (y <= 7)), 10, 10);
     const poly = simplify(largestContour(mask, W, H));
     const xs = poly.map(p => p[0]), ys = poly.map(p => p[1]);
-    // Masque bordé d'un pixel : le carré va de 3 à 8.
+    // Mask bordered with one pixel: the square goes from 3 to 8.
     expect([Math.min(...xs), Math.max(...xs), Math.min(...ys), Math.max(...ys)]).toEqual([3, 8, 3, 8]);
     expect(poly.length).toBeGreaterThanOrEqual(4);
     expect(poly.length).toBeLessThanOrEqual(5);
@@ -39,14 +39,14 @@ describe("contour d'une image", () => {
 });
 
 describe("image en plusieurs morceaux", () => {
-  // Un manche (colonne fine) et un socle (barre), séparés : le socle seul est le plus gros morceau.
+  // A handle (thin column) and a base (bar), separate: the base alone is the biggest piece.
   const px = image(20, 20, (x, y) => ((x === 10) && (y >= 1) && (y <= 12)) || ((y >= 15) && (y <= 18) && (x >= 4) && (x <= 16)));
 
   it("enveloppe convexe de tous les morceaux", () => {
     const { mask, W, H, count } = alphaMask(px, 20, 20);
     const poly = outlinePolygon(mask, W, H, count);
     const ys = poly.map(p => p[1]);
-    // Le manche commence à y = 1 (2 dans le masque bordé) : il est dans la forme.
+    // The handle starts at y = 1 (2 in the bordered mask): it is in the shape.
     expect(Math.min(...ys)).toBe(2);
     expect(Math.max(...ys)).toBe(20);
   });

@@ -1,12 +1,13 @@
 /**
- * Lot 5d (TRP-52, TRP-57, TRP-106 to TRP-108): replacing a trap token with a zone trap, and the way back, played on a fake scene whose
- * every write can fail (tests/fake-trap-scene.mjs). Every write broken, once and twice, in every way: trap-conversion-fail-*.test.mjs.
+ * Lot 5d (TRP-103, TRP-107, TRP-108): the way back from a zone trap that replaced a trap token in 0.28.0, played on a fake scene whose every
+ * write can fail (tests/fake-trap-scene.mjs). The replacement itself is no longer in the module (TRP-154): tests/old-conversion.mjs makes
+ * those traps. Every write broken, once and twice, in every way: trap-conversion-fail-*.test.mjs.
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { documents, chat } from "./fake-foundry.mjs";
 import { server, arm, watchLive, since, put, square, world, state, working, lever, settle, attempt, WORLDS, DAS } from "./fake-trap-scene.mjs";
 
-const { convertToken, readTrapToken, askConvert } = await import("../module/scripts/runtime/trap-convert.mjs");
+const { convertToken, readTrapToken } = await import("./old-conversion.mjs");
 const { TrapEditor } = await import("../module/scripts/apps/trap-editor.mjs");
 const { putTokenBack, repairConversions, combatGate, addedElements, askBack, askForget, cannotRestore } = await import("../module/scripts/runtime/trap-convert-back.mjs");
 const { copiesOf, orphanEntries, closeLostWindow, registerTrapCopies } = await import("../module/scripts/runtime/trap-copies.mjs");
@@ -162,74 +163,6 @@ describe("a write silently vetoed by another module", () => {
     await expect(putTokenBack(scene, behavior.id)).rejects.toThrow();
     expect(working(scene).map(h => h.uuid)).toEqual([behavior.uuid]);
     expect(trapBackups(scene)[0].pending).toBeNull();
-  });
-});
-
-describe("a trap that is not alone on its elements: refused before any write, named, not forceable", () => {
-  const T = (scene, id) => scene.tokens.get(id), R = (scene, id) => `${scene.uuid}.Region.${id}`;
-  const trap = (more={}) => ({ type: "darsh-loot.trap", name: "Pit", system: { hidden: {}, ...more } });
-  const reason = async scene => {
-    const said = [], warn = ui.notifications.warn;
-    game.i18n.format = (key, data) => `${key} [${Object.values(data ?? {})}]`;
-    ui.notifications.warn = m => said.push(m);
-    let asked = 0;
-    foundry.applications = { api: { DialogV2: { confirm: async () => { asked++; return true; } } } };
-    game.combats = [];
-    const before = state(scene);
-    arm();
-    expect(await askConvert(T(scene, "tok"))).toBeNull();
-    ui.notifications.warn = warn;
-    game.i18n.format = key => key;
-    expect([server.n, asked, state(scene)]).toEqual([0, 0, before]);
-    return said[0];
-  };
-  const aura = (scene, more={}) => put(scene, "Region", { _id: "aura", name: "aura", shapes: square(300, 500), attachment: { token: "tok" }, behaviors: [], ...more });
-  it.each([
-    ["a region of the GM's", {}, scene => aura(scene), "aura"],
-    ["a hidden one", {}, scene => aura(scene, { hidden: true }), "aura"],
-    ["one awake, on a token players see", { seen: true }, scene => aura(scene), "aura"],
-    ["its own area", { named: true }, scene => scene.regions.get("hall").update({ "attachment.token": "tok" }), "hall"],
-    ["its own squares", {}, scene => scene.regions.get("auto-tok").update({ "attachment.token": "tok" }), "auto tok"],
-    ["its trigger, to another token", { named: true }, scene => scene.regions.get("slab").update({ "attachment.token": "other" }), "slab"]
-  ])("attached to a token: %s", async (_, options, arrange, name) => {
-    const scene = await world(options);
-    await arrange(scene);
-    const text = await reason(scene);
-    expect([text.includes("TrapConvert.Attached"), text.includes(`[${name}]`)]).toEqual([true, true]);
-  });
-  it.each([
-    ["trigger, by another trap token", "slab", scene => T(scene, "other").update({ [`flags.${DAS}.trap.triggerRegion`]: R(scene, "slab") }), "other"],
-    ["trigger, by one out of play", "slab", scene => T(scene, "other").update({ [`flags.${DAS}.trap`]: { masked: true, triggerRegion: R(scene, "slab") } }), "other"],
-    ["area, by one disarmed", "hall", scene => T(scene, "other").update({ [`flags.${DAS}.trap`]: { disarmed: true, effectRegion: R(scene, "hall") } }), "other"],
-    ["origin, by another trap token", "statue", scene => T(scene, "other").update({ [`flags.${DAS}.trap.source.uuid`]: `${scene.uuid}.Tile.statue` }), "other"],
-    ["area, by a zone trap on it", "hall", scene => scene.regions.get("hall").createEmbeddedDocuments("RegionBehavior", [trap()]), "Pit"],
-    ["trigger, by a zone trap switched off in Foundry's window", "slab", scene => scene.regions.get("lever").createEmbeddedDocuments("RegionBehavior", [{ ...trap({ triggerRegion: R(scene, "slab") }), disabled: true }]), "Pit"],
-    ["trigger, by a container on it", "slab", scene => scene.regions.get("slab").createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.container", name: "Chest", system: {} }]), "Chest"],
-    ["area, by the trap of a container elsewhere", "hall", scene => scene.regions.get("lever").createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.container", name: "Chest", system: { trap: { enabled: true, effectRegion: R(scene, "hall") } } }]), "Chest"],
-    ["area, by a pile", "hall", scene => scene.regions.get("hall").setFlag(DAS, "pile", { tile: "x" }), "hall"],
-    ["origin, by a lever whose image it is", "statue", scene => scene.regions.get("lever").behaviors.get("mech").update({ "system.tile": `${scene.uuid}.Tile.statue` }), "Lever"],
-    ["area, by the squares of another trap token", "auto-other", scene => T(scene, "tok").update({ [`flags.${DAS}.trap.effectRegion`]: R(scene, "auto-other") }), "other"],
-    ["own squares, by another trap", "auto-tok", scene => T(scene, "other").update({ [`flags.${DAS}.trap.effectRegion`]: R(scene, "auto-tok") }), "other"]
-  ])("shared: its %s", async (_, id, arrange, user) => {
-    const scene = await world({ named: true });
-    await arrange(scene);
-    const text = await reason(scene);
-    expect([text.includes("TrapConvert.Shared"), text.includes(`,${user}]`)], text).toEqual([true, true]);
-  });
-  it("a container whose trap is off, a lever that opens its trigger, its own relays: not in the way", async () => {
-    const scene = await world({ named: true });
-    await scene.regions.get("lever").createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.container", name: "Chest", system: { trap: { enabled: false, effectRegion: R(scene, "hall") } } }]);
-    await scene.regions.get("lever").behaviors.get("mech").update({ "system.actions": [{ type: "region", target: R(scene, "slab") }] });
-    await scene.regions.get("slab").createEmbeddedDocuments("RegionBehavior", [{ type: "darsh-loot.trapTrigger", name: "relay", system: { trap: T(scene, "tok").uuid } }]);
-    expect(await convertToken(T(scene, "tok"))).toBeTruthy();
-  });
-  it("a region attached to the token while it is being replaced: undone, the region still there", async () => {
-    const scene = await world();
-    server.watch = async what => { if ( (what === "create RegionBehavior") && !scene.regions.has("aura") ) aura(scene); };
-    await expect(convertToken(T(scene, "tok"))).rejects.toThrow();
-    server.watch = null;
-    await settle();
-    expect([working(scene).map(h => h.kind), scene.regions.has("aura"), trapBackups(scene)]).toEqual([["token"], true, []]);
   });
 });
 
@@ -674,12 +607,13 @@ describe("the zone trap given another trigger and another image since", () => {
     const scene = await world();
     const vase = put(scene, "Tile", { _id: "vase", x: 1300, y: 1300, texture: { src: "vase.webp" } });
     let behavior = await convertToken(scene.tokens.get("tok"));
-    await behavior.update({ "system.source": { uuid: vase.uuid, hidden: { enabled: true, found: true } } });
+    // An origin found on its own (TRP-136): a converted trap whose token was trigger and origin has one detection for both.
+    await behavior.update({ "system.source": { uuid: vase.uuid, likeTrigger: false, hidden: { enabled: true, found: true } } });
     await syncTrapParts(scene);
     await putTokenBack(scene, behavior.id);
     expect(vase.hidden).toBe(false);
     behavior = await convertToken(scene.tokens.get("tok"));
-    await behavior.update({ "system.source": { uuid: vase.uuid, hidden: { enabled: true, found: false } } });
+    await behavior.update({ "system.source": { uuid: vase.uuid, likeTrigger: false, hidden: { enabled: true, found: false } } });
     await scene.tokens.get("other").update({ [`flags.${DAS}.trap.source`]: { uuid: vase.uuid, hidden: { enabled: true, found: false } } });
     await syncTrapParts(scene);
     await putTokenBack(scene, behavior.id);
@@ -697,40 +631,8 @@ describe("the zone trap given another trigger and another image since", () => {
   });
 });
 
-describe("replacing a token whose settings window is open", () => {
+describe("a settings window open on a trap another GM changes", () => {
   const open = (token, app) => TrapEditor.open.set(token.uuid, app);
-  const asked = answer => {
-    const texts = [];
-    foundry.applications = { api: { DialogV2: { confirm: async ({ content }) => { texts.push(content); return answer; } } } };
-    game.combats = [];
-    return texts;
-  };
-  it.each([[true, true], [false, true], [true, false]])("unsaved changes %s, answer %s", async (unsaved, answer) => {
-    const scene = await world();
-    const token = scene.tokens.get("tok");
-    const seen = [];
-    open(token, { unsaved, cancel: async () => { seen.push(scene.tokens.has("tok")); TrapEditor.open.delete(token.uuid); } });
-    const texts = asked(answer);
-    const behavior = await askConvert(token);
-    expect(texts).toHaveLength(1);
-    expect(texts[0].includes("TrapConvert.Unsaved")).toBe(unsaved);
-    expect(seen, "closed on a yes only, while the token is still there").toEqual(answer ? [true] : []);
-    expect(working(scene).map(h => h.uuid)).toEqual([answer ? behavior.uuid : `${scene.uuid}.Token.tok`]);
-    if ( !answer ) expect(server.n).toBe(0);
-    TrapEditor.open.clear();
-  });
-  it.each([[true], [false]])("typed while the question is open: asked again before they are lost (%s)", async second => {
-    const scene = await world();
-    const token = scene.tokens.get("tok");
-    const app = { unsaved: false, cancel: async () => TrapEditor.open.delete(token.uuid) };
-    open(token, app);
-    const texts = [];
-    foundry.applications = { api: { DialogV2: { confirm: async ({ content }) => { texts.push(content.includes("TrapConvert.Unsaved")); app.unsaved = true; return (texts.length === 1) || second; } } } };
-    game.combats = [];
-    const behavior = await askConvert(token);
-    expect([texts, !!behavior, scene.tokens.has("tok")]).toEqual([[false, true], second, !second]);
-    TrapEditor.open.clear();
-  });
   it.each([[true, 1], [false, 0]])("open at another GM's, unsaved changes %s: closed there, the loss said", async (unsaved, warned) => {
     const scene = await world();
     const token = scene.tokens.get("tok");
@@ -756,16 +658,6 @@ describe("replacing a token whose settings window is open", () => {
       expect(closed).toBe(1);
       TrapEditor.open.clear();
     }
-  });
-  it("a trap just created, not saved: refused, its window brought forward, nothing asked nor written", async () => {
-    const scene = await world();
-    const token = scene.tokens.get("tok");
-    let front = 0;
-    open(token, { created: true, bringToFront: () => front++, cancel: () => { throw new Error("closed"); } });
-    const texts = asked(true);
-    expect(await askConvert(token)).toBeNull();
-    expect([front, texts.length, server.n]).toEqual([1, 0, 0]);
-    TrapEditor.open.clear();
   });
 });
 

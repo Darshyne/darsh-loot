@@ -6,6 +6,7 @@
  */
 import { loc } from "../shared.mjs";
 import { SIMPLE_BOUNDS, SIMPLE_KINDS, emptySimple, setSimpleValue, simpleFields, simpleProblems } from "../core/simple-trap.mjs";
+import { BODY_BOUNDS, BODY_FIELDS } from "../core/trap-body.mjs";
 import { byLevels, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
 import { otherTrapsOf, simpleTrapOf } from "../adapter/simple-trap-edit.mjs";
 
@@ -14,25 +15,31 @@ const KIND = { attack: "SimpleTrap.Kind.attack", save: "SimpleTrap.Kind.save", d
 const CONDITION_HINT = { attack: "SimpleTrap.ConditionHint.attack", save: "SimpleTrap.ConditionHint.save", damage: "SimpleTrap.ConditionHint.damage" };
 const PROBLEM = { bonus: "SimpleTrap.Problem.bonus", ability: "SimpleTrap.Problem.ability", dc: "SimpleTrap.Problem.dc",
   formula: "SimpleTrap.Problem.formula", type: "SimpleTrap.Problem.type", condition: "SimpleTrap.Problem.condition",
-  noDamage: "SimpleTrap.Problem.noDamage", nothing: "SimpleTrap.Problem.nothing" };
+  ac: "SimpleTrap.Problem.ac", hp: "SimpleTrap.Problem.hp", noDamage: "SimpleTrap.Problem.noDamage", nothing: "SimpleTrap.Problem.nothing" };
+
+/** A trap token's or a prototype's own actor (TRP-173), read again each time: Foundry may make a token's anew. */
+const ownActor = app => (app.carrier.actor ? ((app.carrier.kind === "token") ? app.carrier.doc.actor : app.carrier.actor) : null);
+const keyOf = app => ownActor(app)?.uuid ?? (app.draft.actor || null);
 
 /**
  * The form as it stands, or null when there is none: a new trap being made (no actor chosen yet), or the simple trap chosen.
  * @returns {{ actor: Actor|null, base: object, values: object, edits: object, checked: boolean }|null}
  */
 function formOf(app) {
-  if ( app.carrier.actor ) return null;
-  const { simple } = app, uuid = app.draft.actor || null;
+  const { simple } = app, own = ownActor(app), uuid = keyOf(app);
   if ( !uuid && (!simple || simple.uuid || (app.which !== "own")) ) return null;
-  const actor = uuid ? fromUuidSync(uuid, { strict: false }) : null;
-  const base = uuid ? simpleTrapOf(actor)?.values : emptySimple();
+  const actor = own ?? (uuid ? fromUuidSync(uuid, { strict: false }) : null);
+  let base = uuid ? simpleTrapOf(actor)?.values : emptySimple();
   if ( !base ) return null;
-  const { edits, checked } = (simple?.uuid === uuid) ? simple : { edits: {}, checked: false };
+  if ( app.carrier.kind === "token" ) base = { ...base, name: app.carrier.doc.name };   // TRP-173: the name of the trap is its token's
+  const { edits: typed, checked } = (simple?.uuid === uuid) ? simple : { edits: {}, checked: false };
+  // TRP-153: with « Destructible » unticked its fields are not shown; what was typed in them is neither checked nor saved.
+  const edits = app.draft.destructible ? typed : Object.fromEntries(Object.entries(typed).filter(([field]) => !BODY_FIELDS.includes(field)));
   return { actor, base, values: { ...base, ...edits }, edits, checked };
 }
 
 const changed = form => JSON.stringify(form.values) !== JSON.stringify(form.base);
-const keep = (app, form, now) => { app.simple = { uuid: app.draft.actor || null, edits: form.edits, checked: form.checked, ...now }; };
+const keep = (app, form, now) => { app.simple = { uuid: keyOf(app), edits: form.edits, checked: form.checked, ...now }; };
 
 /** Is this window making a new simple trap? Not while a DMG trap is being chosen, nor once an actor is. */
 export const makingSimple = app => { const form = formOf(app); return !!form && !form.actor; };
@@ -58,8 +65,9 @@ export function simpleContext(app, trapName) {
     kinds: Object.fromEntries(SIMPLE_KINDS.map(k => [k, loc(KIND[k])])),
     conditionHint: loc(CONDITION_HINT[values.kind]),
     levelHint: byLevels(values.condition) ? loc("SimpleTrap.LevelHint") : "",
-    shared: actor ? sharedText(otherTrapsOf(actor, app.carrier.doc.uuid)) : "",
-    problems: Object.fromEntries(Object.entries(problems).map(([field, why]) => [field, loc(PROBLEM[why], SIMPLE_BOUNDS[why])])) };
+    // An unlinked token's actor is its own: « Save » asks about the others (TRP-174).
+    shared: (actor && !actor.isToken) ? sharedText(otherTrapsOf(actor, app.carrier.doc.uuid)) : "",
+    problems: Object.fromEntries(Object.entries(problems).map(([field, why]) => [field, loc(PROBLEM[why], SIMPLE_BOUNDS[why] ?? BODY_BOUNDS[why])])) };
 }
 
 /** A field of the form changed: drawn again when the fields shown depend on it, or when messages are shown. */
@@ -74,12 +82,12 @@ export function onSimpleChange(app, el) {
 
 /**
  * Before « Save »: null when there is no form to save, false when a field is wrong (each one says why), else what
- * runtime/trap-simple.mjs saves.
+ * runtime/trap-simple.mjs saves (`was`: the values read from the actor; `token`: the trap token named with it).
  */
 export function checkSimple(app, trapName) {
   const form = formOf(app);
   if ( !form || (form.actor && !changed(form)) ) return null;
-  const { values, actor } = form;
+  const { values, base, actor } = form;
   if ( Object.keys(problemsOf(values)).length ) {
     keep(app, form, { checked: true });
     app.which = "own";
@@ -90,7 +98,8 @@ export function checkSimple(app, trapName) {
   }
   // Told once saved: a « Save » that then fails to put the trap in play keeps the window open, and must not make a second actor.
   const made = uuid => { if ( !actor ) app.draft = { ...app.draft, actor: uuid, activity: "" }; app.simple = null; };
-  return { actor, values, name: values.name || trapName || loc("TrapEditor.TitleBare"), made };
+  const name = values.name || trapName || loc("TrapEditor.TitleBare");
+  return { actor, values, was: base, name, renamed: name !== base.name, token: (app.carrier.kind === "token") ? app.carrier.doc : null, made };
 }
 
 function onNewSimple() {

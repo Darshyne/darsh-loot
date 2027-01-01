@@ -1,6 +1,6 @@
 /**
- * « Fouiller les environs » chez le MJ (runtime/hidden.mjs `handleSearch`), sur le faux Foundry de tests/fake-foundry.mjs :
- * une fouille à la fois par personnage.
+ * « Fouiller les environs » on the GM side (runtime/hidden.mjs `handleSearch`), on the fake Foundry of tests/fake-foundry.mjs:
+ * one search at a time per character.
  */
 import { describe, it, expect, beforeAll } from "vitest";
 import { installFakeFoundry, FakeActor, FakeCollection, documents, settings, tick } from "./fake-foundry.mjs";
@@ -11,7 +11,7 @@ const { registerHiddenInit } = await import("../module/scripts/runtime/hidden.mj
 const GM = { id: "gm", isGM: true, name: "MJ" };
 const search = token => CONFIG.queries["darsh-loot.search"]({ token: token.uuid, delayMs: 0 }, { user: GM });
 
-/** Un personnage sur une scène vide, dont chaque jet de compétence est compté et met un instant à revenir. */
+/** A character on an empty scene, where each skill roll is counted and takes a moment to come back. */
 function searcher() {
   const actor = new FakeActor({ id: "pj", name: "Clerc" });
   const rolls = [];

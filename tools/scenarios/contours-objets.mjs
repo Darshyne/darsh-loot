@@ -105,7 +105,14 @@ export default {
       if ( !ctx.expect(zone?.id, `chest ${name} made from its tile`) ) return;
       behaviors[name] = zone.id;
     }
-    const trapZone = await api("zoneFromTile", { tileId: setup.tileIds.G, kind: "trap", name: "Trap G (test)" });
+    // The tile tool makes no trap any more (TRP-167): a zone trap as those already placed are, on the tile's outline.
+    const trapZone = await api("zoneFromTile", { tileId: setup.tileIds.G, kind: "macro", name: "Trap G (test)" });
+    await gm(`
+      const region = game.scenes.get(args.scene).regions.get(args.region);
+      const former = region.behaviors.map(b => b.id);
+      await region.createEmbeddedDocuments("RegionBehavior", [{ name: "Trap G", type: "${MODULE}.trap", system: { label: "Trap G (test)" } }]);
+      await region.deleteEmbeddedDocuments("RegionBehavior", former);
+      return true;`, { scene: setup.scene, region: trapZone?.id });
     if ( !ctx.expect(trapZone?.id, "trap zone made from tile G") ) return;
     const drop = await api("groundDrop", { itemUuid: setup.item, x: 160, y: 760 });
     if ( !ctx.expect(drop?.region, `GM drop (${JSON.stringify(drop)})`) ) return;
@@ -139,7 +146,8 @@ export default {
     ctx.expect(same(g?.C, "follow", C.trap, "spotted"), "GM: C, its trap spotted, is red with a pictogram (OBJ-22)");
     ctx.expect(same(g?.D, "follow", C.disarmed, "disarmed"), "GM: D, its trap disarmed, is orange");
     ctx.expect(same(g?.F, "follow", C.disarmed, "disarmed"), "GM: F, disarmed but never found, is orange: the GM sees the true state");
-    ctx.expect(same(g?.G, "follow", C.trap, "spotted"), `GM: G, the image of a spotted trap out of play, is red (${JSON.stringify(g?.G)})`);
+    // TRP-123: a trap's own image has no line in its texture on a GM's client — the GM's drawing by piece gives it its line.
+    ctx.expect(same(g?.G, "follow", null, "spotted"), `GM: G, the image of a spotted trap out of play, keeps its pictogram and has no line of its own (${JSON.stringify(g?.G)})`);
 
     // 2. Player: A tells nothing.
     let p = await player(2500);

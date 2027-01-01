@@ -1,6 +1,6 @@
 /**
  * The module's own end-to-end pass (`api.mcp.selftest`, module/scripts/runtime/selftest.mjs), the twelve parts that existed
- * before lot 0, played GM-side on a dedicated empty scene: secret doors, zone trap, advanced trap, token trap, trapped chest and
+ * before lot 0, played GM-side on a dedicated empty scene: secret doors, zone trap, trap striking at once, token trap, trapped chest and
  * door, loot, sounds, search, group → container, left click, mechanism, NPC theft. Until 2026-11-26 they could only be played
  * through `tools/selftest.mjs` on the user's own Foundry (scene « Arène de test »); this scenario lets the bench play them alone.
  * The four lot 0 parts are in `lot0-passe-interne.mjs`.

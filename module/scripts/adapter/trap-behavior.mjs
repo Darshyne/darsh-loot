@@ -1,17 +1,17 @@
 /**
- * Comportement de région « DAS · Piège » (SPEC §3.12) : `darsh-loot.trap`, déclaré dans module.json.
+ * « DAS · Piège » region behaviour (SPEC §3.12): `darsh-loot.trap`, declared in module.json.
  *
- * 0.17.0 (pièges v2) : la région qui le porte est la **zone d'effet**, et il porte toute la configuration. Il désigne son
- * **déclencheur** (`triggerRegion` : une autre région, la dalle ; vide : cette région) et sa **source** (`source.uuid` : une région
- * ou une tuile, d'où part l'effet ; vide : le déclencheur), chacun avec sa détection. Un déclencheur ailleurs reçoit un
- * **relais** (`darsh-loot.trapTrigger`), ajouté par le module : Foundry ne prévient d'une entrée que la région qui porte le
- * comportement. L'ancien champ `effectRegion` (0.16.0 : le piège sur sa dalle, la zone d'effet ailleurs) n'est plus lu que pour
- * la reprise des données.
+ * 0.17.0 (traps v2): the region that carries it is the **effect area**, and it carries the whole configuration. It designates its
+ * **trigger** (`triggerRegion`: another region, the plate; empty: this region) and its **source** (`source.uuid`: a region
+ * or a tile, where the effect starts from; empty: the trigger), each with its own detection. A trigger elsewhere receives a
+ * **relay** (`darsh-loot.trapTrigger`), added by the module: Foundry only informs of an entry the region that carries the
+ * behaviour. The old `effectRegion` field (0.16.0: the trap on its plate, the effect area elsewhere) is now only read for
+ * the data migration.
  *
- * Il réagit à l'évènement du cœur « un token entre dans la région » (`tokenMoveIn`, V14 : aussi pendant un déplacement, qu'il
- * vienne de la marche du moteur ou d'un glisser), sur le modèle du comportement « Mettre en pause » du cœur
- * (client/data/region-behaviors/pause-game.mjs) : le client qui déplace arrête son token, le MJ actif fait le reste. Ce
- * reste est dans runtime/traps.mjs, qui fournit `TrapZoneType.onEnter` au démarrage (une couche `adapter/` ne connaît pas
+ * It reacts to the core event "a token enters the region" (`tokenMoveIn`, V14: also during a movement, whether it
+ * comes from the engine's walk or from a drag), modelled on the core's « Mettre en pause » behaviour
+ * (client/data/region-behaviors/pause-game.mjs): the client that moves stops its token, the active GM does the rest. That
+ * rest is in runtime/traps.mjs, which provides `TrapZoneType.onEnter` at startup (an `adapter/` layer does not know
  * `runtime/`).
  */
 import { MODULE_ID } from "../shared.mjs";
@@ -23,15 +23,19 @@ import { FX_MODES, normalizeFx } from "../core/trap-fx.mjs";
 export const TRAP_ZONE = `${MODULE_ID}.trap`;
 export const TRAP_RELAY = `${MODULE_ID}.trapTrigger`;
 
-/** Les tailles minimales proposées pour déclencher (libellés de dnd5e). */
+/** The minimum sizes offered for triggering (dnd5e labels). */
 const SIZE_CHOICES = () => Object.fromEntries(SIZES.map(k => [k, CONFIG.DND5E?.actorSizes?.[k]?.label ?? k]));
 
-/** Le groupe `source` : la région ou la tuile d'où part l'effet, et sa propre détection. */
+/**
+ * The `source` group: the region or tile the effect comes from, and its detection. `likeTrigger` (TRP-136): the trigger's detection
+ * is the origin's too — hidden while it is, found with it. Null (every trap made before the box): a detection of its own.
+ */
 function sourceField() {
   const hidden = hiddenField();
   hidden.fields.enabled.initial = true;
   return new fields.SchemaField({
     uuid: new fields.DocumentUUIDField({ nullable: true, initial: null }),
+    likeTrigger: new fields.BooleanField({ required: false, nullable: true, initial: null }),
     hidden
   });
 }
@@ -43,35 +47,35 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
 
   static defineSchema() {
     const hidden = hiddenField();
-    // Un piège est caché par nature : l'option est cochée d'emblée.
+    // A trap is hidden by nature: the option is checked from the start.
     hidden.fields.enabled.initial = true;
     return {
       label: new fields.StringField({ required: true, blank: true, initial: "" }),
-      // L'acteur qui « lance » le piège (un piège du DMG 2024, ou fait main) et l'activité utilisée (vide : la première).
+      // The actor that "casts" the trap (a DMG 2024 trap, or homemade) and the activity used (empty: the first).
       actor: new fields.DocumentUUIDField({ type: "Actor", nullable: true, initial: null }),
       activity: new fields.StringField({ required: true, blank: true, initial: "" }),
-      // Le déclencheur : une autre région de la scène (la dalle), ou cette région (vide).
+      // The trigger: another region of the scene (the plate), or this region (empty).
       triggerRegion: new fields.DocumentUUIDField({ type: "Region", nullable: true, initial: null }),
-      // Étape 13 (issue darsh-loot#4) : il part quand un token entre dans le déclencheur, quand on clique dessus (un levier, un
-      // bouton piégé), ou les deux.
+      // Step 13 (issue darsh-loot#4): it goes off when a token enters the trigger, when it is clicked (a lever, a
+      // booby-trapped button), or both.
       activation: new fields.StringField({ required: true, blank: false, initial: "enter",
         choices: { enter: "DLO.TrapZone.Activation.enter", click: "DLO.TrapZone.Activation.click", both: "DLO.TrapZone.Activation.both" } }),
-      // La plus petite créature qui le fait partir (2026-10-27 : Petite par défaut).
+      // The smallest creature that sets it off (2026-10-27: Small by default).
       minSize: new fields.StringField({ required: true, blank: false, initial: TRAP_DEFAULTS.minSize, choices: SIZE_CHOICES }),
-      // Hauteur au-dessus du sol du déclencheur sous laquelle on déclenche (0 : seulement ce qui touche le sol).
+      // Height above the trigger's floor under which it goes off (0: only what touches the floor).
       height: new fields.NumberField({ required: true, min: 0, initial: 0 }),
       source: sourceField(),
-      // Son initiative en mode avancé (2026-10-27 : 20 par défaut ; un piège lent, moins).
+      // Its place in the tracker once converted into a trap token that acts each round (TRP-154, TRP-159). No field in a zone's window.
       initiative: new fields.NumberField({ required: true, integer: true, min: 1, max: 40, initial: TRAP_DEFAULTS.initiative }),
-      // 0.16.0 : la zone d'effet quand le piège était posé sur sa dalle. Lu seulement par la reprise des données.
+      // 0.16.0: the effect area when the trap was placed on its plate. Only read by the data migration.
       effectRegion: new fields.DocumentUUIDField({ type: "Region", nullable: true, initial: null }),
       armed: new fields.BooleanField({ initial: true }),
       rearm: new fields.StringField({ required: true, blank: false, initial: "never",
         choices: { never: "DLO.TrapZone.Rearm.Never", gm: "DLO.TrapZone.Rearm.Gm", time: "DLO.TrapZone.Rearm.Time" } }),
-      // Délai de réarmement, en minutes de temps du monde (calendrier).
+      // Rearm delay, in minutes of world time (calendar).
       delay: new fields.NumberField({ required: true, min: 0, initial: 60 }),
       triggeredAt: new fields.NumberField({ required: false, nullable: true, initial: null }),
-      disarmDc: new fields.NumberField({ required: true, integer: true, min: 1, max: 40, initial: 15 }),
+      disarmDc: new fields.NumberField({ required: true, nullable: true, integer: true, min: 1, max: 40, initial: 15 }),   // TRP-176: null, no DC
       // Lot 3e (TRP-89): thieves' tools, or Arcana for a magical trap.
       disarmCheck: new fields.StringField({ required: true, blank: false, initial: TRAP_DEFAULTS.disarmCheck, choices: disarmCheckChoices }),
       failure: new fields.StringField({ required: true, blank: false, initial: "trigger",
@@ -94,7 +98,7 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
     };
   }
 
-  /** Fourni par runtime/traps.mjs : `(behavior, event) => void`. */
+  /** Provided by runtime/traps.mjs: `(behavior, event) => void`. */
   static onEnter = null;
 
   static async #onTokenMoveIn(event) {
@@ -119,9 +123,9 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
 }
 
 /**
- * Le groupe de champs `trap` d'un conteneur piégé (0.16.0) : les réglages d'un « DAS · Piège », plus `enabled` et `trigger`. Sans
- * zone d'effet, le piège ne touche que celui qui ouvre ; la zone d'effet peut être ailleurs (le mur aux fléchettes en face).
- * Son option « cachée » est la sienne : un coffre bien visible peut cacher son aiguille.
+ * The `trap` field group of a trapped container (0.16.0): the settings of a « DAS · Piège », plus `enabled` and `trigger`. Without an
+ * effect area, the trap only affects the one who opens; the effect area can be elsewhere (the dart wall opposite).
+ * Its « cachée » option is its own: a clearly visible chest can hide its needle.
  */
 /** Lot 4c (TRP-70): « Automatic », « None » or a chosen file (core/trap-fx.mjs). */
 function fxField() {
@@ -152,7 +156,7 @@ export function trapField() {
       choices: { never: "DLO.TrapZone.Rearm.Never", gm: "DLO.TrapZone.Rearm.Gm", time: "DLO.TrapZone.Rearm.Time" } }),
     delay: new fields.NumberField({ required: true, min: 0, initial: d.delay }),
     triggeredAt: new fields.NumberField({ required: false, nullable: true, initial: null }),
-    disarmDc: new fields.NumberField({ required: true, integer: true, min: 1, max: 40, initial: d.disarmDc }),
+    disarmDc: new fields.NumberField({ required: true, nullable: true, integer: true, min: 1, max: 40, initial: d.disarmDc }),
     disarmCheck: new fields.StringField({ required: true, blank: false, initial: d.disarmCheck, choices: disarmCheckChoices }),   // lot 3e
     failure: new fields.StringField({ required: true, blank: false, initial: d.failure,
       choices: { nothing: "DLO.TrapZone.Failure.Nothing", trigger: "DLO.TrapZone.Failure.Trigger" } }),
@@ -171,18 +175,18 @@ export function trapField() {
 }
 
 /**
- * Le relais d'un déclencheur (0.17.0) : posé par le module sur la région désignée comme déclencheur d'un « DAS · Piège » ; une
- * entrée dans sa région fait partir le piège nommé. Le MJ n'a rien à y régler.
+ * A trigger's relay (0.17.0): placed by the module on the region designated as the trigger of a « DAS · Piège »; an
+ * entry into its region sets off the named trap. The GM has nothing to set on it.
  */
 export class TrapRelayType extends foundry.data.regionBehaviors.RegionBehaviorType {
   static LOCALIZATION_PREFIXES = ["DLO.TrapRelay"];
 
   static defineSchema() {
-    // Le piège : un comportement « DAS · Piège », ou (0.17.0) un token piège.
+    // The trap: a « DAS · Piège » behaviour, or (0.17.0) a trap token.
     return { trap: new fields.DocumentUUIDField({ nullable: true, initial: null }) };
   }
 
-  /** Fourni par runtime/traps.mjs : `(relay, event) => void`. */
+  /** Provided by runtime/traps.mjs: `(relay, event) => void`. */
   static onEnter = null;
 
   static async #onTokenMoveIn(event) {
@@ -203,13 +207,13 @@ export function registerTrapBehavior() {
   if ( CONFIG.RegionBehavior.typeHints ) CONFIG.RegionBehavior.typeHints[TRAP_RELAY] = "DLO.TrapRelay.Hint";
 }
 
-/** Les relais d'une région (0.17.0). */
+/** A region's relays (0.17.0). */
 /** Lot 4c (TRP-70): the trap's animation and sound choices, for the `darsh-loot.trapFired` payload. */
 export const trapFx = h => ({ animation: normalizeFx(h.trap?.animation), sound: normalizeFx(h.trap?.sound) });
 
 export const relaysOf = region => (region?.behaviors ?? []).filter(b => b.type === TRAP_RELAY);
 
-/** Les pièges d'une scène (actifs). */
+/** A scene's (active) traps. */
 export function sceneTraps(scene) {
   const out = [];
   for ( const region of scene?.regions ?? [] ) {

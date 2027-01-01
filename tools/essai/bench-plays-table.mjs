@@ -28,8 +28,8 @@ async function trapWindow({ gm, say, id, fr, shoot, reload }) {
   await gm(`${EDITOR} ${button(word("TrapEditor.Cancel"))}?.click(); await wait(800); await closeAll(); return true;`);
   r = await gm(`const w0 = canvas.scene.walls.get(args.id); const m = await right(center(w0)); const c = await choose(${JSON.stringify(word("PlaceMenu.TrapDoor"))}); ${EDITOR} const title = w?.title; ${button(word("TrapEditor.Cancel"))}?.click(); await wait(1200); await closeAll(); return { labels: m.labels, c, title, trap: canvas.scene.walls.get(args.id).getFlag("darsh-loot", "trap")?.enabled ?? false };`, { id: id("wall", "door") }); say(6, r.c && !!r.title && !r.trap, r);
   r = await menu(9.75, 1.75); say(7, r.length > 0 && !r.some(l => /pi[ée]g/i.test(l)), r);
-  r = await act(2, 6, word("TrapConvert.Menu"), "await press('yes');", 3000); say(8, heard(r, word("TrapConvert.Done", { name: "Piège à fléchettes" })), r);
-  r = await act(2, 6, word("TrapConvert.BackMenu"), "await press('yes');", 3000); say(9, heard(r, word("TrapConvert.BackDone", { name: "Piège à fléchettes" })), r);
+  r = await act(2, 6, word("TrapToToken.Menu"), "await press('yes');", 3000); say(8, heard(r, word("TrapToToken.Done", { name: "Piège à fléchettes" })), r);
+  r = await act(2, 6, word("TrapToToken.BackMenu"), "await press('yes');", 3000); say(9, heard(r, word("TrapToToken.BackDone", { name: "Piège à fléchettes" })), r);
   r = await act(10, 6, word("TrapDelete.Menu"), "await press('yes');", 2500); say(10, heard(r, word("TrapDelete.Done", { count: 1 })), r);
   r = await gm("return told(async () => { const b = [...document.querySelectorAll('button.dlo-trap-restore')].filter(b => !b.disabled).at(-1); b?.click(); return !!b; }, 3000);"); say(11, r.result && heard(r, word("TrapDelete.Restored")), r);
   await act(10, 6, word("TrapDelete.Menu"), "await press('yes');", 2500); const back = await reload();
@@ -54,9 +54,9 @@ async function menus({ gm, player, set, say, id, put, fr, shoot }) {
   r = await at(9, 6, id("token", "small")); const gmSide = await gm("return right(cell(9, 6));"); say(8, !r.portraits.length && !/coffre|chest/i.test(r.text) && gmSide.portraits.length === 2, { player: r, gm: gmSide.portraits });
   r = await at(12, 6, hero); say(9, !r.portraits.length && !/coffre|chest/i.test(r.text), r.labels);
   r = await at(6, 6, hero); await shoot("etape-10", "player"); say(10, !r.text.includes("Espionne") && (!fr || r.portraits.includes(word("core:Menu.Creature"))), r);
-  const empty = await gm("return right(cell(14, 5));"), on = await gm(`closeMenu(); return told(async () => { const b = document.querySelector('[data-tool="das-create"]'); b?.click(); return !!b; }, 1500);`);
-  say(11, !empty.labels.some(l => /^Créer|^Create/.test(l)) && on.result && (!fr || heard(on, word("core:CreerScene.Actif"))), { empty: empty.labels, on });
-  r = await gm("const r = await right(cell(14, 5)); closeMenu(); await game.settings.set('dnd5e-combat', 'createOnCanvas', false); return r.labels;"); say(12, !fr || [word("PlaceMenu.CreateTrap"), word("PlaceMenu.CreateChest")].every(l => r.some(x => x.startsWith(l))), r);
+  const empty = await gm("const r = await right(cell(14, 5)); closeMenu(); return r;");
+  say(11, !empty.labels.some(l => /^Créer|^Create/.test(l)), empty.labels);
+  r = await gm("return !!document.querySelector('[data-tool=\"das-create\"]');"); say(12, r === false, r);
   await gm("return right(cell(2, 2));"); r = await gm("return pickRight('Garde');"); await shoot("etape-13");
   say(13, (r.held.join() === id("token", "guard")) && (r.portraits[0] === "Garde") && (!fr || (r.tip ?? "").includes(word("core:Menu.PortraitSelectionner"))), r);
   await at(6, 6, hero); const unnamed = fr ? word("core:Menu.Creature") : "Creature", other2 = await player("return pickRight(args.name);", { name: unnamed }), own = await player("return pickRight('Familier');"); await shoot("etape-14", "player");

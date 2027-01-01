@@ -129,7 +129,7 @@ export default {
         let coreFields = null;
         if ( core ) {
           await core.render({ force: true });
-          await until(() => core.element?.querySelector(".dlo-wall-trap, .dlo-token-trap"));
+          await until(() => core.element?.querySelector(".dlo-wall-trap, .form-footer"));
           coreFields = core.element?.querySelectorAll('[name^="flags.darsh-loot.handout"]').length ?? null;
           await core.close();
         }

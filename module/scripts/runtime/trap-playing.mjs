@@ -5,26 +5,24 @@
 import { loc } from "../shared.mjs";
 import { trapHandle, trapMasked } from "../adapter/trapped.mjs";
 
-/** Traps whose chest a GM let open while they were still playing: they hold nothing closed until they go off again, their turn included. */
+/** Traps whose chest a GM let open while they were still playing: they hold nothing closed until they go off again. */
 const released = new Set();
 
-/** What is being done with a trap now: `fire` (it goes off, its activity is being used), `judge` (the GM's window). */
+/** The traps going off now (their activity is being used): trap UUID → that run. */
 const runs = new Map();
 
 /**
- * Start one of these on this trap. Null when it is already under way; else the function that ends it (and only it: a run given up,
- * `releaseTrap`, then started again is not ended by the first one).
- * @param {"fire"|"judge"} what
+ * This trap goes off. Null when it is already doing so; else the function that ends it (and only it: a run given up, `releaseTrap`,
+ * then started again is not ended by the first one).
  */
-export function startRun(what, uuid) {
-  const key = `${what}|${uuid}`;
-  if ( runs.has(key) ) return null;
-  const run = Symbol(key);
-  runs.set(key, run);
-  if ( what === "fire" ) released.delete(uuid);   // it goes off again: it holds its chest closed again
+export function startRun(uuid) {
+  if ( runs.has(uuid) ) return null;
+  const run = Symbol(uuid);
+  runs.set(uuid, run);
+  released.delete(uuid);   // it goes off again: it holds its chest closed again
   return () => {
-    if ( runs.get(key) !== run ) return;
-    runs.delete(key);
+    if ( runs.get(uuid) !== run ) return;
+    runs.delete(uuid);
     changed(uuid);
   };
 }
@@ -35,19 +33,18 @@ export const onTrapEnds = fn => { listeners.push(fn); };
 const changed = uuid => { for ( const fn of listeners ) fn(uuid); };
 
 /**
- * At the active GM: this trap went off and is not played to its end yet — being used, its window open, or waiting for its turn. Taken out
+ * At the active GM: this trap went off and is not played to its end yet — being used. Taken out
  * of play meanwhile, it holds nothing closed any more (lot 5d: a trap out of play does nothing at all).
  */
-export const trapPlaying = h => !!h && !trapMasked(h) && !released.has(h.uuid) && (runs.has(`fire|${h.uuid}`) || runs.has(`judge|${h.uuid}`) || waitsForTurn(h.uuid));
+export const trapPlaying = h => !!h && !trapMasked(h) && !released.has(h.uuid) && runs.has(h.uuid);
 
 /**
  * At the active GM: the chest opens again, whatever its trap is still doing (reset, or a GM's « Open anyway »): an activity may wait for
- * ever on a prompt nobody answers. It lasts until the trap goes off again: its turn in the initiative, still to come, closes nothing.
+ * ever on a prompt nobody answers. It lasts until the trap goes off again.
  */
 export function releaseTrap(uuid) {
   released.add(uuid);
-  for ( const what of ["fire", "judge"] ) runs.delete(`${what}|${uuid}`);
-  waiting.delete(uuid);
+  runs.delete(uuid);
   changed(uuid);
 }
 
@@ -55,20 +52,6 @@ export function releaseTrap(uuid) {
 export function refuseWhilePlaying(source, user) {
   if ( user.isGM || (source.kind !== "container") || !trapPlaying(trapHandle(source.doc)) ) return;
   throw new Error(loc("TrappedTrap.StillPlaying", { name: source.name }));
-}
-
-/** Traps waiting for their turn in the combat they started (advanced mode): trap UUID → combat id. */
-const waiting = new Map();
-
-export const waitForTurn = (uuid, combat) => { waiting.set(uuid, combat.id); };
-export const turnPlayed = uuid => { waiting.delete(uuid); changed(uuid); };
-
-/** Is this trap still waiting for its turn? No longer once the GM ended that combat, or its round went by. */
-export function waitsForTurn(uuid) {
-  const combat = game.combats.get(waiting.get(uuid));
-  if ( combat && ((combat.round ?? 0) <= 1) ) return true;
-  waiting.delete(uuid);
-  return false;
 }
 
 /** Chests and doors whose trap rearms at once (a delay of 0): trap UUID → who set it off, and opens on the next try. */

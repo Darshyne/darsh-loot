@@ -1,6 +1,6 @@
 /**
- * Fenêtre du vol à la tire (SPEC §3.3) : ce que la victime a sur elle, la difficulté de chaque objet (jamais le DD),
- * ce qui est porté (impossible) et ce qui a déjà été tenté. Un clic tente le vol : `onSteal` reçue à l'ouverture.
+ * Pickpocketing window (SPEC §3.3): what the victim has on them, the difficulty of each object (never the DC),
+ * what is worn (impossible) and what has already been tried. A click attempts the theft: `onSteal` received on opening.
  */
 import { MODULE_ID, loc, sceneSetting } from "../shared.mjs";
 import { pocketView } from "../adapter/theft.mjs";

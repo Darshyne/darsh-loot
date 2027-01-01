@@ -5,7 +5,7 @@
  */
 import { loc, log } from "../shared.mjs";
 import { setDraftValue } from "../core/trap-draft.mjs";
-import { operation } from "../adapter/ledger.mjs";
+import { operation, updateWithin } from "../adapter/ledger.mjs";
 import { createSimpleTrap } from "../adapter/simple-trap.mjs";
 import { otherTrapsOf, updateSimpleTrap } from "../adapter/simple-trap-edit.mjs";
 
@@ -45,9 +45,12 @@ export async function dropBorn(born) {
   }
 }
 
+/** On a trap token (TRP-173), the token's own copy of the actor; the token takes the name, its actor only when the GM changed it. */
 async function saveEdited(simple, draft, save) {
-  await operation({ label: loc("SimpleTrap.EditLabel", { name: simple.actor.name }), journal: false, secret: true }, async op => {
-    await updateSimpleTrap(simple.actor, simple.values, simple.name, op);
+  const { token } = simple, actor = token?.actor ?? simple.actor, label = loc("SimpleTrap.EditLabel", { name: actor.name });
+  await operation({ label, journal: false, secret: true }, async op => {
+    await updateSimpleTrap(actor, simple.values, (token && !simple.renamed) ? actor.name : simple.name, op);
+    if ( token && simple.renamed ) await updateWithin(op, label, token, { name: simple.name });
     if ( !(await save(draft)) ) throw new Error("the trap's own settings were refused");
   });
   simple.made(simple.actor.uuid);

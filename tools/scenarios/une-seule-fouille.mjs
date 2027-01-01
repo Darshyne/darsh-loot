@@ -90,6 +90,12 @@ export default {
     ctx.expect(!!first?.last, `the search went to its end: lastSearch written (${JSON.stringify(first?.last)})`);
     ctx.expect(Number.isFinite(total) && (first?.found === (total >= DC)), `cache DC ${DC} judged with that same total ${total}: ${first?.found ? "found" : "not found"}`);
 
+    let reports = [];
+    for ( const stop = Date.now() + 5000; !reports.length && (Date.now() < stop); await pause(250) ) {
+      reports = await gm(`return game.messages.filter(m => (m.timestamp >= args.began) && m.getFlag("${LOOT}", "searchReport")).map(m => ({ whisper: m.whisper.length, text: m.content.replace(/<[^>]+>/g, " ") }));`, { began });
+    }
+    ctx.expect((reports.length === 1) && (reports[0].whisper > 0) && reports[0].text.includes(String(total)), `one message for the GMs, with that total (${JSON.stringify(reports)})`);
+
     // 2. Right away: refused by the delay, in the engine's window; forced, rolled once more and judged again, the GM told.
     since = await ctx.lastMessageId();
     await gm(`const item = game.actors.get(args.actor).items.get(args.search);

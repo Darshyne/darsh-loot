@@ -1,9 +1,11 @@
 /**
  * TRP-116: may the GM open what this trap launches from the trap window, and which dnd5e sheet that is. A premium trap is not edited
- * from there, neither in its compendium nor through its world copy, which every trap that names it shares (TRP-112).
+ * from there, neither in its compendium nor through its world copy, which every trap that names it shares (TRP-112). A duplicate the GM
+ * made of that copy is theirs to change (TRP-168).
  */
 import { MODULE_ID } from "../shared.mjs";
 import { isTrapCreatureType } from "../core/traps.mjs";
+import { isDuplicate } from "../core/simple-trap-model.mjs";
 import { isPremium, packageOf, sourcesOf } from "../core/trap-export-link.mjs";
 
 /** Does this actor come from a premium module's trap? */
@@ -17,6 +19,7 @@ const premiumTrap = actor => isTrapCreatureType(actor.system?.details?.type)
  */
 export function lockedTrapActor(actor) {
   if ( actor.pack ) return "compendium";
+  if ( isDuplicate(actor) ) return null;
   return ((actor.getFlag(MODULE_ID, "trapCopy") === true) || premiumTrap(actor)) ? "copy" : null;
 }
 

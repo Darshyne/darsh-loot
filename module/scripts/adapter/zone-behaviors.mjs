@@ -1,10 +1,10 @@
 /**
- * Zones interactives « DAS · … » (SPEC §3.12), reprises de `coc7-dialogues` : Macro au clic, Vers une scène, Ouvrir un
- * document. Comme le Conteneur, elles ne réagissent à aucun évènement de région : le clic est lu par
- * runtime/pointer.mjs, et ce qu'il fait par runtime/zones.mjs.
+ * "DAS · …" interactive areas (SPEC §3.12), taken from `coc7-dialogues`: Macro on click, To a scene, Open a
+ * document. Like the Container, they react to no region event: the click is read by
+ * runtime/pointer.mjs, and what it does by runtime/zones.mjs.
  *
- * ⚠️ Pas de champ nommé `scene`, `region` ni `behavior` : la classe de base a des getters de ce nom qui le masqueraient
- * (vu dans `coc7-dialogues` 0.9.2 : `system.scene` rendait la scène courante).
+ * ⚠️ No field named `scene`, `region` or `behavior`: the base class has getters with those names that would hide it
+ * (seen in `coc7-dialogues` 0.9.2: `system.scene` returned the current scene).
  */
 import { MODULE_ID } from "../shared.mjs";
 import { hiddenField, behaviorConcealed } from "./hidden.mjs";
@@ -14,27 +14,27 @@ import { SIZES } from "../core/traps.mjs";
 export const MACRO_ZONE = `${MODULE_ID}.macro`;
 export const SCENE_ZONE = `${MODULE_ID}.scene`;
 export const DOCUMENT_ZONE = `${MODULE_ID}.document`;
-/** Étape 13 (SPEC §3.13) : un levier, un bouton, une dalle, et ses actions. */
+/** Step 13 (SPEC §3.13): a lever, a button, a plate, and its actions. */
 export const MECHANISM_ZONE = `${MODULE_ID}.mechanism`;
 export const ZONE_TYPES = [MACRO_ZONE, SCENE_ZONE, DOCUMENT_ZONE, MECHANISM_ZONE];
 
 const fields = foundry.data.fields;
 
-/** Champs communs : un nom, et la portée exigée ou non (une sortie de carte, un levier : oui ; une affiche lue de loin : non). */
+/** Common fields: a name, and the reach required or not (a map exit, a lever: yes; a poster read from afar: no). */
 const commonFields = () => ({
   label: new fields.StringField({ required: true, blank: true, initial: "" }),
   reach: new fields.BooleanField({ initial: true }),
-  // Option « cachée » (SPEC §3.12) : un levier secret, un passage, une inscription.
+  // « cachée » option (SPEC §3.12): a secret lever, a passage, an inscription.
   hidden: hiddenField()
 });
 
 class ZoneBehaviorType extends foundry.data.regionBehaviors.RegionBehaviorType {
   static events = {};
 
-  /** Le document visé, s'il est connu de ce client (un joueur ne reçoit pas un journal sans droit). */
+  /** The targeted document, if it is known to this client (a player does not receive a journal without permission). */
   get target() { return null; }
 
-  /** Nom montré : le libellé, sinon le nom du document visé, sinon celui de la région. */
+  /** Name shown: the label, otherwise the name of the targeted document, otherwise that of the region. */
   get displayName() {
     return this.label || this.target?.name || this.region?.name || "";
   }
@@ -60,7 +60,7 @@ export class SceneZoneType extends ZoneBehaviorType {
     return {
       ...commonFields(),
       targetScene: new fields.DocumentUUIDField({ type: "Scene", nullable: true, initial: null }),
-      // MJ seulement : activer la scène pour toute la table au lieu de la regarder seul.
+      // GM only: activate the scene for the whole table instead of viewing it alone.
       activateForAll: new fields.BooleanField({ initial: false })
     };
   }
@@ -74,9 +74,9 @@ export class DocumentZoneType extends ZoneBehaviorType {
   static defineSchema() {
     return {
       ...commonFields(),
-      // Un journal ou une de ses pages : vérifié au clic (pas de `type` unique ici).
+      // A journal or one of its pages: checked on click (no single `type` here).
       document: new fields.DocumentUUIDField({ nullable: true, initial: null }),
-      // Le MJ actif accorde Observateur à celui qui clique s'il n'a pas le droit de lire.
+      // The active GM grants Observer to whoever clicks if they have no right to read.
       grant: new fields.BooleanField({ initial: true })
     };
   }
@@ -85,10 +85,10 @@ export class DocumentZoneType extends ZoneBehaviorType {
 }
 
 /**
- * « DAS · Mécanisme » (étape 13, SPEC §3.13) : un levier, un bouton ou une dalle. Il part au clic (une zone comme les autres : curseur,
- * portée, option « cachée », surbrillance), à l'entrée d'un token (une dalle), ou les deux ; ses actions sont faites par le MJ actif
- * (runtime/mechanisms.mjs) : porte, lumière, tuile, son, piège, macro. À bascule, il a deux positions, et la tuile qui le montre peut
- * changer d'image avec elles. Les actions sont une liste, réglée dans sa fenêtre (apps/mechanism-config.mjs).
+ * « DAS · Mécanisme » (step 13, SPEC §3.13): a lever, a button or a plate. It goes off on click (an area like the others: cursor,
+ * reach, « cachée » option, highlight), on a token's entry (a plate), or both; its actions are done by the active GM
+ * (runtime/mechanisms.mjs): door, light, tile, sound, trap, macro. Toggling, it has two positions, and the tile that shows it can
+ * change image with them. The actions are a list, set in its window (apps/mechanism-config.mjs).
  */
 export class MechanismZoneType extends ZoneBehaviorType {
   static LOCALIZATION_PREFIXES = ["DLO.Zone", "DLO.Hidden", "DLO.MechanismZone"];
@@ -98,18 +98,18 @@ export class MechanismZoneType extends ZoneBehaviorType {
     return {
       ...commonFields(),
       activation: new fields.StringField({ required: true, blank: false, initial: "click", choices: choices(ACTIVATIONS, "Activation") }),
-      // La plus petite créature qui enfonce la dalle (comme un piège : un rat passe).
+      // The smallest creature that presses the plate (like a trap: a rat passes).
       minSize: new fields.StringField({ required: true, blank: false, initial: "sm",
         choices: () => Object.fromEntries(SIZES.map(k => [k, CONFIG.DND5E?.actorSizes?.[k]?.label ?? k])) }),
       mode: new fields.StringField({ required: true, blank: false, initial: "toggle", choices: choices(MECHANISM_MODES, "Mode") }),
-      // L'état : la position du levier (à bascule), déjà servi (une fois).
+      // The state: the lever's position (toggling), already used (once).
       active: new fields.BooleanField({ initial: false }),
       used: new fields.BooleanField({ initial: false }),
-      // La tuile qui montre le levier, et son image dans chaque position (vide : elle ne change pas).
+      // The tile that shows the lever, and its image in each position (empty: it does not change).
       tile: new fields.DocumentUUIDField({ type: "Tile", nullable: true, initial: null }),
       imageOff: new fields.FilePathField({ categories: ["IMAGE"], required: false, nullable: true, initial: null }),
       imageOn: new fields.FilePathField({ categories: ["IMAGE"], required: false, nullable: true, initial: null }),
-      // Le son de l'actionnement, entendu de tous (vide : le son de levier par défaut).
+      // The operating sound, heard by everyone (empty: the default lever sound).
       sound: new fields.FilePathField({ categories: ["AUDIO"], required: false, nullable: true, initial: null }),
       actions: new fields.ArrayField(new fields.SchemaField({
         type: new fields.StringField({ required: true, blank: false, initial: "door", choices: Object.fromEntries(ACTION_TYPES.map(k => [k, k])) }),
@@ -121,7 +121,7 @@ export class MechanismZoneType extends ZoneBehaviorType {
     };
   }
 
-  /** Fourni par runtime/mechanisms.mjs : `(behavior, event) => void`. */
+  /** Provided by runtime/mechanisms.mjs: `(behavior, event) => void`. */
   static onEnter = null;
 
   static async #onTokenMoveIn(event) {
@@ -146,7 +146,7 @@ export function registerZoneBehaviors() {
   CONFIG.RegionBehavior.dataModels[DOCUMENT_ZONE] = DocumentZoneType;
   CONFIG.RegionBehavior.dataModels[MECHANISM_ZONE] = MechanismZoneType;
   for ( const [type, icon] of Object.entries(ICONS) ) CONFIG.RegionBehavior.typeIcons[type] = icon;
-  // `typeHints` n'existe qu'en V14.
+  // `typeHints` only exists in V14.
   const hints = CONFIG.RegionBehavior.typeHints;
   if ( hints ) {
     hints[MACRO_ZONE] = "DLO.MacroZone.Hint";
@@ -156,7 +156,7 @@ export function registerZoneBehaviors() {
   }
 }
 
-/** Les zones actives d'une scène, visibles pour l'utilisateur (région cachée, zone pas encore trouvée : MJ seulement). */
+/** A scene's active areas, visible to the user (hidden region, area not found yet: GM only). */
 export function sceneZones(scene) {
   const out = [];
   if ( !scene ) return out;

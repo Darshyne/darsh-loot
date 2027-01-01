@@ -82,7 +82,7 @@ const PLACE = { Region: ["name", "color", "shapes", "elevation", "levels", "hidd
 const placeOf = (type, data) => Object.fromEntries(PLACE[type].filter(k => k in data).map(k => [k, foundry.utils.deepClone(data[k])]));
 
 /** Put one region or tile back as copied (made again when it is gone); its undo is given to `op`. */
-async function putElementBack(scene, op, type, data, flags={}) {
+export async function putElementBack(scene, op, type, data, flags={}) {
   const doc = scene.getEmbeddedCollection(type).get(data._id);
   const text = loc("TrapConvert.DidElement");
   // A level deleted since is left out (`cannotRestore` refuses when none is left).
@@ -121,7 +121,7 @@ export function cannotRestore(scene, backup) {
   const gone = lostForGood(scene, backup);
   if ( gone ) return gone;
   const ids = [...new Set([backup.region?._id, backup.made.tile, backup.made.area, ...backup.named.map(n => n.data._id)])];
-  return notAlone(ids.map(id => scene.regions.get(id) ?? scene.tiles.get(id)).filter(Boolean), convertedTrap(scene, backup.id)?.uuid, { shared: "TrapConvert.BackShared" });
+  return notAlone(ids.map(id => scene.regions.get(id) ?? scene.tiles.get(id)).filter(Boolean), convertedTrap(scene, backup.id)?.uuid);
 }
 
 /** The token is not on the scene: put it back, the zone trap being switched off first. A failure leaves the zone trap working. */
@@ -229,8 +229,7 @@ export async function askBack(scene, trapId) {
     }
     const trap = convertedTrap(scene, trapId);
     if ( trap ) settingsWindow(trap);
-    // Its turn still to come names the zone trap; the other way round, the token's finds the zone trap (runtime/traps.mjs `onEventTurn`).
-    const gate = await combatGate(scene, () => (trap ? loc("TrapConvert.LosesTurn") : ""));
+    const gate = await combatGate(scene);
     if ( !gate.go || !(await confirmBack({ name: backup.name, deleted: !trap, added: addedElements(scene, trapId) })) ) return false;
     notUnderWay(scene, trapId);
     if ( trap ) await settingsWindow(trap)?.cancel();

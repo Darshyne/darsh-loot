@@ -1,6 +1,6 @@
 /**
  * Lot 3c (TRP-07, TRP-11): the shapes of a new trap's effect area (core/trap-shapes.mjs), for n = 0, 1, 2 on square and hex
- * grids, and the documents `trapPlan` (runtime/trap-create.mjs) asks for: three elements, the origin tile hidden with its memo,
+ * grids, and the documents `trapPlan` (runtime/trap-create.mjs) asks for: three regions and the origin's image (TRP-124), a tile hidden with its memo,
  * nothing written about the lock.
  */
 import { describe, it, expect } from "vitest";
@@ -12,7 +12,7 @@ installFakeFoundry();
 let next = 0;
 foundry.utils.randomID = () => `id${++next}`.padEnd(16, "x");
 globalThis.CONST = { ...(globalThis.CONST ?? {}), REGION_VISIBILITY: { LAYER: 0 } };
-const { trapPlan, TRAP_ICON } = await import("../module/scripts/runtime/trap-create.mjs");
+const { trapPlan, hazardPlan, TRAP_ICON } = await import("../module/scripts/runtime/trap-create.mjs");
 const { TRAP_ZONE } = await import("../module/scripts/adapter/trap-behavior.mjs");
 
 const cubeDistance = (a, b) => (Math.abs(a.q - b.q) + Math.abs(a.r - b.r) + Math.abs(a.s - b.s)) / 2;
@@ -67,11 +67,30 @@ function fakeScene(hexagonal=false) {
 }
 const place = { offset: { i: 7, j: 5 }, center: { x: 550, y: 750 } };
 
+describe("the document of a new hazard (hazardPlan, TRP-137)", () => {
+  it("one region, its area, carrying a hazard from birth: visible, any size, no trigger, no origin, no memo of a former trap", () => {
+    const data = hazardPlan(fakeScene(), { place, n: 1, level: "L1", name: "Mould", actor: { uuid: "Actor.A" }, outOfPlay: true });
+    expect(data).toMatchObject({ name: "Mould", levels: ["L1"], hidden: true, shapes: [{ type: "rectangle", x: 400, y: 600, width: 300, height: 300 }] });
+    const [behavior] = data.behaviors;
+    expect(behavior).toMatchObject({ type: TRAP_ZONE, name: "Mould", system: { label: "Mould", actor: "Actor.A", variant: "hazard", disarmable: false,
+      triggerRegion: null, minSize: "tiny", hidden: { enabled: false, found: true } } });
+    expect(behavior.system.source.uuid).toBeUndefined();
+    expect(data.flags["darsh-loot"]).toEqual({ createdTrap: true, layout: { id: "area3", rotation: 0, length: null, anchor: { i: 7, j: 5, rows: 1, cols: 1 } } });
+  });
+  it("its layout follows the size asked for; the settings given are kept, never what a hazard cannot have", () => {
+    const plan = (n, system) => hazardPlan(fakeScene(), { place, n, level: null, name: "Gas", actor: null, system });
+    expect([0, 1, 2].map(n => plan(n).flags["darsh-loot"].layout.id)).toEqual(["single", "area3", "area5"]);
+    const system = { disarmable: true, disarmDc: 17, variant: "trap", hidden: { enabled: true, dc: 12 }, triggerRegion: "Scene.S.Region.x" };
+    expect(plan(0, system).behaviors[0].system).toMatchObject({ disarmable: true, disarmDc: 17, variant: "hazard", hidden: { enabled: false, dc: 12 }, triggerRegion: null });
+    expect(system.variant).toBe("trap");
+  });
+});
+
 describe("the documents of a new trap (trapPlan)", () => {
-  it("one around: trigger square, 3 × 3 effect area carrying the trap, origin tile hidden on the trigger", () => {
+  it("one around: trigger square, 3 × 3 effect area carrying the trap, source region on the trigger with its hidden image", () => {
     const { tile, regions, ids } = trapPlan(fakeScene(), { place, n: 1, level: "L1", name: "Darts", img: "a.webp", actor: { uuid: "Actor.A" } });
-    expect(regions).toHaveLength(2);
-    const [trigger, effect] = regions;
+    expect(regions).toHaveLength(3);
+    const [trigger, effect, source] = regions;
     expect(trigger._id).toBe(ids.trigger);
     expect(trigger.shapes).toEqual([{ type: "rectangle", x: 500, y: 700, width: 100, height: 100 }]);
     expect(trigger.behaviors).toEqual([]);
@@ -79,7 +98,11 @@ describe("the documents of a new trap (trapPlan)", () => {
     const [behavior] = effect.behaviors;
     expect(behavior.type).toBe(TRAP_ZONE);
     expect(behavior.system).toEqual({ label: "Darts", actor: "Actor.A", triggerRegion: `Scene.S.Region.${ids.trigger}`,
-      source: { uuid: `Scene.S.Tile.${ids.tile}` } });
+      source: { uuid: `Scene.S.Region.${ids.source}`, likeTrigger: true } });   // TRP-136: found with its trigger
+    // TRP-124: the image is the source region's, the trigger has none.
+    expect(source).toMatchObject({ _id: ids.source, color: "#8e6fc8", shapes: trigger.shapes, behaviors: [],
+      flags: { "darsh-loot": { createdTrap: true, trapSource: true, tile: ids.tile } } });
+    expect([trigger, effect].some(r => r.flags["darsh-loot"].tile)).toBe(false);
     // Born locked: nothing written about the lock (absent reads as locked, lot 3b). Born hidden: the schema's own default.
     expect(JSON.stringify(behavior)).not.toMatch(/linked|hidden/);
     expect(tile).toMatchObject({ _id: ids.tile, x: 550, y: 750, width: 100, height: 100, hidden: true, elevation: 20, levels: ["L1"],
@@ -91,19 +114,20 @@ describe("the documents of a new trap (trapPlan)", () => {
     const { regions, ids } = trapPlan(fakeScene(), { place, n: 1, level: null, name: "Net", img: TRAP_ICON, actor: { uuid: "Actor.A" }, system });
     const b = regions[1].behaviors[0];
     expect(b.system).toMatchObject({ disarmDc: 17, actor: "Actor.A", hidden: { dc: 14 },
-      source: { uuid: `Scene.S.Tile.${ids.tile}`, hidden: { dc: 11 } } });
+      source: { uuid: `Scene.S.Region.${ids.source}`, hidden: { dc: 11 } } });
     expect(system.source.uuid).toBe("Scene.S.Tile.other");   // the given object is not written into
   });
   it("lot 5 (TRP-42): a gesture's trap is born out of play — its regions hidden; otherwise shown", () => {
     const out = trapPlan(fakeScene(), { place, n: 1, level: null, name: "Net", img: TRAP_ICON, actor: null, outOfPlay: true });
-    expect(out.regions.map(r => r.hidden)).toEqual([true, true]);
+    expect(out.regions.map(r => r.hidden)).toEqual([true, true, true]);
     const live = trapPlan(fakeScene(), { place, n: 1, level: null, name: "Net", img: TRAP_ICON, actor: null });
-    expect(live.regions.map(r => r.hidden)).toEqual([false, false]);
+    expect(live.regions.map(r => r.hidden)).toEqual([false, false, false]);
   });
 
-  it("the square alone: one region, trigger and effect area at once, no relay needed", () => {
+  it("the square alone: one region for trigger and effect area, no relay needed, and a source region of its own", () => {
     const { regions, ids } = trapPlan(fakeScene(), { place, n: 0, level: null, name: "Pit", img: TRAP_ICON, actor: null });
-    expect(regions).toHaveLength(1);
+    expect(regions).toHaveLength(2);
+    expect([regions[1]._id, regions[1].shapes]).toEqual([ids.source, regions[0].shapes]);
     expect(ids.effect).toBe(ids.trigger);
     expect(regions[0].behaviors[0].system.triggerRegion).toBeNull();
     expect(regions[0].levels).toEqual([]);

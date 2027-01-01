@@ -46,14 +46,14 @@ beforeEach(() => {
   UUID = `Scene.s.Wall.w${++count}`;
   documents.clear();
   near = true;
-  game.combats = new Map();
+  game.combats = [];
   Object.assign(game.user, { isSelf: true, active: true });
   game.users.activeGM = game.user;
-  game.settings.get = (scope, key) => ({ reach: 5, advancedTraps: false })[key];
+  game.settings.get = (scope, key) => ({ reach: 5 })[key];
   token = { uuid: "Scene.s.Token.t", id: "t", name: "Ann", documentName: "Token", actor: { hasPlayerOwner: true, testUserPermission: () => true, system: { traits: { size: "med" } } },
     x: 0, y: 0, width: 1, height: 1, elevation: 0, _source: { x: 0, y: 0, width: 1, height: 1, elevation: 0 }, getFlag: () => undefined };
   documents.set(token.uuid, token);
-  releaseTrap(UUID); startRun("fire", UUID)();
+  releaseTrap(UUID); startRun(UUID)();
 });
 
 describe("opening a trapped door", () => {
@@ -122,7 +122,7 @@ describe("opening a trapped door", () => {
 
   it("still being played: closed; released: it opens", async () => {
     door({ armed: false, triggeredAt: 0 });
-    const end = startRun("fire", UUID);
+    const end = startRun(UUID);
     await wall.update({ ds: 1 }, { [DOOR_FOR]: token.uuid }); await settle();   // for a lever's user: no question to the GM
     expect(wall.ds).toBe(0);
     releaseTrap(UUID); await later();
@@ -307,7 +307,7 @@ describe("a player opens it: never open before its trap has gone off", () => {
     await wall.update({ ds: 1 }); await settle();
     expect([wall.ds, trap().armed, trap().triggeredAt]).toEqual([0, false, at]);
     await later();
-    const end = startRun("fire", UUID);
+    const end = startRun(UUID);
     await wall.update({ ds: 1 }); await settle();
     end();
     expect([wall.ds, said.at(-1)]).toEqual([0, "DLO.TrappedTrap.Door.StillPlaying"]);

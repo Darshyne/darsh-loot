@@ -1,7 +1,7 @@
 /**
- * Les régions que les pièges d'une scène cachent encore (adapter/trapped.mjs) et leur suivi chez le MJ (runtime/hidden.mjs
- * `syncTrapParts`), sur le faux Foundry de tests/fake-foundry.mjs : le même résultat, sans relire tous les pièges de la scène
- * pour chaque région.
+ * The regions a scene's traps still hide (adapter/trapped.mjs) and their follow-up on the GM side (runtime/hidden.mjs
+ * `syncTrapParts`), on the fake Foundry of tests/fake-foundry.mjs: the same result, without rereading all the scene's traps
+ * for each region.
  */
 import { describe, it, expect } from "vitest";
 import { installFakeFoundry, documents } from "./fake-foundry.mjs";
@@ -18,11 +18,11 @@ const hiddenTrap = { enabled: true, found: false };
 const foundTrap = { enabled: true, found: true };
 
 /**
- * Une scène de sept régions :
- * - r1 porte un piège caché dont le déclencheur est r2 → r2 cachée ;
- * - r3 porte un piège repéré dont la source, pas encore repérée, est r4 → r4 cachée ;
- * - r5 porte un piège caché mais désamorcé ; r6, un levier piégé (au clic) ; r7, un coffre piégé : toutes trois visibles.
- * `reads` compte les lectures des réglages d'un piège de zone (une par poignée construite).
+ * A scene of seven regions:
+ * - r1 carries a hidden trap whose trigger is r2 → r2 hidden;
+ * - r3 carries a spotted trap whose source, not yet spotted, is r4 → r4 hidden;
+ * - r5 carries a trap hidden but disarmed; r6, a booby-trapped lever (on click); r7, a trapped chest: all three visible.
+ * `reads` counts the reads of an area trap's settings (one per handle built).
  */
 function trappedScene() {
   documents.clear();
@@ -73,7 +73,7 @@ describe("régions cachées par les pièges", () => {
   it("syncTrapParts ne relit pas tous les pièges pour chaque région de la scène", async () => {
     const { scene, reads } = trappedScene();
     await syncTrapParts(scene);
-    // Quatre pièges de zone, lus : une fois pour toute la scène, une fois par région cachée (deux), une fois pour les tuiles.
+    // Four area traps, read: once for the whole scene, once per hidden region (two), once for the tiles.
     expect(reads.count).toBe(4 * 4);
   });
 });

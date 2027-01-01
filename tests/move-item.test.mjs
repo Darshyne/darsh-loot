@@ -1,5 +1,5 @@
 /**
- * `moveItem` (adapter/drop.mjs) sur le faux Foundry de tests/fake-foundry.mjs : la quantité déplacée.
+ * `moveItem` (adapter/drop.mjs) on the fake Foundry of tests/fake-foundry.mjs: the moved quantity.
  */
 import { describe, it, expect, beforeEach } from "vitest";
 import { installFakeFoundry, FakeActor, documents } from "./fake-foundry.mjs";

@@ -26,7 +26,7 @@ const DOORS = {
 const TRAPPED = {
   key: "pieges", title: "Portes et coffres piégés", checks: "Le piège part d'abord. La porte ou le coffre reste fermé, et s'ouvre à l'essai suivant.",
   need: "Le MJ dans Foundry, et le joueur dans un second navigateur.",
-  before: "Dans « {{SettingsWindow.Title}} », onglet « {{SettingsWindow.Tab.traps}} », décochez « {{Settings.AdvancedTraps.Name}} ». Chaque piège de cette scène fait toujours 5 dégâts : regardez les points de vie.",
+  before: "Vérifiez qu'aucun combat n'est en cours sur la scène. Chaque piège de cette scène fait toujours 5 dégâts : regardez les points de vie.",
   steps: [
     { who: "J", do: "Cliquez l'icône de la porte « 1–2 ». L'Aventurière est devant.", see: `L'Aventurière perd 5 points de vie. ${TRAP_CLOSED} La porte est toujours fermée.` },
     { who: "J", do: "Attendez deux secondes, puis cliquez de nouveau la même icône.", see: "La porte s'ouvre. Aucun nouveau dégât." },
@@ -40,8 +40,8 @@ const TRAPPED = {
     { who: "MJ", do: "Posez l'Aventurière juste devant la porte « 10–11 ». Son piège se réarme tout seul. Puis, côté joueur, cliquez l'icône.", see: "Elle perd 5 points de vie. La porte reste fermée." },
     { who: "J", do: "Attendez deux secondes, cliquez de nouveau l'icône, puis « {{TrappedTrap.GateOpen}} ».", see: "Le piège est maintenant connu : la fenêtre « {{TrappedTrap.GateTitle}} » s'affiche. La porte s'ouvre, sans dégât. Fermez-la et recommencez : le piège repart, car il s'est réarmé." },
     { who: "MJ", set: "DAS · Core, onglet « {{core:Reglages.Onglet.movement}} » : décochez « {{core:Reglage.doorReach.Nom}} ». Éloignez tous les tokens de la porte « 12 ».", do: "Côté joueur, cliquez l'icône de la porte « 12 ».", see: "La porte reste fermée. Le MJ reçoit : « {{TrappedTrap.Door.SetOffFromAfar|user=claude player}} » (avec le nom de votre joueur). Recochez ensuite le réglage." },
-    { who: "MJ", set: "DAS · Loot & Trade, onglet « {{SettingsWindow.Tab.traps}} » : cochez « {{Settings.AdvancedTraps.Name}} ». Posez l'Aventurière devant la porte « 13 ».", do: "Côté joueur, cliquez l'icône de la porte.", see: "La porte reste fermée. Un combat commence, et le piège y a son tour. À ce tour, la fenêtre « {{TrapWindow.Title|name=Fléchette}} » s'ouvre chez le MJ, avec « {{TrapWindow.Fire}} ». Si ce n'est pas encore à lui, le MJ clique « tour suivant ». Laissez la fenêtre ouverte." },
-    { who: "MJ", do: "Sans lancer le piège, cliquez l'icône de la même porte, puis « {{TrappedTrap.GateOpen}} ».", see: "La fenêtre « {{TrappedTrap.ReleaseTitle}} » s'affiche. Après « {{TrappedTrap.GateOpen}} », la porte s'ouvre. Fermez les fenêtres, supprimez le combat, enlevez la pause s'il y en a une, et décochez « {{Settings.AdvancedTraps.Name}} »." }
+    { who: "MJ", set: "Posez l'Aventurière devant la porte « 13 », ajoutez-la à un combat et commencez ce combat.", do: "Côté joueur, cliquez l'icône de la porte.", see: "La porte reste fermée, l'Aventurière perd 5 points de vie aussitôt. Aucune fenêtre ne s'ouvre, le suivi de combat ne change pas." },
+    { who: "MJ", do: "Clic droit sur la même porte, puis « {{TrapMenu.Fire}} ». Cliquez l'Aventurière sur la scène. Puis cliquez l'icône de la porte.", see: "Un message demande la créature touchée. Au clic, l'Aventurière perd 5 points de vie, sans fenêtre. Puis la porte s'ouvre. Supprimez le combat." }
   ]
 };
 
@@ -52,7 +52,7 @@ const SEARCH = {
   steps: [
     { who: "J", do: "Clic droit sur l'Aventurière, puis « {{Hidden.Search}} ». Pendant que la barre avance, déplacez-la d'une case.", see: "« {{Hidden.Interrupted|name=Aventurière}} » Aucun dé n'est lancé." },
     { who: "MJ", do: "Remettez l'Aventurière au point « 2 ». Puis, côté joueur, refaites « {{Hidden.Search}} » sans bouger.", see: "La barre se remplit pendant 10 secondes. Le dé ne part qu'à la fin. Il n'y a qu'un seul jet." },
-    { who: "J", do: "Regardez la fin de cette fouille.", see: "Dans le tchat : « {{Hidden.Found.Cache}} » Un coffre apparaît. La barre avait la couleur du thème, pas du rose. Aucun message ne dit que l'Aventurière ne trouve rien." },
+    { who: "J", do: "Regardez la fin de cette fouille.", see: "Dans le tchat : « {{Hidden.Found.Cache}} » Un coffre apparaît. La barre avait la couleur du thème, pas du rose. Aucun message « {{core:Chercher.Rien|name=Aventurière}} »" },
     { who: "J", do: "Refaites tout de suite « {{Hidden.Search}} ».", see: "Une fenêtre prévient : « {{Hidden.Cooldown|name=Aventurière|minutes=1}} » Renoncez." },
     { who: "MJ", set: "DAS · Loot & Trade, onglet « {{SettingsWindow.Tab.search}} » : mettez « {{Settings.SearchCooldown.Name}} » à 0. Posez l'Aventurière à côté du coffre rouge.", do: "Côté joueur, clic droit sur le coffre rouge, puis « {{Hidden.SearchTraps}} ».", see: "La barre, puis un seul jet. Dans le tchat : « {{Hidden.Found.Trap}} »" },
     { who: "MJ", do: "Posez l'Aventurière à côté du coffre bleu. Puis, côté joueur, clic droit sur ce coffre et « {{Hidden.SearchTraps}} ».", see: "« {{Hidden.NothingOn|name=Coffre bleu}} » (Il est piégé, mais trop bien caché.) Un second message dit que l'Aventurière ne trouve rien : c'est normal ici, et aux deux étapes suivantes." },

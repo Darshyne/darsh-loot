@@ -10,7 +10,7 @@ It applies to DAS · Loot & Trade (`darsh-loot`) **0.18** and later, with DAS ·
 ## Pages
 
 - [Containers](Containers) — chests, piles on the ground, contents, treasure, lock, sound, hiding place.
-- [Traps](Traps) — the three parts of a trap, the four ways to place one, detection, disarming, advanced mode.
+- [Traps](Traps) — the three parts of a trap, how to make one, its settings, detection, disarming, what happens when it goes off.
 - [Settings](Settings) — the module settings that concern containers and traps.
 
 ## In a nutshell
@@ -18,8 +18,8 @@ It applies to DAS · Loot & Trade (`darsh-loot`) **0.18** and later, with DAS ·
 - **Everything you search is a region** of the scene, with the "DAS · Container" behavior. Its contents live in a Group actor the
   module creates and files in the "Loot — containers" actor folder.
 - **A trap has three parts**: its **trigger** (what sets it off), its **area** (who it hits) and its **source** (where it strikes from).
-  Each one can be hidden and found on its own.
-- **Right-click** always offers the actions: "Search", "Disarm the trap", and, for the GM, "Set off the trap", "Reset the trap"… Left
+  For a chest or a door, the source can be found on its own.
+- **Right-click** always offers the actions: "Search", "Disarm the trap", and, for the GM, "Set off the trap", "Rearm the trap"… Left
   click only searches if the "Left-click looting" setting allows it.
 - **Foundry's highlight key** (Alt by default), held out of combat, makes what you can search or use glow (gold: a hiding place already
   found). The GM also sees, in mauve, what is still hidden. A spotted trap is drawn in red at all times.

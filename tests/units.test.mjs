@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { feetToSceneUnits } from "../module/scripts/core/units.mjs";
 import { HIDDEN_DEFAULTS } from "../module/scripts/core/hidden.mjs";
 
-// darsh-loot#1 : les distances du module (portée et rayon de fouille, objets cachés) sont en pieds, converties à l'usage.
+// darsh-loot#1: the module's distances (search reach and radius, hidden objects) are in feet, converted on use.
 describe("distances en pieds dans l'unité de la scène", () => {
   it("garde les pieds tels quels", () => {
     expect(feetToSceneUnits(5, "ft")).toBe(5);

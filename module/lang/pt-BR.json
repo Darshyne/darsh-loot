@@ -105,17 +105,9 @@
         "Name": "Disponibilizar \"Vasculhar os arredores\"",
         "Hint": "Adiciona a ação \"Vasculhar os arredores\" ao menu de contexto do próprio token. Desmarcado: a ação deixa de aparecer no menu, mas objetos ocultos ainda são encontrados pela Percepção passiva. Útil principalmente para exploração de masmorras."
       },
-      "AdvancedTraps": {
-        "Name": "Modo avançado de armadilhas",
-        "Hint": "Fora de combate, uma armadilha acionada interrompe o movimento, pausa o jogo (configuração seguinte) e inicia um combate com os personagens dos jogadores presentes na cena (eles ficam Surpreendidos se ninguém a tiver percebido); a armadilha age na própria Iniciativa (20 por padrão). Em combate, a Iniciativa não é rolada novamente. Em ambos os casos, não há rolagem automática: o mestre concede Vantagem ou Desvantagem a cada criatura na área e então aciona a armadilha. Desativado: a armadilha atinge os alvos imediatamente."
-      },
       "DisarmDuration": {
         "Name": "Duração para desarmar",
         "Hint": "Segundos reais que « Desarmar a armadilha » leva antes da rolagem: uma barra de progresso para o jogador, um sinal e um ruído de ferramentas ao redor do token; mover-se interrompe a tentativa (0: instantâneo)."
-      },
-      "TrapPause": {
-        "Name": "Pausar quando uma armadilha for acionada",
-        "Hint": "No modo avançado de armadilhas, fora de combate: o jogo pausa quando uma armadilha é acionada. Desativado: não há pausa, somente o movimento é interrompido e o combate da armadilha começa."
       },
       "ClickToLoot": {
         "Name": "Revistar com clique esquerdo",
@@ -287,7 +279,6 @@
       "InCombat": "Não é possível durante o combate.",
       "AlreadyTried": "Você já tentou pegar esse item.",
       "Impossible": "Este item não pode ser roubado.",
-      "Success": "Conseguiu sem ser percebido.",
       "Caught": "{name} percebeu o furto!",
       "StolenFrom": "Roubado de {name}",
       "Menu": "Bater carteira",
@@ -637,10 +628,7 @@
       "Rectangle": "Zona \"{name}\" ({type}) criada no retângulo do tile: não foi possível ler a imagem.",
       "Hidden": "Oculta",
       "Skill": "Perícia",
-      "Dc": "CD de detecção",
-      "Actor": "Ator da armadilha",
-      "Activity": "Atividade",
-      "FirstActivity": "Conforme o nível dos alvos"
+      "Dc": "CD de detecção"
     },
     "Hidden": {
       "FIELDS": {
@@ -807,7 +795,7 @@
         },
         "initiative": {
           "label": "Iniciativa",
-          "hint": "Sua posição na Iniciativa no modo avançado de armadilhas: 20 por padrão; menor para uma armadilha lenta (um teto que desce)."
+          "hint": "A posição da armadilha na Iniciativa. Guardada com a armadilha, sem efeito por enquanto."
         },
         "hidden": {
           "label": "Gatilho oculto",
@@ -971,7 +959,7 @@
           },
           "initiative": {
             "label": "Iniciativa",
-            "hint": "Sua posição na Iniciativa no modo avançado de armadilhas (20 por padrão)."
+            "hint": "A posição da armadilha na Iniciativa. Guardada com a armadilha, sem efeito por enquanto."
           },
           "source": {
             "label": "Origem",
@@ -1032,20 +1020,6 @@
       "ThisLever": "esta alavanca",
       "GateTextUse": "Você avistou uma armadilha em {name}. O que faz?",
       "GateUse": "Usar mesmo assim"
-    },
-    "TrapWindow": {
-      "Title": "Armadilha: {name}",
-      "HintSave": "A armadilha vai atingir os alvos. Para cada criatura na área, favoreça sua salvaguarda (Vantagem) ou não (Desvantagem), conforme as ações dos jogadores, ou remova-a; em seguida, acione a armadilha.",
-      "HintAttack": "A armadilha vai atingir os alvos. Para cada criatura na área, favoreça-a (a jogada de ataque da armadilha contra ela tem Desvantagem) ou não (Vantagem), conforme as ações dos jogadores, ou remova-a; em seguida, acione a armadilha.",
-      "Nobody": "Não há mais ninguém na área de efeito.",
-      "Advantage": "Vantagem",
-      "Normal": "Normal",
-      "Disadvantage": "Desvantagem",
-      "Tier": "Faixa de níveis",
-      "Fire": "Acionar a armadilha",
-      "Cancel": "Cancelar a armadilha",
-      "Surprised": "Surpreendido",
-      "SurprisedHint": "Pego desprevenido: ninguém havia avistado a armadilha (Desvantagem na Iniciativa). Leve isso em conta na salvaguarda."
     },
     "Pick": {
       "Button": "Selecionar no mapa",

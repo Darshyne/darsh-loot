@@ -1,15 +1,15 @@
 /**
- * Un faux Foundry, juste assez pour jouer sous Node les gestes du MJ (adapter/, runtime/) : des acteurs et des objets
- * en mémoire, dont **chaque écriture n'arrive qu'après un délai**, comme un aller-retour au serveur. C'est ce délai qui
- * fait apparaître les croisements : deux gestes lancés ensemble lisent tous les deux avant que l'un ait écrit.
- * Rien ici ne vérifie de droits : ce n'est pas un modèle du serveur.
+ * A fake Foundry, just enough to play the GM's gestures under Node (adapter/, runtime/): actors and objects
+ * in memory, where **each write only arrives after a delay**, like a round trip to the server. It is this delay that
+ * makes crossings appear: two gestures launched together both read before either has written.
+ * Nothing here checks rights: it is not a model of the server.
  */
 
-/** Durée d'une écriture, en ms. */
+/** Duration of a write, in ms. */
 const LATENCY = 2;
 export const tick = (ms=LATENCY) => new Promise(resolve => setTimeout(resolve, ms));
 
-/** Tout ce que le module nomme sans s'en servir dans ces tests (classes de base des fenêtres, champs de données…). */
+/** Everything the module names without using it in these tests (window base classes, data fields…). */
 const anything = () => new Proxy(function() {}, {
   get(target, key) {
     if ( key === "prototype" ) return target.prototype;
@@ -19,6 +19,9 @@ const anything = () => new Proxy(function() {}, {
   apply: () => anything(),
   construct: () => ({})
 });
+
+/** The core's deletion operator (V14). */
+class ForcedDeletion {}
 
 let lastId = 0;
 const randomID = () => `id${++lastId}`;
@@ -55,7 +58,7 @@ export const faults = {
 /** Chat messages created by the module, in order. */
 export const chat = [];
 
-/** Une collection de documents : une Map avec les quelques méthodes de tableau dont le module se sert. */
+/** A collection of documents: a Map with the few array methods the module uses. */
 export class FakeCollection extends Map {
   get contents() { return [...this.values()]; }
   map(fn) { return this.contents.map(fn); }
@@ -83,7 +86,8 @@ export class FakeItem {
 
   toObject() {
     const system = { ...structuredClone({ ...this.system, properties: undefined }), properties: [...this.system.properties] };
-    return { _id: this.id, name: this.name, type: this.type, img: this.img, flags: structuredClone(this.flags), system };
+    return { _id: this.id, name: this.name, type: this.type, img: this.img, flags: structuredClone(this.flags), system,
+      ...(this._stats ? { _stats: structuredClone(this._stats) } : {}), ...(this.effects ? { effects: structuredClone(this.effects) } : {}) };
   }
 
   async update(changes) {
@@ -120,7 +124,7 @@ export class FakeActor {
 
   testUserPermission(user) { return user.isGM || this.owners.includes(user.id); }
 
-  /** Combien d'exemplaires d'un objet de ce nom, toutes piles confondues. */
+  /** How many copies of an object with this name, all stacks together. */
   count(name) { return this.items.filter(i => i.name === name).reduce((sum, i) => sum + (i.system.quantity ?? 1), 0); }
 
   async setFlag(scope, key, value) {
@@ -168,7 +172,7 @@ export class FakeActor {
   }
 }
 
-/** La classe d'objet de dnd5e, réduite aux deux appels du module. `createWithContents` rend des données neuves (nouvel id). */
+/** The dnd5e object class, reduced to the module's two calls. `createWithContents` returns new data (new id). */
 const FakeItem5e = {
   async createWithContents(items) {
     const out = [];
@@ -191,17 +195,18 @@ const FakeItem5e = {
   }
 };
 
-/** Ce que `fromUuidSync` retrouve : les acteurs s'y inscrivent seuls, un test y ajoute ses tokens et ses régions. */
+/** What `fromUuidSync` finds: actors register themselves there, a test adds its tokens and regions. */
 export const documents = new Map();
 
-/** Les réglages du module lus par les gestes joués ici. */
+/** The module settings read by the gestures played here. */
 export const settings = { reach: 5, announce: "none", whoLoots: "all", pickpocket: "on" };
 
-/** Pose les globales de Foundry. À appeler avant d'importer un fichier du module (plusieurs les lisent au chargement). */
+/** Sets the Foundry globals. To be called before importing a module file (several read them on load). */
 export function installFakeFoundry() {
   documents.clear();
   faults.clear();
   chat.length = 0;
+  chat.modes = [];   // the message mode of each, null when none is given
   const stored = {};
   const hooks = {};
   const users = Object.assign([], { get(id) { return this.find(u => u.id === id); }, activeGM: null });
@@ -216,13 +221,14 @@ export function installFakeFoundry() {
     },
     canvas: {},
     ui: { notifications: { info() {}, warn() {}, error() {}, update() {}, has: () => false } },
-    CONFIG: { queries: {}, Item: { documentClass: FakeItem5e }, DND5E: { currencies: { gp: { conversion: 1 } } } },
+    CONFIG: { queries: {}, Dice: { BasicRoll: { getMessageMode: () => "public" } }, Item: { documentClass: FakeItem5e }, DND5E: { currencies: { gp: { conversion: 1 } } } },
     CONST: { TOKEN_DISPLAY_MODES: {}, REGION_EVENTS: {}, DOCUMENT_OWNERSHIP_LEVELS: {}, WALL_DOOR_STATES: {},
       TOKEN_DISPOSITIONS: {}, REGION_VISIBILITY: { LAYER: 0, LAYER_UNLOCKED: 1, GAMEMASTER: 2, OBSERVER: 3, ALWAYS: 4 } },
-    ChatMessage: { implementation: { create(data) { chat.push(data); return Promise.resolve(data); }, getSpeaker: () => ({}) } },
+    ChatMessage: { implementation: { create(data, options={}) { chat.push(data); chat.modes.push(options.messageMode ?? null); return Promise.resolve(data); }, getSpeaker: () => ({}) } },
     fromUuidSync: uuid => documents.get(uuid) ?? null,
     fromUuid: async uuid => documents.get(uuid) ?? null,
     game: {
+      combats: [],
       settings: { get: (_module, key) => (key in stored ? stored[key] : settings[key]),
         set: async (_module, key, value) => { await tick(); stored[key] = structuredClone(value); return value; } },
       i18n: { localize: key => key, format: key => key, lang: "en" },
@@ -236,6 +242,7 @@ export function installFakeFoundry() {
       user: { id: "gm", isGM: true, name: "MJ" }
     }
   });
+  foundry.data.operators.ForcedDeletion = ForcedDeletion;
   Object.assign(foundry.utils, { getProperty, setProperty, hasProperty, randomID, escapeHTML: text => text,
     deepClone: value => (value === undefined ? value : structuredClone(value)) });
 }

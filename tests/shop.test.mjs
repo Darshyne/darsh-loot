@@ -42,15 +42,15 @@ describe("marchand — prix", () => {
     const weapon = modifiersFor(m, { type: "weapon" });
     expect(weapon.buy).toBeCloseTo(1.2 * 1.5 * 0.9);
     const hero = modifiersFor(m, { type: "loot", characterId: "hero" });
-    expect(hero.buy).toBeCloseTo(1.2 * 1.2 * 0.9);    // hostile pour lui, 10 % de remise
+    expect(hero.buy).toBeCloseTo(1.2 * 1.2 * 0.9);    // hostile to them, 10% discount
     expect(hero.sell).toBeCloseTo(0.4 * 0.8 * 1.1);
   });
 
   it("achat arrondi au cuivre supérieur sur la ligne, jamais gratuit", () => {
     const m = modifiersFor(merchant({}), {});
     expect(buyPrice(1500, 1, m)).toBe(1500);
-    expect(buyPrice(0.1, 10, m)).toBe(1);      // dix billes à 0,1 pc
-    expect(buyPrice(0.1, 1, m)).toBe(1);       // une bille : un cuivre quand même
+    expect(buyPrice(0.1, 10, m)).toBe(1);      // ten marbles at 0.1 cp
+    expect(buyPrice(0.1, 1, m)).toBe(1);       // one marble: a copper all the same
     expect(buyPrice(0.2, 7, m)).toBe(2);       // 1,4 pc → 2
     expect(buyPrice(0, 5, m)).toBe(0);
   });
@@ -61,8 +61,8 @@ describe("marchand — prix", () => {
     expect(sellPrice(5, 1, m)).toBe(2);        // 2,5 pc → 2
     expect(sellPrice(0.1, 1, m)).toBe(0);
     const generous = modifiersFor(merchant({ buy: 1, sell: 3 }), {});
-    expect(sellPrice(1000, 2, generous)).toBe(2000);   // plafonné à ce qu'il en demanderait
-    expect(sellPrice(1000, 1, m, 0.5)).toBe(250);       // receleur : moitié de la moitié
+    expect(sellPrice(1000, 2, generous)).toBe(2000);   // capped at what they would ask for it
+    expect(sellPrice(1000, 1, m, 0.5)).toBe(250);       // fence: half of half
   });
 });
 
@@ -96,7 +96,7 @@ describe("marchand — marchandises", () => {
       { id: "c", type: "container", quantity: 1, baseCp: 100 },
       { id: "d", type: "loot", quantity: 2, baseCp: 50, container: "c" },
       { id: "e", type: "spell", quantity: 1, baseCp: 0 },
-      { id: "f", type: "weapon", quantity: 1, baseCp: 0 }   // attaque à mains nues : sans prix
+      { id: "f", type: "weapon", quantity: 1, baseCp: 0 }   // unarmed strike: no price
     ];
     expect(wares(mine).map(i => i.id)).toEqual(["b", "c"]);
   });
@@ -112,9 +112,9 @@ describe("marchand — marchandises", () => {
     const owned = [{ id: "x", type: "weapon", name: "Dague", source: null, price: 200 }, { id: "y", type: "weapon", name: "Dague +1", source: null, price: 40000 }];
     expect(stackTarget(owned, { type: "weapon", name: "Dague", source: "Compendium.a", price: 200 }, { anyType: true })).toBe("x");
     expect(stackTarget(owned, { type: "weapon", name: "Dague", source: null, price: 500 }, { anyType: true })).toBeNull();
-    // chez un personnage (pas d'étal), jamais sans source
+    // on a character (no stall), never without a source
     expect(stackTarget([{ id: "p", type: "consumable", name: "Potion", source: null, price: 5000 }], { type: "consumable", name: "Potion", source: null, price: 5000 })).toBeNull();
-    // deux sources différentes ne s'empilent pas, même au même prix
+    // two different sources are not stacked, even at the same price
     expect(stackTarget([{ id: "q", type: "weapon", name: "Dague", source: "Compendium.b", price: 200 }], { type: "weapon", name: "Dague", source: "Compendium.a", price: 200 }, { anyType: true })).toBeNull();
   });
 });
@@ -155,7 +155,7 @@ describe("marchand — monnaie", () => {
     expect(pay({ gp: 2 }, 30)).toEqual({ pp: 0, gp: 1, ep: 0, sp: 7, cp: 0 });
     expect(pay({ pp: 1 }, 1)).toEqual({ pp: 0, gp: 9, ep: 0, sp: 9, cp: 9 });
     expect(pay({ gp: 1, ep: 1 }, 60)).toEqual({ pp: 0, gp: 0, ep: 0, sp: 9, cp: 0 });
-    // la valeur est conservée
+    // the value is preserved
     for ( const [purse, amount] of [[{ pp: 2, gp: 3, ep: 1, sp: 7, cp: 9 }, 1287], [{ gp: 250, sp: 50, cp: 100 }, 7777]] ) {
       expect(purseValue(pay(purse, amount))).toBe(purseValue(purse) - amount);
     }

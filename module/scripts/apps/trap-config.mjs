@@ -31,12 +31,12 @@ function pileState(doc) {
     trapped: !!doc._source.system?.trap?.enabled };
 }
 
-/** Légende et aide d'une section, traduites. */
+/** Legend and help of a section, translated. */
 export function sectionText(section) {
   return { legend: loc(`TrapSections.${section.key}.Legend`), hint: loc(`TrapSections.${section.hint ?? section.key}.Hint`) };
 }
 
-/** Les champs de formulaire sous un chemin (un champ, ou tous ceux d'un sous-groupe, récursivement). */
+/** The form fields under a path (a field, or all those of a subgroup, recursively). */
 function fieldsUnder(field, source, path, out) {
   if ( !field ) return out;
   if ( field.constructor.hasFormSupport ) out.push({ field, value: foundry.utils.getProperty(source, path) });
@@ -47,8 +47,8 @@ function fieldsUnder(field, source, path, out) {
 }
 
 /**
- * La fenêtre d'un « DAS · Piège » ou d'un « DAS · Conteneur » : celle du cœur, dont le cadre des champs propres est remplacé par une
- * section par partie. Un champ qu'aucune section ne nomme (ajouté plus tard) tombe dans un dernier cadre, pour ne jamais disparaître.
+ * The window of a « DAS · Piège » or a « DAS · Conteneur »: the core's, whose frame of own fields is replaced by one
+ * section per part. A field that no section names (added later) falls into a last frame, so that it never disappears.
  */
 export function trapConfigClass(kind) {
   const Base = foundry.applications.sheets.RegionBehaviorConfig;
@@ -61,7 +61,7 @@ export function trapConfigClass(kind) {
       if ( !sections ) return fieldsets;
       const doc = this.document;
       const schema = CONFIG.RegionBehavior.dataModels[doc.type].schema;
-      // Les cadres du cœur avant les champs propres : identité, statut, évènements (le dernier est celui des champs propres).
+      // The core's frames before the own fields: identity, status, events (the last one is that of the own fields).
       const kept = fieldsets.filter(f => f.legend !== CONFIG.RegionBehavior.typeLabels[doc.type]);
       const used = new Set();
       const out = [];
@@ -89,7 +89,7 @@ export function trapConfigClass(kind) {
       return [...kept, ...out];
     }
 
-    /** Pictogramme, aide et marque de chaque section (le gabarit du cœur ne montre qu'une légende). */
+    /** Pictogram, help and mark of each section (the core template only shows a legend). */
     async _onRender(context, options) {
       await super._onRender(context, options);
       const legends = new Map((this._dloSections ?? []).map(f => [f.legend, f.dloSection]));
@@ -145,7 +145,7 @@ export function trapConfigClass(kind) {
   };
 }
 
-/** Une section dessinée : classe, pictogramme dans la légende, phrase d'aide sous elle. */
+/** A drawn section: class, pictogram in the legend, help sentence below it. */
 export function decorateSection(fieldset, section) {
   const { hint } = sectionText(section);
   fieldset.classList.add("dlo-trap-section", `dlo-trap-${section.key.toLowerCase()}`);

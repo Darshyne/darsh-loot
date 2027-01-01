@@ -159,13 +159,14 @@ export function addEdge(edges, a, b) {
 /**
  * The follow graph of the traps: each trap ties its placed elements together. A behavior stands for its region (`parent`); a wall is
  * never in it — a trapped door never moves, its effect area and origin stay tied to each other, not to the door (TRP-85).
- * `onlyLinked`: a move follows locked traps only (TRP-08); a change of level follows every trap, locked or not (TRP-12).
+ * `onlyLinked`: a move follows locked traps only (TRP-08); a change of level follows every trap, locked or not (TRP-12) — except a
+ * trap token's ungrouped zones (`free`, TRP-145), which stay where they are whatever the token does.
  * @param {{ linked?: boolean, elements: object[] }[]} traps
  * @returns {Map<string, Set<string>>}
  */
 export function trapEdges(traps=[], { onlyLinked=true, edges=new Map() }={}) {
   for ( const t of traps ) {
-    if ( onlyLinked && (t.linked === false) ) continue;
+    if ( (t.linked === false) && (onlyLinked || t.free) ) continue;
     const nodes = [...new Set((t.elements ?? []).filter(e => e.documentName !== "Wall").map(e => e.parent ?? e.uuid))];
     for ( const node of nodes.slice(1) ) addEdge(edges, nodes[0], node);
   }

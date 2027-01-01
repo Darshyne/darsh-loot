@@ -1,7 +1,7 @@
 /**
- * 0.21.0 (issue #5) : la fenêtre du MJ quand un de ses PNJ vole un personnage. Les poches du personnage (tout objet physique), le DD exact
- * de chaque objet (le MJ voit tout), ce qui est porté (impossible), ce que ce PNJ a déjà tenté, et « Au hasard ». Un clic tente le vol :
- * `onSteal(source, thief, itemId)` reçue à l'ouverture (runtime/theft.mjs `npcSteal`).
+ * 0.21.0 (issue #5): the GM's window when one of their NPCs steals from a character. The character's pockets (every physical object), the exact DC
+ * of each object (the GM sees everything), what is worn (impossible), what this NPC has already tried, and « Au hasard ». A click attempts the theft:
+ * `onSteal(source, thief, itemId)` received on opening (runtime/theft.mjs `npcSteal`).
  */
 import { MODULE_ID, loc, sceneSetting } from "../shared.mjs";
 import { victimView } from "../adapter/theft.mjs";

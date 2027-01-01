@@ -16,6 +16,9 @@ const { MECHANISM_ZONE } = await import("../module/scripts/adapter/zone-behavior
 const { running } = await import("../module/scripts/runtime/trap-convert-writes.mjs");
 export const DAS = "darsh-loot";
 foundry.utils.equals = (a, b) => isDeepStrictEqual(a, b);
+foundry.utils.expandObject = o => { const out = {}; mergeAll(out, o); return out; };
+foundry.utils.mergeObject = (into, o) => { mergeAll(into, o); return into; };
+
 
 /**
  * The n-th write breaks: « fail » (an error, nothing written), « cut » (no answer, nothing written), « lost » (written, no answer),
@@ -77,6 +80,7 @@ async function write(what, apply, hook=null) {
 function merge(into, key, value) {
   if ( key.includes(".") ) { const [k, ...rest] = key.split("."); merge(into[k] ??= {}, rest.join("."), value); }
   else if ( key.startsWith("-=") ) delete into[key.slice(2)];
+  else if ( value instanceof foundry.data.operators.ForcedDeletion ) delete into[key];
   else if ( value && (typeof value === "object") && !Array.isArray(value) ) { into[key] ??= {}; for ( const [k, v] of Object.entries(value) ) merge(into[key], k, v); }
   else into[key] = structuredClone(value);
 }
@@ -103,6 +107,7 @@ function fakeDoc(type, data, parent) {
       updateEmbeddedDocuments: (t, list) => write(`updates ${t}`, () => { for ( const { _id, ...c } of list ) mergeAll(kids.get(_id)._source, c); }),
       createEmbeddedDocuments: (t, list) => write(`create ${t}`, () => list.map(d => add(kids, fakeDoc(t, d, proxy)))),
       deleteEmbeddedDocuments: (t, ids) => write(`delete ${t}`, () => { for ( const i of ids ) drop(kids, kids.get(i)); }) });
+    Object.defineProperty(own, "bounds", { get: () => source.shapes[0] });
     Object.defineProperty(own, "active", { get: () => !source.hidden && !parent.tokens.get(source.attachment.token)?._source.hidden });
   }
   if ( type === "RegionBehavior" ) Object.defineProperties(own, { region: { get: () => parent },
@@ -136,11 +141,14 @@ function drop(collection, doc) {
 FakeCollection.prototype[Symbol.iterator] = function() { return this.values(); };
 
 let sceneCount = 0;
-function fakeScene(id=`s${++sceneCount}`) {
+/** The world's NPC, whose token both conversions place. */
+export const npc = () => ({ documentName: "Actor", uuid: "Actor.npc", id: "npc", type: "npc", items: new FakeCollection(),
+  getTokenDocument: async () => ({ toObject: () => ({ name: "Darts", actorId: "npc", width: 1, height: 1, texture: { src: "npc.webp" }, delta: {}, flags: {} }) }) });
+export function fakeScene(id=`s${++sceneCount}`) {
   const flags = {};
-  const scene = { id, uuid: `Scene.${id}`, name: "Crypt", documentName: "Scene", flags, grid: { size: 100, sizeX: 100, sizeY: 100 },
+  const scene = { id, uuid: `Scene.${id}`, name: "Crypt", documentName: "Scene", flags, grid: { size: 100, sizeX: 100, sizeY: 100, getTopLeftPoint: p => ({ x: Math.floor(p.x / 100) * 100, y: Math.floor(p.y / 100) * 100 }) },
     regions: new FakeCollection(), tiles: new FakeCollection(), tokens: new FakeCollection(), walls: new FakeCollection(),
-    levels: new Map([["l1", {}], ["l2", {}]]),
+    levels: new FakeCollection([["l1", { id: "l1" }], ["l2", { id: "l2" }]]),
     getFlag: (scope, key) => flags[scope]?.[key],
     getEmbeddedCollection: t => ({ Region: scene.regions, Tile: scene.tiles, Token: scene.tokens })[t],
     update: changes => write(`scene ${Object.keys(changes)}`, () => mergeAll(scene, changes), ["updateScene", scene, changes]),
@@ -165,7 +173,7 @@ export async function world({ named=false, masked=false, seen=false, given=false
   chat.length = 0;
   Object.assign(server, { scene: null, watch: null, told: null, found: seen, late: false });
   const scene = fakeScene();
-  documents.set("Actor.npc", { documentName: "Actor", uuid: "Actor.npc", id: "npc", type: "npc", items: new FakeCollection() });
+  documents.set("Actor.npc", npc());
   const texture = { src: "darts.webp", anchorX: 0.5, anchorY: 0.5, fit: "contain", scaleX: 1, scaleY: 1, tint: "#ffffff", alphaThreshold: 0.75 };
   const found = { hidden: { enabled: true, found: true } };
   const links = { ...(seen ? found : {}), ...(masked ? { masked: true } : {}),

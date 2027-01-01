@@ -11,16 +11,17 @@ import { join, relative, sep } from "node:path";
 import { ATTITUDES, STOLEN_POLICIES, RESTOCK_MODES } from "../module/scripts/core/shop.mjs";
 import { GENERIC_TABLES } from "../module/scripts/core/tables.mjs";
 import { discoveryKey } from "../module/scripts/core/hidden.mjs";
+import { judgeSearch, ADDED_KINDS } from "../module/scripts/core/search-report.mjs";
 import { difficultyOf } from "../module/scripts/core/theft.mjs";
 import { TABS } from "../module/scripts/core/settings-tabs.mjs";
 import { ACTIVATIONS, MECHANISM_MODES, ACTION_TYPES, ACTION_MODES } from "../module/scripts/core/mechanisms.mjs";
 import { DIFFICULTIES, XP_SPLIT } from "../module/scripts/core/xp.mjs";
 import { LOOT_MODES, RULE_EFFECTS } from "../module/scripts/core/end-loot.mjs";
 import { COLOR_KEYS } from "../module/scripts/core/object-look.mjs";
-import { NOT_CARRIED } from "../module/scripts/core/trap-convert.mjs";
 import { RESTORE_ORDER, TRAP_KINDS, KEEP_REASONS } from "../module/scripts/core/trap-group.mjs";
 import { SUMMARY_FIELDS } from "../module/scripts/core/trap-export.mjs";
 import { CARRIERS } from "../module/scripts/core/trap-draft.mjs";
+import { TRAP_STATES } from "../module/scripts/core/trap-token-state.mjs";
 
 const ROOT = join(import.meta.dirname, "..");
 const lang = l => JSON.parse(readFileSync(join(ROOT, "module", "lang", `${l}.json`), "utf8"));
@@ -54,6 +55,7 @@ const SOURCES = [
 /** The built key prefixes (`loc(\`X.${…}\`)`) this test can enumerate, with their values. */
 const DYNAMIC = {
   // Lot 4d: the trap import dialog (apps/trap-import-dialog.mjs).
+  "DLO.TrapToken.State": TRAP_STATES.map(s => s.id),
   "DLO.TrapExport.Field": SUMMARY_FIELDS.map(k => k.replace(".", "_")),
   "DLO.TrapExport.Kind": [...CARRIERS],
   "DLO.TrapExport.Error": ["size", "json", "format", "version", "read"],
@@ -66,6 +68,11 @@ const DYNAMIC = {
   "DLO.Shop.RestockMode": [...RESTOCK_MODES],
   "DLO.Steal.Difficulty": [...new Set([0, 1, 5, 10, 50, 1000, 100000].map(value => difficultyOf({ value, weight: 0 })))
     .add(difficultyOf({ value: 0, weight: 0, alert: true }))],
+  // OBJ-57: the message a search leaves the GMs (runtime/search-rolls.mjs), one line per hidden thing.
+  "DLO.Hidden.Report.Outcome": [...new Set(judgeSearch([["prc", []], ["inv", []], ["prc", ["a"]]].map(([skill, tried]) => ({ hidden: { skill, dc: 10 }, tried })), "a", { prc: 10, inv: 9 })
+    .map(v => v.outcome))],
+  "DLO.Hidden.Report.Added": ADDED_KINDS,
+  "DLO.Hidden.Report.Kind": ["TrapDoor", ...new Set(["container", "macro", "mechanism", "scene", "document", "secret", "ethereal", "trap", "trapSource", "?"].map(discoveryKey))],
   "DLO.Hidden.Found": [...new Set(["container", "macro", "mechanism", "scene", "document", "secret", "ethereal", "trap", "?"].map(discoveryKey))],
   // Step 13: a « DAS · Mechanism »'s choices (adapter/zone-behaviors.mjs) and its action rows (apps/mechanism-config.mjs).
   "DLO.MechanismZone": [...ACTIVATIONS.map(k => `Activation.${k}`), ...MECHANISM_MODES.map(k => `Mode.${k}`)],
@@ -83,8 +90,9 @@ const DYNAMIC = {
   "DLO.Rewards.Challenge": [...DIFFICULTIES],
   "DLO.Rewards.SplitMode": [...XP_SPLIT],
   "DLO.Rewards.Off": ["das", "dnd5e"],
-  // Lot 5d: the window that replaces a trap token (apps/trap-convert-dialog.mjs).
-  "DLO.TrapConvert.NotCarried": [...NOT_CARRIED],
+  // TRP-154: why a zone trap is not converted (core/trap-to-token.mjs `refusal`), and what becomes of the picture of a zone trap converted into a token (core/trap-to-token.mjs `originFate`).
+  "DLO.TrapToToken": ["OldCopy", "Click", "NoTrap", "ActorGone"],
+  "DLO.TrapToToken.Picture": ["token", "stays", "none"],
   // Lot 3a: the whole-trap deletion window (apps/trap-delete-dialog.mjs).
   "DLO.TrapDelete.Type": [...RESTORE_ORDER],
   "DLO.TrapDelete.Kind": [...TRAP_KINDS],

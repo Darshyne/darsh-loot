@@ -1,5 +1,5 @@
 /**
- * Réglages du monde.
+ * World settings.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { createGenericTables } from "../adapter/treasure.mjs";
@@ -17,9 +17,9 @@ function storedPileFrame() {
 }
 
 /**
- * Bouton des réglages « Créer les tables génériques » : le cœur instancie la classe et appelle `render` ; on crée les
- * tables au lieu d'ouvrir une fenêtre. V14 exige une sous-classe d'ApplicationV2 (sinon `registerMenu` lève, et tout
- * le reste de `init` saute).
+ * Settings button « Créer les tables génériques »: the core instantiates the class and calls `render`; the
+ * tables are created instead of opening a window. V14 requires a subclass of ApplicationV2 (otherwise `registerMenu` throws, and
+ * all the rest of `init` is skipped).
  */
 class CreateTablesMenu extends foundry.applications.api.ApplicationV2 {
   async render() {
@@ -27,7 +27,7 @@ class CreateTablesMenu extends foundry.applications.api.ApplicationV2 {
   }
 }
 
-/** Créer les tables génériques de conteneurs, avec un message : le bouton de la liste de Foundry ou l'outil de la fenêtre DAS. */
+/** Create the generic container tables, with a message: the button of Foundry's list or the tool of the DAS window. */
 export async function createTablesNow() {
   try {
     const created = await createGenericTables();
@@ -54,14 +54,14 @@ export function registerSettings() {
     scope: "world", config: true, type: String, default: "auto",
     choices: { auto: "DLO.Settings.FreeMode.Auto", always: "DLO.Settings.FreeMode.Always", never: "DLO.Settings.FreeMode.Never" }
   });
-  // Rayon de « Fouiller les environs » (SPEC §3.12) ; un objet caché peut demander moins.
+  // Radius of « Fouiller les environs » (SPEC §3.12); a hidden object can ask for less.
   game.settings.register(MODULE_ID, "searchRadius", {
     name: "DLO.Settings.SearchRadius.Name", hint: "DLO.Settings.SearchRadius.Hint",
     scope: "world", config: true, type: Number, default: 15,
     range: { min: 5, max: 60, step: 5 }
   });
-  // 2026-10-28 : le clic gauche sur un cadavre, un coffre, un marchand ou un piège repéré — jamais (par défaut, comme le
-  // clic-déplacement du moteur : le clic droit propose « Fouiller »), à portée, ou y aller puis ouvrir. Réglage de chaque poste.
+  // 2026-10-28: left click on a corpse, a chest, a merchant or a spotted trap — never (default, like the engine's
+  // click-to-move: right-click offers « Fouiller »), within reach, or go there then open. Setting of each device.
   game.settings.register(MODULE_ID, "clickToLoot", {
     name: "DLO.Settings.ClickToLoot.Name", hint: "DLO.Settings.ClickToLoot.Hint",
     scope: "client", config: true, type: String, default: "off",
@@ -78,7 +78,7 @@ export function registerSettings() {
   game.settings.register(MODULE_ID, "shopView", {
     scope: "client", config: false, type: String, default: "grid", choices: { grid: "grid", list: "list" }
   });
-  // 0.15.7 : « Fouiller les environs » proposé dans le menu du token (la Perception passive et l'API restent actives).
+  // 0.15.7: « Fouiller les environs » offered in the token menu (passive Perception and the API stay active).
   game.settings.register(MODULE_ID, "searchMenu", {
     name: "DLO.Settings.SearchMenu.Name", hint: "DLO.Settings.SearchMenu.Hint",
     scope: "world", config: true, type: Boolean, default: true
@@ -89,36 +89,25 @@ export function registerSettings() {
     name: "DLO.Settings.SearchMerge.Name", hint: "DLO.Settings.SearchMerge.Hint",
     scope: "world", config: true, type: Boolean, default: true
   });
-  // 0.14.4 : délai entre deux fouilles d'un même personnage hors combat, en minutes de temps du monde (0 : aucun).
+  // 0.14.4: delay between two searches of the same character outside combat, in minutes of world time (0: none).
   game.settings.register(MODULE_ID, "searchCooldown", {
     name: "DLO.Settings.SearchCooldown.Name", hint: "DLO.Settings.SearchCooldown.Hint",
     scope: "world", config: true, type: Number, default: 1,
     range: { min: 0, max: 60, step: 1 }
   });
-  // 0.14.5 : durée d'une fouille hors combat, en secondes réelles (barre de progression chez le joueur ; 0 : aussitôt).
+  // 0.14.5: duration of a search outside combat, in real seconds (progress bar on the player's side; 0: immediately).
   game.settings.register(MODULE_ID, "searchDuration", {
     name: "DLO.Settings.SearchDuration.Name", hint: "DLO.Settings.SearchDuration.Hint",
     scope: "world", config: true, type: Number, default: 10,
     range: { min: 0, max: 30, step: 1 }
   });
-  // 0.17.1 : durée d'un désamorçage, en secondes réelles (barre de progression, ping, bruit d'outils ; 0 : aussitôt).
+  // 0.17.1: duration of a disarming, in real seconds (progress bar, ping, tool noise; 0: immediately).
   game.settings.register(MODULE_ID, "disarmDuration", {
     name: "DLO.Settings.DisarmDuration.Name", hint: "DLO.Settings.DisarmDuration.Hint",
     scope: "world", config: true, type: Number, default: 5,
     range: { min: 0, max: 30, step: 1 }
   });
-  // 0.17.0 : mode piège avancé — hors combat, un piège qui part met le jeu en pause et lance un combat où il a son initiative ; le
-  // MJ juge ensuite chaque cible (Avantage / Désavantage) avant de le lancer. Éteint : l'effet est instantané, comme avant.
-  game.settings.register(MODULE_ID, "advancedTraps", {
-    name: "DLO.Settings.AdvancedTraps.Name", hint: "DLO.Settings.AdvancedTraps.Hint",
-    scope: "world", config: true, type: Boolean, default: true
-  });
-  // 2026-10-28 : en mode avancé, mettre le jeu en pause quand un piège part (éteint : seuls les déplacements s'arrêtent).
-  game.settings.register(MODULE_ID, "trapPause", {
-    name: "DLO.Settings.TrapPause.Name", hint: "DLO.Settings.TrapPause.Hint",
-    scope: "world", config: true, type: Boolean, default: true
-  });
-  // 2026-10-28 : un token piège est un objet — immunités aux dégâts de poison et psychiques, et aux états d'objet, ajoutées à sa pose.
+  // 2026-10-28: a trap token is an object — immunities to poison and psychic damage, and to object conditions, added on placement.
   game.settings.register(MODULE_ID, "trapImmunities", {
     name: "DLO.Settings.TrapImmunities.Name", hint: "DLO.Settings.TrapImmunities.Hint",
     scope: "world", config: true, type: Boolean, default: true
@@ -129,7 +118,14 @@ export function registerSettings() {
     scope: "world", config: true, type: String, default: DEFAULT_TRAP_AREA,
     choices: { cell: "DLO.Settings.TrapArea.cell", one: "DLO.Settings.TrapArea.one", two: "DLO.Settings.TrapArea.two" }
   });
-  // 2026-10-28 : coffres, tas et pièges posés dessinés au plus à cette fraction de leurs cases (affichage seulement).
+  // TRP-121 (owner's request, 2026-12-26): on a GM's canvas each piece of a trap takes the colour the trap window gives it, the line
+  // telling its state (runtime/highlight.mjs). Per client; off gives back the red and mauve outline. Players' clients never read it.
+  game.settings.register(MODULE_ID, "trapPieceColors", {
+    name: "DLO.Settings.TrapPieceColors.Name", hint: "DLO.Settings.TrapPieceColors.Hint",
+    scope: "client", config: true, type: Boolean, default: true,
+    onChange: () => Hooks.callAll(`${MODULE_ID}.trapPieceColors`)
+  });
+  // 2026-10-28: placed chests, piles and traps drawn at most at this fraction of their squares (display only).
   game.settings.register(MODULE_ID, "objectSize", {
     name: "DLO.Settings.ObjectSize.Name", hint: "DLO.Settings.ObjectSize.Hint",
     scope: "world", config: true, type: Number, default: 80,
@@ -228,14 +224,14 @@ export function registerSettings() {
     name: "DLO.Settings.Pockets.Name", hint: "DLO.Settings.Pockets.Hint",
     scope: "world", config: true, type: Boolean, default: true
   });
-  // 0.21.0 (issue #5) : le vol à la tire des joueurs — activé, coupé (aucune entrée, toute demande refusée chez le MJ), ou accord du MJ
-  // à chaque visite des poches.
+  // 0.21.0 (issue #5): the players' pickpocketing — enabled, disabled (no entry, every request refused on the GM side), or the GM's consent
+  // on each visit to the pockets.
   game.settings.register(MODULE_ID, "pickpocket", {
     name: "DLO.Settings.Pickpocket.Name", hint: "DLO.Settings.Pickpocket.Hint",
     scope: "world", config: true, type: String, default: "on",
     choices: { on: "DLO.Settings.Pickpocket.On", off: "DLO.Settings.Pickpocket.Off", approval: "DLO.Settings.Pickpocket.Approval" }
   });
-  // 0.21.0 (issue #5) : un vol réussi par un PNJ reste secret (le MJ seul est prévenu), sauf si ce réglage prévient le joueur.
+  // 0.21.0 (issue #5): a successful theft by an NPC stays secret (only the GM is told), unless this setting warns the player.
   game.settings.register(MODULE_ID, "npcTheftNotice", {
     name: "DLO.Settings.NpcTheftNotice.Name", hint: "DLO.Settings.NpcTheftNotice.Hint",
     scope: "world", config: true, type: Boolean, default: false

@@ -1,6 +1,6 @@
 /**
- * Discord, 2026-11-19 : « Ouvrir la boutique » ne faisait rien pour un PNJ créé sans points de vie (dnd5e lui met 0 PV, le module le
- * croyait mort). Un marchand est fermé s'il porte l'état « mort », ou s'il a des PV maximum et que ses PV sont à 0.
+ * Discord, 2026-11-19: « Ouvrir la boutique » did nothing for an NPC created without hit points (dnd5e gives them 0 HP, the module
+ * thought them dead). A merchant is closed if they carry the « mort » status, or if they have maximum HP and their HP are at 0.
  */
 import { describe, it, expect } from "vitest";
 import { installFakeFoundry } from "./fake-foundry.mjs";
