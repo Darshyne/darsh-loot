@@ -82,7 +82,7 @@ export default {
       const full = { label: args.name, actor: npc.uuid, activity: act.id, triggerRegion: slab.uuid, activation: "enter", minSize: "med", height: 5,
         source: { uuid: spot.uuid, likeTrigger: true, hidden: hidden({ skill: "arc", dc: 19, passive: 5, radius: 35, text: "a statue" }) }, initiative: 7,
         armed: true, rearm: "time", delay: 30, triggeredAt: 1234, disarmDc: 23, disarmCheck: "arc", failure: "nothing", disarmed: false, linked: false, masked: false,
-        animation: { mode: "pick", src: "modules/none/a.webm" }, sound: { mode: "none", src: "" }, hidden: hidden() };
+        animation: { mode: "pick", src: "toolclips/tools/token-select.webm" }, sound: { mode: "none", src: "" }, hidden: hidden() };
       const hall = await region("DAS hall", square(800, 300, 300, 200), { flags: { "darsh-loot": { createdTrap: true } }, behaviors: [{ type: "darsh-loot.trap", name: args.name, system: full,
         flags: { "darsh-loot": { tried: [hero.id], sourceTried: [hero.id], checksFrom: npc.uuid, handout: { src: "icons/svg/trap.svg", caption: "The hall" } } } }] });
       const [vase] = await made.createEmbeddedDocuments("Tile", [{ texture: { src: "icons/svg/barrel.svg" }, x: 450, y: 850, width: 100, height: 100, levels: [level] }]);
