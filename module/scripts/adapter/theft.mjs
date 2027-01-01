@@ -6,6 +6,7 @@ import { MODULE_ID } from "../shared.mjs";
 import { isTrapToken } from "./trapped.mjs";
 import { engineObjectToken } from "./engine.mjs";
 import { inTurn } from "./ledger.mjs";
+import { isMerchant } from "./dnd5e.mjs";
 import { gearEntries, coinsOf } from "../core/loot.mjs";
 import { theftDC, difficultyOf, priceInGp, purseInGp, purseHandful } from "../core/theft.mjs";
 
@@ -86,7 +87,8 @@ export function pocketView(actor, thiefId) {
   // 0.21.0: a character's pockets (theft by an NPC) show every physical object; an NPC's, its equipment (`gear`).
   const entries = gearEntries(plain, actor.type === "npc").map(e => {
     const item = actor.items.get(e.id);
-    const shown = item.system.gearPresentationData?.() ?? { name: item.name };
+    // Named as it leaves: a merchant's goods as they are on the stall, anything else as its gear version.
+    const shown = (isMerchant(actor) ? null : item.system.gearPresentationData?.()) ?? { name: item.name };
     const value = valueGp(item);
     const weight = weightLb(item);
     const equipped = !!item.system.equipped;

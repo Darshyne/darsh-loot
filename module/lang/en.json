@@ -431,7 +431,7 @@
       "Expired": "Trade cancelled: nobody touched it for half an hour.",
       "TooMany": "You already have several trade proposals open: finish or cancel one first.",
       "Changed": "The offer has just changed: look at it again before agreeing.",
-      "NotTradable": "Cannot be traded (not a physical item, or equipped — unequip it first): {names}"
+      "NotTradable": "Cannot be traded (not a physical item, a creature's attack, or equipped — unequip it first): {names}"
     },
     "Shop": {
       "Title": "Shop: {name}",

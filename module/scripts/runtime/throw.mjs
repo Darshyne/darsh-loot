@@ -11,13 +11,14 @@
  * 0.15.1: dnd5e already removes the thrown unit from the sheet (documents/activity/attack.mjs:191-192, except a « de retour » weapon) — it
  * is not counted down a second time (`copy`, `alreadySpent`). A returning weapon (`ret`) comes back to the hand: nothing falls.
  * Core §727: a weapon that vanishes after the attack (Core content `vanishes`, Psychic Blade) leaves nothing behind either.
- * From an NPC, the object that falls is its « équipement » version; a creature attack does not fall (adapter/drop.mjs `moveItem`).
+ * From an NPC, the creature's own weapon falls as its « équipement » version, one the GM made or changed as it is (adapter/drop.mjs
+ * `keepsItsForm`, issue #34); a creature attack does not fall.
  */
 import { setting, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { putOnGround } from "./drop.mjs";
 import { RESOLUTION_HOOK, thrownAttack, engineVanishes } from "../adapter/engine.mjs";
-import { moveItem } from "../adapter/drop.mjs";
+import { moveItem, keepsItsForm } from "../adapter/drop.mjs";
 import { lodges, missLanding, stopBefore } from "../core/throw.mjs";
 
 /** Attacks already processed (the engine publishes each step, sometimes the last one twice). */
@@ -57,7 +58,8 @@ async function onResolution(resolution) {
 
   if ( target.hit && lodges(await roll("1d2")) && target.token.actor && (target.token.actor !== thrower.actor) ) {
     // Stuck: no effect from us (the throw is already animated by the engine and its animations).
-    const moved = await moveItem(thrower.actor, target.token.actor, item.id, 1, { copy: true });
+    const moved = await moveItem(thrower.actor, target.token.actor, item.id, 1,
+      { copy: true, exact: await keepsItsForm(thrower.actor, item) });
     log.info(moved.kept ? `${item.name}: a creature's attack, nothing lodged` : `${item.name} lodged in ${target.token.name}`);
     return;
   }

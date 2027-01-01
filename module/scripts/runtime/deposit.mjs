@@ -16,7 +16,7 @@ import { canDeposit } from "../core/deposit.mjs";
 import { takesDeposit } from "../core/drop.mjs";
 import { PHYSICAL_TYPES, clampCoins, coinsOf, takenQuantity, COINS_DRAG } from "../core/loot.mjs";
 import { inTurn, operation } from "../adapter/ledger.mjs";
-import { moveItemNow, moveCoinsNow, canHandOver, isPileRegion, pileTile, pileImage, COIN_PILE_IMG } from "../adapter/drop.mjs";
+import { moveItemNow, keepsItsForm, moveCoinsNow, canHandOver, isPileRegion, pileTile, pileImage, COIN_PILE_IMG } from "../adapter/drop.mjs";
 import { CONTAINER_TYPE, sceneContainers } from "../adapter/container-behavior.mjs";
 import { containerSource } from "../adapter/sources.mjs";
 import { coinsLabel } from "../adapter/party.mjs";
@@ -187,7 +187,7 @@ async function handleDeposit(payload, { user }) {
       journal: !!(what.item && what.any) }, async op => {
       const out = { names: [], coins: {} };
       if ( what.item ) {
-        const moved = await moveItemNow(from, store, what.item.id, what.quantity, { op });
+        const moved = await moveItemNow(from, store, what.item.id, what.quantity, { exact: await keepsItsForm(from, what.item), op });
         if ( moved.quantity ) out.names.push((moved.quantity > 1) ? `${moved.name} (${moved.quantity})` : moved.name);
         out.img = what.item.img;
       }

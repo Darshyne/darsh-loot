@@ -16,14 +16,13 @@ import {
 import { drawItems } from "./treasure.mjs";
 import { moveItemNow } from "./drop.mjs";
 import { loc } from "../shared.mjs";
+import { isMerchant } from "./dnd5e.mjs";
 
 /** The (normalised) configuration of the merchant this actor would be. */
 export const merchantOf = actor => normalizeMerchant(actor?.getFlag(MODULE_ID, "merchant"));
 
-/** Does this actor keep a shop? */
-export function isMerchant(actor) {
-  return (actor?.type === "npc") && (actor.getFlag(MODULE_ID, "merchant")?.enabled === true);
-}
+/** Does this actor keep a shop? (Read by adapter/dnd5e.mjs too, which this file depends on.) */
+export { isMerchant };
 
 /**
  * A living merchant (actor): no « mort » status, and HP above 0 — unless they have no maximum HP (NPC created without
@@ -181,7 +180,8 @@ export function quote(actor, token, buyer, cart={}) {
 
 /**
  * Executes a trade whose quote is good — on the GM side: the sold objects join the stall (stacked, stolen mark
- * removed, noted « rachetés »), the bought objects go to the character (infinite stock does not go down), the purses
+ * removed, noted « rachetés »), the bought objects go to the character exactly as they are on
+ * the stall (issue #34; infinite stock does not go down), the purses
  * take their value after the balance. `op`: the operation that undoes it all when a write fails (adapter/ledger.mjs). The quote gives the resulting purses: it must have been made in the same turn
  * (`inTurn`, adapter/ledger.mjs) as this call, on the merchant and the character — otherwise a purse that moved between
  * the two would be overwritten.
@@ -191,10 +191,10 @@ export async function executeDeal(actor, buyer, deal, op) {
   const names = { bought: [], sold: [] };
   const label = m => (m.quantity > 1 ? `${m.name} (${m.quantity})` : m.name);
   for ( const line of deal.sell ) {
-    names.sold.push(label(await moveItemNow(buyer, actor, line.id, line.quantity, { anyType: true, launder: true, shop: { bought: true }, op })));
+    names.sold.push(label(await moveItemNow(buyer, actor, line.id, line.quantity, { anyType: true, launder: true, shop: { bought: true }, exact: true, op })));
   }
   for ( const line of deal.buy ) {
-    const moved = await moveItemNow(actor, buyer, line.id, line.quantity, { copy: merchant.infiniteStock, op });
+    const moved = await moveItemNow(actor, buyer, line.id, line.quantity, { copy: merchant.infiniteStock, exact: true, op });
     // Checked before the first write by the caller (`unsellable`); if it happens anyway, the deal stops and is undone.
     if ( moved.kept ) throw new Error(loc("Shop.Stuck", { name: moved.name }));
     names.bought.push(label(moved));

@@ -3,7 +3,7 @@
  */
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { isCorpse, gearEntries, coinsOf, hasLoot, stackTarget, edgeDistance, addCoins, takenQuantity, COINS } from "../core/loot.mjs";
-import { joinsLine } from "../core/same-weapon.mjs";
+import { joinsLine, sameItem, unchanged } from "../core/same-weapon.mjs";
 import { sizeOfSpan } from "../core/traps.mjs";
 import { nextStolenMark } from "../core/theft.mjs";
 import { inTurn, operation } from "./ledger.mjs";
@@ -26,6 +26,11 @@ export function searchableCorpse(tokenDoc) {
   return on && corpseToken(tokenDoc);
 }
 
+/** Does this actor keep a shop? */
+export function isMerchant(actor) {
+  return (actor?.type === "npc") && (actor.getFlag(MODULE_ID, "merchant")?.enabled === true);
+}
+
 /** On an NPC, only the equipment (`gear`) can be taken; in a chest (Group actor), any physical object. */
 const requireGear = actor => actor.type === "npc";
 
@@ -40,14 +45,14 @@ function plainItems(actor) {
 }
 
 /**
- * What is seen when searching: objects (name and image of their « équipement » version) and coins.
+ * What is seen when searching: objects (name and image of their « équipement » version; a merchant's goods, as on the stall) and coins.
  * @returns {{ entries: object[], coins: {key: string, value: number}[], empty: boolean }}
  */
 export function lootView(actor) {
   const entries = gearEntries(plainItems(actor), requireGear(actor)).map(e => {
     const item = actor.items.get(e.id);
     // Name displayed like on dnd5e's NPC sheet (npc-sheet.mjs:327): « Cimeterre » rather than the NPC's attack.
-    const shown = item.system.gearPresentationData?.() ?? { name: item.name };
+    const shown = (isMerchant(actor) ? null : item.system.gearPresentationData?.()) ?? { name: item.name };
     return { ...e, name: shown.name, img: item.img };
   });
   const coins = coinsOf(actor.system.currency);
@@ -140,6 +145,7 @@ export function keyItem(actor, keyName) {
  *   an honest one.
  *   quantities (lot 1): how many of a stack to take, by item id — the rest stays at the source. Missing, zero or not a
  *   number: the whole stack, as before. Never more than what is there; a bag always leaves whole.
+ * What a merchant holds, alive (theft) or dead, leaves exactly as it is on the stall, not as its gear version (issue #34).
  * @returns {Promise<{ names: string[], coins: object[] }>}  What was taken.
  */
 export function transfer(corpse, recipient, what={}) {
@@ -175,6 +181,32 @@ export function weaponLine(actor, data, { inHand=false }={}) {
 }
 
 /**
+ * Does this item of an NPC keep its form when it falls to the ground, is put away or stays stuck in someone (issue #34)? Yes when the GM
+ * made or changed it, and for an NPC the GM made (no compendium). No when it is the creature's own weapon, as in the compendium the
+ * creature comes from: its gear version leaves (the Vampire Familiar's « Umbral Dagger » becomes a Dagger, 0.15.1) — nor when that
+ * compendium cannot be read.
+ */
+export async function keepsItsForm(from, item) {
+  if ( from.type !== "npc" ) return false;
+  const uuid = from._stats?.compendiumSource;
+  if ( !uuid ) return true;
+  const creature = await fromUuid(uuid);
+  if ( !creature ) return false;
+  const own = creature.items.get(item.id);
+  return !own || !unchanged(item.toObject(), own.toObject());
+}
+
+/**
+ * What an NPC receives is marked so that its corpse gives it back as it was (`gear.preserve`, read by dnd5e's `asGear`). Joining a line
+ * already there, it marks that line, the same item — except the creature's own weapon, whose gear version leaves. The update to add to
+ * the line's: `mark(true)`, and `mark(false)` to undo it.
+ */
+export async function joinedMark(actor, line) {
+  const marks = (actor.type === "npc") && !line.getFlag("dnd5e", "gear")?.preserve && await keepsItsForm(actor, line);
+  return preserve => marks ? { "flags.dnd5e.gear.preserve": preserve } : {};
+}
+
+/**
  * The transfer itself, for a gesture that already holds its turn on both actors (`inTurn`, adapter/ledger.mjs): what is left at
  * the source is read here, once the turn has come — a take that arrived just before may have emptied it.
  * Lot 0 (audit of 2026-11-26, defect 4): each write registers its undo. Without `op` the transfer is its own operation: a
@@ -190,6 +222,7 @@ export function transferNow(corpse, recipient, what={}) {
 async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stolen=null, quantities=null, op }) {
   // A repeated id creates one item only (journal, 2026-11-18).
   itemIds = [...new Set(itemIds ?? [])];
+  const exact = isMerchant(corpse);
   const Item5e = CONFIG.Item.documentClass;
   const available = new Set(gearEntries(plainItems(corpse), requireGear(corpse)).map(e => e.id));
   const taken = { names: [], coins: [] };
@@ -204,13 +237,14 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
   for ( const id of itemIds ) {
     if ( !available.has(id) ) continue;
     const item = corpse.items.get(id);
-    const gear = await item.system.asGear?.() ?? item;
+    const gear = exact ? item : (await item.system.asGear?.() ?? item);
     const have = item.system.quantity ?? 1;
     const moved = (gear.type === "container") ? have : takenQuantity(have, quantities?.[id]);
     if ( moved < have ) partial.push({ _id: id, moved });
     else whole.push(id);
     const incoming = { type: gear.type, name: gear.name, source: gear._stats?.compendiumSource ?? null };
-    let stackOn = ((gear.type !== "container") && !stolen) ? stackTarget(owned, incoming) : null;
+    const stacks = exact ? owned.filter(i => sameItem(recipient.items.get(i.id).toObject(), gear.toObject())) : owned;
+    let stackOn = ((gear.type !== "container") && !stolen) ? stackTarget(stacks, incoming) : null;
     let created = null;
     if ( !stackOn ) {
       created = await Item5e.createWithContents([gear]);
@@ -220,7 +254,12 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
         const mark = nextStolenMark(foundry.utils.getProperty(data, `flags.${MODULE_ID}.stolen`) ?? null, stolen, recipient.uuid);
         if ( mark ) foundry.utils.setProperty(data, `flags.${MODULE_ID}.stolen`, mark);
         else if ( data.flags?.[MODULE_ID] ) delete data.flags[MODULE_ID].stolen;
+        // The stall's marks (price, reference quantity…) stay with the stall.
+        if ( exact && data.flags?.[MODULE_ID] ) delete data.flags[MODULE_ID].shop;
         clearAttunement(data);
+        // What an NPC takes (a theft), it gives back as it received it: without this flag, read by dnd5e's `asGear`, its corpse would
+        // give the compendium's weapon (issue #34).
+        if ( recipient.type === "npc" ) foundry.utils.setProperty(data, "flags.dnd5e.gear.preserve", true);
       }
       // A weapon joins the identical line of the receiver, or the identical one that arrives with it.
       if ( gear.type === "weapon" ) {
@@ -232,7 +271,7 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
     if ( stackOn ) {
       const pending = toUpdate.find(u => u._id === stackOn);
       if ( pending ) pending.added += moved;
-      else toUpdate.push({ _id: stackOn, added: moved });
+      else toUpdate.push({ _id: stackOn, added: moved, mark: await joinedMark(recipient, recipient.items.get(stackOn)) });
     } else if ( created ) toCreate.push({ top: created[0]._id, data: created });
     taken.names.push(((moved > 1) || (moved < have)) ? `${gear.name} (${moved})` : gear.name);
   }
@@ -248,10 +287,10 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
   if ( toUpdate.length ) {
     // The count is read at the last moment: dnd5e spends a thrown weapon on the player's client, outside this turn.
     await recipient.updateEmbeddedDocuments("Item", toUpdate
-      .map(u => ({ _id: u._id, "system.quantity": (recipient.items.get(u._id)?.system.quantity ?? 0) + u.added })));
+      .map(u => ({ _id: u._id, "system.quantity": (recipient.items.get(u._id)?.system.quantity ?? 0) + u.added, ...u.mark(true) })));
     op.did(loc("Op.Step.Received", { who: recipient.name, what }), () => recipient.updateEmbeddedDocuments("Item", toUpdate
       .filter(u => recipient.items.has(u._id))
-      .map(u => ({ _id: u._id, "system.quantity": Math.max(0, (recipient.items.get(u._id).system.quantity ?? 0) - u.added) }))));
+      .map(u => ({ _id: u._id, "system.quantity": Math.max(0, (recipient.items.get(u._id).system.quantity ?? 0) - u.added), ...u.mark(false) }))));
   }
   // Removed from the source after the creation: a failure here is undone above (what was created leaves the recipient).
   const removed = whole;

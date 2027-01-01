@@ -81,13 +81,14 @@ export function ready(trade) {
 
 /**
  * What may be offered in a trade (lot 0, audit of 2026-11-26, defect 12): physical items only — a spell, a feat, a class are on
- * the sheet too, and were accepted — and not what the character is wearing (unequip it first, as for a sale to a merchant).
+ * the sheet too, and were accepted — and not what the character is wearing (unequip it first, as for a sale to a merchant). Nor what
+ * cannot leave its owner (`bound`: a creature's attack), which the trade announced as given while it stayed.
  * @param {{id: string, quantity: number}[]} items
- * @param {Record<string, { type: string, equipped?: boolean, name?: string }>} sheet  The items of the sheet, by id.
+ * @param {Record<string, { type: string, equipped?: boolean, bound?: boolean, name?: string }>} sheet  The items of the sheet, by id.
  * @returns {{ items: {id: string, quantity: number}[], left: string[] }}  `left`: the ids refused.
  */
 export function tradable(items, sheet={}) {
-  const ok = i => !sheet[i.id] || (PHYSICAL_TYPES.has(sheet[i.id].type) && !sheet[i.id].equipped);
+  const ok = i => !sheet[i.id] || (PHYSICAL_TYPES.has(sheet[i.id].type) && !sheet[i.id].equipped && !sheet[i.id].bound);
   return { items: items.filter(ok), left: items.filter(i => !ok(i)).map(i => i.id) };
 }
 
