@@ -3,7 +3,7 @@
  */
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { isCorpse, gearEntries, coinsOf, hasLoot, stackTarget, edgeDistance, addCoins, takenQuantity, COINS } from "../core/loot.mjs";
-import { joinsLine } from "../core/same-weapon.mjs";
+import { joinsLine, sameItem } from "../core/same-weapon.mjs";
 import { sizeOfSpan } from "../core/traps.mjs";
 import { nextStolenMark } from "../core/theft.mjs";
 import { inTurn, operation } from "./ledger.mjs";
@@ -26,6 +26,11 @@ export function searchableCorpse(tokenDoc) {
   return on && corpseToken(tokenDoc);
 }
 
+/** Does this actor keep a shop? */
+export function isMerchant(actor) {
+  return (actor?.type === "npc") && (actor.getFlag(MODULE_ID, "merchant")?.enabled === true);
+}
+
 /** On an NPC, only the equipment (`gear`) can be taken; in a chest (Group actor), any physical object. */
 const requireGear = actor => actor.type === "npc";
 
@@ -40,14 +45,14 @@ function plainItems(actor) {
 }
 
 /**
- * What is seen when searching: objects (name and image of their « équipement » version) and coins.
+ * What is seen when searching: objects (name and image of their « équipement » version; a merchant's goods, as on the stall) and coins.
  * @returns {{ entries: object[], coins: {key: string, value: number}[], empty: boolean }}
  */
 export function lootView(actor) {
   const entries = gearEntries(plainItems(actor), requireGear(actor)).map(e => {
     const item = actor.items.get(e.id);
     // Name displayed like on dnd5e's NPC sheet (npc-sheet.mjs:327): « Cimeterre » rather than the NPC's attack.
-    const shown = item.system.gearPresentationData?.() ?? { name: item.name };
+    const shown = (isMerchant(actor) ? null : item.system.gearPresentationData?.()) ?? { name: item.name };
     return { ...e, name: shown.name, img: item.img };
   });
   const coins = coinsOf(actor.system.currency);
@@ -140,7 +145,7 @@ export function keyItem(actor, keyName) {
  *   an honest one.
  *   quantities (lot 1): how many of a stack to take, by item id — the rest stays at the source. Missing, zero or not a
  *   number: the whole stack, as before. Never more than what is there; a bag always leaves whole.
- *   exact: items leave exactly as they are, not as their gear version (stolen from a merchant's stall, issue #34).
+ * What a merchant holds, alive (theft) or dead, leaves exactly as it is on the stall, not as its gear version (issue #34).
  * @returns {Promise<{ names: string[], coins: object[] }>}  What was taken.
  */
 export function transfer(corpse, recipient, what={}) {
@@ -188,9 +193,10 @@ export function transferNow(corpse, recipient, what={}) {
     op => transferSteps(corpse, recipient, { ...what, op }));
 }
 
-async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stolen=null, quantities=null, exact=false, op }) {
+async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stolen=null, quantities=null, op }) {
   // A repeated id creates one item only (journal, 2026-11-18).
   itemIds = [...new Set(itemIds ?? [])];
+  const exact = isMerchant(corpse);
   const Item5e = CONFIG.Item.documentClass;
   const available = new Set(gearEntries(plainItems(corpse), requireGear(corpse)).map(e => e.id));
   const taken = { names: [], coins: [] };
@@ -211,7 +217,8 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
     if ( moved < have ) partial.push({ _id: id, moved });
     else whole.push(id);
     const incoming = { type: gear.type, name: gear.name, source: gear._stats?.compendiumSource ?? null };
-    let stackOn = ((gear.type !== "container") && !stolen) ? stackTarget(owned, incoming) : null;
+    const stacks = exact ? owned.filter(i => sameItem(recipient.items.get(i.id).toObject(), gear.toObject())) : owned;
+    let stackOn = ((gear.type !== "container") && !stolen) ? stackTarget(stacks, incoming) : null;
     let created = null;
     if ( !stackOn ) {
       created = await Item5e.createWithContents([gear]);
@@ -224,6 +231,9 @@ async function transferSteps(corpse, recipient, { itemIds=[], coins=false, stole
         // The stall's marks (price, reference quantity…) stay with the stall.
         if ( exact && data.flags?.[MODULE_ID] ) delete data.flags[MODULE_ID].shop;
         clearAttunement(data);
+        // What an NPC takes (a theft), it gives back as it received it: without this flag, read by dnd5e's `asGear`, its corpse would
+        // give the compendium's weapon (issue #34).
+        if ( recipient.type === "npc" ) foundry.utils.setProperty(data, "flags.dnd5e.gear.preserve", true);
       }
       // A weapon joins the identical line of the receiver, or the identical one that arrives with it.
       if ( gear.type === "weapon" ) {

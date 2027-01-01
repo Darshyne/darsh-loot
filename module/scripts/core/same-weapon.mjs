@@ -8,10 +8,10 @@
 const PLACE_FIELDS = new Set(["quantity", "container", "equipped", "attuned"]);
 
 /**
- * Flags that say nothing about the weapon: dnd5e's memory of the last attack (written on the line by every attack, a throw included)
- * and the creature the gear was taken from.
+ * Flags that say nothing about the weapon: dnd5e's memory of the last attack (written on the line by every attack, a throw included),
+ * the creature the gear was taken from, and how a creature hands it over (`gear`, set on a weapon stuck in it).
  */
-const MEMORY_FLAGS = { dnd5e: ["last", "gearSource"] };
+const MEMORY_FLAGS = { dnd5e: ["last", "gearSource", "gear"] };
 
 const limited = uses => !!uses?.max && (String(uses.max) !== "0");
 

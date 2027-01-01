@@ -6,7 +6,7 @@ import { MODULE_ID } from "../shared.mjs";
 import { isTrapToken } from "./trapped.mjs";
 import { engineObjectToken } from "./engine.mjs";
 import { inTurn } from "./ledger.mjs";
-import { isMerchant } from "./shop.mjs";
+import { isMerchant } from "./dnd5e.mjs";
 import { gearEntries, coinsOf } from "../core/loot.mjs";
 import { theftDC, difficultyOf, priceInGp, purseInGp, purseHandful } from "../core/theft.mjs";
 

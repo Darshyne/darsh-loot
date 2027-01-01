@@ -244,7 +244,9 @@ export async function clearIfEmpty(region) {
  * Options (merchants, §3.7): `anyType` — also stack identical weapons, tools… (a merchant's stall); `launder` — the
  * stolen mark is removed (a resold object); `shop` — `flags.darsh-loot.shop` flags set on the created object (nothing: those
  * of the source are removed); `copy` — the source keeps its quantity (infinite stock); `exact` — the item changes hands exactly as it
- * is, even from an NPC, and only joins a stack of the very same item (a deal with a shop, a gift or a trade from an NPC; issue #34).
+ * is, even from an NPC, and only joins a stack of the very same item (a deal with a shop; what an NPC gives, trades, lays down or
+ * puts away; issue #34).
+ * What an NPC receives (a gift, a trade, a thrown weapon stuck in it), it gives back as it received it, searched once dead included.
  * @returns {Promise<{ name: string, quantity: number }>}
  */
 export function moveItem(from, to, itemId, quantity, options={}) {
@@ -272,6 +274,21 @@ export function moveItemNow(from, to, itemId, quantity, options={}) {
 export function canHandOver(from, itemId) {
   const held = from.items.get(itemId);
   return !!held && canLeaveOwner({ fromNpc: from.type === "npc", properties: held.system.properties });
+}
+
+/**
+ * Does this item of an NPC keep its form when it falls to the ground, is put away or stays stuck in someone (issue #34)? Yes when the GM
+ * made or changed it. No when it is the creature's own weapon, as in the compendium the creature comes from: its gear version leaves (the
+ * Vampire Familiar's « Umbral Dagger » becomes a Dagger, 0.15.1) — nor when that compendium cannot be read.
+ */
+export async function keepsItsForm(from, item) {
+  if ( from.type !== "npc" ) return false;
+  const uuid = from._stats?.compendiumSource;
+  if ( !uuid ) return true;
+  const creature = await fromUuid(uuid);
+  if ( !creature ) return false;
+  const own = creature.items.get(item.id);
+  return !own || !sameItem(own.toObject(), item.toObject());
 }
 
 async function moveItemSteps(from, to, itemId, quantity, { anyType=false, launder=false, shop=null, copy=false, exact=false, op }) {
@@ -319,6 +336,8 @@ async function moveItemSteps(from, to, itemId, quantity, { anyType=false, launde
       clearAttunement(d);
     }
     if ( shop ) foundry.utils.setProperty(data[0], `flags.${MODULE_ID}.shop`, shop);
+    // Read by dnd5e's `asGear`: without it, the corpse would give the compendium's weapon.
+    if ( to.type === "npc" ) for ( const d of data ) foundry.utils.setProperty(d, "flags.dnd5e.gear.preserve", true);
     // A weapon joins the identical line of the taker; a stall keeps its own looser rule (`anyType`, above).
     if ( (item.type === "weapon") && !anyType ) stackOn = weaponLine(to, data[0]);
   }

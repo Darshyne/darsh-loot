@@ -89,6 +89,7 @@ describe("sold back to the merchant", () => {
 describe("unchanged: what leaves an NPC otherwise is its gear version", () => {
   it("searched, or moved outside a shop: the compendium's weapon", async () => {
     const corpse = merchant([cane()]), who = buyer();
+    corpse.flags = {};   // not a merchant: a merchant's corpse gives its goods as they are
     await transfer(corpse, who, { itemIds: ["cane"] });
     expect(who.items.map(i => i.name)).toEqual(["Shortsword"]);
     documents.clear();

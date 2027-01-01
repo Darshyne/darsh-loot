@@ -16,14 +16,13 @@ import {
 import { drawItems } from "./treasure.mjs";
 import { moveItemNow } from "./drop.mjs";
 import { loc } from "../shared.mjs";
+import { isMerchant } from "./dnd5e.mjs";
 
 /** The (normalised) configuration of the merchant this actor would be. */
 export const merchantOf = actor => normalizeMerchant(actor?.getFlag(MODULE_ID, "merchant"));
 
-/** Does this actor keep a shop? */
-export function isMerchant(actor) {
-  return (actor?.type === "npc") && (actor.getFlag(MODULE_ID, "merchant")?.enabled === true);
-}
+/** Does this actor keep a shop? (Read by adapter/dnd5e.mjs too, which this file depends on.) */
+export { isMerchant };
 
 /**
  * A living merchant (actor): no « mort » status, and HP above 0 — unless they have no maximum HP (NPC created without

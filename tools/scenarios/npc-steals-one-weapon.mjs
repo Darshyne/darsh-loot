@@ -5,7 +5,8 @@
  *     the GM's whisper names one dagger; the rest of the line keeps its own try;
  *  2. a missed theft takes nothing and closes the line to this thief;
  *  3. opposites: a single dagger leaves whole, a stack of arrows leaves whole, daggers in hand are out of reach;
- *  4. the character's line cannot be reduced: nothing moves, the thief keeps nothing.
+ *  4. the character's line cannot be reduced: nothing moves, the thief keeps nothing;
+ *  5. a customised dagger stolen, the thief dead and searched: the character gets it back as it was, on its line (issue #34).
  * Restored: the viewed scene; the test documents are deleted.
  *
  * Run with the Core's runner: `node tools/scenario.mjs "../Foundry dnd5e butin et commerce/tools/scenarios/npc-steals-one-weapon.mjs"`
@@ -15,6 +16,9 @@ const show = x => JSON.stringify(x);
 
 export default {
   name: "loot — an NPC steals one weapon of a character's line",
+  levels: ["full"],
+  kind: "regression",
+  fails: "a customised dagger",
 
   async run(ctx) {
     const gm = async (code, args) => (await ctx.call("run-script", { code, ...(args ? { args } : {}), waitMs: 30000 }))?.result;
@@ -95,6 +99,31 @@ export default {
     // 4. The line cannot be reduced.
     const broken = await steal(setup.dagger, 3, [99], { broken: true });
     ctx.expect(is(broken.results, ["error"]) && is(broken.victim, [3]) && !broken.thief.length && !broken.said.length, `a write that fails: the three daggers stay, the thief has none (${show(broken)})`);
+
+    // 5. A customised dagger, taken back from the thief's corpse.
+    const back = await gm(`
+      const { lootView } = await import("/modules/darsh-loot/scripts/adapter/dnd5e.mjs");
+      const victim = fromUuidSync(args.victim), thief = fromUuidSync(args.thief);
+      for ( const t of [victim, thief] ) await t.actor.deleteEmbeddedDocuments("Item", t.actor.items.map(i => i.id));
+      await victim.actor.update({ "flags.darsh-loot.-=tried": null });
+      await thief.actor.setFlag("darsh-loot", "rolled", true);
+      const data = foundry.utils.mergeObject(game.items.fromCompendium(await fromUuid(args.dagger)), { name: "DAS test fang",
+        system: { quantity: 2, equipped: false, description: { value: "<p>DAS test custom</p>" } } });
+      const [item] = await victim.actor.createEmbeddedDocuments("Item", [data]);
+      await item.createActivity("save", { name: "DAS test activity" }, { renderSheet: false });
+      const read = a => a.items.map(i => [i.name, i.system.quantity, i.system.description.value === "<p>DAS test custom</p>", i.system.activities.size, !!i.getFlag("darsh-loot", "stolen")]);
+      try {
+        await game.modules.get("darsh-loot").api.npcSteal(thief, victim, item.id, { total: 99 });
+        const taken = read(thief.actor);
+        await thief.actor.update({ "system.attributes.hp.value": 0 });
+        for ( let i = 0; i < 20 && !thief.actor.statuses.has("dead"); i++ ) await new Promise(r => setTimeout(r, 100));   // the Core sets it
+        if ( !thief.actor.statuses.has("dead") ) await thief.actor.toggleStatusEffect("dead", { active: true, overlay: true });
+        const listed = lootView(thief.actor).entries.map(e => e.name);
+        await CONFIG.queries["darsh-loot.take"]({ source: { kind: "corpse", uuid: args.thief }, looter: args.victim, itemIds: thief.actor.items.map(i => i.id), coins: false }, { user: game.user });
+        return { taken, listed, victim: read(victim.actor) };
+      } catch(err) { return { error: String(err?.message ?? err) }; }`, setup);
+    ctx.expect(is(back.taken, [["DAS test fang", 1, true, 2, true]]) && is(back.listed, ["DAS test fang"]) && is(back.victim, [["DAS test fang", 2, true, 2, false]]),
+      `a customised dagger stolen, then taken back from the thief's corpse: as it was, on its line (${show(back)})`);
 
     const errors = await ctx.clientErrors();
     ctx.expect(!errors.length, `no error in the GM's console${errors.length ? ` — ${errors.map(e => e.message ?? e.text).join(" | ").slice(0, 300)}` : ""}`);

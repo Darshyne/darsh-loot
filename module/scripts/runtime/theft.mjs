@@ -114,8 +114,7 @@ async function handleSteal(payload, { user }) {
   let shown = "";
   if ( ok ) {
     const stolen = stolenFlag({ from: victim.name, fromUuid: actor.uuid, place: victim.parent?.name, time: game.time.worldTime });
-    const what = (payload.itemId === "coins") ? { coins: true }
-      : { itemIds: [payload.itemId], stolen, exact: isMerchant(actor), ...stolenShare(target) };
+    const what = (payload.itemId === "coins") ? { coins: true } : { itemIds: [payload.itemId], stolen, ...stolenShare(target) };
     const taken = await transfer(actor, looter.actor, what);
     // Lot 0 (audit of 2026-11-26, defect 19): another thief took it while this request waited its turn — the second used to read
     // « stolen » and receive nothing.

@@ -11,7 +11,7 @@ import { askGM } from "./take.mjs";
 import { ensureStore } from "./containers.mjs";
 import { PHYSICAL_TYPES, canLeaveOwner, clampCoins, coinsOf, COINS_DRAG } from "../core/loot.mjs";
 import { FLIGHT_MS, clampDrop, outsideRect, soundKind, pileSpot } from "../core/drop.mjs";
-import { createPile, pileAt, pileTile, pileCenter, moveItem, realignPiles, createPlacedContainer, fillWithContents, MIXED_PILE_IMG,
+import { createPile, pileAt, pileTile, pileCenter, moveItem, keepsItsForm, realignPiles, createPlacedContainer, fillWithContents, MIXED_PILE_IMG,
   moveCoinsNow, pileImage, clearIfEmpty as clearPile, COIN_PILE_IMG } from "../adapter/drop.mjs";
 import { inTurn } from "../adapter/ledger.mjs";
 import { coinsLabel } from "../adapter/party.mjs";
@@ -146,6 +146,7 @@ const pendingPiles = new Map();
  * is one (a single pile per square, §3.8), otherwise in a new one — with the throw effect from `from`. Used by the drop
  * gesture, by thrown weapons (§3.10); `owner`: the actor that loses the object (otherwise a copy of `item`).
  * `gmOwnDrop` (OBJ-48): the GM's own drop of a world or compendium item, the only one that may join a disabled pile.
+ * An NPC's item made or changed by the GM falls as it is, a creature's own weapon as its gear version (`keepsItsForm`, issue #34).
  * @returns {Promise<RegionDocument>}  The pile's region.
  */
 export async function putOnGround({ scene, point, level=null, elevation=0, from, item, owner=null, quantity=1, flight=true, alreadySpent=false,
@@ -177,7 +178,7 @@ export async function putOnGround({ scene, point, level=null, elevation=0, from,
   }
   const store = await ensureStore(region.behaviors.contents[0]);
   // `alreadySpent`: the unit has already left the sheet (a throw: dnd5e counts it down itself) — it is created without removing another one.
-  if ( owner ) await moveItem(owner, store, item.id, quantity, { copy: alreadySpent });
+  if ( owner ) await moveItem(owner, store, item.id, quantity, { copy: alreadySpent, exact: await keepsItsForm(owner, item) });
   else {
     // A bag (thrown, dropped) goes with its contents: separate objects, which refer to it by `system.container`.
     const Item5e = CONFIG.Item.documentClass;
