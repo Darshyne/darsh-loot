@@ -132,10 +132,10 @@ export default {
     const broken = await gm(`const Real = CONFIG.Canvas.soundSourceClass; let thrown = 0; CONFIG.Canvas.soundSourceClass = class extends Real { initialize(d) { if ( d.path === "sounds/dice.wav" ) { thrown++; throw new Error("das test"); } return super.initialize(d); } };
       try { const data = trap().toObject(); delete data._id; Object.assign(data, { x: 900, hidden: false }); const bad = foundry.utils.deepClone(data); bad.flags["darsh-loot"].trap.onTrap.sound.src = "sounds/dice.wav"; data.y = 900;
         const kids = () => canvas.primary.children.filter(c => c.look).length, before = kids(), [a, b] = await scene.createEmbeddedDocuments("Token", [bad, data]).then(all => [all.find(t => t.y < 900), all.find(t => t.y === 900)]); await wait(600); await fireUp(a); await fireUp(b); await wait(1500); await a.update({ name: "das again" }); await wait(800);
-        const r = { thrown, bad: now().visuals.filter(v => v.trap === a.id).length, good: now().visuals.filter(v => v.trap === b.id).length, kids: kids() - before }; await scene.deleteEmbeddedDocuments("Token", [a.id, b.id], { isUndo: true }); return r; }
+        const r = { thrown, bad: now().visuals.filter(v => v.trap === a.id).length, deaf: now().sounds.filter(v => v.trap === a.id).length, good: now().visuals.filter(v => v.trap === b.id).length, kids: kids() - before }; await scene.deleteEmbeddedDocuments("Token", [a.id, b.id], { isUndo: true }); return r; }
       finally { CONFIG.Canvas.soundSourceClass = Real; }`);
     ctx.log(JSON.stringify(broken));
-    ctx.expect(broken.thrown === 1 && broken.bad === 0 && broken.good === 2 && broken.kids === 2, "one that fails: nothing left of it, tried once, the trap after it goes on");
+    ctx.expect(broken.thrown === 1 && broken.bad === 2 && !broken.deaf && broken.good === 2 && broken.kids === 4, "sounds that fail: none left of them, tried once; its visuals and the trap after it go on");
     ctx.expect((await ctx.clientErrors()).length === 0, "no error in the console");
   }
 };

@@ -92,7 +92,7 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
       disarmable: new fields.BooleanField({ initial: false }),
       // Lot 4c (TRP-70): the animation and the sound when it goes off (core/trap-fx.mjs).
       animation: fxField(),
-      sound: fxField(),
+      sound: fxField({ sound: true }),
       // The « once per turn » memory (core/hazards.mjs) `{ turn, ids }`: an object field, so no form shows it.
       hazardHits: new fields.ObjectField({ initial: () => ({ turn: "", ids: [] }) }),
       hidden
@@ -129,8 +129,9 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
  * Its « cachée » option is its own: a clearly visible chest can hide its needle.
  */
 /** Lot 4c (TRP-70): « Automatic », « None » or a chosen file (core/trap-fx.mjs). */
-function fxField() {
+function fxField({ sound=false }={}) {
   return new fields.SchemaField({
+    ...(sound ? { volume: new fields.NumberField({ required: false, nullable: true, min: 0, max: 1, initial: null }) } : {}),   // TRP-227
     mode: new fields.StringField({ required: true, blank: false, initial: "auto", choices: [...FX_MODES] }),
     src: new fields.StringField({ required: true, blank: true, initial: "" })
   });
@@ -168,7 +169,7 @@ export function trapField() {
     source: sourceField(),
     linked: new fields.BooleanField({ initial: d.linked }),   // lot 3b (TRP-08)
     animation: fxField(),   // lot 4c (TRP-70)
-    sound: fxField(),
+    sound: fxField({ sound: true }),
     // Lot 5 (TRP-42): a trap just made by a GM's gesture is out of play until its window's first « Save » (adapter/trapped.mjs
     // `trapMasked`); the container itself stays as it is (its own « out of play » is its region's, OBJ-30).
     masked: new fields.BooleanField({ initial: false })

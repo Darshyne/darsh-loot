@@ -1266,6 +1266,16 @@
       "UnlockDone": "{name} : piège dégroupé — chaque élément se déplace seul.",
       "FireTip": "Alt + clic : Avantage au jet d'attaque du piège. Ctrl + clic : Désavantage."
     },
+    "TrapSound": {
+      "Cut": "Couper le son du piège",
+      "Restore": "Remettre le son du piège",
+      "CutDone": "{name} : son coupé pour tout le monde, jusqu'à ce que vous le remettiez ou que vous réarmiez le piège.",
+      "RestoreDone": "{name} : son remis pour tout le monde.",
+      "CutMine": "Couper ce son pour moi",
+      "RestoreMine": "Remettre ce son pour moi",
+      "CutMineDone": "Vous n'entendez plus le son de ce piège, jusqu'au prochain chargement de la page.",
+      "RestoreMineDone": "Son du piège remis pour vous."
+    },
     "TrapDelete": {
       "Menu": "Supprimer le piège",
       "Title": "Supprimer tout le piège ?",
@@ -2834,11 +2844,11 @@
           "creatures": "L'image sur chaque créature touchée n'est montrée qu'une fois, à chaque frappe : seul le reste dure.",
           "attack": "Si la direction de son attaque dépend de la créature qui le déclenche, l'image dans la zone n'est montrée qu'une fois, à chaque frappe.",
           "atOnce": "Ce piège se réarme aussitôt : ses effets en continu ne durent que le temps de la frappe.",
-          "sound": "Le son en continu vient du piège : la distance et les murs l'affaiblissent. Vous l'entendez avec un jeton sélectionné ; un joueur, si l'un de ses jetons voit.",
+          "sound": "Le son en continu vient du piège : la distance et les murs l'affaiblissent. Vous ne l'entendez qu'avec un jeton sélectionné.",
           "first": "Choisissez d'abord une image, une vidéo ou un son.",
           "canvas": "Rien en continu pour un joueur qui a désactivé l'affichage des scènes.",
           "noImage": "« Aucune image pour les joueurs » est coché : ils ne voient pas l'image sur le piège.",
-          "object": "Sur un coffre ou une porte, seuls ceux de la zone sont joués, une seule fois.",
+          "object": "Sur un coffre ou une porte : seuls ceux de la zone, une seule fois.",
           "animations": "DAS · Animations est actif : il joue aussi ses propres effets.",
           "default": "« Par défaut » : DAS · Animations joue ses propres effets. « Couper » les fait taire.",
           "instead": "Le son choisi sur le piège remplace celui de DAS · Animations."
@@ -2848,7 +2858,12 @@
         "SilenceWhat": "Couper : {what}",
         "Restore": "Rétablir",
         "RestoreWhat": "Rétablir l'effet par défaut : {what}",
-        "ShowFailed": "Cette image ou cette vidéo ne peut pas être affichée : le fichier est absent, ou son format n'est pas reconnu."
+        "ShowFailed": "Cette image ou cette vidéo ne peut pas être affichée : le fichier est absent, ou son format n'est pas reconnu.",
+        "volume": "Volume",
+        "pause": "Pause entre deux",
+        "Percent": "{n} %",
+        "Seconds": "{n} s",
+        "NoPause": "Aucune"
       }
     },
     "TrapActor": {

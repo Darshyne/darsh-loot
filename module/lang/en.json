@@ -1266,6 +1266,16 @@
       "UnlockDone": "{name}: ungrouped — each element moves alone.",
       "FireTip": "Alt + click: Advantage on the trap's attack roll. Ctrl + click: Disadvantage."
     },
+    "TrapSound": {
+      "Cut": "Cut the trap's sound",
+      "Restore": "Put the trap's sound back",
+      "CutDone": "{name}: sound cut for everyone, until you put it back or rearm the trap.",
+      "RestoreDone": "{name}: sound back for everyone.",
+      "CutMine": "Cut this sound for me",
+      "RestoreMine": "Put this sound back for me",
+      "CutMineDone": "The trap's sound is cut for you alone, until the page is loaded again.",
+      "RestoreMineDone": "The trap's sound is back for you."
+    },
     "TrapDelete": {
       "Menu": "Delete the trap",
       "Title": "Delete the whole trap?",
@@ -2834,11 +2844,11 @@
           "creatures": "The image on each creature struck is shown only once, at each strike: the rest goes on.",
           "attack": "If the direction of its attack depends on the creature that sets it off, the image in the zone is shown only once, at each strike.",
           "atOnce": "This trap rearms at once: its continuous effects last only while it strikes.",
-          "sound": "The continuous sound comes from the trap: distance and walls weaken it. You hear it with a token selected; a player, if one of their tokens can see.",
+          "sound": "A sound that goes on comes from the trap: distance and walls weaken it. You hear it only with a token selected.",
           "first": "First choose an image, a video or a sound.",
           "canvas": "Nothing continuous for a player who switched off the display of scenes.",
           "noImage": "« No image for the players » is ticked: they do not see the image on the trap.",
-          "object": "On a chest or a door, only those of the zone are played, once.",
+          "object": "On a chest or a door: those of the zone only, once.",
           "animations": "DAS · Animations is active: it also plays its own effects.",
           "default": "« Default »: DAS · Animations plays its own effects. « Silence » stops them.",
           "instead": "The sound chosen on the trap replaces DAS · Animations' own."
@@ -2848,7 +2858,12 @@
         "SilenceWhat": "Silence: {what}",
         "Restore": "Restore",
         "RestoreWhat": "Restore the default effect: {what}",
-        "ShowFailed": "This image or video cannot be shown: the file is missing, or its format is not recognised."
+        "ShowFailed": "This image or video cannot be shown: the file is missing, or its format is not recognised.",
+        "volume": "Volume",
+        "pause": "Pause between",
+        "Percent": "{n}%",
+        "Seconds": "{n} s",
+        "NoPause": "None"
       }
     },
     "TrapActor": {

@@ -9,12 +9,13 @@
  */
 import { loc, log } from "../shared.mjs";
 import { animationsPlay } from "../adapter/animations.mjs";
-import { lootSoundOf } from "../core/trap-fx.mjs";
+import { lootSoundOf, volumeOf } from "../core/trap-fx.mjs";
 
 /** The lists, translated, and what the block shows. */
 export function fxContext(app) {
   const play = animationsPlay(), none = field => (play === "follows") || (app?.draft?.[field]?.mode === "none");
   return {
+    volume: Math.round(volumeOf(app?.draft?.sound) * 100),
     animationsAlways: play === "always", animationsFollow: play === "follows",
     animationModes: { auto: loc("TrapEditor.Fx.Mode.autoAnimation"), ...(none("animation") ? { none: loc((play === "always") ? "TrapEditor.Fx.Mode.noneAnimationUnheard" : "TrapEditor.Fx.Mode.noneAnimation") } : {}),
       pick: loc("TrapEditor.Fx.Mode.pickAnimation") },
@@ -30,7 +31,7 @@ async function onHearSound() {
     ui.notifications.info(loc("TrapEditor.Fx.HearNone"));
     return;
   }
-  try { await foundry.audio.AudioHelper.play({ src, volume: 0.8, loop: false }, false); }
+  try { await foundry.audio.AudioHelper.play({ src, volume: volumeOf(this.draft.sound), loop: false }, false); }
   catch(err) { log.warn(`trap window: cannot play ${src}:`, err?.message ?? err); }
 }
 

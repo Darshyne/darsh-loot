@@ -12,7 +12,8 @@ import { readTrap, trapSources } from "../adapter/trap-source.mjs";
 import { followEditor } from "./trap-creator-text.mjs";
 import { trapSheetOf } from "../adapter/trap-sheet.mjs";
 import { effectFile } from "../core/trap-creator-effects.mjs";
-import { Listening, effectStart, isSound, keepEffects, layEffects } from "./trap-creator-effects.mjs";
+import { volumeOf } from "../core/trap-fx.mjs";
+import { Listening, effectStart, isSound, keepEffects, layEffects, levelSaid } from "./trap-creator-effects.mjs";
 import { ART } from "./trap-creator-images.mjs";
 import { creatorContext } from "./trap-creator-context.mjs";
 
@@ -50,7 +51,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     tag: "form",
     classes: ["dlo-loot", "dlo-trap-creator", "standard-form", "dnd5e2", "das-themed"],
     window: { icon: "fa-solid fa-burst", resizable: true },
-    position: { width: 900, height: 640 },
+    position: { width: 900, height: 700 },
     form: { handler: TrapCreator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
     actions: { goStep: TrapCreator.#onGoStep, choose: TrapCreator.#onChoose, chooseFile: TrapCreator.#onChooseFile, hear: TrapCreator.#onHear, leave() { return this.close(); }, openSheet: TrapCreator.#onOpenSheet, createAndPlace() { return this.#create(true); } }
   };
@@ -133,6 +134,9 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( el.closest("prose-mirror") ) return this.#readText();
     if ( !el.name ) return;
     this.#set(el.name, (el.type === "checkbox") ? el.checked : el.value);
+    if ( el.type !== "range" ) return;
+    el.nextElementSibling.value = levelSaid(el.name, el.value);
+    if ( el.name === "volume" ) this.listening.louder(this.draft.effects.volume);
   }
 
   /** The trap read again, with what the GM touched here. True when the blow chosen here could not be kept: they are told. */
@@ -211,7 +215,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     new FilePicker({ type: (effect && isSound(field)) ? "audio" : "imagevideo", current, callback: path => this.#set(field, path) }).render({ force: true });
   }
 
-  static #onHear(event, { dataset: { field } }) { return this.listening.toggle(field, effectFile(this.draft.effects[field])); }
+  static #onHear(event, { dataset: { field } }) { const { effects } = this.draft; return this.listening.toggle(field, effectFile(effects[field]), effects.volume ?? volumeOf(effects[field])); }
 
   static #onOpenSheet() { trapSheetOf(this.editing, this.draft.trap.activity).render({ force: true }); }
 

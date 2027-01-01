@@ -197,6 +197,7 @@ export function valueFits(path, value) {
   if ( path in ENUMS ) return (typeof value === "string") && ENUMS[path](value);
   if ( path in STRINGS ) return (typeof value === "string") && (value.length <= STRINGS[path]);
   if ( (path === "animation.src") || (path === "sound.src") ) return localPath(value);
+  if ( path === "sound.volume" ) return (typeof value === "number") && (value >= 0) && (value <= 1);   // TRP-227
   return false;
 }
 
@@ -283,12 +284,12 @@ export function importPlan(file, draft, { actor=null, activities=null, area: inf
   let next = structuredClone(draft);
   const out = { set: [], notCarried: [], refused: [], missing: [], texts: [] };
   for ( const [path, value, top] of flatSettings(file.settings) ) {
-    if ( NOT_EXPORTED.has(top) || (top === "activity") || path.endsWith(".found") || (getPath(draft, path) === undefined) ) continue;
+    if ( NOT_EXPORTED.has(top) || (top === "activity") || path.endsWith(".found") || ((getPath(draft, path) === undefined) && (path !== "sound.volume")) ) continue;
     if ( !fields.has(top) ) { push(out.notCarried, top); continue; }
     if ( !valueFits(path, value) ) { push(out.refused, top); continue; }
     const text = TEXTS.has(path) ? inertText(value) : value;
     if ( TEXTS.has(path) && text ) out.texts.push({ field: top, text });
-    next = setDraftValue(next, path, text);
+    next = setDraftValue(next, path, (path === "sound.volume") ? value * 100 : text);   // typed in percents
     push(out.set, top);
   }
   const checks = CHECK_PATHS.filter(p => out.set.includes(p.split(".")[0]) && (getPath(file.settings, p) !== undefined)

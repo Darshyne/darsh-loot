@@ -1,6 +1,6 @@
 /**
  * The GM's right-click menu of a trap token (TRP-146, TRP-169): the gestures of play only — set off, rearm, disarm, destroy, show or hide,
- * in or out of play, the direction of its shot (TRP-165), its lock, its settings, delete. Where it goes off, whom it hits and the
+ * in or out of play, its sound cut (TRP-226), the direction of its shot (TRP-165), its lock, its settings, delete. Where it goes off, whom it hits and the
  * grouping of its zones are settings: the trap window holds them (apps/trap-editor-area.mjs). A trap token of 0.17 keeps the former
  * entries (runtime/traps.mjs `gmTrapEntries`). The gestures that live in runtime/traps.mjs are passed in (it imports this file).
  *
@@ -15,6 +15,7 @@ import { shotEntries } from "./trap-shot.mjs";
 import { maskTrapEntries } from "./trap-mask.mjs";
 import { deleteTrapEntry } from "./trap-delete.mjs";
 import { zoneCopyEntries } from "./trap-to-token-back.mjs";
+import { gmSoundEntries } from "./trap-sound-cut.mjs";
 import { setTrapState } from "./trap-token-state.mjs";
 import { knownOf, sightChanges } from "../core/trap-token-state.mjs";
 
@@ -55,7 +56,7 @@ export function trapTokenEntries(h, { fire, reset, settings }) {
     ...((h.trap.destroyed && !h.trap.destructible) ? [] : [{ icon: "fa-solid fa-burst", label: loc("TrapMenu.Fire"), title: loc("TrapMenu.FireTip"), run: event => fire(h, event) }]),
     { icon: "fa-solid fa-rotate-left", label: loc("TrapMenu.Reset"), run: () => reset(h) }
   ];
-  entries.push(...endEntries(h), ...sightEntries(h), ...shotEntries(h), lockEntry(h), { icon: "fa-solid fa-gear", label: loc("TrapMenu.Configure"), run: () => settings(h) },
+  entries.push(...gmSoundEntries(h), ...endEntries(h), ...sightEntries(h), ...shotEntries(h), lockEntry(h), { icon: "fa-solid fa-gear", label: loc("TrapMenu.Configure"), run: () => settings(h) },
     ...zoneCopyEntries(h), deleteTrapEntry(h));
   return entries;
 }

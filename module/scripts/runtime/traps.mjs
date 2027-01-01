@@ -574,7 +574,7 @@ async function handleFire({ target, targets=null, favour=null }, { user }) {
 export async function resetTrap(target) {
   const h = asHandle(target);
   if ( !h ) return;
-  await h.update({ armed: true, disarmed: false, ...(h.trap.destroyed ? { destroyed: false } : {}), triggeredAt: null, "hidden.found": false, "source.hidden.found": false });
+  await h.update({ armed: true, disarmed: false, ...(h.trap.destroyed ? { destroyed: false } : {}), ...(h.trap.soundCut ? { soundCut: false } : {}), triggeredAt: null, "hidden.found": false, "source.hidden.found": false });
   if ( h.token ) await mendTrap(h);   // TRP-153
   if ( holdsClosed(h) ) await requestRelease(h.uuid, { reset: true });   // TRP-113: nothing holds it closed any more
   log.info(`trap ${h.name || h.kind}: reset by the GM`);

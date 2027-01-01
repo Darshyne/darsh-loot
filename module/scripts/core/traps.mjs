@@ -106,7 +106,7 @@ export const TRAP_DEFAULTS = Object.freeze({
   triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {}, likeTrigger: false }),
   linked: true, disarmCheck: "thief", masked: false, effectOn: null, direction: null, destroyed: false, noImage: false, eachRound: false,
   destructible: false, animation: Object.freeze(normalizeFx()), sound: Object.freeze(normalizeFx()), onTrap: Object.freeze(normalizeOnTrap()),
-  images: Object.freeze(normalizeImages()), struck: null
+  images: Object.freeze(normalizeImages()), struck: null, soundCut: false
 });
 
 /**
@@ -160,6 +160,7 @@ export function normalizeTrap(raw={}) {
     sound: normalizeFx(raw.sound),
     onTrap: normalizeOnTrap(raw.onTrap),   // TRP-212: on the trap itself
     images: normalizeImages(raw.images),   // TRP-210: a trap token's image once gone off, disarmed, destroyed
+    soundCut: raw.soundCut === true,   // TRP-226: the sound of a trap token that goes on, cut by the GM for everyone
     struck: uuid(raw.struck),   // TRP-211: one that acts each round has struck: the id of its line in the tracker, the state of that line alone
     effectOn: effectOnOf(raw),   // TRP-143, TRP-157: a trap token's effect without a region (null: any other trap)
     direction: shotDirection(raw.direction)   // TRP-165: the fixed direction of its attack's own line or cone

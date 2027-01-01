@@ -19,6 +19,10 @@
     </div>
     <p class="hint">{{words.soundHint}}</p>
   </div>
+  <div class="form-group" data-show-pick="sound.mode">
+    <label>{{localize "DLO.TrapCreator.Effects.volume"}}</label>
+    <div class="form-fields"><range-picker data-draft="sound.volume" value="{{fx.volume}}" min="0" max="100" step="5" aria-label="{{localize "DLO.TrapCreator.Effects.volume"}}"></range-picker></div>
+  </div>
   {{#if fx.animationsAlways}}<p class="hint">{{words.animationsActive}}</p>{{/if}}
   {{#if fx.animationsFollow}}<p class="hint">{{localize "DLO.TrapEditor.Fx.AnimationsFollow"}}</p>{{/if}}
 </fieldset>

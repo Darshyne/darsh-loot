@@ -85,6 +85,9 @@ body.theme-dark .dlo-trap-creator:not(.theme-light), .dlo-trap-creator.theme-dar
 .dlo-creator-effect .dlo-creator-frame > i { font-size: 28px; color: #fff; opacity: 0.35; }
 .dlo-trap-creator .window-content .dlo-creator-effect button:not(.dlo-creator-link) { width: auto; height: auto; min-height: 28px; padding: 2px 10px; }
 .dlo-creator-effect > div > :last-child { margin-top: auto; }
+.dlo-creator-levels { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 5fr); gap: 12px; }
+.dlo-creator-levels > label { display: grid; grid-template-columns: auto minmax(40px, 1fr) 36px; align-items: center; gap: 8px; margin: 0; line-height: 1.2; }
+.dlo-creator-levels output { text-align: end; color: var(--dlo-muted); font-size: var(--font-size-12, 12px); }
 .dlo-creator-pair { display: flex; align-items: center; gap: 4px; max-width: 100%; }
 .dlo-creator-pair > .dlo-creator-link { flex: none; }
 .dlo-creator-hear:not(.dlo-heard) > .fa-stop, .dlo-creator-hear.dlo-heard > .fa-volume-high { display: none; }

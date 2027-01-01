@@ -10,6 +10,7 @@
 import { MODULE_ID, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { effectFiles } from "../core/trap-effects.mjs";
+import { volumeOf } from "../core/trap-fx.mjs";
 import { loopArea } from "../adapter/trap-loop-area.mjs";
 import { tokenBox } from "../adapter/trap-attack-area.mjs";
 import { drawn, inRegion, levelsOf, onLevel, onToken, seen } from "./trap-places.mjs";
@@ -17,7 +18,6 @@ import { dropMedia, trapMedia } from "./trap-media.mjs";
 import { tokenTrap } from "./trap-token-state.mjs";
 
 const QUERY = `${MODULE_ID}.trapEffects`;
-const VOLUME = 0.8;
 /** A picture stays this long, then fades; a video plays to its end, and this much more if its end is never told. Milliseconds. */
 const PICTURE = 1500, FADE = 400, LATE = 1500;
 
@@ -46,7 +46,8 @@ function filesOnce(choices, token) {
 /** What each client is told; null: no file chosen. */
 function toPlay({ token, region, wall, source, effectRegion, attackRegion, targets, ...choices }) {
   const files = filesOnce(choices, token), trap = token ?? region ?? wall ?? source ?? null, visuals = [];
-  const sounds = [...new Set([token && files.trap.sound, files.zone.sound].filter(Boolean))];
+  const sounds = [{ src: token && files.trap.sound, volume: volumeOf(choices.onTrap?.sound) }, { src: files.zone.sound, volume: volumeOf(choices.sound) }]
+    .filter(({ src }, i, all) => src && (all.findIndex(s => s.src === src) === i));
   if ( token && files.trap.visual ) visuals.push({ src: files.trap.visual, ...onToken(token), gmOnly: choices.noImage });
   if ( files.zone.visual ) {
     const zone = effectRegion ?? attackRegion, from = token ? tokenBox(token) : null;
@@ -58,7 +59,7 @@ function toPlay({ token, region, wall, source, effectRegion, attackRegion, targe
 function onTrapFired(payload) {
   const what = toPlay(payload);
   if ( !what ) return;
-  log.info(`trap effects: ${[...what.visuals.map(v => v.src), ...what.sounds].join(", ")}`);
+  log.info(`trap effects: ${[...what.visuals.map(v => v.src), ...what.sounds.map(s => s.src)].join(", ")}`);
   for ( const user of game.users.filter(u => u.active) ) {
     if ( user.isSelf ) play(what, { mine: true });
     else user.query(QUERY, what, { timeout: 5000 }).catch(err => log.warn(`trap effects, ${user.name}:`, err.message));
@@ -72,10 +73,10 @@ function onTrapFired(payload) {
 /** `mine`: this GM resolves the trap. */
 function play({ scene, levels, sounds=[], visuals=[] }={}, { mine=false }={}) {
   const there = !!canvas?.ready && (!scene || (canvas.scene?.id === scene));
-  if ( mine || game.settings.get("core", "noCanvas") || (there && onLevel(levels)) ) for ( const src of sounds ) {
+  if ( mine || game.settings.get("core", "noCanvas") || (there && onLevel(levels)) ) for ( const { src, volume } of sounds ) {
     heard.splice(0, heard.length - 9);
     heard.push({ n: ++count, src });
-    Promise.resolve(foundry.audio.AudioHelper.play({ src, volume: VOLUME, loop: false }, false)).catch(err => log.warn(`trap sound ${src}:`, err?.message ?? err));
+    Promise.resolve(foundry.audio.AudioHelper.play({ src, volume, loop: false }, false)).catch(err => log.warn(`trap sound ${src}:`, err?.message ?? err));
   }
   if ( there ) for ( const { src, gmOnly, ...place } of visuals ) {
     if ( (gmOnly && !game.user.isGM) || !onLevel(place.levels) || !seen(place) ) continue;

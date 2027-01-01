@@ -52,6 +52,7 @@ import { registerTrapCardInit } from "./runtime/trap-card.mjs";
 import { registerTrapShot } from "./runtime/trap-shot.mjs";
 import { registerTrapEffects } from "./runtime/trap-effects.mjs";
 import { registerTrapLoops } from "./runtime/trap-loops.mjs";
+import { registerTrapSoundCut } from "./runtime/trap-sound-cut.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
 import { registerTrapZones } from "./runtime/trap-zones.mjs";
 import { registerTrapTokenMenu } from "./runtime/trap-token-menu.mjs";
@@ -161,6 +162,7 @@ Hooks.once("ready", () => {
   registerAimedSearch();
   registerTrapEffects();
   registerTrapLoops();
+  registerTrapSoundCut();
   registerTrapMask();
   registerTrapZones();
   registerTrapTokenMenu();

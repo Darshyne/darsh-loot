@@ -5,13 +5,14 @@
 import { loc, log } from "../shared.mjs";
 import { around, layOn } from "../core/trap-effects.mjs";
 import { animationsPlay } from "../adapter/animations.mjs";
-import { SILENCE, chosenEffects, effectFile, goesOn, silentEffects } from "../core/trap-creator-effects.mjs";
+import { PAUSE_MAX } from "../core/trap-breath.mjs";
+import { VOLUME } from "../core/trap-fx.mjs";
+import { SILENCE, chosenEffects, chosenSounds, effectFile, goesOn, loopingSounds, silentEffects } from "../core/trap-creator-effects.mjs";
 import { isVideo } from "../core/trap-images.mjs";
 
 /** Where the choice of a file starts when there is none yet: Foundry's own. */
 export const effectStart = field => (isSound(field) ? "sounds/" : "icons/magic/");
 export const isSound = field => field.endsWith("Sound");
-const VOLUME = 0.8;
 const NAME = { trapVisual: "TrapCreator.Effects.Said.trapVisual", trapSound: "TrapCreator.Effects.Said.trapSound", zoneVisual: "TrapCreator.Effects.Said.zoneVisual", zoneSound: "TrapCreator.Effects.Said.zoneSound" };
 const VIDEO = { trapVisual: "TrapCreator.Effects.Said.trapVideo", zoneVisual: "TrapCreator.Effects.Said.zoneVideo" };
 
@@ -63,13 +64,23 @@ function loopNotes(loops, { zones, spot, trap }) {
   return notes;
 }
 
+/** A level as it is read beside its slider. */
+export const levelSaid = (field, value) => loc((field === "volume") ? "TrapCreator.Effects.Percent" : Number(value) ? "TrapCreator.Effects.Seconds" : "TrapCreator.Effects.NoPause", { n: value });
+
+/** The sliders: how loud, once a sound is chosen; the silence between two plays, once one goes on. */
+function levelsContext(effects) {
+  const level = (field, value, max, step) => ({ field, value, max, step, label: loc((field === "volume") ? "TrapCreator.Effects.volume" : "TrapCreator.Effects.pause"), said: levelSaid(field, value) });
+  return [...(chosenSounds(effects).length ? [level("volume", Math.round((effects.volume ?? VOLUME) * 100), 100, 5)] : []),
+    ...(loopingSounds(effects).length ? [level("pause", effects.pause ?? 0, PAUSE_MAX, 1)] : [])];
+}
+
 /** The screen « Its effects ». */
 export function effectsContext(state, hearing) {
   const { effects } = state, idle = !chosenEffects(effects).length;   // how long nothing lasts: not to be answered
   const place = (id, label, where) => ({ id, label: loc(label), where: loc(where), visual: choiceOf(effects, `${id}Visual`, hearing), sound: choiceOf(effects, `${id}Sound`, hearing) });
   const places = [place("trap", "TrapCreator.Effects.Place.trap", "TrapCreator.Effects.Where.trap"), place("zone", "TrapCreator.Effects.Place.zone", zoneWhere(state.zones))];
   const own = (animationsPlay() === "always") ? "TrapCreator.Effects.Note.animations" : places.some(p => [p.visual, p.sound].some(c => c.fallback?.value === SILENCE)) ? "TrapCreator.Effects.Note.default" : null;
-  return { places, idle, lasts: [{ value: "false", icon: "fa-solid fa-bolt", label: loc("TrapCreator.Effects.Once"), hint: loc("TrapCreator.Effects.OnceHint"), on: effects.loop === false },
+  return { places, idle, levels: levelsContext(effects), lasts: [{ value: "false", icon: "fa-solid fa-bolt", label: loc("TrapCreator.Effects.Once"), hint: loc("TrapCreator.Effects.OnceHint"), on: effects.loop === false },
       { value: "true", icon: "fa-solid fa-repeat", label: loc("TrapCreator.Effects.Loop"), hint: loc(state.trap?.eachRound ? "TrapCreator.Effects.LoopRounds" : "TrapCreator.Effects.LoopHint"), on: effects.loop === true }],
     notes: [...(idle ? [loc("TrapCreator.Effects.Note.first")] : effectNotes(state)), ...(own ? [loc(own)] : [])] };
 }
@@ -152,7 +163,7 @@ export class Listening {
   constructor(changed) { this.changed = changed; this.field = this.sound = null; }
 
   /** The same field again: silence. */
-  async toggle(field, src) {
+  async toggle(field, src, volume=VOLUME) {
     const again = this.field === field;
     this.stop();
     if ( again || !src ) return;
@@ -160,7 +171,7 @@ export class Listening {
     this.changed(field);
     const turn = this.turn = {}, over = () => { if ( this.turn === turn ) this.stop(); };
     try {
-      const sound = await foundry.audio.AudioHelper.play({ src, volume: VOLUME, loop: false }, false);
+      const sound = await foundry.audio.AudioHelper.play({ src, volume, loop: false }, false);
       if ( this.turn !== turn ) return void sound?.stop();
       if ( !sound || sound.failed ) throw new Error("the file cannot be played");
       this.sound = sound;
@@ -171,6 +182,9 @@ export class Listening {
       over();
     }
   }
+
+  /** The slider moved while it is heard. */
+  louder(volume) { if ( this.sound ) this.sound.volume = volume; }
 
   stop() {
     const { sound, field } = this;

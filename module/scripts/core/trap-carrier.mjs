@@ -54,7 +54,7 @@ function kindChecks(kind) {
  */
 function kindEffects(kind) {
   const once = raw => { const { mode, src } = normalizeFx(raw); return { mode, src }; };
-  return { animation: once(kind?.animation), sound: once(kind?.sound) };
+  return { animation: once(kind?.animation), sound: { ...once(kind?.sound), volume: normalizeFx(kind?.sound).volume ?? null } };
 }
 
 /**

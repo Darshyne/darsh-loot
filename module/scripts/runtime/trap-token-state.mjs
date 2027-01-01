@@ -32,7 +32,8 @@ export async function setTrapState(h, id) {
   if ( !game.user.isGM || !h ) return;
   if ( id === "out" ) return maskTrapGroup(h, true);
   if ( trapMasked(h) ) await maskTrapGroup(h, false);
-  await h.update(stateChanges(id, h.trap, game.time.worldTime));
+  const live = (id === "hidden") || (id === "spotted");   // rearmed: its sound is no longer cut (TRP-226)
+  await h.update({ ...stateChanges(id, h.trap, game.time.worldTime), ...((live && h.trap.soundCut) ? { soundCut: false } : {}) });
   log.info(`trap ${h.name}: now ${id}`);
 }
 

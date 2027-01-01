@@ -21,6 +21,7 @@ import { normalizeHidden } from "./hidden.mjs";
 import { disarmCheckOf, hasDisarmDc } from "./trap-disarm.mjs";
 import { effectOnOf } from "./trap-token.mjs";
 import { normalizeFx, FX_MODES } from "./trap-fx.mjs";
+import { PAUSE } from "./trap-breath.mjs";
 import { shotDirection } from "./trap-attack-area.mjs";
 
 export { normalizeFx };
@@ -156,7 +157,7 @@ function writtenPaths(kind, variant) {
     if ( key === "triggeredAt" ) continue;
     if ( (key === "hidden") || (key === "source.hidden") ) out.push(...HIDDEN_KEYS.map(k => `${key}.${k}`));
     else if ( key === "handout" ) out.push("handout.src", "handout.caption");
-    else if ( FX.has(key) ) out.push(`${key}.mode`, `${key}.src`);
+    else if ( FX.has(key) ) out.push(`${key}.mode`, `${key}.src`, ...((key === "sound") ? ["sound.volume"] : []));
     else out.push(key);
   }
   // A zone carries its 0.16.0 effect area untouched (read once by the data migration).
@@ -190,8 +191,11 @@ function lastsAsOthers(before, after) {
   const chosen = fx => (fx.mode === "pick") && !!fx.src, fresh = key => chosen(after[key]) && ((before[key].src !== after[key].src) || !chosen(before[key]));
   const loops = new Set(Object.entries(files).filter(([key, fx]) => chosen(fx) && !(FX.has(key) && fresh(key))).map(([, fx]) => fx.loop === true));
   if ( loops.size !== 1 ) return {};
-  const [loop] = loops;
-  return Object.fromEntries([...FX].filter(key => fresh(key) && ((after[key].loop === true) !== loop)).map(key => [`${key}.loop`, loop]));
+  const [loop] = loops, out = Object.fromEntries([...FX].filter(key => fresh(key) && ((after[key].loop === true) !== loop)).map(key => [`${key}.loop`, loop]));
+  // TRP-225: a sound that begins to go on has the silence of the other one, or the usual one.
+  const pause = chosen(files.trapSound) ? files.trapSound.pause : PAUSE;
+  if ( out["sound.loop"] && pause && !after.sound.pause ) out["sound.pause"] = pause;
+  return out;
 }
 
 /**
@@ -243,6 +247,7 @@ const UUIDS = new Set(["actor", "triggerRegion", "source.uuid", "effectRegion"])
  * refused (the draft is returned as is).
  */
 export function setDraftValue(draft, path, value) {
+  if ( path === "sound.volume" ) return { ...draft, sound: normalizeFx({ ...draft.sound, volume: Number(value) / 100 }) };   // TRP-227: absent from one never touched
   if ( (path === "kind") || (path === "variant") || (getPath(draft, path) === undefined && !UUIDS.has(path)) ) return draft;
   let v = value;
   if ( (path === "disarmDc") && ((value === "") || (value === null)) ) v = null;   // TRP-176
