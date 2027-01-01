@@ -17,7 +17,7 @@ le piège part, sur qui, et comment les personnages le trouvent et le désamorce
 | **Source** | D'où frappe-t-il ? | Les orifices dans le mur, la statue qui crache le feu. |
 
 - Les trois peuvent être au même endroit (une fosse cachée : la créature marche dessus et tombe dedans) ou à des endroits différents.
-- Pour un piège posé sur la scène, la source est **le token du piège** : le token dans le mur, le déclencheur sur la dalle.
+- Pour un piège posé sur la scène, la source est **le jeton du piège** : le jeton dans le mur, le déclencheur sur la dalle.
 - Pour un coffre ou une porte, une source à part (les orifices dans le mur) peut **se trouver séparément**, avec son propre DD.
 
 ## L'acteur piège et son activité
@@ -51,9 +51,9 @@ prend la tranche du plus haut personnage de la scène (sans personnage : le plus
 
 Deux gestes, et rien d'autre : **glisser un acteur piège sur la scène**, ou passer par **une porte ou un coffre**.
 
-### 1. Sur la scène : un token piège
+### 1. Sur la scène : un jeton piège
 
-Glissez un acteur piège **sur la scène**, à l'endroit du piège. **Le token posé est le piège**, en un seul objet :
+Glissez un acteur piège **sur la scène**, à l'endroit du piège. **Le jeton posé est le piège**, en un seul objet :
 
 - il est **caché aux joueurs** et **verrouillé** sur place ; **« Déverrouiller (pour le déplacer) »**, dans son menu, permet de le bouger ;
 - il part quand une créature **entre dans ses cases** ;
@@ -65,33 +65,33 @@ Glissez un acteur piège **sur la scène**, à l'endroit du piège. **Le token p
   subit pas) ;
 - il se montre aux joueurs une fois repéré ou déclenché.
 
-Pour le régler : clic droit sur le token, **« Réglages du piège »**.
+Pour le régler : clic droit sur le jeton, **« Réglages du piège »**.
 
 **Ailleurs que sur ses cases.** Dans les réglages de base, **« Se déclenche »** et **« Touche »** se règlent chacun de leur côté :
 
 - **« Dans la zone dessinée »** : le piège part, ou frappe, dans une région de la scène ;
 - **Templates** : une forme toute prête en un clic (carré, croix, ligne, couloir, cône… et **« Une seule dalle »** pour le déclencheur) ;
-  **« Tourner »** l'oriente, ou fait passer la dalle d'une case à l'autre autour du token ;
+  **« Tourner »** l'oriente, ou fait passer la dalle d'une case à l'autre autour du jeton ;
 - **« Dessiner la région »**, puis **« Modifier la région »** : le tracé à la main, avec les outils de la scène. **« Terminé »**, dans le
   bandeau, ramène à la fenêtre ;
-- **« Grouper »** : le token et ses régions se déplacent ensemble. **« Dégrouper »** : chaque élément bouge seul.
+- **« Grouper »** : le jeton et ses régions se déplacent ensemble. **« Dégrouper »** : chaque élément bouge seul.
 
 ![« Touche », dans les réglages de base : les trois réponses et les templates](images/fr/piege-zones.webp)
 
-**Une attaque qui a sa propre zone** (un cône, une ligne) part du token vers la créature qui le déclenche. **« Orienter le tir… »**, dans le
-menu du piège ou dans sa fenêtre, lui donne une direction fixe : cliquez un point de la scène. Une flèche au bord du token la montre, au MJ
+**Une attaque qui a sa propre zone** (un cône, une ligne) part du jeton vers la créature qui le déclenche. **« Orienter le tir… »**, dans le
+menu du piège ou dans sa fenêtre, lui donne une direction fixe : cliquez un point de la scène. Une flèche au bord du jeton la montre, au MJ
 seulement.
 
 **Copier-coller.** Un piège collé ou dupliqué est un piège neuf : caché, armé, jamais repéré, avec les mêmes réglages. Sur la même scène,
 il reçoit ses propres copies des zones dessinées. Collé sur une autre scène, il n'a plus de zone dessinée : un message le signale, et de
 nouvelles zones se tracent dans ses réglages.
 
-**Régler l'acteur une fois pour toutes** : fenêtre du **token prototype**, onglet **Identité**, section **« DAS · Piège »**, bouton
-**« Piège… »**. Chaque token posé ensuite naît avec ces réglages, puis garde son propre état.
+**Régler l'acteur une fois pour toutes** : fenêtre du **jeton prototype**, onglet **Identité**, section **« DAS · Piège »**, bouton
+**« Piège… »**. Chaque jeton posé ensuite naît avec ces réglages, puis garde son propre état.
 
 ### 2. Un coffre piégé
 
-Glissez un acteur piège **sur le coffre** et répondez **« Piéger ce coffre »** : le coffre porte lui-même le piège, sans token sur la scène,
+Glissez un acteur piège **sur le coffre** et répondez **« Piéger ce coffre »** : le coffre porte lui-même le piège, sans jeton sur la scène,
 et ses réglages s'ouvrent (**« Annuler »** le laisse sans piège). Le clic droit sur le coffre propose la même chose, comme le bouton
 **« Piège… »** des réglages du conteneur.
 
@@ -107,7 +107,7 @@ aussi une section **« DAS · Porte piégée »**, avec le bouton **« Piège…
 
 - Le piège part quand la porte **s'ouvre** (clic sur la porte, ou « Ouvrir » / « Forcer » du menu du moteur), et / ou au **crochetage raté**
   de la serrure DAS · Core.
-- Sans zone d'effet, il touche la créature qui ouvre (le token le plus proche de la porte).
+- Sans zone d'effet, il touche la créature qui ouvre (le jeton le plus proche de la porte).
 - Repérée, la porte est tracée en rouge le long du mur.
 
 ![Un acteur piège glissé sur une porte : la question posée au MJ](images/fr/porte-piegee.webp)
@@ -115,7 +115,7 @@ aussi une section **« DAS · Porte piégée »**, avec le bouton **« Piège…
 ### Les pièges en zone des versions précédentes
 
 Les régions « DAS · Piège » déjà posées fonctionnent comme avant et se règlent dans la même fenêtre, mais ce n'est plus la façon de créer un
-piège. **« Convertir en jeton de piège… »**, dans leur menu, en fait un token avec les mêmes réglages ; **« Revenir au piège en zone… »**
+piège. **« Convertir en jeton de piège… »**, dans leur menu, en fait un jeton avec les mêmes réglages ; **« Revenir au piège en zone… »**
 reste possible ensuite.
 
 ## Les réglages d'un piège
@@ -133,9 +133,9 @@ Une seule fenêtre pour tous les pièges, en deux onglets.
 | **DD pour le désamorcer** | Le test d'outils de voleur. Vide : réussite assurée. |
 | **Se réarme** | **Jamais**, **Quand le MJ le réarme** ou **Tout seul, après un délai** (en minutes de temps du monde). |
 | **Agit à chaque round** | En combat, le piège a sa ligne dans le suivi, à l'initiative choisie, et frappe à son tour les créatures de sa zone, jusqu'à son désamorçage, sa destruction ou la fin du combat. Caché, sa ligne n'est visible que du MJ. |
-| **Destructible** | Token piège seulement. Une fois repéré, il peut être attaqué et subit les dégâts de zone ; à 0 point de vie, il est détruit et ne part plus. Un piège simple a une CA de 15 et 10 points de vie au départ ; les autres gardent ceux de leur fiche. |
+| **Destructible** | Jeton piège seulement. Une fois repéré, il peut être attaqué et subit les dégâts de zone ; à 0 point de vie, il est détruit et ne part plus. Un piège simple a une CA de 15 et 10 points de vie au départ ; les autres gardent ceux de leur fiche. |
 | **Se déclenche**, **Touche** | Où il part et qui il frappe (voir plus haut). |
-| **Son** | Un son au déclenchement, entendu de tous. |
+| **Son** | Un son au déclenchement, entendu de tous ceux qui regardent cette scène, à ce niveau. |
 | **État actuel** | L'état du piège, changé aussitôt, et **« Réarmer le piège »**. |
 
 **Options avancées**
@@ -153,19 +153,19 @@ Une seule fenêtre pour tous les pièges, en deux onglets.
 Les distances de détection sont en pieds, converties toutes seules sur une scène en mètres. **« Exporter »** et **« Importer »** passent les réglages d'un piège
 par un fichier.
 
-> **Destructible et token lié.** Un token lié à son acteur (« Lier les données de l'acteur ») ne peut pas être détruit par les dégâts :
+> **Destructible et jeton lié.** Un jeton lié à son acteur (« Lier les données de l'acteur ») ne peut pas être détruit par les dégâts :
 > ses points de vie sont ceux de l'acteur. Les pièges glissés sur la scène ne sont jamais liés.
 
 ## Trouver un piège
 
 - **En passant** (Perception passive) : un personnage qui arrive à la **distance passive**, **en ligne de vue**, trouve la partie cachée si
-  sa valeur passive atteint le DD. Toute la table voit une carte « X remarque quelque chose », un texte au-dessus du token et entend un
+  sa valeur passive atteint le DD. Toute la table voit une carte « X remarque quelque chose », un texte au-dessus du jeton et entend un
   son ; le détail est chuchoté au joueur.
-- **En cherchant** : clic droit sur son propre token → **« Fouiller les environs »**. Hors combat, la fouille dure **10 s** (une jauge
-  au-dessus du token, vue de tous ; bouger l'interrompt), puis le MJ lance les dés en secret. **Il y a toujours un jet, même s'il n'y a
+- **En cherchant** : clic droit sur son propre jeton → **« Fouiller les environs »**. Hors combat, la fouille dure **10 s** (une jauge
+  au-dessus du jeton, vue de tous ; bouger l'interrompt), puis le MJ lance les dés en secret. **Il y a toujours un jet, même s'il n'y a
   rien à trouver** : les joueurs ne peuvent pas deviner. En combat, elle coûte l'action. Un délai d'une minute sépare deux fouilles d'un
   même personnage.
-- **Repéré** : le token du piège apparaît, et les joueurs voient **un seul contour rouge** autour de toutes les cases à éviter, en permanence
+- **Repéré** : le jeton du piège apparaît, et les joueurs voient **un seul contour rouge** autour de toutes les cases à éviter, en permanence
   (même en combat). Le MJ, lui, garde une couleur par partie (déclencheur en rouge, zone d'effet en orange). Le chemin du moteur **évite**
   un déclencheur repéré. Un piège repéré n'est dessiné que s'il est en vue du joueur.
 
@@ -174,14 +174,14 @@ par un fichier.
 
 ## Désamorcer
 
-- Clic droit sur le piège repéré (son token, sa case, le coffre, la porte) → **« Désamorcer le piège »**. Le personnage s'en approche
+- Clic droit sur le piège repéré (son jeton, sa case, le coffre, la porte) → **« Désamorcer le piège »**. Le personnage s'en approche
   d'abord s'il est trop loin.
-- Le joueur confirme, puis le désamorçage dure **5 s** (jauge au-dessus du token, bruit d'outils ; bouger l'interrompt), puis son test
+- Le joueur confirme, puis le désamorçage dure **5 s** (jauge au-dessus du jeton, bruit d'outils ; bouger l'interrompt), puis son test
   d'outils de voleur (ou d'Arcanes) est lancé.
 - Le résultat attend la fin des dés 3D : réussi, raté, ou **déclenché** si l'échec fait partir le piège. Toute la table le voit (carte,
-  texte au-dessus du token) et l'entend.
+  texte au-dessus du jeton) et l'entend.
 
-![La jauge de désamorçage au-dessus du token](images/fr/desamorcage.webp)
+![La jauge de désamorçage au-dessus du jeton](images/fr/desamorcage.webp)
 
 ## Quand il part
 
@@ -202,7 +202,7 @@ vrai nom du piège s'ils l'avaient déjà repéré, le jet demandé et les dég�
 
 ## Le menu du MJ
 
-Clic droit (MJ) sur un piège — son token, sa case, sa porte, son coffre — même caché :
+Clic droit (MJ) sur un piège — son jeton, sa case, sa porte, son coffre — même caché :
 
 - **Déclencher le piège** — le faire partir à la main ;
 - **Réarmer le piège** — armé, plus désamorcé, réparé, de nouveau caché ;
@@ -215,16 +215,16 @@ Clic droit (MJ) sur un piège — son token, sa case, sa porte, son coffre — m
 - **Réglages du piège** ;
 - **Supprimer le piège** — un message privé permet de le restaurer pendant 10 minutes.
 
-Détruire, verrouiller et orienter ne concernent que les tokens pièges.
+Détruire, verrouiller et orienter ne concernent que les jetons pièges.
 
-Un **token piège** a un seul état à la fois, avec son icône : caché, repéré, déclenché, désamorcé, détruit ou hors jeu. L'état se change
-dans ce menu, dans les états du HUD du token ou dans les réglages de base de sa fenêtre. Côté MJ, des bandes barrent un piège hors jeu, un œil
+Un **jeton piège** a un seul état à la fois, avec son icône : caché, repéré, déclenché, désamorcé, détruit ou hors jeu. L'état se change
+dans ce menu, dans les états du HUD du jeton ou dans les réglages de base de sa fenêtre. Côté MJ, des bandes barrent un piège hors jeu, un œil
 fermé accompagne l'icône d'un piège désamorcé sans avoir été vu, et une image barrée signale « Aucune image pour les joueurs ». Un piège destructible
 abîmé se fissure sous les yeux de tous ; ses points de vie restants ne s'affichent que pour le MJ.
 
 ## Bon à savoir
 
-- Un piège ne part qu'avec un **personnage** : le MJ qui ouvre un coffre sans token sélectionné ne déclenche rien.
+- Un piège ne part qu'avec un **personnage** : le MJ qui ouvre un coffre sans jeton sélectionné ne déclenche rien.
 - Le réarmement « après un délai » compte en **temps du monde** : il faut une horloge qui tourne (un module de calendrier, ou l'horloge
   en temps réel de DAS · Core).
-- Les tokens pièges se dessinent à 80 % de leur case (réglage « Taille des objets posés ») ; le déclencheur, lui, couvre les cases entières.
+- Les jetons pièges se dessinent à 80 % de leur case (réglage « Taille des objets posés ») ; le déclencheur, lui, couvre les cases entières.

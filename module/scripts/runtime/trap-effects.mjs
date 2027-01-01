@@ -4,7 +4,8 @@
  * what to play and where; whoever views that scene, on that level, plays it. Nothing is written.
  *
  * In a zone the visual covers it and is cut to its shape; without one, it is played on each creature struck. A player sees it only where
- * they see the scene. Only a file the GM chose is played: « Default » stays DAS · Animations' business, which listens to the same hook.
+ * they see the scene, and never on a creature they do not see: it would tell where it is. Two clients hear the sound whatever they view: the
+ * GM's who resolves the trap, and one whose canvas is switched off. Only a file the GM chose is played: « Default » stays DAS · Animations' business, which listens to the same hook.
  */
 import { MODULE_ID, log } from "../shared.mjs";
 import { route } from "./router.mjs";
@@ -28,7 +29,8 @@ export const trapSoundsHeard = () => [...heard];
 /*  At the GM who resolves it: what, and where  */
 /* -------------------------------------------- */
 
-const levelsOf = doc => (doc?.level ? [doc.level] : doc?.levels?.size ? [...doc.levels] : null);
+/** The levels a token, a region or a wall is on; null: all of them. */
+const levelsOf = doc => { const levels = doc?.level ? [doc.level] : [...(doc?._source?.levels ?? [])]; return levels.length ? levels : null; };
 
 const onToken = token => ({ box: around(tokenBox(token)), levels: levelsOf(token), elevation: token.elevation ?? 0 });
 
@@ -43,15 +45,15 @@ function inRegion(region, from, standing) {
 }
 
 /** What each client is told; null: no file chosen. */
-function toPlay({ token, region, source, effectRegion, attackRegion, targets, ...choices }) {
-  const files = effectFiles(choices), scene = (token ?? region ?? source ?? targets[0])?.parent ?? null, visuals = [];
+function toPlay({ token, region, wall, source, effectRegion, attackRegion, targets, ...choices }) {
+  const files = effectFiles(choices), trap = token ?? region ?? wall ?? source ?? null, visuals = [];
   const sounds = [...new Set([token && files.trap.sound, files.zone.sound].filter(Boolean))];
   if ( token && files.trap.visual ) visuals.push({ src: files.trap.visual, ...onToken(token), gmOnly: choices.noImage });
   if ( files.zone.visual ) {
     const zone = effectRegion ?? attackRegion, from = token ? tokenBox(token) : null;
-    for ( const place of (zone ? [inRegion(zone, from, [token, ...targets].filter(Boolean))] : targets.map(onToken)) ) visuals.push({ src: files.zone.visual, ...place });
+    for ( const place of (zone ? [inRegion(zone, from, [token, ...targets].filter(Boolean))] : targets.map(t => ({ ...onToken(t), creature: t.id }))) ) visuals.push({ src: files.zone.visual, ...place });
   }
-  return (sounds.length || visuals.length) ? { scene: scene?.id ?? null, levels: levelsOf(token ?? region ?? source), sounds, visuals } : null;
+  return (sounds.length || visuals.length) ? { scene: (trap ?? targets[0])?.parent?.id ?? null, levels: levelsOf(trap), sounds, visuals } : null;
 }
 
 function onTrapFired(payload) {
@@ -59,7 +61,7 @@ function onTrapFired(payload) {
   if ( !what ) return;
   log.info(`trap effects: ${[...what.visuals.map(v => v.src), ...what.sounds].join(", ")}`);
   for ( const user of game.users.filter(u => u.active) ) {
-    if ( user.isSelf ) play(what);
+    if ( user.isSelf ) play(what, { mine: true });
     else user.query(QUERY, what, { timeout: 5000 }).catch(err => log.warn(`trap effects, ${user.name}:`, err.message));
   }
 }
@@ -71,8 +73,10 @@ function onTrapFired(payload) {
 const onLevel = levels => !levels || !canvas.level || levels.includes(canvas.level.id);
 
 /** Does this player see any of this place? One point in each square of it. */
-function seen({ box: { x, y, width, height }, clip }) {
-  if ( game.user.isGM || !canvas.visibility?.tokenVision ) return true;
+function seen({ box: { x, y, width, height }, clip, creature }) {
+  if ( game.user.isGM ) return true;
+  if ( creature ) return canvas.tokens.get(creature)?.visible === true;   // hidden by the GM, Invisible, out of sight
+  if ( !canvas.visibility?.tokenVision ) return true;
   const step = canvas.grid.size, outlines = clip?.map(({ points }) => new PIXI.Polygon(points));
   const inside = (px, py) => !outlines || !!(outlines.filter(o => o.contains(px, py)).length % 2);
   for ( let py = y + (Math.min(step, height) / 2); py < y + height; py += step ) for ( let px = x + (Math.min(step, width) / 2); px < x + width; px += step ) {
@@ -81,18 +85,19 @@ function seen({ box: { x, y, width, height }, clip }) {
   return false;
 }
 
-function play({ scene, levels, sounds=[], visuals=[] }={}) {
-  if ( !canvas?.ready || (scene && (canvas.scene?.id !== scene)) ) return false;
-  if ( onLevel(levels) ) for ( const src of sounds ) {
+/** `mine`: this GM resolves the trap. */
+function play({ scene, levels, sounds=[], visuals=[] }={}, { mine=false }={}) {
+  const there = !!canvas?.ready && (!scene || (canvas.scene?.id === scene));
+  if ( mine || game.settings.get("core", "noCanvas") || (there && onLevel(levels)) ) for ( const src of sounds ) {
     heard.splice(0, heard.length - 9);
     heard.push(src);
     Promise.resolve(foundry.audio.AudioHelper.play({ src, volume: VOLUME, loop: false }, false)).catch(err => log.warn(`trap sound ${src}:`, err?.message ?? err));
   }
-  for ( const { src, gmOnly, ...place } of visuals ) {
+  if ( there ) for ( const { src, gmOnly, ...place } of visuals ) {
     if ( (gmOnly && !game.user.isGM) || !onLevel(place.levels) || !seen(place) ) continue;
     show(src, place).catch(err => log.warn(`trap effect ${src}:`, err?.message ?? err));
   }
-  return true;
+  return there;
 }
 
 /** The visual on its place, among the tokens and above them, cut to the zone's shape. */
@@ -117,7 +122,7 @@ function drawn(texture, place) {
     mask.endFill();
   }
   box.eventMode = "none";
-  box.elevation = place.elevation;
+  box.elevation = Math.max(place.elevation, canvas.level?.elevation?.bottom ?? -Infinity);   // never under the floor of the level shown
   box.sortLayer = canvas.primary.constructor.SORT_LAYERS.TOKENS + 1;
   return canvas.primary.addChild(box);
 }
@@ -127,7 +132,8 @@ const fade = (box, to) => foundry.canvas.animation.CanvasAnimation.animate([{ pa
 async function show(src, place) {
   const scene = canvas.scene, media = await trapMedia(src, { loop: false });
   if ( !canvas.ready || (canvas.scene !== scene) ) return dropMedia(media);
-  const mine = { src, place, media, box: drawn(media.texture, place) };
+  const mine = { src, place, media, box: null };
+  try { mine.box = drawn(media.texture, place); } catch(err) { dropMedia(media); throw err; }
   shown.add(mine);
   const { video } = media;
   if ( video ) {

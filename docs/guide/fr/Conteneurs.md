@@ -40,14 +40,14 @@ La tuile et la région restent liées : supprimer l'une supprime l'autre.
 
 ![Le bouton du HUD de tuile et la fenêtre « Tuile → zone DAS »](images/fr/tuile-vers-zone.webp)
 
-### 3. Convertir un token Groupe
+### 3. Convertir un jeton Groupe
 
-Vous avez déjà un acteur **Groupe** rempli (le butin d'un repaire, un sac de campement), posé en token sur la carte ? Clic droit sur
-le token (MJ) → **« Convertir en conteneur »**.
+Vous avez déjà un acteur **Groupe** rempli (le butin d'un repaire, un sac de campement), posé en jeton sur la carte ? Clic droit sur
+le jeton (MJ) → **« Convertir en conteneur »**.
 
-- Une tuile prend la place du token, **avec le même visuel** (image, échelle, miroir, teinte, opacité) et sa taille en cases.
+- Une tuile prend la place du jeton, **avec le même visuel** (image, échelle, miroir, teinte, opacité) et sa taille en cases.
 - Le coffre reçoit une **copie** des objets du groupe (rangés dans les mêmes sacs) et de son argent. Rien n'est tiré en plus.
-- Le token disparaît ; **l'acteur Groupe du monde reste**, vous pouvez le réutiliser.
+- Le jeton disparaît ; **l'acteur Groupe du monde reste**, vous pouvez le réutiliser.
 
 ### 4. Dessiner la région à la main
 
@@ -118,7 +118,7 @@ piégé](Pieges#2-un-coffre-piégé).
 - **La fenêtre de fouille** : un clic sur un objet le prend, **« Tout prendre »**, **« Prendre les pièces »**. Les pièces et
   les objets vont au personnage sélectionné.
 - **Serrure** : la fenêtre propose « Ouvrir avec (la clé) » si le personnage l'a, « Crocheter (DD …) » s'il a des outils de voleur. Le
-  joueur lance lui-même son test ; le résultat arrive après les dés 3D, avec une carte dans le chat, un texte au-dessus du token et le
+  joueur lance lui-même son test ; le résultat arrive après les dés 3D, avec une carte dans le chat, un texte au-dessus du jeton et le
   son de la serrure, pour toute la table.
 - **Portée** : 5 ft par défaut (réglage « Portée de fouille »), de bord à bord. Le MJ n'a pas de limite de portée.
 - **Ranger quelque chose** (une cachette, un coffre-fort — fermé tant que le MJ ne l'autorise pas, réglage « Dépôt des joueurs dans

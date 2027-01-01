@@ -2298,7 +2298,7 @@
           "pickSound": "Choose a file…"
         },
         "AnimationHint": "Automatic: DAS · Animations plays this trap's animation when it goes off, if it is active.",
-        "SoundHint": "By default, Loot & Trade plays no sound when the trap goes off. « Choose a file… »: that sound is played, heard by everyone.",
+        "SoundHint": "By default, Loot & Trade plays no sound when the trap goes off. « Choose a file… »: that sound is played, heard by everyone viewing that scene, on that level.",
         "HearNone": "No sound chosen for this trap.",
         "AnimationsActive": "DAS · Animations is active: it still plays its own sound when the trap goes off. A sound chosen here is heard on top of it."
       },
@@ -2827,7 +2827,7 @@
       "DisarmHintArcana": "Arcana check (a magical hazard; set in the advanced options).",
       "ResetHint": "The hazard is active again and no longer disarmed. Written at once.",
       "OutOfPlayHint": "The hazard disappears for players and strikes nobody. Written at once. Untick to put it back in play.",
-      "SoundHint": "By default, Loot & Trade plays no sound of this hazard's own when it strikes. « Choose a file… »: that sound is played, heard by everyone.",
+      "SoundHint": "By default, Loot & Trade plays no sound of this hazard's own when it strikes. « Choose a file… »: that sound is played, heard by everyone viewing that scene, on that level.",
       "AnimationsActive": "DAS · Animations is active: it still plays its own sound when the hazard strikes. A sound chosen here is heard on top of it.",
       "AreaHint": "One click shapes the hazard's area, from the square it started on. Nothing is written before « Save ».",
       "ConditionOnly": "Leave it empty if the hazard only gives a condition.",

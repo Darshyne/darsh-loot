@@ -2298,7 +2298,7 @@
           "pickSound": "Choisir un fichier…"
         },
         "AnimationHint": "Automatique : DAS · Animations joue l'animation de ce piège quand il se déclenche, si ce module est actif.",
-        "SoundHint": "Par défaut, Butin et commerce ne joue aucun son quand le piège se déclenche. « Choisir un fichier… » : ce son est joué, entendu de tous.",
+        "SoundHint": "Par défaut, Butin et commerce ne joue aucun son quand le piège se déclenche. « Choisir un fichier… » : ce son est joué pour tous ceux qui regardent cette scène, à ce niveau.",
         "HearNone": "Aucun son choisi pour ce piège.",
         "AnimationsActive": "DAS · Animations est actif : il joue encore son propre son quand le piège se déclenche. Un son choisi ici s'entend en plus du sien."
       },
@@ -2827,7 +2827,7 @@
       "DisarmHintArcana": "Test d'Arcanes (danger magique ; réglé dans les options avancées).",
       "ResetHint": "Le danger est de nouveau actif et n'est plus désamorcé. Appliqué immédiatement.",
       "OutOfPlayHint": "Le danger disparaît pour les joueurs et ne touche plus personne. Appliqué immédiatement. Décocher remet le danger en jeu.",
-      "SoundHint": "Par défaut, Butin et commerce ne joue aucun son propre à ce danger quand il frappe. « Choisir un fichier… » : ce son est joué, entendu de tous.",
+      "SoundHint": "Par défaut, Butin et commerce ne joue aucun son propre à ce danger quand il frappe. « Choisir un fichier… » : ce son est joué pour tous ceux qui regardent cette scène, à ce niveau.",
       "AnimationsActive": "DAS · Animations est actif : il joue encore son propre son quand le danger frappe. Un son choisi ici s'entend en plus du sien.",
       "AreaHint": "Un clic donne sa forme à la zone du danger, à partir de sa case de départ. Rien n'est écrit avant « Enregistrer ».",
       "ConditionOnly": "À laisser vide si le danger ne donne qu'un état.",

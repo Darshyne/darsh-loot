@@ -125,7 +125,7 @@ One window for every trap, in two tabs.
 | **Acts each round** | In combat, the trap has its own line in the tracker, at the initiative you choose, and strikes the creatures in its area on its turn, until it is disarmed, destroyed or the combat ends. While it is hidden, only the GM sees that line. |
 | **Destructible** | Trap tokens only. Once spotted, it can be attacked and takes area damage; at 0 Hit Points it is destroyed and no longer goes off. A simple trap starts with AC 15 and 10 HP; the others keep those of their sheet. |
 | **Goes off**, **Hits** | Where it goes off and whom it strikes (see above). |
-| **Sound** | A sound when it goes off, heard by everyone. |
+| **Sound** | A sound when it goes off, heard by everyone viewing that scene, on that level. |
 | **State right now** | The trap's state, changed at once, and **"Rearm the trap"**. |
 
 **Advanced options**
