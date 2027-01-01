@@ -52,7 +52,8 @@ import { releaseEntries, requestRelease } from "./trap-release.mjs";
 import { startRun, trapPlaying, givePass, usePass, holdsClosed } from "./trap-playing.mjs";
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { trapTargets } from "../adapter/trap-targets.mjs";
-import { combatOn } from "../adapter/trap-rounds.mjs";
+import { combatOn, lineIdOf } from "../adapter/trap-rounds.mjs";
+import { showStrike } from "./trap-images.mjs";
 import { actorChecks } from "../adapter/trap-source.mjs";
 import { actsEachRound } from "../core/trap-rounds.mjs";
 import { engineUsageConfig, engineGivenTargetsMessage, engineMenuTips, setEngineAvoid,
@@ -109,19 +110,22 @@ export async function fireTrap(target, triggerer=null, { gm=false, entered=false
   if ( isHazard(h.trap) ) return hazardStrike(h, triggerer, { gm, favour: choice?.favour ?? null });   // Lot 3d: no pause, no combat, only the creature (TRP-55)
   const done = startRun(h.uuid);
   if ( !done ) return false;
+  let over = null;
   try {
     haltScene(h.scene);
     // TRP-159: in a running combat, one that acts each round stays armed whatever its rearm.
     const stays = actsEachRound(h) && !!combatOn(h.scene);
-    await h.update({ ...(stays ? {} : firedUpdate(h.trap, game.time.worldTime)), "hidden.found": true, "source.hidden.found": true });
+    await h.update({ ...(stays ? { struck: lineIdOf(h) } : firedUpdate(h.trap, game.time.worldTime)), "hidden.found": true, "source.hidden.found": true });
     if ( h.kind === "container" ) closeLid(h.uuid);   // TRP-113
     givePass(h, triggerer);
+    if ( !stays ) over = showStrike(h);   // TRP-211
     onFired?.();
     return await resolveTrap(h, triggerer, { ...choice, gm, entered });
   } catch(err) {
     log.warn("trap:", err.message);
     return false;
   } finally {
+    over?.();
     done();
   }
 }

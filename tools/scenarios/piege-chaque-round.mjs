@@ -11,7 +11,7 @@
  *
  * On the bench: `npm run banc:passe -- --banc auto --module darsh-loot "<worktree>" "<this file's full path>"`.
  */
-const NAME = "DAS whirling blades";
+const NAME = "DAS whirling blades", SPRUNG = "icons/environment/traps/saw-steel.webp";
 const TOOLS = `
   const wait = ms => new Promise(r => setTimeout(r, ms));
   const until = async (test, ms=8000) => { const end = Date.now() + ms; while ( Date.now() < end ) { const r = await test(); if ( r ) return r; await wait(100); } return null; };
@@ -25,8 +25,10 @@ const TOOLS = `
   // Everything on this screen that names the trap: the tracker, the strip, a banner, the chat.
   const named = () => [...document.querySelectorAll("body *")].filter(e => !e.children.length && !["SCRIPT", "STYLE"].includes(e.tagName)
     && ((e.textContent + (e.getAttribute("alt") ?? "") + (e.dataset?.tooltip ?? "")).includes(NAME))).map(e => (e.closest("[id]")?.id ?? "") + "/" + e.className);
+  const look = await import("/modules/darsh-loot/scripts/runtime/trap-token-look.mjs");
   const world = () => { const c = combat(); return { hp: hp(), round: c?.round ?? null, now: c?.combatant?.name ?? null, window: !!dialogs().find(a => !globalThis.dasStanding.includes(a.id)),
     lines: c?.turns.filter(t => !t.tokenId).map(t => ({ name: t.name, init: t.initiative, hidden: t.hidden, visible: t.visible })) ?? [], named: named(), messages: game.messages.size,
+    img: c?.turns.find(t => !t.tokenId)?.img ?? null, own: look.trapLookState(trap().object).own,
     armed: trap()?.getFlag("darsh-loot", "trap")?.armed ?? null }; };
   const states = () => import("/modules/darsh-loot/scripts/runtime/trap-token-state.mjs");
   const state = async (token, id) => { const m = await states(); await m.setTrapState(m.tokenTrap(token), id); await wait(700); return world(); };`;
@@ -62,12 +64,12 @@ export default {
       const flags = extra => ({ "darsh-loot": { test: true, trap: { enabled: true, effectOn: "cells", rearm: "never", initiative: 15, armed: true, hidden: { enabled: true, dc: 30, passive: 0 }, ...extra } } });
       const made = await scene.createEmbeddedDocuments("Token", [
         { name: hero.name, actorId: hero.id, actorLink: true, disposition: 1, x: 300, y: 400 },
-        { name: args.NAME, actorId: actor.id, x: 600, y: 400, flags: flags({ eachRound: true }) },
+        { name: args.NAME, actorId: actor.id, x: 600, y: 400, flags: flags({ eachRound: true, images: { sprung: args.SPRUNG } }) },
         { name: "DAS plain trap", actorId: actor.id, x: 1200, y: 800, flags: flags({}) }]);
       await new Promise(r => setTimeout(r, 1500));
       // By name: the documents do not always come back in the order they were asked in.
       const [token, trap, plain] = [hero.name, args.NAME, "DAS plain trap"].map(name => made.find(t => t.name === name));
-      return { order: made.map(t => t.name), previous, paused, scene: scene.id, hero: hero.id, token: token.id, trap: trap.id, plain: plain.id };`, args: { DART, NAME }, waitMs: 30000 }))?.result);
+      return { order: made.map(t => t.name), previous, paused, scene: scene.id, hero: hero.id, token: token.id, trap: trap.id, plain: plain.id };`, args: { DART, NAME, SPRUNG }, waitMs: 30000 }))?.result);
     if ( s.missing ) { ctx.log("no player connected: not applicable"); return; }
     if ( !ctx.expect(!!s.trap, `the test scene is ready (${show(s)})`) ) return;
     ctx.restore(() => gm(`
@@ -116,6 +118,9 @@ export default {
     ctx.expect((after.hp === 195) && (after.armed === true) && !after.window, `struck at once, still armed, no window (${show(after)})`);
     ctx.expect(one(after, false) && one(walked, false) && walked.lines[0].visible && (walked.named.length > 0), "the same line now shows its name, at the player's too");
 
+    // TRP-211: « gone off » from its first strike until its line leaves the tracker, on the token and on its line.
+    ctx.expect(!nobody.own && (nobody.img !== SPRUNG) && [after, walked].every(w => (w.own === SPRUNG) && (w.img === SPRUNG)), `struck: its « gone off » image, on the scene and in the tracker, both sides (${show([nobody.own, nobody.img, after.img, walked.own])})`);
+
     // 4. Its turn, the walker still there.
     const turn = await gm(`await combat().nextTurn(); await until(() => (combat().round === 3) && (combat().combatant?.name === "DAS trap walker") && (hp() < 195), 10000); await wait(500); return world();`);
     ctx.expect((turn.hp === 190) && (turn.round === 3) && (turn.now === "DAS trap walker") && !turn.window, `at its turn it strikes who stands there, and passes (${show(turn)})`);
@@ -125,7 +130,7 @@ export default {
     const off = await gm(`return state(trap(), "disarmed");`), offPlayer = await player("return world();");
     ctx.expect(!off.lines.length && !offPlayer.lines.length, `disarmed: no line, GM and player (${show([off.lines, offPlayer.lines])})`);
     const again = await gm(`const { resetTrap } = await import("/modules/darsh-loot/scripts/runtime/traps.mjs"); await resetTrap(trap()); await wait(700); return world();`);
-    ctx.expect(again.lines.length === 1, `rearmed in the combat: its line is back (${show(again.lines)})`);
+    ctx.expect((again.lines.length === 1) && !again.own && (again.img !== SPRUNG), `rearmed in the combat: its line is back, with its own image (${show(again.lines)})`);
     const removed = await gm(`return state(trap(), "out");`), back = await gm(`return state(trap(), "hidden");`);
     ctx.expect(!removed.lines.length && one(back, true), `out of play: none; hidden again: back, the GM's alone (${show([removed.lines, back.lines])})`);
     const ticked = await gm(`await plain().update({ "flags.darsh-loot.trap.eachRound": true, "flags.darsh-loot.trap.initiative": 3 }); await wait(700); return world();`);
@@ -134,8 +139,8 @@ export default {
     ctx.expect(deleted.lines.length === 1, "its token deleted: its line goes");
 
     // 6. The end, and the next combat.
-    const ended = await gm(`await combat().delete(); await wait(700); return { combat: !!combat(), armed: trap().getFlag("darsh-loot", "trap").armed, hp: hp() };`);
-    ctx.expect(!ended.combat && ended.armed, `the combat over, nothing left, the trap armed (${show(ended)})`);
+    const ended = await gm(`await combat().delete(); await wait(700); return { combat: !!combat(), armed: trap().getFlag("darsh-loot", "trap").armed, own: look.trapLookState(trap().object).own, hp: hp() };`);
+    ctx.expect(!ended.combat && ended.armed && !ended.own, `the combat over, nothing left, the trap armed (${show(ended)})`);
     const first = await gm(START);
     ctx.expect((first.hp === ended.hp - 5) && (first.round === 1) && (first.now === "DAS trap walker") && one(first, false),
       `the next one, the walker on the trap: struck once in round 1, the turn is the walker's (${show(first)})`);

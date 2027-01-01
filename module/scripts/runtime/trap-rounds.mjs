@@ -15,12 +15,13 @@ import { perScene } from "./coalesce.mjs";
 import { engineCombatEvents, engineEventKey, EVENT_TURN_HOOK } from "../adapter/engine.mjs";
 import { trapHandle, trapMasked, anyKnown, sceneTrapTokens, isTrapToken } from "../adapter/trapped.mjs";
 import { trapReplacing } from "../adapter/trap-backup.mjs";
-import { combatOn, roundTargets } from "../adapter/trap-rounds.mjs";
+import { combatOn, roundTargets, LINE_KEY as KEY } from "../adapter/trap-rounds.mjs";
 import { actsEachRound, hasLine, lineOf, linePlan, someoneElse } from "../core/trap-rounds.mjs";
+import { stillImage } from "./trap-images.mjs";
+import { tokenState } from "./trap-token-state.mjs";
 import { armedNow, fireTrap, resolveTrap } from "./traps.mjs";
 
 const isActiveGM = () => game.users.activeGM?.isSelf === true;
-const KEY = `${MODULE_ID}.trap:`;
 /** The trap of a line, by uuid; null for any other combatant. */
 const trapOf = combatant => { const key = engineEventKey(combatant); return key?.startsWith(KEY) ? key.slice(KEY.length) : null; };
 
@@ -33,7 +34,7 @@ const retimed = new Set();
 
 const active = h => hasLine(h, { masked: trapMasked(h), armed: armedNow(h) });
 
-const wantedLine = h => lineOf({ uuid: h.uuid, name: h.name || loc("PointTargets.Trap"), img: h.token.texture?.src ?? null,
+const wantedLine = h => lineOf({ uuid: h.uuid, name: h.name || loc("PointTargets.Trap"), img: stillImage(h, tokenState(h)),
   initiative: h.trap.initiative, known: anyKnown(h), noImage: h.trap.noImage });
 
 /** The lines of this scene's trap tokens in a combat. */

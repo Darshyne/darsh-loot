@@ -2,6 +2,8 @@
  * TRP-159, read on the scene: the running combat of a scene, and whom a trap that acts each round strikes at its turn. The rules of the
  * line are pure (core/trap-rounds.mjs).
  */
+import { MODULE_ID } from "../shared.mjs";
+import { engineEventKey } from "./engine.mjs";
 import { strikesWithArea, asksAim } from "../core/trap-attack-area.mjs";
 import { layAttackArea, tokenArea } from "./trap-attack-area.mjs";
 import { trapTargets } from "./trap-targets.mjs";
@@ -14,6 +16,12 @@ export function combatOn(scene) {
     : !!c.combatants?.some(x => x.sceneId === scene.id)));
   return here.find(c => c.active) ?? here[0] ?? null;
 }
+
+/** The key of a trap's line in the tracker, before the trap's uuid. */
+export const LINE_KEY = `${MODULE_ID}.trap:`;
+
+/** The id of this trap's line in the running combat of its scene, or null. */
+export const lineIdOf = h => combatOn(h.scene)?.combatants.find(c => engineEventKey(c) === LINE_KEY + h.uuid)?.id ?? null;
 
 const alive = token => !token.actor?.statuses?.has("dead");
 

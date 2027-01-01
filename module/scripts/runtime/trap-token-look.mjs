@@ -5,6 +5,8 @@
  * disposition from the players; the icon here is therefore the module's own, and for a state only the GM may know a player's client
  * makes none. « No image for the players »: neither token nor icon on their side, the squares to avoid remain (runtime/highlight.mjs).
  *
+ * TRP-210: a state with an image of its own shows it as it is, neither greyed nor cracked (runtime/trap-images.mjs); its icon stays.
+ *
  * The core sets the mesh's tint and opacity again at each refresh (client/canvas/placeables/token.mjs `_refreshMesh`, `_refreshState`,
  * `_refreshVisibility`); its `refreshToken` hook comes right after.
  */
@@ -12,6 +14,7 @@ import { STACK_BADGE_HOOK } from "../adapter/engine.mjs";
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { tokenTrap, tokenState, stateIcon, stateLabel } from "./trap-token-state.mjs";
+import { drawTrapImage, dropTrapImage, stateImage, trapImageShown, registerTrapImages } from "./trap-images.mjs";
 import { gmMarks } from "../core/trap-token-state.mjs";
 import { damageOf } from "../core/trap-body.mjs";
 
@@ -72,7 +75,7 @@ async function iconTexture(src) {
 /** The cracks or the stripes, and the icons (white on a dark disc; the state's top right: the core's own status icons start top left). */
 async function drawBadge(token, state, look, marks, damage) {
   const { width, height } = token.document.getSize();
-  const size = Math.min(Math.max(24 * canvas.dimensions.uiScale, Math.min(width, height) * 0.3), Math.min(width, height));
+  const size = Math.min(Math.max(24 * canvas.dimensions.uiScale, Math.min(width, height) * 0.3), Math.min(width, height) * 0.4);   // on half a square, the image stays readable
   const cracks = look?.cracks ? CRACKS.length : (damage ? DAMAGED_CRACKS : 0);
   const hp = (damage && game.user.isGM) ? loc("TrapToken.HpLeft", damage) : null;
   const key = [state.id, width, height, size, cracks, hp, ...marks].join("|");
@@ -109,14 +112,15 @@ async function drawBadge(token, state, look, marks, damage) {
 function onRefreshToken(token, flags) {
   if ( !(flags.refreshMesh || flags.refreshState || flags.refreshVisibility || flags.refreshSize) || !token.mesh || token.mesh.destroyed ) return;
   const h = tokenTrap(token.document);
-  if ( !h ) return dropBadge(token);
+  if ( !h ) { dropTrapImage(token); return dropBadge(token); }
   const player = !game.user.isGM;
   if ( player && h.trap.noImage ) {
     token.mesh.visible = false;
+    dropTrapImage(token);
     return dropBadge(token);
   }
   const state = tokenState(h);
-  const look = LOOKS[state.id];
+  const look = drawTrapImage(token, stateImage(h, state)) ? null : LOOKS[state.id];
   if ( look ) {
     token.mesh.tint = look.tint;
     token.mesh.alpha = Math.max(token.alpha * token.document.alpha * look.alpha, player ? 0 : Math.min(GM_ALPHA, token.document.alpha));
@@ -159,6 +163,10 @@ export function registerTrapTokenLook() {
   });
   route("updateRegion", "trap token: its look", (region, changes) => { if ( "hidden" in changes ) refreshAll(); });   // out of play by a region
   route("updateWorldTime", "trap token: its look", refreshAll);   // rearmed by its delay
+  // TRP-211: a trap that acts each round has its line no more.
+  for ( const hook of ["deleteCombatant", "deleteCombat"] ) route(hook, "trap token: its look", refreshAll);
+  route("destroyToken", "trap token: its image", dropTrapImage);
+  registerTrapImages();
 }
 
 /** What this client shows of the state of a trap token, for the scenarios: the icon drawn (null: none), its cracks, the Hit Points written, the image, its tint. */
@@ -167,5 +175,5 @@ export function trapLookState(token) {
   const drawn = (badge?.box && !badge.box.destroyed && token.visible) ? badge : null;
   return { icon: drawn?.state ?? null, marks: drawn?.marks ?? [], cracks: drawn?.cracks ?? 0, hp: drawn?.hp ?? null,
     children: token.children.filter(c => c.name === `${MODULE_ID}.trap-state`).length,
-    image: !!token.mesh?.visible, tint: Number(token.mesh?.tint ?? 0xffffff), alpha: token.mesh?.alpha ?? null };
+    image: !!token.mesh?.visible, own: trapImageShown(token), tint: Number(token.mesh?.tint ?? 0xffffff), alpha: token.mesh?.alpha ?? null };
 }
