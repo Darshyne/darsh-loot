@@ -53,7 +53,7 @@ import { startRun, trapPlaying, givePass, usePass, holdsClosed } from "./trap-pl
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { trapTargets } from "../adapter/trap-targets.mjs";
 import { combatOn, lineIdOf } from "../adapter/trap-rounds.mjs";
-import { showStrike } from "./trap-images.mjs";
+import { showStrike, showsGoneOff } from "./trap-images.mjs";
 import { actorChecks } from "../adapter/trap-source.mjs";
 import { actsEachRound } from "../core/trap-rounds.mjs";
 import { engineUsageConfig, engineGivenTargetsMessage, engineMenuTips, setEngineAvoid,
@@ -115,8 +115,8 @@ export async function fireTrap(target, triggerer=null, { gm=false, entered=false
     haltScene(h.scene);
     // TRP-159: in a running combat, one that acts each round stays armed whatever its rearm.
     const stays = actsEachRound(h) && !!combatOn(h.scene);
-    // TRP-211: « it has struck » only serves the image of that state.
-    await h.update({ ...(stays ? (h.trap.images?.sprung ? { struck: lineIdOf(h) } : {}) : firedUpdate(h.trap, game.time.worldTime)), "hidden.found": true, "source.hidden.found": true });
+    // TRP-211: « it has struck » only serves the image of that state, and the effects that go on.
+    await h.update({ ...(stays ? (showsGoneOff(h.trap) ? { struck: lineIdOf(h) } : {}) : firedUpdate(h.trap, game.time.worldTime)), "hidden.found": true, "source.hidden.found": true });
     if ( h.kind === "container" ) closeLid(h.uuid);   // TRP-113
     givePass(h, triggerer);
     if ( !stays ) over = showStrike(h);   // TRP-211

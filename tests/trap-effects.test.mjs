@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { normalizeTrap } from "../module/scripts/core/traps.mjs";
-import { around, effectFiles, layOn, normalizeOnTrap } from "../module/scripts/core/trap-effects.mjs";
+import { around, effectFiles, layOn, loopsAny, normalizeOnTrap } from "../module/scripts/core/trap-effects.mjs";
 
 const pick = src => ({ mode: "pick", src });
 const box = (x, y, width, height) => ({ x, y, width, height });
@@ -62,5 +62,21 @@ describe("TRP-212: how a visual lies on its place", () => {
     expect(layOn({ box: box(0, 0, 300, 100), cut: true }, jet).rotation).toBe(0);
     expect(layOn({ box: box(0, 0, 300, 100), cut: true }, { width: 200, height: 600 }).rotation).toBe(quarter);
     expect(layOn({ box: box(0, 0, 200, 200), cut: true }, jet).rotation).toBe(0);
+  });
+});
+
+describe("TRP-212: once, or for as long as the trap has gone off", () => {
+  const on = src => ({ ...pick(src), loop: true });
+  const trap = { animation: on("z.webm"), sound: pick("z.ogg"), onTrap: { animation: pick("t.webm"), sound: on("t.ogg") } };
+  it("tells the ones from the others", () => {
+    expect(effectFiles(trap, { loop: true })).toEqual({ trap: { visual: null, sound: "t.ogg" }, zone: { visual: "z.webm", sound: null } });
+    expect(effectFiles(trap, { loop: false })).toEqual({ trap: { visual: "t.webm", sound: null }, zone: { visual: null, sound: "z.ogg" } });
+  });
+  it("is once for every choice made before, and survives the reading of the settings", () => {
+    expect(loopsAny(normalizeTrap({ sound: pick("a.ogg"), animation: { mode: "pick", src: "a.webm", loop: "yes" } }))).toBe(false);
+    expect(effectFiles(normalizeTrap(trap), { loop: true })).toEqual(effectFiles(trap, { loop: true }));
+  });
+  it("goes on with nothing when no file is chosen", () => {
+    expect([null, {}, { animation: { mode: "auto", src: "", loop: true } }, { sound: { mode: "none", src: "a.ogg", loop: true } }, trap].map(loopsAny)).toEqual([false, false, false, false, true]);
   });
 });

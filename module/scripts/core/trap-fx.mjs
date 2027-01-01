@@ -15,12 +15,12 @@ export const FX_MODES = Object.freeze(["auto", "none", "pick"]);
  * A stored choice read back: an unknown mode is « Automatic », a missing file is empty. Absent (a trap made before lot 4c) =
  * « Automatic »: no migration.
  * @param {object|null|undefined} raw
- * @returns {{ mode: string, src: string }}
+ * @returns {{ mode: string, src: string, loop?: true }}   `loop` (TRP-212): for as long as the trap has gone off; absent, once
  */
 export function normalizeFx(raw) {
   const mode = FX_MODES.includes(raw?.mode) ? raw.mode : "auto";
   const src = (typeof raw?.src === "string") ? raw.src.trim() : "";
-  return { mode, src };
+  return { mode, src, ...((raw?.loop === true) ? { loop: true } : {}) };
 }
 
 /**

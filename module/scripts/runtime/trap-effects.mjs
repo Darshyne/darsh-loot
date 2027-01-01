@@ -9,9 +9,12 @@
  */
 import { MODULE_ID, log } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { around, effectFiles, layOn } from "../core/trap-effects.mjs";
+import { effectFiles } from "../core/trap-effects.mjs";
+import { loopArea } from "../adapter/trap-loop-area.mjs";
 import { tokenBox } from "../adapter/trap-attack-area.mjs";
+import { drawn, inRegion, levelsOf, onLevel, onToken, seen } from "./trap-places.mjs";
 import { dropMedia, trapMedia } from "./trap-media.mjs";
+import { tokenTrap } from "./trap-token-state.mjs";
 
 const QUERY = `${MODULE_ID}.trapEffects`;
 const VOLUME = 0.8;
@@ -29,24 +32,17 @@ export const trapSoundsHeard = () => [...heard];
 /*  At the GM who resolves it: what, and where  */
 /* -------------------------------------------- */
 
-/** The levels a token, a region or a wall is on; null: all of them. */
-const levelsOf = doc => { const levels = doc?.level ? [doc.level] : [...(doc?._source?.levels ?? [])]; return levels.length ? levels : null; };
-
-const onToken = token => ({ box: around(tokenBox(token)), levels: levelsOf(token), elevation: token.elevation ?? 0 });
-
-/** A region as its shape: its outlines, holes included. Shown over its floor, and over whoever stands on it. */
-function inRegion(region, from, standing) {
-  const clip = [], add = node => clip.push({ points: [...node.polygon.points], hole: node.isHole });
-  // An outline, its holes at once (a hole is cut in what was drawn just before it), then what lies inside those.
-  const read = node => { for ( const outline of node.children ) { add(outline); outline.children.forEach(add); outline.children.forEach(read); } };
-  read(region.polygonTree);
-  const { x, y, width, height } = region.bounds, heights = [region.elevation?.bottom, ...standing.map(t => t.elevation)].filter(Number.isFinite);
-  return { box: { x, y, width, height }, clip, from, levels: levelsOf(region), elevation: heights.length ? Math.max(...heights) : 0 };
+/** What is played once. What goes on is each client's business (runtime/trap-loops.mjs): a trap token's alone, and not in a zone nobody can tell in advance. */
+function filesOnce(choices, token) {
+  const all = effectFiles(choices), h = token ? tokenTrap(token) : null;
+  if ( !h ) return all;   // a chest, a door, a zone, a trap token of 0.17
+  const { trap, zone } = effectFiles(choices, { loop: false });
+  return { trap, zone: { ...zone, visual: zone.visual ?? (loopArea(h) ? null : all.zone.visual) } };
 }
 
 /** What each client is told; null: no file chosen. */
 function toPlay({ token, region, wall, source, effectRegion, attackRegion, targets, ...choices }) {
-  const files = effectFiles(choices), trap = token ?? region ?? wall ?? source ?? null, visuals = [];
+  const files = filesOnce(choices, token), trap = token ?? region ?? wall ?? source ?? null, visuals = [];
   const sounds = [...new Set([token && files.trap.sound, files.zone.sound].filter(Boolean))];
   if ( token && files.trap.visual ) visuals.push({ src: files.trap.visual, ...onToken(token), gmOnly: choices.noImage });
   if ( files.zone.visual ) {
@@ -70,21 +66,6 @@ function onTrapFired(payload) {
 /*  On each client                              */
 /* -------------------------------------------- */
 
-const onLevel = levels => !levels || !canvas.level || levels.includes(canvas.level.id);
-
-/** Does this player see any of this place? One point in each square of it. */
-function seen({ box: { x, y, width, height }, clip, creature }) {
-  if ( game.user.isGM ) return true;
-  if ( creature ) return canvas.tokens.get(creature)?.visible === true;   // hidden by the GM, Invisible, out of sight
-  if ( !canvas.visibility?.tokenVision ) return true;
-  const step = canvas.grid.size, outlines = clip?.map(({ points }) => new PIXI.Polygon(points));
-  const inside = (px, py) => !outlines || !!(outlines.filter(o => o.contains(px, py)).length % 2);
-  for ( let py = y + (Math.min(step, height) / 2); py < y + height; py += step ) for ( let px = x + (Math.min(step, width) / 2); px < x + width; px += step ) {
-    if ( inside(px, py) && canvas.visibility.testVisibility({ x: px, y: py }, { tolerance: step / 4 }) ) return true;
-  }
-  return false;
-}
-
 /** `mine`: this GM resolves the trap. */
 function play({ scene, levels, sounds=[], visuals=[] }={}, { mine=false }={}) {
   const there = !!canvas?.ready && (!scene || (canvas.scene?.id === scene));
@@ -98,33 +79,6 @@ function play({ scene, levels, sounds=[], visuals=[] }={}, { mine=false }={}) {
     show(src, place).catch(err => log.warn(`trap effect ${src}:`, err?.message ?? err));
   }
   return there;
-}
-
-/** The visual on its place, among the tokens and above them, cut to the zone's shape. */
-function drawn(texture, place) {
-  const box = new PIXI.Container(), look = layOn(place.clip ? { ...place, cut: true } : place, texture);
-  const sprite = box.addChild(new PIXI.Sprite(texture));
-  sprite.anchor.set(0.5);
-  sprite.width = look.width;
-  sprite.height = look.height;
-  sprite.rotation = look.rotation;
-  box.position.set(look.x, look.y);
-  box.look = { width: look.width, height: look.height, rotation: look.rotation };
-  if ( place.clip ) {
-    const mask = box.mask = box.addChild(new PIXI.Graphics());
-    mask.position.set(-look.x, -look.y);
-    for ( const { points, hole } of place.clip ) {
-      if ( hole ) mask.beginHole();
-      else mask.beginFill(0xffffff);
-      mask.drawPolygon(points);
-      if ( hole ) mask.endHole();
-    }
-    mask.endFill();
-  }
-  box.eventMode = "none";
-  box.elevation = Math.max(place.elevation, canvas.level?.elevation?.bottom ?? -Infinity);   // never under the floor of the level shown
-  box.sortLayer = canvas.primary.constructor.SORT_LAYERS.TOKENS + 1;
-  return canvas.primary.addChild(box);
 }
 
 const fade = (box, to) => foundry.canvas.animation.CanvasAnimation.animate([{ parent: box, attribute: "alpha", to }], { duration: FADE });

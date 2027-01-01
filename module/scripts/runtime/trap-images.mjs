@@ -9,6 +9,7 @@
  */
 import { MODULE_ID, log } from "../shared.mjs";
 import { firstStill, rearmsAtOnce, trapImageOf } from "../core/trap-images.mjs";
+import { loopsAny } from "../core/trap-effects.mjs";
 import { dropMedia, trapMedia } from "./trap-media.mjs";
 
 const STRIKE_QUERY = `${MODULE_ID}.trapStrike`;
@@ -23,8 +24,17 @@ const striking = new Map();       // trap uuid → { since, timer }
 /** The line of a trap that acts each round is there from its first strike until it leaves the tracker (core/traps.mjs `struck`). */
 const inTracker = id => !!id && game.combats.some(c => c.combatants.has(id));
 
+/** Has it struck, though it is armed: one that rearms at once, or that acts each round? */
+const isActive = h => striking.has(h.uuid) || inTracker(h.trap.struck);
+
+/** TRP-211: is this trap « gone off » at this moment? */
+export const isGoneOff = (h, state) => (state.id === "sprung") || ((state.id === "spotted") && isActive(h));
+
+/** Must « it has struck » be told or written for this trap? Only when something shows it. */
+export const showsGoneOff = trap => !!trap.images?.sprung || loopsAny(trap);
+
 /** The image this trap shows in this state, or null: the token's own. */
-export const stateImage = (h, state) => trapImageOf(state.id, h.trap, striking.has(h.uuid) || inTracker(h.trap.struck));
+export const stateImage = (h, state) => trapImageOf(state.id, h.trap, isActive(h));
 
 /** The same for a picture on the page, where a video shows nothing: then the token's own image, or null. */
 export const stillImage = (h, state) => firstStill(stateImage(h, state), h.token.texture?.src);
@@ -81,7 +91,12 @@ export const trapImageShown = token => { const mine = drawn.get(token); return (
 /*  A trap that rearms at once                  */
 /* -------------------------------------------- */
 
+const listeners = [];
+/** Called on this client each time a trap that rearms at once starts striking, and when it is over. */
+export const onStrikeChange = fn => { listeners.push(fn); };
+
 function refreshTrap(uuid) {
+  for ( const fn of listeners ) fn();
   const token = fromUuidSync(uuid, { strict: false })?.object;
   if ( token && !token.destroyed ) token.renderFlags.set(REDRAW);
 }
@@ -107,7 +122,7 @@ function tellStrike(uuid, on) {
 
 /** At the active GM: the trap strikes. Returns what says that it is over; nothing at all is told for a trap whose settings say it. */
 export function showStrike(h) {
-  if ( (h.kind !== "token") || !rearmsAtOnce(h.trap) || !h.trap.images?.sprung ) return () => {};
+  if ( (h.kind !== "token") || !rearmsAtOnce(h.trap) || !showsGoneOff(h.trap) ) return () => {};
   tellStrike(h.uuid, true);
   return () => tellStrike(h.uuid, false);
 }

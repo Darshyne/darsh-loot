@@ -8,11 +8,18 @@ import { lootSoundOf, normalizeFx } from "./trap-fx.mjs";
 /** The choices for the trap itself, read back. */
 export const normalizeOnTrap = raw => ({ animation: normalizeFx(raw?.animation), sound: normalizeFx(raw?.sound) });
 
-/** The files to play: `{ trap: { visual, sound }, zone: { visual, sound } }`, each null unless the GM chose one. */
-export function effectFiles({ animation, sound, onTrap }={}) {
-  const pair = raw => ({ visual: lootSoundOf(raw?.animation), sound: lootSoundOf(raw?.sound) });
+/**
+ * The files to play: `{ trap: { visual, sound }, zone: { visual, sound } }`, each null unless the GM chose one.
+ * `loop`: only those that go on while the trap has gone off (true), or only those played once (false); absent, all.
+ */
+export function effectFiles({ animation, sound, onTrap }={}, { loop=null }={}) {
+  const file = raw => (((loop === null) || ((raw?.loop === true) === loop)) ? lootSoundOf(raw) : null);
+  const pair = raw => ({ visual: file(raw?.animation), sound: file(raw?.sound) });
   return { trap: pair(onTrap), zone: pair({ animation, sound }) };
 }
+
+/** Does anything of this trap go on while it has gone off? */
+export const loopsAny = trap => Object.values(effectFiles(trap ?? {}, { loop: true })).some(({ visual, sound }) => visual || sound);
 
 /** On a token, a visual overflows it a little: flames come out of the trap. */
 export const OVERFLOW = 1.5;
