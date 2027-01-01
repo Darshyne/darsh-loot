@@ -1,7 +1,8 @@
 /**
  * TRP-208, steps « what sets it off » and « whom it hits » of the « Create a trap » window: one shape for each, of those a trap token has
  * (core/trap-layouts.mjs), turned and lengthened; what the actor carries for them (core/trap-definition.mjs); the small grid that shows
- * both. Pure. A shape is `{ id, rotation, length }`; `single` is the token's own squares and `opener` whoever sets it off: no zone.
+ * both. Pure. A shape is `{ id, rotation, length }`; `single` is the token's own squares and `opener` whoever sets it off: no zone;
+ * `kept` is a zone of the trap copied or changed that no card draws (core/trap-creator-source.mjs).
  * The trap is drawn as a token of one square, facing east: the zones are turned on the scene when it is placed (TRP-204).
  */
 import { clampLength, layoutCells, layoutsFor, rotationsFor } from "./trap-layouts.mjs";
@@ -27,6 +28,7 @@ const rotationsOf = id => rotationsFor(id, [0, 1, 2, 3]);
 export function setZone(zones, field, value) {
   const [, part, what] = /^(trigger|hits)(Length|Turn)?$/.exec(field) ?? [];
   if ( !part ) return null;
+  if ( !what && (value === "kept") ) return (zones.kept?.[part] && (zones[part].id !== value)) ? { ...zones, [part]: { id: value, rotation: 0, length: null } } : zones;
   const now = zones[part], layout = shapesFor(part).find(l => l.id === (what ? now.id : value));
   let next = now;
   if ( layout && !what && (value !== now.id) ) next = shapeOf(value);
@@ -43,7 +45,7 @@ export function trapWithZones(trap, zones) {
 }
 
 /** The squares of a part around the token's own, at 0,0. */
-const cellsOf = ({ id, ...options }) => ((id === "opener") ? [] : layoutCells(id, { carrier: "trapToken", ...options }).hit);
+const cellsOf = ({ id, ...options }) => (["opener", "kept"].includes(id) ? [] : layoutCells(id, { carrier: "trapToken", ...options }).hit);
 
 /**
  * The small grid: the token in the middle, as many squares on each side as the zones shown need.

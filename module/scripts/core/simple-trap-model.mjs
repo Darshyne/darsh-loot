@@ -19,7 +19,7 @@ export function nextName(base, names) {
 }
 
 /**
- * A duplicate made with the core's « Duplicate »: a kind of trap of its own (TRP-168). It keeps the flags of the actor it was copied from,
+ * A duplicate made with the core's « Duplicate », or a copy made in the « Create a trap » window (`ownTrap`, TRP-208): a kind of trap of its own (TRP-168). It keeps the flags of the actor it was copied from,
  * which say « the one copy of this compendium trap », « the carrier of this item », « the model »: none of that is true of it.
  */
-export const isDuplicate = actor => String(actor?._stats?.duplicateSource ?? "").startsWith("Actor.");
+export const isDuplicate = actor => String(actor?._stats?.duplicateSource ?? "").startsWith("Actor.") || (actor?.flags?.["darsh-loot"]?.ownTrap === true);

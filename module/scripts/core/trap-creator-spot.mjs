@@ -1,7 +1,7 @@
 /**
  * TRP-208, step « spot it, disarm it » of the « Create a trap » window: is it hidden, with which DCs, and what happens once it has gone off.
  * Pure. The draft holds what is typed, as text: `{ hidden, skill, spotDc, disarmDc, rearm, delay }`; an empty disarm DC is a disarming that
- * always succeeds (TRP-176). Magical traps (Arcana) are set in the trap's own window.
+ * always succeeds (TRP-176). `skills` and `tools` are not asked: a magical trap (Arcana) is made one in the trap's own window, and stays one here.
  */
 
 /** What is offered, in display order. */
@@ -11,18 +11,19 @@ export const REARM_CHOICES = Object.freeze(["never", "gm", "time"]);
 const DELAY_MAX = 99999;
 
 /** The ready-made trap's answers, from what its tokens are born with. */
-export const startSpot = ({ hidden, disarmDc }) => ({ hidden: hidden.enabled, skill: hidden.skill, spotDc: String(hidden.dc), disarmDc: String(disarmDc), rearm: "never", delay: "60" });
+export const startSpot = ({ hidden, disarmDc }) => ({ hidden: hidden.enabled, skill: hidden.skill, spotDc: String(hidden.dc), disarmDc: String(disarmDc), rearm: "never", delay: "60",
+  skills: SPOT_SKILLS, tools: "thief" });
 
 const READ = {
   hidden: value => value === "true",
-  skill: value => (SPOT_SKILLS.includes(value) ? value : undefined),
+  skill: (value, { skills }) => (skills.includes(value) ? value : undefined),
   rearm: value => (REARM_CHOICES.includes(value) ? value : undefined)
 };
 
 /** One field typed or chosen; null when it is none of these, the same answers when it is not one offered. */
 export function setSpot(spot, field, value) {
-  if ( !Object.hasOwn(spot, field) ) return null;
-  const read = READ[field] ? READ[field](String(value)) : String(value ?? "");
+  if ( !Object.hasOwn(spot, field) || ["skills", "tools"].includes(field) ) return null;
+  const read = READ[field] ? READ[field](String(value), spot) : String(value ?? "");
   return ((read === undefined) || (read === spot[field])) ? spot : { ...spot, [field]: read };
 }
 
@@ -44,6 +45,6 @@ export function saySpot(spot, sure) {
   const wrong = spotProblems(spot), missing = { key: "Say.missing", data: {}, sure: false };
   return [
     wrong.includes("spotDc") ? missing : spot.hidden ? { key: "Say.hidden", data: { skill: spot.skill, dc: Number(spot.spotDc) }, sure } : { key: "Say.seen", data: {}, sure },
-    wrong.includes("disarmDc") ? missing : spot.disarmDc.trim() ? { key: "Say.disarm", data: { dc: Number(spot.disarmDc) }, sure } : { key: "Say.disarmSure", data: {}, sure }
+    wrong.includes("disarmDc") ? missing : spot.disarmDc.trim() ? { key: (spot.tools === "arc") ? "Say.disarmArcana" : "Say.disarm", data: { dc: Number(spot.disarmDc) }, sure } : { key: "Say.disarmSure", data: {}, sure }
   ];
 }

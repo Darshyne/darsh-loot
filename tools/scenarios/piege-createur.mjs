@@ -51,11 +51,11 @@ export default {
       const placeholder = d.element.querySelector('[name="name"]').placeholder;
       d.element.querySelector('.form-footer button').click();
       await until(() => el(".dlo-creator-footer")); await wait(500);
-      const first = state(); const given = el('[name="name"]') === document.activeElement; await type('[name="name"]', "DAS creator pit"); const named = { ...state(), focus: document.activeElement?.name, title: TrapCreator.instance.element.querySelector(".window-title").textContent };
-      return { placeholder, left: !!dialog(), actors: game.actors.size - n, first, named, given, subtype: game.settings.get("dnd5e", "defaultDocumentSubtypes").Actor };`);
+      const start = state(); await next(); const first = state(); const given = el('[name="name"]') === document.activeElement; await type('[name="name"]', "DAS creator pit"); const named = { ...state(), focus: document.activeElement?.name, title: TrapCreator.instance.element.querySelector(".window-title").textContent };
+      return { placeholder, left: !!dialog(), actors: game.actors.size - n, start, first, named, given, subtype: game.settings.get("dnd5e", "defaultDocumentSubtypes").Actor };`);
     ctx.log(`open: ${JSON.stringify(open)}`);
     ctx.expect(open && !open.left && open.actors === 0 && open.subtype !== "das-trap", "« Trap » chosen: the dialog closes, no actor is made, dnd5e does not remember it");
-    ctx.expect(open?.first.at === "look" && open.first.blocked && open.first.why && !open.named.blocked && !open.named.why && open.named.title.includes("DAS creator pit"),
+    ctx.expect(open?.start.at === "start" && !open.start.blocked && open.first.at === "look" && open.first.blocked && open.first.why && !open.named.blocked && !open.named.why && open.named.title.includes("DAS creator pit"),
       "« Next » waits for the name and says so, then is offered as it is typed");
 
     // The dialog drawn again, and the window asked for while one is open.
@@ -67,7 +67,7 @@ export default {
       const card = el('[data-value*="net.webp"]'); card.focus(); card.click(); await wait(400); out.card = document.activeElement === el('[data-value*="net.webp"]');
       return out;`);
     ctx.expect(again?.lines === 1 && again.said && again.name === "DAS creator pit" && again.windows === 1, `the dialog drawn again has one line; « Trap » again keeps the open window and says so (${JSON.stringify(again)})`);
-    ctx.expect(open?.given && again?.card, "the name has the focus at the opening, then an image chosen keeps it");
+    ctx.expect(open?.given && again?.card, "the name has the focus as it is missing, then an image chosen keeps it");
 
     const strike = await gm(`
       await press('[data-value*="metal-spikes"]'); await next(); const start = state();
@@ -90,7 +90,7 @@ export default {
       el('[data-action="leave"]').click(); const q = await until(confirm); q.element.querySelector('[data-action="no"]').click(); await wait(500);
       const kept = state().at; TrapCreator.instance.close(); const q2 = await until(confirm); q2.element.querySelector('[data-action="yes"]').click(); await until(() => !TrapCreator.instance);
       const asked = !!q && !!q2; game.modules.get(L).api.openTrapCreator(); await until(() => el(".dlo-creator-footer")); await wait(300);
-      const fresh = el('[name="name"]').value; await TrapCreator.instance.close(); await wait(300);
+      const fresh = TrapCreator.instance.draft.name; await TrapCreator.instance.close(); await wait(300);
       return { asked, kept, fresh, closed: !TrapCreator.instance, actors: game.actors.size - n };`);
     ctx.expect(leave?.asked && leave.kept === "check" && leave.fresh === "" && leave.closed && leave.actors === 0,
       `given up: asked first, « No » goes on, « Yes » leaves nothing; untouched, it closes at once (${JSON.stringify(leave)})`);
@@ -99,7 +99,7 @@ export default {
     const made = await gm(`
       const { simpleTrapOf } = await import(S + "adapter/simple-trap-edit.mjs");
       const go = async given => { game.modules.get(L).api.openTrapCreator(given); await until(() => el(".dlo-creator-footer")); await wait(300); };
-      const n = game.actors.size; await go({ name: "DAS creator pit" }); await press('[data-value*="metal-spikes"]'); await next(); await type('[name="dc"]', "15"); await last();
+      const n = game.actors.size; await go({ name: "DAS creator pit" }); await next(); await press('[data-value*="metal-spikes"]'); await next(); await type('[name="dc"]', "15"); await last();
       const b = el('button[type="submit"]'); b.click(); b.click();
       const a = await until(() => game.actors.getName("DAS creator pit")); await until(() => !TrapCreator.instance); await wait(500);
       return { n: game.actors.size - n, uuid: a?.uuid, folder: !!a?.folder?.getFlag(L, "trapActors"), img: a?.img, token: a?.prototypeToken.texture.src, dc: simpleTrapOf(a)?.values.dc, own: a?.ownership.default, closed: !TrapCreator.instance };`);

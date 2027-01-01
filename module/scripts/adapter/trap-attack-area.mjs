@@ -24,6 +24,9 @@ export function activityNow(actor, id="", level=null) {
   return activities.get(pickTier(activities.contents.map(a => ({ id: a.id, name: a.name })), level)) ?? activities.contents[0];
 }
 
+/** Does this activity define an area, whatever the scene? */
+export const definesArea = activity => !!shapeOfTemplate(CONFIG.DND5E?.areaTargetTypes?.[activity?.target?.template?.type]?.template) && (Number(activity.target.template.size) > 0);
+
 /**
  * The area an activity defines, in pixels of this scene; null without one.
  * @returns {{ shape: string, size: number, width: number, self: boolean, angle: number }|null}

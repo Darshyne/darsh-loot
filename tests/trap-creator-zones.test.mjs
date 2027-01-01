@@ -84,7 +84,7 @@ describe("the small grid", () => {
 
 it("the sentence says where one steps and who is hit", () => {
   const ids = { abilities: ["dex"], types: ["piercing"], conditions: [] };
-  const say = (trigger, hits) => sayTrap(setCreatorValue(setCreatorValue(startCreator(), "trigger", trigger), "hits", hits), { seen: 2, ids }).slice(0, 2).map(p => [p.key, p.sure]);
+  const say = (trigger, hits) => sayTrap(setCreatorValue(setCreatorValue(startCreator(), "trigger", trigger), "hits", hits), { seen: 3, ids }).slice(0, 2).map(p => [p.key, p.sure]);
   expect(say("single", "opener")).toEqual([["Say.trigger", true], ["Say.opener", false]]);
   expect(say("tile", "single")).toEqual([["Say.triggerTile", true], ["Say.hitsCells", false]]);
   expect(say("ring", "cone")).toEqual([["Say.triggerZone", true], ["Say.hitsZone", false]]);

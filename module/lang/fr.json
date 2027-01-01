@@ -2547,6 +2547,7 @@
       "Entry": "Piège",
       "EntryHint": "Ouvre la création pas à pas d'un piège, avec DAS · Loot & Trade.",
       "Step": {
+        "start": "Point de départ",
         "look": "Nom et image",
         "strike": "Ce qu'il fait",
         "trigger": "Ce qui le déclenche",
@@ -2604,7 +2605,10 @@
         "Still": "Cette forme est la même dans tous les sens.",
         "Turns": "Un quart de tour.",
         "TurnsAround": "Fait le tour du piège, case par case.",
-        "Other": "Une autre forme ? Posez le piège, dessinez la zone depuis sa fenêtre, puis « Enregistrer ces zones dans l’acteur ». Sur une scène sans cases carrées, certaines formes ne peuvent pas être posées : un message vous le dira."
+        "Other": "Une autre forme ? Posez le piège, dessinez la zone depuis sa fenêtre, puis « Enregistrer ces zones dans l’acteur ». Sur une scène sans cases carrées, certaines formes ne peuvent pas être posées : un message vous le dira.",
+        "KeptDrawn": "Sa zone dessinée",
+        "KeptAttack": "La zone de son attaque",
+        "KeptHint": "Gardée telle quelle. Elle n'est pas dessinée ici : vous la verrez sur la scène."
       },
       "Spot": {
         "Ask": "Comment le repérer et le désamorcer ?",
@@ -2666,7 +2670,14 @@
         "hidden": "Caché : {skill} DD {dc} pour le repérer.",
         "seen": "Visible de tous.",
         "disarm": "Outils de voleur DD {dc} pour le désamorcer.",
-        "disarmSure": "Le désamorçage réussit toujours."
+        "disarmSure": "Le désamorçage réussit toujours.",
+        "triggerKept": "Quand une créature entre dans sa zone,",
+        "hitsKept": "toute créature dans sa zone est frappée :",
+        "hitsAttack": "toute créature dans la zone de son attaque est frappée :",
+        "sheet": "{what}.",
+        "sheetMore": "{what}, et plus sur sa fiche.",
+        "sheetEmpty": "Sa fiche ne lance rien.",
+        "disarmArcana": "Arcanes DD {dc} pour le désamorcer."
       },
       "Gives": {
         "damage": "{formula} dégâts ({type})",
@@ -2680,8 +2691,47 @@
         "No": "Continuer le piège"
       },
       "Done": "« {name} » est créé dans le dossier « {folder} » : glissez-le sur une scène pour le poser.",
-      "AlreadyOpen": "Un piège est déjà en cours de création : terminez-le ou abandonnez-le d'abord. Ce que vous venez de saisir n'a pas été repris.",
-      "Failed": "Le piège n'a pas été créé. Rien n'est perdu : réessayez, ou regardez la console (F12)."
+      "AlreadyOpen": "Un piège est déjà ouvert dans cette fenêtre : terminez-le ou fermez-la d'abord. Votre nouvelle demande n'a pas été reprise.",
+      "Failed": "Le piège n'a pas été créé. Rien n'est perdu : réessayez, ou regardez la console (F12).",
+      "Start": {
+        "Ask": "D'où part votre piège ?",
+        "Lead": "Un piège est un acteur : une fois créé, glissez-le sur une scène autant de fois que vous voulez.",
+        "New": "Un piège neuf",
+        "NewHint": "Il démarre avec des réglages simples, que vous changez ensuite.",
+        "Copy": "Copier un piège",
+        "CopyHint": "Un des vôtres, ou un du Guide du maître s'il est installé. L'original ne change pas.",
+        "Which": "Piège à copier",
+        "Choose": "— Choisir —",
+        "Mine": "Vos pièges",
+        "Dmg": "Guide du maître",
+        "Filled": "Toutes les étapes se remplissent avec ses réglages.",
+        "None": "Aucun piège à copier dans ce monde.",
+        "Need": "Choisissez le piège à copier.",
+        "Gone": "Ce piège n'existe plus : choisissez-en un autre."
+      },
+      "Sheet": {
+        "Lead": "Ce piège en fait plus que les réglages simples : ses jets et ses dégâts sont sur sa fiche.",
+        "Short": "Réglé sur sa fiche",
+        "Later": "Ils sont copiés tels quels. Une fois le piège créé, ouvrez sa fiche pour les changer.",
+        "Now": "Ils se changent sur sa fiche, qui enregistre aussitôt."
+      },
+      "Edit": {
+        "Entry": "Modifier le piège",
+        "Title": "Modifier un piège — {name}",
+        "Step": "Vérifier et enregistrer",
+        "Ask": "Enregistrer ces changements ?",
+        "Lead": "Relisez, corrigez au besoin. Rien n'est changé avant « Enregistrer ».",
+        "Save": "Enregistrer",
+        "Later": "Les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
+        "PlacedNone": "Aucun piège de ce type n'est posé : vos prochaines poses auront ces réglages.",
+        "PlacedOne": "Un piège de ce type est déjà posé : ses jets et ses dégâts suivront, sauf s'il a été changé à part. Son nom, son image, ses zones et ses DD ne changent pas.",
+        "PlacedMany": "{n} pièges de ce type sont déjà posés : leurs jets et leurs dégâts suivront, sauf ceux changés à part. Leur nom, leur image, leurs zones et leurs DD ne changent pas.",
+        "Done": "« {name} » est modifié.",
+        "Failed": "Le piège n'a pas été modifié. Vos choix sont toujours là : réessayez, ou regardez la console (F12).",
+        "LeaveTitle": "Abandonner ces changements ?",
+        "LeaveText": "Ce que vous avez changé ici sera perdu. Le piège reste comme il était.",
+        "LeaveNo": "Continuer"
+      }
     },
     "TrapActor": {
       "Folder": "DAS · Pièges",

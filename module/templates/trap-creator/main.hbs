@@ -1,7 +1,27 @@
-{{!-- TRP-208: one question per screen; `at` = { look | strike | trigger | hits | spot | check: true } --}}
+{{!-- TRP-208: one question per screen; `at` = { start | look | strike | trigger | hits | spot | check: true } --}}
 <section class="dlo-creator-main">
   <h2>{{ask}}</h2>
   <p class="hint">{{lead}}</p>
+
+  {{#with start}}
+  <div class="dlo-creator-cards dlo-two" role="group" aria-label="{{../ask}}">
+    {{#each cards}}
+    <button type="button" id="{{../../id}}-from-{{value}}" data-action="choose" data-field="from" data-value="{{value}}" aria-pressed="{{on}}"><i class="{{icon}}" inert></i><b>{{label}}</b><small>{{hint}}</small></button>
+    {{/each}}
+  </div>
+  {{#if copies}}
+  {{#if none}}<p class="hint">{{localize "DLO.TrapCreator.Start.None"}}</p>{{else}}
+  <div class="form-group">
+    <label for="{{../id}}-source">{{localize "DLO.TrapCreator.Start.Which"}}</label>
+    <div class="form-fields"><select id="{{../id}}-source" name="source">
+      <option value="">{{localize "DLO.TrapCreator.Start.Choose"}}</option>
+      {{#each groups}}<optgroup label="{{label}}">{{#each items}}<option value="{{uuid}}" {{#if on}}selected{{/if}}>{{name}}</option>{{/each}}</optgroup>{{/each}}
+    </select></div>
+    <p class="hint">{{localize "DLO.TrapCreator.Start.Filled"}}</p>
+  </div>
+  {{/if}}
+  {{/if}}
+  {{/with}}
 
   {{#if at.look}}
   <div class="form-group">
@@ -19,6 +39,11 @@
   {{/if}}
 
   {{#if at.strike}}
+  {{#if sheet}}
+  <ul class="dlo-creator-sheet">{{#each sheet.lines}}<li>{{this}}</li>{{else}}<li>{{localize "DLO.TrapCreator.Say.sheetEmpty"}}</li>{{/each}}</ul>
+  <p class="hint">{{sheet.hint}}</p>
+  {{#if sheet.open}}<button type="button" id="{{id}}-sheet" class="dlo-creator-file" data-action="openSheet"><i class="fa-solid fa-id-card" inert></i> <span>{{localize "DLO.TrapEditor.EditStrike.Sheet"}}</span></button>{{/if}}
+  {{else}}
   <div class="dlo-creator-cards" role="group" aria-label="{{localize "DLO.SimpleTrap.KindLabel"}}">
     {{#each kinds}}
     <button type="button" id="{{../id}}-kind-{{kind}}" data-action="choose" data-field="kind" data-value="{{kind}}" aria-pressed="{{on}}">
@@ -63,13 +88,14 @@
     <p class="hint">{{conditionHint}}{{#if levelHint}} <b>{{levelHint}}</b>{{/if}}</p>
   </div>
   {{/if}}
+  {{/if}}
 
   {{#with shapes}}
   <div class="dlo-creator-cards dlo-five dlo-creator-shapes dlo-part-{{part}}" role="group" aria-label="{{../ask}}">
     {{#each cards}}
     <button type="button" id="{{../../id}}-{{../part}}-{{id}}" data-action="choose" data-field="{{../part}}" data-value="{{id}}" aria-pressed="{{on}}">
       {{#if thumb}}<span class="dlo-creator-thumb{{#if fine}} dlo-fine{{/if}}" style="grid-template-columns:repeat({{thumb.cols}},{{size}}px);grid-auto-rows:{{size}}px" inert>{{#each thumb.cells}}<i class="{{this}}"></i>{{/each}}</span>
-      {{else}}<span class="dlo-creator-thumb"><i class="fa-solid fa-person-falling-burst" inert></i></span>{{/if}}
+      {{else}}<span class="dlo-creator-thumb"><i class="fa-solid {{#if own}}fa-draw-polygon{{else}}fa-person-falling-burst{{/if}}" inert></i></span>{{/if}}
       <b>{{label}}</b>
     </button>
     {{/each}}
@@ -109,7 +135,7 @@
   <div class="form-group">
     <label for="{{../id}}-disarmDc">{{localize "DLO.TrapCreator.Check.Disarm"}}</label>
     <div class="form-fields">
-      <span>{{localize "DLO.TrapCreator.Spot.Tools"}}</span>
+      <span>{{toolsName}}</span>
       <label for="{{../id}}-disarmDc">{{localize "DLO.SimpleTrap.Dc"}}</label>
       <input type="text" inputmode="numeric" class="dlo-trap-short" id="{{../id}}-disarmDc" name="disarmDc" value="{{disarmDc}}" placeholder="—">
     </div>
@@ -137,6 +163,6 @@
     {{/each}}
   </dl>
   <p class="hint">{{folderSaid}}</p>
-  <p class="hint">{{localize "DLO.TrapCreator.Check.Later"}}</p>
+  <p class="hint">{{#if edit}}{{localize "DLO.TrapCreator.Edit.Later"}}{{else}}{{localize "DLO.TrapCreator.Check.Later"}}{{/if}}</p>
   {{/if}}
 </section>

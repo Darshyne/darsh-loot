@@ -6,10 +6,13 @@
  * own submission is stopped before dnd5e reads it, and the dialog is closed as if given up: no actor of an unknown type is ever asked for,
  * and dnd5e does not remember « Trap » as its default. If a later dnd5e draws it otherwise, the line is not there, a log says so, and
  * `api.openTrapCreator()` still opens the window.
+ *
+ * « Edit the trap », in the right-click menu of a trap actor in the Actors tab, opens the same window on it.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { chosenTrap } from "../core/trap-creator.mjs";
+import { copyTrap, isTrapNpc, saveTrap } from "../adapter/trap-source.mjs";
 import { createSimpleTrap } from "../adapter/simple-trap.mjs";
 import { TrapCreator } from "../apps/trap-creator.mjs";
 import { folderName } from "../apps/trap-creator-context.mjs";
@@ -25,11 +28,20 @@ const actorFolder = id => (game.folders.get(id)?.type === "Actor") ? id : null;
 async function makeTrap(state) {
   const { name, img, folder, values } = state;
   // The folder may have gone while the window was open.
-  const actor = await createSimpleTrap(values, name.trim(), { trap: chosenTrap(state), img, folder: actorFolder(folder) });
+  const actor = state.was ? await copyTrap(state, actorFolder(folder))
+    : await createSimpleTrap(values, name.trim(), { trap: chosenTrap(state), img, folder: actorFolder(folder) });
   if ( !actor ) throw new Error("the creation was refused");
   log.info(`trap creator: ${actor.uuid} made`);
   return actor;
 }
+
+/** The trap changed. */
+async function saveEdited(state) {
+  const actor = await saveTrap(state);
+  log.info(`trap creator: ${actor.uuid} changed`);
+  return actor;
+}
+const tellSaved = actor => ui.notifications.info(loc("TrapCreator.Edit.Done", { name: foundry.utils.escapeHTML(actor.name) }));
 
 /** Where the trap is, for a GM who did not place it. */
 const tellDone = actor => ui.notifications.info(loc("TrapCreator.Done", { name: foundry.utils.escapeHTML(actor.name), folder: foundry.utils.escapeHTML(actor.folder?.name ?? folderName(null)) }));
@@ -47,11 +59,19 @@ const whenMade = (actor, place) => afterCreate(actor, place).catch(err => log.er
 
 /**
  * Opens the window, or brings forward the one already open.
- * @param {{ name?: string, folder?: string|null }} [given]  what was typed in the core's dialog
- * @returns {TrapCreator|null}  null for a player
+ * @param {{ name?: string, folder?: string|null, actor?: Actor|string }} [given]  what was typed in the core's dialog; or `actor`, a trap actor of this
+ *   world (or its uuid) to change
+ * @returns {TrapCreator|null}  null for a player, or for an actor that is not one
  */
-export function openTrapCreator({ name, folder }={}) {
-  return game.user.isGM ? TrapCreator.show({ make: makeTrap, done: whenMade, noScene, given: { name, folder: actorFolder(folder) } }) : null;
+export function openTrapCreator({ name, folder, actor }={}) {
+  if ( !game.user.isGM ) return null;
+  if ( actor ) {
+    const editing = (typeof actor === "string") ? fromUuidSync(actor, { strict: false }) : actor;
+    if ( isTrapNpc(editing) ) return TrapCreator.show({ make: saveEdited, done: tellSaved, noScene, editing });
+    log.warn("trap creator: not a trap actor of this world:", editing?.uuid ?? actor);
+    return null;
+  }
+  return TrapCreator.show({ make: makeTrap, done: whenMade, noScene, given: { name, folder: actorFolder(folder) } });
 }
 
 /** Is this the dialog that makes an actor of any type in this world? Not a compendium's, nor one narrowed to some types. */
@@ -91,6 +111,18 @@ export function addTrapLine(app, element) {
     app.close().then(() => openTrapCreator(given)).catch(err => log.error("trap creator:", err));
   }, { capture: true });
 }
+
+/** `getActorContextOptions`: « Edit the trap ». */
+export function addEditEntry(app, options) {
+  if ( app?.documentName && (app.documentName !== "Actor") ) return;
+  const actorOf = li => game.actors.get(li.closest("[data-entry-id]")?.dataset.entryId);
+  options.push({ label: "DLO.TrapCreator.Edit.Entry", icon: '<i class="fa-solid fa-pen-to-square"></i>',
+    visible: li => { const actor = actorOf(li); return game.user.isGM && isTrapNpc(actor) && actor.canUserModify(game.user, "update"); },
+    onClick: (event, li) => openTrapCreator({ actor: actorOf(li) }) });
+}
+
+/** At `init`: the core asks for the entries of a sidebar once, before `ready`. */
+export const registerTrapCreatorInit = () => route("getActorContextOptions", "sidebar: change a trap actor", addEditEntry);
 
 export function registerTrapCreator() {
   route("renderCreateDocumentDialog", `${MODULE_ID}: the line « Trap » of « Create Actor »`, addTrapLine);

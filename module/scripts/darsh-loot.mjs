@@ -70,7 +70,7 @@ import { registerDropInit, registerDrop, requestDrop, requestDropCoins, dropEnab
 import { registerTrapDrop } from "./runtime/trap-drop.mjs";
 import { registerTrapMark } from "./runtime/trap-mark.mjs";
 import { registerSimpleModelInit, ensureSimpleModel } from "./runtime/simple-trap-drop.mjs";
-import { registerTrapCreator, openTrapCreator } from "./runtime/trap-creator.mjs";
+import { registerTrapCreatorInit, registerTrapCreator, openTrapCreator } from "./runtime/trap-creator.mjs";
 import { registerTrapToolInit } from "./runtime/trap-tool.mjs";
 import { registerDropFx } from "./runtime/drop-fx.mjs";
 import { registerThrow } from "./runtime/throw.mjs";
@@ -123,6 +123,7 @@ Hooks.once("init", () => {
   registerNecromancyInit();
   registerDropInit();
   registerTrapMark();   // lot 5a, TRP-168: « Mark as trap (DAS) » in the items and actors sidebars (their hooks run before ready)
+  registerTrapCreatorInit();   // TRP-207: « Edit the trap » in the actors sidebar
   registerSimpleModelInit();   // TRP-168: the « Simple trap » actor, made once per world
   registerTrapToolInit();   // TRP-137: « Create a hazard » among the regions tools
   registerTradeInit();

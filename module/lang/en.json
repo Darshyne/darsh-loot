@@ -2547,6 +2547,7 @@
       "Entry": "Trap",
       "EntryHint": "Opens the step-by-step creation of a trap, with DAS · Loot & Trade.",
       "Step": {
+        "start": "Starting point",
         "look": "Name and image",
         "strike": "What it does",
         "trigger": "What sets it off",
@@ -2604,7 +2605,10 @@
         "Still": "This shape is the same whichever way it faces.",
         "Turns": "A quarter turn.",
         "TurnsAround": "Goes around the trap, square by square.",
-        "Other": "Another shape? Place the trap, draw the zone from its window, then « Save these zones to the actor ». On a scene without square spaces, some shapes cannot be placed: a message will tell you."
+        "Other": "Another shape? Place the trap, draw the zone from its window, then « Save these zones to the actor ». On a scene without square spaces, some shapes cannot be placed: a message will tell you.",
+        "KeptDrawn": "Its drawn zone",
+        "KeptAttack": "Its attack's own area",
+        "KeptHint": "Kept as it is. It is not drawn here: you will see it on the scene."
       },
       "Spot": {
         "Ask": "Can it be spotted and disarmed?",
@@ -2666,7 +2670,14 @@
         "hidden": "Hidden: {skill} DC {dc} to spot it.",
         "seen": "Visible to all.",
         "disarm": "Thieves' tools DC {dc} to disarm it.",
-        "disarmSure": "Disarming it always succeeds."
+        "disarmSure": "Disarming it always succeeds.",
+        "triggerKept": "When a creature enters its zone,",
+        "hitsKept": "every creature in its zone is struck:",
+        "hitsAttack": "every creature in its attack's area is struck:",
+        "sheet": "{what}.",
+        "sheetMore": "{what}, and more on its sheet.",
+        "sheetEmpty": "Its sheet launches nothing.",
+        "disarmArcana": "Arcana DC {dc} to disarm it."
       },
       "Gives": {
         "damage": "{formula} damage ({type})",
@@ -2680,8 +2691,47 @@
         "No": "Go on with the trap"
       },
       "Done": "\"{name}\" is created in the folder \"{folder}\": drag it onto a scene to place it.",
-      "AlreadyOpen": "A trap is already being created: finish it or give it up first. What you just typed was not taken over.",
-      "Failed": "The trap was not created. Nothing is lost: try again, or look at the console (F12)."
+      "AlreadyOpen": "A trap is already open in this window: finish it or close it first. Your new request was not taken over.",
+      "Failed": "The trap was not created. Nothing is lost: try again, or look at the console (F12).",
+      "Start": {
+        "Ask": "What does your trap start from?",
+        "Lead": "A trap is an actor: once created, drag it onto a scene as many times as you like.",
+        "New": "A new trap",
+        "NewHint": "It starts with simple settings, which you then change.",
+        "Copy": "Copy a trap",
+        "CopyHint": "One of yours, or one from the Dungeon Master's Guide if it is installed. The original does not change.",
+        "Which": "Trap to copy",
+        "Choose": "— Choose —",
+        "Mine": "Your traps",
+        "Dmg": "Dungeon Master's Guide",
+        "Filled": "Every step is filled with its settings.",
+        "None": "No trap to copy in this world.",
+        "Need": "Choose the trap to copy.",
+        "Gone": "This trap is no longer there: choose another one."
+      },
+      "Sheet": {
+        "Lead": "This trap does more than the simple settings: its rolls and damage are on its sheet.",
+        "Short": "Set on its sheet",
+        "Later": "They are copied as they are. Once the trap is created, open its sheet to change them.",
+        "Now": "They are changed on its sheet, which saves at once."
+      },
+      "Edit": {
+        "Entry": "Edit the trap",
+        "Title": "Edit a trap — {name}",
+        "Step": "Check and save",
+        "Ask": "Save these changes?",
+        "Lead": "Read it through, change what you need. Nothing is changed before « Save ».",
+        "Save": "Save",
+        "Later": "The rarer settings (acting each round, being destroyed, magical trap, size and height) are changed in the trap's own window, once placed.",
+        "PlacedNone": "No trap of this kind is placed: the next ones you place will have these settings.",
+        "PlacedOne": "One trap of this kind is already placed: its rolls and damage will follow, unless it was changed on its own. Its name, image, zones and DCs do not change.",
+        "PlacedMany": "{n} traps of this kind are already placed: their rolls and damage will follow, unless changed on their own. Their name, image, zones and DCs do not change.",
+        "Done": "\"{name}\" is changed.",
+        "Failed": "The trap was not changed. Your choices are still there: try again, or look at the console (F12).",
+        "LeaveTitle": "Give up these changes?",
+        "LeaveText": "What you changed here will be lost. The trap stays as it was.",
+        "LeaveNo": "Go on"
+      }
     },
     "TrapActor": {
       "Folder": "DAS · Traps",

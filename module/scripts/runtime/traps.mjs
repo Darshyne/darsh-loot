@@ -36,7 +36,7 @@ import { TRAP_ZONE, TRAP_RELAY, TrapZoneType, TrapRelayType, registerTrapBehavio
 import { setsOff } from "../adapter/trap-reach.mjs";
 import { trapHandle, handleKnown, sourceKnown, anyKnown, disarmOffered, trapDistance, allTraps,
   isTokenTrap, disarmPlaces, sceneTrapTokens, enterActivated, trapMasked, publicTrapName } from "../adapter/trapped.mjs";
-import { trapChecks, armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
+import { armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
 import { mendTrap } from "./trap-destructible.mjs";
 import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
@@ -53,6 +53,7 @@ import { startRun, trapPlaying, givePass, usePass, holdsClosed } from "./trap-pl
 import { CONTAINER_TYPE } from "../adapter/container-behavior.mjs";
 import { trapTargets } from "../adapter/trap-targets.mjs";
 import { combatOn } from "../adapter/trap-rounds.mjs";
+import { actorChecks } from "../adapter/trap-source.mjs";
 import { actsEachRound } from "../core/trap-rounds.mjs";
 import { engineUsageConfig, engineGivenTargetsMessage, engineMenuTips, setEngineAvoid,
   DOOR_MENU_HOOK } from "../adapter/engine.mjs";
@@ -463,9 +464,7 @@ export async function applyTrapChecks(target) {
   if ( !uuid || [uuid, h.token?.baseActor?.uuid].includes(h.doc.getFlag(MODULE_ID, flag) ?? null) ) return;
   const actor = await fromUuid(uuid);
   if ( !actor ) return;
-  const texts = actor.items.contents.flatMap(i => [i.system.description?.value ?? "",
-    ...(i.system.activities?.contents ?? []).map(a => a.description?.chatFlavor ?? "")]);
-  const found = trapChecks(texts), options = (h.kind === "token") ? { isUndo: true } : {};   // one Ctrl+Z takes back the drop, not this note
+  const found = actorChecks(actor), options = (h.kind === "token") ? { isUndo: true } : {};   // one Ctrl+Z takes back the drop, not this note
   if ( found ) {
     await h.update({ "hidden.skill": found.hidden.skill, "hidden.dc": found.hidden.dc, disarmDc: found.disarmDc, failure: found.failure }, options);
     log.info(`trap ${h.name || h.kind}: DCs read from ${actor.name} — detection ${found.hidden.skill} ${found.hidden.dc}, `

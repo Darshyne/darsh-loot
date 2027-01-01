@@ -13,7 +13,7 @@ foundry.applications.api = { DialogV2: {}, HandlebarsApplicationMixin: base => b
   _onClose() {}
 } };
 CONFIG.DND5E = { ...CONFIG.DND5E, abilities: { dex: { label: "Dexterity" } }, damageTypes: { piercing: { label: "Piercing" } }, conditionTypes: { prone: { name: "Prone" } } };
-const { addTrapLine, openTrapCreator } = await import("../module/scripts/runtime/trap-creator.mjs");
+const { addEditEntry, addTrapLine, openTrapCreator } = await import("../module/scripts/runtime/trap-creator.mjs");
 const { CREATOR_STEPS } = await import("../module/scripts/core/trap-creator.mjs");
 const { TrapCreator } = await import("../module/scripts/apps/trap-creator.mjs");
 
@@ -84,6 +84,30 @@ describe("the line", () => {
     el.on.submit[0](trap);
     await vi.waitFor(() => expect(TrapCreator.instance?.draft).toMatchObject({ name: "Pit", folder: "f1" }));
     expect([trap.preventDefault.mock.calls.length, a.close.mock.calls.length]).toEqual([1, 1]);
+  });
+});
+
+describe("« Edit the trap »", () => {
+  const actor = over => ({ documentName: "Actor", type: "npc", uuid: "Actor.a", id: "a", pack: null, system: { details: { type: { value: "custom", custom: "Trap" } } }, canUserModify: () => true, ...over });
+  const entry = made => {
+    const options = [];
+    game.actors = new Map([["a", made]]);
+    addEditEntry({ documentName: "Actor" }, options);
+    return options[0]?.visible({ closest: () => ({ dataset: { entryId: "a" } }) });
+  };
+  it("is offered to the GM on a trap actor only", () => {
+    expect(entry(actor())).toBe(true);
+    expect(entry(actor({ system: { details: { type: { value: "beast" } } } }))).toBe(false);
+    expect(entry(actor({ canUserModify: () => false }))).toBe(false);
+    game.user.isGM = false;
+    expect(entry(actor())).toBe(false);
+    expect(openTrapCreator({ actor: actor() })).toBe(null);
+  });
+  it("is not in another sidebar, and the window refuses what is not a trap of this world", () => {
+    const options = [];
+    addEditEntry({ documentName: "Item" }, options);
+    expect(options).toEqual([]);
+    expect([openTrapCreator({ actor: actor({ type: "character" }) }), openTrapCreator({ actor: actor({ pack: "x.y" }) })]).toEqual([null, null]);
   });
 });
 

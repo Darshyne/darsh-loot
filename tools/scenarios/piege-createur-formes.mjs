@@ -27,7 +27,7 @@ export default {
 
     const trigger = await gm(`
       game.modules.get(L).api.openTrapCreator({ name: "DAS creator shapes" }); await until(() => el(".dlo-creator-footer")); await wait(300);
-      const before = state(); await next(); await next(); const start = { ...state(), cards: TrapCreator.instance.element.querySelectorAll(".dlo-creator-shapes button").length };
+      const before = state(); await next(); await next(); await next(); const start = { ...state(), cards: TrapCreator.instance.element.querySelectorAll(".dlo-creator-shapes button").length };
       el('[data-value="tile"]').focus(); await press('[data-value="tile"]'); const tile = state();
       for ( let k = 0; k < 4; k++ ) await press('[data-field="triggerTurn"]'); return { before, start, tile, turned: state() };`);
     ctx.log(`trigger: ${JSON.stringify(trigger)}`);

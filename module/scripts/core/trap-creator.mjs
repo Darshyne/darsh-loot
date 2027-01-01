@@ -3,33 +3,44 @@
  * reached, and the sentence that reads the trap aloud. Pure: plain data in and out, no text (keys of the lang files under
  * `TrapCreator.`) and no Foundry global.
  *
- * The window works on one plain state: `{ name, img, folder, values, zones, spot }` — `values` the simple trap's form
+ * The window works on one plain state: `{ from, name, img, folder, values, zones, spot }` — `values` the simple trap's form
  * (core/simple-trap.mjs), `zones` the shapes chosen (core/trap-creator-zones.mjs), `spot` its discovery, its disarming and its rearming
- * (core/trap-creator-spot.mjs). It starts as a complete trap (the ready-made « Simple trap »), so that every screen after the name can be
+ * (core/trap-creator-spot.mjs), `from` « new » or « copy » (core/trap-creator-source.mjs adds what it comes from). It starts as a complete trap (the ready-made « Simple trap »), so that every screen after the name can be
  * passed.
  */
 import { setSimpleValue, simpleProblems } from "./simple-trap.mjs";
 import { setZone, startZones, trapWithZones } from "./trap-creator-zones.mjs";
 import { saySpot, setSpot, spotProblems, startSpot, trapWithSpot } from "./trap-creator-spot.mjs";
+import { copiedSettings } from "./trap-creator-source.mjs";
 import { MODEL_VALUES, modelTrap } from "./simple-trap-model.mjs";
 
-/** The screens, in order. « start » (a copy) joins the list with the code that fills them. */
-export const CREATOR_STEPS = Object.freeze(["look", "strike", "trigger", "hits", "spot", "check"]);
+export const CREATOR_STEPS = Object.freeze(["start", "look", "strike", "trigger", "hits", "spot", "check"]);
+
+/** The screens of this trap, in order: one being changed has no starting point to choose. */
+export const stepsOf = state => (state.edit ? CREATOR_STEPS.slice(1) : CREATOR_STEPS);
 
 /** A new trap. */
-export const startCreator = ({ name="", img="", folder=null }={}) => ({ name: String(name ?? "").trim(), img, folder, values: { ...MODEL_VALUES },
+export const startCreator = ({ name="", img="", folder=null }={}) => ({ from: "new", source: "", proposed: "", name: String(name ?? "").trim(), img, folder, first: img, values: { ...MODEL_VALUES },
   zones: startZones(), spot: startSpot(modelTrap()) });
 
 /** What the tokens of the trap chosen are born with (`prototypeToken.flags.darsh-loot.trap`). */
-export const chosenTrap = ({ zones, spot }) => trapWithSpot(trapWithZones(modelTrap(), zones), spot);
+export const chosenTrap = state => (state.was ? copiedSettings(state) : trapWithSpot(trapWithZones(modelTrap(), state.zones), state.spot));
+
+/** « A new trap » or « Copy a trap »: going back to a new one gives up the trap copied, never the name typed. */
+function setFrom(state, value) {
+  if ( (value === state.from) || !["new", "copy"].includes(value) ) return state;
+  return ((value === "new") && state.was) ? startCreator({ name: (state.name === state.proposed) ? "" : state.name, folder: state.folder, img: state.first }) : { ...state, from: value };
+}
 
 /** One field typed or chosen: the trap's own (`name`, `img`), a shape's, its discovery's, else the simple form's. An unknown field or kind changes nothing. */
 export function setCreatorValue(state, field, value) {
   if ( (field === "name") || (field === "img") ) return { ...state, [field]: String(value ?? "") };
+  if ( field === "from" ) return setFrom(state, value);
   const zones = setZone(state.zones, field, value);
   if ( zones ) return (zones === state.zones) ? state : { ...state, zones };
   const spot = setSpot(state.spot, field, value);
   if ( spot ) return (spot === state.spot) ? state : { ...state, spot };
+  if ( state.sheet ) return state;   // its blow is its sheet's
   const values = setSimpleValue(state.values, field, value);
   return (values === state.values) ? state : { ...state, values };
 }
@@ -41,19 +52,20 @@ export function setCreatorValue(state, field, value) {
  * @param {{ abilities: string[], types: string[], conditions: string[] }} ids  dnd5e's ids
  */
 export function stepProblem(step, state, ids) {
+  if ( step === "start" ) return ((state.from === "copy") && !state.source) ? { field: "source", why: "source" } : null;
   if ( step === "look" ) return state.name.trim() ? null : { field: "name", why: "name" };
   if ( step === "spot" ) {
     const [field] = spotProblems(state.spot);
     return field ? { field, why: field } : null;
   }
-  if ( step !== "strike" ) return null;
+  if ( (step !== "strike") || state.sheet ) return null;
   const problems = simpleProblems(state.values, ids);
   const field = ["bonus", "ability", "dc", "formula", "type", "condition"].find(f => problems[f]);
   return field ? { field, why: problems[field] } : null;
 }
 
 /** The first screen with something missing, or null: nothing is made while there is one. */
-export const firstProblem = (state, ids) => CREATOR_STEPS.find(step => stepProblem(step, state, ids)) ?? null;
+export const firstProblem = (state, ids) => stepsOf(state).find(step => stepProblem(step, state, ids)) ?? null;
 
 /**
  * The list on the left: a screen already passed and right is done; one never seen, or behind a screen with something missing, is closed.
@@ -63,7 +75,7 @@ export const firstProblem = (state, ids) => CREATOR_STEPS.find(step => stepProbl
  */
 export function creatorSteps(state, { at, seen, ids }) {
   let wall = false;
-  return CREATOR_STEPS.map((id, k) => {
+  return stepsOf(state).map((id, k) => {
     const open = !wall && (k <= seen);
     const wrong = !!stepProblem(id, state, ids);
     wall ||= wrong;
@@ -72,7 +84,10 @@ export function creatorSteps(state, { at, seen, ids }) {
 }
 
 /** The screen before or after, or null at either end. */
-export const stepFrom = (at, by) => CREATOR_STEPS[CREATOR_STEPS.indexOf(at) + by] ?? null;
+export const stepFrom = (at, by, state) => stepsOf(state)[stepsOf(state).indexOf(at) + by] ?? null;
+
+/** Was this screen reached? */
+export const reachedStep = (state, seen, step) => seen >= stepsOf(state).indexOf(step);
 
 /** How the blow is told: with what it gives (damage, a condition, both), for its kind. */
 function strikeWords({ kind, bonus, ability, dc, half, formula, type, condition }) {
@@ -83,8 +98,8 @@ function strikeWords({ kind, bonus, ability, dc, half, formula, type, condition 
 }
 
 /** Where one must step, and who is hit, for the shapes chosen. */
-const zoneWords = ({ trigger, hits }) => [{ single: "Say.trigger", tile: "Say.triggerTile" }[trigger.id] ?? "Say.triggerZone",
-  { opener: "Say.opener", single: "Say.hitsCells" }[hits.id] ?? "Say.hitsZone"];
+const zoneWords = ({ trigger, hits, kept }) => [{ single: "Say.trigger", tile: "Say.triggerTile", kept: "Say.triggerKept" }[trigger.id] ?? "Say.triggerZone",
+  { opener: "Say.opener", single: "Say.hitsCells", kept: (kept?.hits === "attack") ? "Say.hitsAttack" : "Say.hitsKept" }[hits.id] ?? "Say.hitsZone"];
 
 /**
  * The trap read aloud, in parts: `{ key, data, gives?, sure }`. `sure` is false while its screen was not reached: the window greys it.
@@ -93,11 +108,12 @@ const zoneWords = ({ trigger, hits }) => [{ single: "Say.trigger", tile: "Say.tr
  * @param {{ seen: number, ids: object }} now
  */
 export function sayTrap(state, { seen, ids }) {
-  const reached = step => seen >= CREATOR_STEPS.indexOf(step);
+  const reached = step => reachedStep(state, seen, step);
   const [where, whom] = zoneWords(state.zones);
   return [
     { key: where, data: {}, sure: reached("trigger") },
     { key: whom, data: {}, sure: reached("hits") },
+    state.sheet ? { key: state.sheet.length ? "Say.sheet" : "Say.sheetEmpty", data: { what: state.sheet[0], more: state.sheet.length - 1 }, sure: reached("strike") } :
     stepProblem("strike", state, ids) ? { key: "Say.missing", data: {}, sure: false } : { ...strikeWords(state.values), sure: reached("strike") },
     ...saySpot(state.spot, reached("spot"))
   ];

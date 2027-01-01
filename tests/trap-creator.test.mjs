@@ -35,21 +35,22 @@ describe("what blocks a screen", () => {
 describe("the list of screens", () => {
   const list = (state, at, seen) => creatorSteps(state, { at, seen, ids }).map(s => `${s.id}${s.current ? "*" : ""}${s.done ? "+" : ""}${s.open ? "" : "-"}`);
   it("opens one by one, each ticked once passed", () => {
-    expect(list(startCreator({ name: "Pit" }), "look", 0)).toEqual(["look*", "strike-", "trigger-", "hits-", "spot-", "check-"]);
-    expect(list(startCreator({ name: "Pit" }), "check", 5)).toEqual(["look+", "strike+", "trigger+", "hits+", "spot+", "check*"]);
-    expect(list(startCreator({ name: "Pit" }), "look", 2)).toEqual(["look*", "strike+", "trigger", "hits-", "spot-", "check-"]);
+    expect(list(startCreator({ name: "Pit" }), "start", 0)).toEqual(["start*", "look-", "strike-", "trigger-", "hits-", "spot-", "check-"]);
+    expect(list(startCreator({ name: "Pit" }), "check", 6)).toEqual(["start+", "look+", "strike+", "trigger+", "hits+", "spot+", "check*"]);
+    expect(list(startCreator({ name: "Pit" }), "look", 3)).toEqual(["start+", "look*", "strike+", "trigger", "hits-", "spot-", "check-"]);
   });
   it("what follows a screen with something missing is closed again", () => {
-    expect(list(given({ dc: "" }), "strike", 4)).toEqual(["look+", "strike*", "trigger-", "hits-", "spot-", "check-"]);
-    expect(list(given({ name: "" }), "look", 4)).toEqual(["look*", "strike-", "trigger-", "hits-", "spot-", "check-"]);
+    expect(list(given({ dc: "" }), "strike", 5)).toEqual(["start+", "look+", "strike*", "trigger-", "hits-", "spot-", "check-"]);
+    expect(list(given({ name: "" }), "look", 5)).toEqual(["start+", "look*", "strike-", "trigger-", "hits-", "spot-", "check-"]);
   });
   it("before and after", () => {
-    expect([stepFrom("look", -1), stepFrom("look", 1), stepFrom("check", 1)]).toEqual([null, "strike", null]);
+    const s = startCreator();
+    expect([stepFrom("start", -1, s), stepFrom("look", 1, s), stepFrom("check", 1, s), stepFrom("look", -1, { ...s, edit: true })]).toEqual([null, "strike", null, null]);
   });
 });
 
 describe("the trap read aloud", () => {
-  const strike = (changes, seen=2) => sayTrap(given(changes), { seen, ids })[2];
+  const strike = (changes, seen=3) => sayTrap(given(changes), { seen, ids })[2];
   it("its blow, for each kind and what it gives", () => {
     expect(strike({})).toMatchObject({ key: "Say.saveHalf", data: { ability: "dex", dc: 12 }, gives: { key: "Gives.damage", data: { formula: "1d10", type: "piercing" } }, sure: true });
     expect(strike({ half: false, condition: "prone" })).toMatchObject({ key: "Say.save", gives: { key: "Gives.both" } });
@@ -60,7 +61,7 @@ describe("the trap read aloud", () => {
   });
   it("is unsure of what was not shown yet, and of a blow not complete", () => {
     expect(sayTrap(startCreator(), { seen: 0, ids }).map(p => p.sure)).toEqual([false, false, false, false, false]);
-    expect(sayTrap(startCreator(), { seen: 1, ids }).map(p => p.sure)).toEqual([false, false, true, false, false]);
+    expect(sayTrap(startCreator(), { seen: 2, ids }).map(p => p.sure)).toEqual([false, false, true, false, false]);
     expect(strike({ formula: "boom" })).toEqual({ key: "Say.missing", data: {}, sure: false });
   });
   it("its spotting and disarming, as its tokens are born", () => {
@@ -105,7 +106,7 @@ describe("spot it, disarm it, and what follows", () => {
     expect([setCreatorValue(s, "skill", "arc"), setCreatorValue(s, "rearm", "always")]).toEqual([s, s]);
   });
   it("a wrong DC is not read aloud", () => {
-    expect(sayTrap(given({ spotDc: "99", disarmDc: "99" }), { seen: 5, ids }).slice(3)).toEqual([{ key: "Say.missing", data: {}, sure: false }, { key: "Say.missing", data: {}, sure: false }]);
+    expect(sayTrap(given({ spotDc: "99", disarmDc: "99" }), { seen: 6, ids }).slice(3)).toEqual([{ key: "Say.missing", data: {}, sure: false }, { key: "Say.missing", data: {}, sure: false }]);
   });
 });
 

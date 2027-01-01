@@ -2,10 +2,15 @@
  * TRP-207, TRP-208: « Create a trap », step by step — one question per screen, the trap as it will be always on the right. The window holds
  * a plain draft (core/trap-creator.mjs) and writes nothing: « Create » hands it to `make` (runtime/trap-creator.mjs), and `done` tells the GM or has it placed once the window is closed. Closed before that,
  * it leaves nothing, and asks first when something was chosen.
+ * It may start from a trap that exists: copied, or changed itself (« Edit the trap »: `editing`, its steps all open).
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
-import { CREATOR_STEPS, firstProblem, setCreatorValue, startCreator, stepFrom, stepProblem } from "../core/trap-creator.mjs";
+import { firstProblem, setCreatorValue, startCreator, stepFrom, stepProblem, stepsOf } from "../core/trap-creator.mjs";
+import { fromTrap } from "../core/trap-creator-source.mjs";
 import { TRAP_IMG, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
+import { readTrap, trapSources } from "../adapter/trap-source.mjs";
+import { trapSheetOf } from "../adapter/trap-sheet.mjs";
+import { strikeSummary } from "../adapter/simple-trap-edit.mjs";
 import { creatorContext } from "./trap-creator-context.mjs";
 
 const { ApplicationV2, DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -13,7 +18,7 @@ const TEMPLATES = `modules/${MODULE_ID}/templates/trap-creator`;
 /** What follows each keystroke: everything but the screen being typed in. */
 const AROUND = ["steps", "side", "footer"];
 /** Changing these changes what the screen itself shows. */
-const REDRAWS = new Set(["kind", "img", "condition", "trigger", "triggerLength", "triggerTurn", "hits", "hitsLength", "hitsTurn", "hidden", "rearm"]);
+const REDRAWS = new Set(["from", "kind", "img", "condition", "trigger", "triggerLength", "triggerTurn", "hits", "hitsLength", "hitsTurn", "hidden", "rearm"]);
 
 export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
@@ -22,13 +27,16 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
    * @param {(actor: Actor, place: boolean) => void} options.done   `place`: « Create and place on the scene »
    * @param {() => string} options.noScene   why nothing can be placed now, or an empty text
    * @param {{ name?: string, folder?: string|null }} [options.given]
+   * @param {Actor|null} [options.editing]   the trap to change
    */
-  constructor({ make, done, noScene, given={}, ...options }) {
+  constructor({ make, done, noScene, given={}, editing=null, ...options }) {
     super(options);
-    Object.assign(this, { make, done, noScene });
+    Object.assign(this, { make, done, noScene, editing });
     this.draft = startCreator({ img: TRAP_IMG, ...given });
-    this.at = CREATOR_STEPS[0];
-    this.seen = 0;
+    this.sources = { world: [], dmg: [] };
+    if ( editing ) this.draft = fromTrap(readTrap(editing), { state: this.draft, edit: true });
+    this.at = stepsOf(this.draft)[0];
+    this.seen = editing ? stepsOf(this.draft).length - 1 : 0;
     this.ids = simpleIds(simpleLists());
     this.busy = this.touched = false;
   }
@@ -40,7 +48,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { icon: "fa-solid fa-burst", resizable: true },
     position: { width: 900, height: 640 },
     form: { handler: TrapCreator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
-    actions: { goStep: TrapCreator.#onGoStep, choose: TrapCreator.#onChoose, chooseFile: TrapCreator.#onChooseFile, leave() { return this.close(); }, createAndPlace() { return this.#create(true); } }
+    actions: { goStep: TrapCreator.#onGoStep, choose: TrapCreator.#onChoose, chooseFile: TrapCreator.#onChooseFile, leave() { return this.close(); }, openSheet: TrapCreator.#onOpenSheet, createAndPlace() { return this.#create(true); } }
   };
 
   static PARTS = {
@@ -59,6 +67,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     // Below NONE, it is closing or its first drawing failed: it is no longer there. Being drawn for the first time, it is.
     if ( open && (open.state >= ApplicationV2.RENDER_STATES.NONE) ) {
       if ( open.rendered ) open.bringToFront();
+      if ( options.editing && (options.editing === open.editing) ) return open;
       ui.notifications.warn(loc("TrapCreator.AlreadyOpen"));
       return open;
     }
@@ -69,17 +78,21 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   get title() {
     const name = this.draft.name.trim();
+    if ( this.editing ) return loc("TrapCreator.Edit.Title", { name });
     return name ? loc("TrapCreator.TitleNamed", { name }) : loc("TrapCreator.Title");
   }
 
   async _prepareContext(options) {
+    if ( options.isFirstRender && !this.editing ) this.sources = await trapSources();
     return { ...(await super._prepareContext(options)), ...creatorContext(this) };
   }
 
   /** « Next » is offered as soon as what was missing is typed, not when the field is left. */
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
-    this.element.querySelector('[name="name"]')?.focus();
+    this.element.querySelector('[name="name"], [data-field="from"]')?.focus();
+    // Its sheet changed beside: what it launches is read again. Deleted: nothing left to change.
+    if ( this.editing ) this.editing.apps[this.id] = { render: () => this.#readSheet(), close: () => this.close({ force: true }) };
     this.element.addEventListener("input", event => this.#onInput(event.target));
   }
 
@@ -88,18 +101,43 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#set(el.name, (el.type === "checkbox") ? el.checked : el.value);
   }
 
+  #readSheet() {
+    if ( !this.draft.sheet || this.busy || !this.rendered ) return;
+    this.draft = { ...this.draft, sheet: strikeSummary(this.editing) };
+    this.render();
+  }
+
+  /** The trap to copy: every screen takes its answers, all open at once. */
+  async #copy(uuid) {
+    this.wanted = uuid;
+    const actor = uuid ? await fromUuid(uuid).catch(err => { log.warn("trap creator: the trap to copy:", err.message); return null; }) : null;
+    if ( (this.wanted !== uuid) || !this.rendered || (this.draft.from !== "copy") || (this.at !== "start") ) return;
+    if ( actor ) {
+      this.draft = fromTrap(readTrap(actor), { state: this.draft, names: game.actors.map(a => a.name) });
+      this.seen = stepsOf(this.draft).length - 1;
+      this.touched = true;
+    }
+    else if ( uuid ) ui.notifications.warn(loc("TrapCreator.Start.Gone"));
+    return this.render({ window: { title: this.title } });
+  }
+
   #set(field, value) {
+    if ( field === "source" ) return this.#copy(value);
     const next = setCreatorValue(this.draft, field, value);
     if ( next === this.draft ) return;
     this.draft = next;
     this.touched = true;
+    if ( (field === "from") && !next.source ) this.seen = 0;
     this.render({ parts: REDRAWS.has(field) ? ["main", ...AROUND] : AROUND, window: { title: this.title } });
   }
 
   #go(step) {
     this.at = step;
-    this.seen = Math.max(this.seen, CREATOR_STEPS.indexOf(step));
-    this.render();
+    this.seen = Math.max(this.seen, stepsOf(this.draft).indexOf(step));
+    this.render().then(() => {
+      const wrong = stepProblem(step, this.draft, this.ids);
+      if ( wrong ) this.element.querySelector(`[name="${wrong.field}"]`)?.focus();
+    });
   }
 
   static #onGoStep(event, target) { this.#go(target.dataset.step); }
@@ -111,10 +149,12 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     new FilePicker({ type: "image", current: this.draft.img, callback: path => this.#set("img", path) }).render({ force: true });
   }
 
-  /** « Next », « Create », or Enter in a field. */
+  static #onOpenSheet() { trapSheetOf(this.editing, this.draft.trap.activity).render({ force: true }); }
+
+  /** « Next », « Create », « Save », or Enter in a field. */
   static async #onSubmit() {
     if ( this.busy || stepProblem(this.at, this.draft, this.ids) ) return;
-    const next = stepFrom(this.at, 1);
+    const next = stepFrom(this.at, 1, this.draft);
     if ( next ) return this.#go(next);
     return this.#create(false);
   }
@@ -133,7 +173,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
       made = await this.make(this.draft);
     } catch(err) {
       log.error("trap creator: the trap was not made:", err);
-      ui.notifications.error(loc("TrapCreator.Failed"));
+      ui.notifications.error(loc(this.editing ? "TrapCreator.Edit.Failed" : "TrapCreator.Failed"));
     } finally { this.busy = false; }
     if ( !made ) return this.render({ parts: ["footer"] });
     this.touched = false;
@@ -146,12 +186,13 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( this.busy || this.asking ) return this;
     if ( this.touched && this.rendered && !options.force ) {
       this.asking = true;
+      const title = loc(this.editing ? "TrapCreator.Edit.LeaveTitle" : "TrapCreator.Leave.Title"), said = loc(this.editing ? "TrapCreator.Edit.LeaveText" : "TrapCreator.Leave.Text");
       const leave = await DialogV2.confirm({
         classes: ["dlo-loot", "dnd5e2", "das-themed"],
-        window: { title: loc("TrapCreator.Leave.Title"), icon: "fa-solid fa-burst" },
-        content: `<p><strong>${loc("TrapCreator.Leave.Title")}</strong></p><p>${loc("TrapCreator.Leave.Text")}</p>`,
+        window: { title, icon: "fa-solid fa-burst" },
+        content: `<p><strong>${title}</strong></p><p>${said}</p>`,
         yes: { label: loc("TrapCreator.Leave.Yes"), icon: "fa-solid fa-trash" },
-        no: { label: loc("TrapCreator.Leave.No"), icon: "fa-solid fa-arrow-left", default: true },
+        no: { label: loc(this.editing ? "TrapCreator.Edit.LeaveNo" : "TrapCreator.Leave.No"), icon: "fa-solid fa-arrow-left", default: true },
         rejectClose: false
       }).finally(() => { this.asking = false; });
       if ( leave !== true ) return this;
@@ -161,6 +202,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   _onClose(options) {
     super._onClose(options);
+    if ( this.editing ) delete this.editing.apps[this.id];
     if ( TrapCreator.instance === this ) TrapCreator.instance = null;
   }
 }
