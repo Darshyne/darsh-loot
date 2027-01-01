@@ -202,6 +202,8 @@ function onUp(mine, event) {
  * frame around a creature.
  */
 function onMove(mine, event) {
+  // The core plays a move again after each pan (`emulateMoveEvent`), with no button held: a real one has -1 as its `button`.
+  if ( mine.right && !event.buttons && (event.button === 0) ) return take(event);
   if ( !(event.buttons & 2) ) mine.right = null;   // released outside the window
   if ( mine.right ) {
     const { x, y } = mine.right, { pivot, scale } = canvas.stage;

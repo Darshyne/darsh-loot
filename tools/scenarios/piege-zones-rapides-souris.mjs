@@ -53,7 +53,8 @@ export default {
       await view(); const out = { before: now() }; await openByMenu(); await click(550, 450); out.saved = await confirmed();
       const errors = []; const seen = e => errors.push(String(e.reason?.message ?? e.message)); window.addEventListener("unhandledrejection", seen);
       try {
-        const del = await import(S + "runtime/trap-delete.mjs"); await del.deleteTrapPlan(scene, del.planTrapDeletion(scene, { whole: [trap().uuid] })); await wait(900);   // « yes » in the confirmation out.gone = { token: !trap(), regions: mine().length };
+        // « Yes » in the confirmation.
+        const del = await import(S + "runtime/trap-delete.mjs"); await del.deleteTrapPlan(scene, del.planTrapDeletion(scene, { whole: [trap().uuid] })); await wait(900); out.gone = { token: !trap(), regions: mine().length };
         const step = async () => { let failed = null; try { await canvas.tokens.undoHistory(); } catch(err) { failed = err.message; } await wait(1200); return { token: !!trap(), failed, ...(trap() ? now() : {}) }; };
         out.first = await step(); out.told = await notices(async () => { out.second = await step(); }); out.want = text("TrapToken.Quick.UndoLate").split("{name}")[1];
       } finally { window.removeEventListener("unhandledrejection", seen); }
