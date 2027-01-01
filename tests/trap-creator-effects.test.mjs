@@ -1,6 +1,6 @@
 /** TRP-208, TRP-212: the answers of the screen « Its effects », and what they write on the trap. */
 import { describe, expect, it } from "vitest";
-import { chosenEffects, readEffects, rebasedEffects, sameEffects, setEffect, trapWithEffects } from "../module/scripts/core/trap-creator-effects.mjs";
+import { SILENCE, chosenEffects, readEffects, rebasedEffects, sameEffects, setEffect, silentEffects, trapWithEffects } from "../module/scripts/core/trap-creator-effects.mjs";
 import { chosenTrap, setCreatorValue, startCreator } from "../module/scripts/core/trap-creator.mjs";
 import { effectFiles, loopsAny } from "../module/scripts/core/trap-effects.mjs";
 
@@ -69,5 +69,19 @@ describe("what the trap is born with", () => {
   it("choices that differ: each keeps its own, a new one is played once", () => {
     const e = setEffect(readEffects({ sound: pick("a.ogg", true), onTrap: { animation: pick("b.webm") } }), "trapSound", "c.ogg"), t = trapWithEffects({}, e);
     expect([t.sound.loop, t.onTrap.animation.loop, t.onTrap.sound.loop]).toEqual([true, false, false]);
+  });
+});
+
+describe("« None », where DAS · Animations plays its own (TRP-213)", () => {
+  it("in the zone only, given up for « default » or for a file", () => {
+    const e = readEffects(), none = setEffect(e, "zoneVisual", SILENCE);
+    expect([none.zoneVisual.mode, silentEffects(none), chosenEffects(none)]).toEqual(["none", ["zoneVisual"], []]);
+    expect([setEffect(none, "zoneVisual", SILENCE) === none, setEffect(e, "trapVisual", SILENCE) === e]).toEqual([true, true]);
+    expect([setEffect(none, "zoneVisual", "").zoneVisual.mode, setEffect(none, "zoneVisual", "a.webm").zoneVisual.mode]).toEqual(["auto", "pick"]);
+    expect(sameEffects(e, none)).toBe(false);
+  });
+  it("a trap is born with it, though no file is chosen", () => {
+    const trap = chosenTrap(set(startCreator({ name: "x" }), { zoneSound: SILENCE }));
+    expect([trap.sound.mode, trap.animation.mode, loopsAny(trap)]).toEqual(["none", "auto", false]);
   });
 });

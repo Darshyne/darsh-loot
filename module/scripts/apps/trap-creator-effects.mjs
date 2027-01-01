@@ -4,13 +4,14 @@
  */
 import { loc, log } from "../shared.mjs";
 import { around, layOn } from "../core/trap-effects.mjs";
-import { chosenEffects, effectFile, goesOn } from "../core/trap-creator-effects.mjs";
+import { animationsPlay } from "../adapter/animations.mjs";
+import { SILENCE, chosenEffects, effectFile, goesOn, silentEffects } from "../core/trap-creator-effects.mjs";
 import { isVideo } from "../core/trap-images.mjs";
 
 /** Where the choice of a file starts when there is none yet: Foundry's own. */
 export const effectStart = field => (isSound(field) ? "sounds/" : "icons/magic/");
 export const isSound = field => field.endsWith("Sound");
-const ANIMATIONS = "darsh-animations", VOLUME = 0.8;
+const VOLUME = 0.8;
 const NAME = { trapVisual: "TrapCreator.Effects.Said.trapVisual", trapSound: "TrapCreator.Effects.Said.trapSound", zoneVisual: "TrapCreator.Effects.Said.zoneVisual", zoneSound: "TrapCreator.Effects.Said.zoneSound" };
 const VIDEO = { trapVisual: "TrapCreator.Effects.Said.trapVideo", zoneVisual: "TrapCreator.Effects.Said.zoneVideo" };
 
@@ -20,10 +21,23 @@ function fileName(src) {
   try { return decodeURIComponent(name); } catch { return name; }   // a lone « % » in it
 }
 
+const SILENT = { zoneVisual: "TrapCreator.Effects.Said.noZoneVisual", zoneSound: "TrapCreator.Effects.Said.noZoneSound" };
+
+/**
+ * Where DAS · Animations plays its own unless told otherwise, in the zone: « Default » or « None », and the button for the other. Null elsewhere,
+ * and for the zone's sound when one is chosen on the trap: it is played in place of its own already.
+ */
+function fallbackOf(effects, field, what) {
+  if ( !SILENT[field] || (animationsPlay() !== "follows") || ((field === "zoneSound") && effectFile(effects.trapSound)) ) return null;
+  const none = loc(isSound(field) ? "TrapCreator.Effects.NoSound" : "TrapCreator.Effects.NoVisual"), own = loc("TrapCreator.Effects.Default");
+  return (effects[field].mode === "none") ? { now: none, other: loc("TrapCreator.Effects.Restore"), value: "", otherWhat: loc("TrapCreator.Effects.RestoreWhat", { what }) }
+    : { now: own, other: loc("TrapCreator.Effects.Silence"), value: SILENCE, otherWhat: loc("TrapCreator.Effects.SilenceWhat", { what }) };
+}
+
 /** One file to choose: what it is now, and its buttons. */
 function choiceOf(effects, field, hearing) {
   const src = effectFile(effects[field]), what = loc(NAME[field]);
-  return { field, src, name: src ? fileName(src) : "", video: isVideo(src), hearing: hearing === field,
+  return { field, src, name: src ? fileName(src) : "", fallback: src ? null : fallbackOf(effects, field, what), video: isVideo(src), hearing: hearing === field,
     chooseWhat: loc(isSound(field) ? "TrapCreator.Effects.ChooseSound" : "TrapCreator.Effects.ChooseVisual", { what }), removeWhat: loc("TrapCreator.Effects.RemoveWhat", { what }), hearWhat: loc("TrapCreator.Effects.HearWhat", { what }) };
 }
 
@@ -52,20 +66,22 @@ function loopNotes(loops, { zones, spot, trap }) {
 export function effectsContext(state, hearing) {
   const { effects } = state, idle = !chosenEffects(effects).length;   // how long nothing lasts: not to be answered
   const place = (id, label, where) => ({ id, label: loc(label), where: loc(where), visual: choiceOf(effects, `${id}Visual`, hearing), sound: choiceOf(effects, `${id}Sound`, hearing) });
-  return { places: [place("trap", "TrapCreator.Effects.Place.trap", "TrapCreator.Effects.Where.trap"), place("zone", "TrapCreator.Effects.Place.zone", zoneWhere(state.zones))],
-    idle, lasts: [{ value: "false", icon: "fa-solid fa-bolt", label: loc("TrapCreator.Effects.Once"), hint: loc("TrapCreator.Effects.OnceHint"), on: effects.loop === false },
+  const places = [place("trap", "TrapCreator.Effects.Place.trap", "TrapCreator.Effects.Where.trap"), place("zone", "TrapCreator.Effects.Place.zone", zoneWhere(state.zones))];
+  const own = (animationsPlay() === "always") ? "TrapCreator.Effects.Note.animations" : places.some(p => [p.visual, p.sound].some(c => c.fallback?.value === SILENCE)) ? "TrapCreator.Effects.Note.default" : null;
+  return { places, idle, lasts: [{ value: "false", icon: "fa-solid fa-bolt", label: loc("TrapCreator.Effects.Once"), hint: loc("TrapCreator.Effects.OnceHint"), on: effects.loop === false },
       { value: "true", icon: "fa-solid fa-repeat", label: loc("TrapCreator.Effects.Loop"), hint: loc(state.trap?.eachRound ? "TrapCreator.Effects.LoopRounds" : "TrapCreator.Effects.LoopHint"), on: effects.loop === true }],
-    notes: [...(idle ? [loc("TrapCreator.Effects.Note.first")] : effectNotes(state)), ...(game.modules.get(ANIMATIONS)?.active ? [loc("TrapCreator.Effects.Note.animations")] : [])] };
+    notes: [...(idle ? [loc("TrapCreator.Effects.Note.first")] : effectNotes(state)), ...(own ? [loc(own)] : [])] };
 }
 
 const saidOf = (effects, field) => loc(isVideo(effectFile(effects[field])) ? VIDEO[field] : NAME[field]);
 
 /** The same in a few words. */
 export function effectsSaid({ effects }) {
-  const chosen = chosenEffects(effects);
-  if ( !chosen.length ) return loc("TrapCreator.Effects.None");
-  const what = game.i18n.getListFormatter({ type: "unit" }).format(chosen.map(field => saidOf(effects, field)));
-  return (effects.loop === null) ? what : loc(effects.loop ? "TrapCreator.Effects.SaidLoop" : "TrapCreator.Effects.SaidOnce", { what });
+  const chosen = chosenEffects(effects), list = names => game.i18n.getListFormatter({ type: "unit" }).format(names), silent = silentEffects(effects).map(field => loc(SILENT[field]));
+  if ( !chosen.length ) return silent.length ? list(silent) : loc("TrapCreator.Effects.None");
+  const what = list(chosen.map(field => saidOf(effects, field)));
+  const said = (effects.loop === null) ? what : loc(effects.loop ? "TrapCreator.Effects.SaidLoop" : "TrapCreator.Effects.SaidOnce", { what });
+  return [said, ...silent].join(" · ");
 }
 
 /* -------------------------------------------- */

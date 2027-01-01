@@ -2291,22 +2291,23 @@
         "Tip": "Coché : désactivé (hors jeu). Décocher : remettre en jeu."
       },
       "Fx": {
-        "Legend": "Animation et son",
-        "Animation": "Animation",
+        "Legend": "Image et son",
+        "Animation": "Image ou vidéo",
         "Sound": "Son",
         "Hear": "Écouter",
         "Mode": {
-          "autoAnimation": "Automatique (DAS · Animations, selon le piège)",
+          "autoAnimation": "Par défaut (aucune image de Butin et commerce)",
           "noneAnimation": "Aucune",
-          "pickAnimation": "Choisir une animation…",
+          "pickAnimation": "Choisir un fichier…",
           "autoSound": "Par défaut (aucun son de Butin et commerce)",
           "noneSound": "Aucun",
           "pickSound": "Choisir un fichier…"
         },
-        "AnimationHint": "Automatique : DAS · Animations joue l'animation de ce piège quand il se déclenche, si ce module est actif.",
+        "AnimationHint": "« Choisir un fichier… » : cette image ou cette vidéo est montrée dans la zone touchée, ou sur chaque créature touchée s'il n'y a pas de zone.",
         "SoundHint": "Par défaut, Butin et commerce ne joue aucun son quand le piège se déclenche. « Choisir un fichier… » : ce son est joué pour tous ceux qui regardent cette scène, à ce niveau.",
         "HearNone": "Aucun son choisi pour ce piège.",
-        "AnimationsActive": "DAS · Animations est actif : il joue encore son propre son quand le piège se déclenche. Un son choisi ici s'entend en plus du sien."
+        "AnimationsActive": "DAS · Animations est actif : il joue encore ses propres effets quand le piège se déclenche. Ce que vous choisissez ici s'y ajoute.",
+        "AnimationsFollow": "DAS · Animations est actif : « Par défaut » joue ses effets. Un fichier choisi ou « Aucun » les remplace."
       },
       "Image": {
         "Change": "Changer l'image de la source (la tuile sur la scène)",
@@ -2814,7 +2815,9 @@
           "zoneVisual": "image dans la zone",
           "zoneSound": "son dans la zone",
           "trapVideo": "vidéo sur le piège",
-          "zoneVideo": "vidéo dans la zone"
+          "zoneVideo": "vidéo dans la zone",
+          "noZoneVisual": "pas d'image dans la zone",
+          "noZoneSound": "pas de son dans la zone"
         },
         "None": "Aucun",
         "SaidOnce": "Une fois : {what}",
@@ -2834,8 +2837,14 @@
           "canvas": "Rien en continu pour un joueur qui a désactivé l'affichage des scènes.",
           "noImage": "« Aucune image pour les joueurs » est coché : ils ne voient pas l'image sur le piège.",
           "object": "Sur un coffre ou une porte, seuls ceux de la zone sont joués, une seule fois.",
-          "animations": "DAS · Animations est actif : il joue aussi ses propres effets."
-        }
+          "animations": "DAS · Animations est actif : il joue aussi ses propres effets.",
+          "default": "« Par défaut » : DAS · Animations joue ses propres effets. « Couper » les fait taire."
+        },
+        "Default": "Par défaut",
+        "Silence": "Couper",
+        "SilenceWhat": "Couper : {what}",
+        "Restore": "Rétablir",
+        "RestoreWhat": "Rétablir l'effet par défaut : {what}"
       }
     },
     "TrapActor": {
@@ -2887,7 +2896,7 @@
       "ResetHint": "Le danger est de nouveau actif et n'est plus désamorcé. Appliqué immédiatement.",
       "OutOfPlayHint": "Le danger disparaît pour les joueurs et ne touche plus personne. Appliqué immédiatement. Décocher remet le danger en jeu.",
       "SoundHint": "Par défaut, Butin et commerce ne joue aucun son propre à ce danger quand il frappe. « Choisir un fichier… » : ce son est joué pour tous ceux qui regardent cette scène, à ce niveau.",
-      "AnimationsActive": "DAS · Animations est actif : il joue encore son propre son quand le danger frappe. Un son choisi ici s'entend en plus du sien.",
+      "AnimationsActive": "DAS · Animations est actif : il joue encore ses propres effets quand le danger frappe. Ce que vous choisissez ici s'y ajoute.",
       "AreaHint": "Un clic donne sa forme à la zone du danger, à partir de sa case de départ. Rien n'est écrit avant « Enregistrer ».",
       "ConditionOnly": "À laisser vide si le danger ne donne qu'un état.",
       "None": {

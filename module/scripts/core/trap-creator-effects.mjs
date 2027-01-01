@@ -9,11 +9,18 @@ import { normalizeFx } from "./trap-fx.mjs";
 const STORED = Object.freeze({ trapVisual: ["onTrap", "animation"], trapSound: ["onTrap", "sound"], zoneVisual: ["animation"], zoneSound: ["sound"] });
 export const EFFECT_FIELDS = Object.freeze(Object.keys(STORED));
 
+/** In the zone, where DAS · Animations plays its own: « None », instead of a file. Not a path any file may have. */
+export const SILENCE = ":none";
+const SILENCED = Object.freeze(["zoneVisual", "zoneSound"]);
+
 /** The file chosen, or an empty text. */
 export const effectFile = fx => ((fx.mode === "pick") ? fx.src : "");
 
 /** The files chosen: their fields. */
 export const chosenEffects = effects => EFFECT_FIELDS.filter(field => effectFile(effects[field]));
+
+/** Said to be « None »: their fields. */
+export const silentEffects = effects => SILENCED.filter(field => effects[field].mode === "none");
 
 /** The choices of a trap. With none yet: in a loop for one that acts each round (turning blades, jets of flame), once for any other. */
 export function readEffects(trap={}) {
@@ -22,10 +29,12 @@ export function readEffects(trap={}) {
   return { ...effects, loop: !loops.length ? (trap.eachRound === true) : loops.every(l => l === loops[0]) ? loops[0] : null };
 }
 
-/** One gesture: a file chosen or removed (empty), or how long they last (`loop`: nothing to say of it while no file is chosen). A file keeps what was shown when it was chosen. Null when the field is none of these; the same when nothing changes. */
+/** One gesture: a file chosen or removed (empty), « None » (`SILENCE`, in the zone only), or how long they last (`loop`: nothing to say of it while no file is chosen). A file keeps what was shown when it was chosen. Null when the field is none of these; the same when nothing changes. */
 export function setEffect(effects, field, value) {
   if ( field === "loop" ) return (!chosenEffects(effects).length || (String(effects.loop) === String(value))) ? effects : { ...effects, loop: String(value) === "true" };
   if ( !STORED[field] ) return null;
+  if ( value === SILENCE ) return (!SILENCED.includes(field) || (effects[field].mode === "none")) ? effects : { ...effects, [field]: { mode: "none", src: "" } };
+  if ( !value && (effects[field].mode === "none") ) return { ...effects, [field]: { mode: "auto", src: "" } };
   const src = String(value ?? "").trim();
   return (src === effectFile(effects[field])) ? effects : { ...effects, [field]: src ? { mode: "pick", src, ...(effects.loop ? { loop: true } : {}) } : { mode: "auto", src: "" } };
 }

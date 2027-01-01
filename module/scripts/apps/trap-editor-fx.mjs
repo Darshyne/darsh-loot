@@ -1,36 +1,23 @@
 /**
- * Lot 4c (TRP-70): the single trap window's « Sound » block — a list (« Default », « None », « Choose a file… ») and, for « Choose… »,
- * a file. Saved with the draft like any setting (core/trap-draft.mjs `sound`). « Listen » plays, for the GM only, the sound Loot &
- * Trade would play (core/trap-fx.mjs `lootSoundOf`). A hint says, when DAS · Animations is active, that its own sound is still heard.
+ * Lot 4c (TRP-70): the trap window's « Animation and sound » block, those of the zone it strikes — for each a list (« Default », « None »,
+ * « Choose a file… ») and, for « Choose… », a file. Saved with the draft like any setting (core/trap-draft.mjs `animation`, `sound`).
+ * « Listen » plays, for the GM only, the sound Loot & Trade would play (core/trap-fx.mjs `lootSoundOf`).
  *
- * The animation list (same three choices) is hidden for now, owner's decision (2026-12-21: « Cache les listes pour l'instant »), until
- * DAS · Animations follows `payload.animation`: nothing is shown or written, the schema field and the payload stay. To show it again,
- * set `ANIMATION_CHOICE` below to true (templates/trap-editor/fx.hbs already draws it, with its texts in lang/).
- *
- * « None » in the sound list is hidden the same way (`NONE_SOUND_CHOICE`): for Loot & Trade it plays nothing, like « Default », and
- * DAS · Animations does not follow it yet. A trap that already stores « None » keeps it, shown and read as silence, never rewritten.
+ * « None » silences DAS · Animations, so it is offered only when that module is active and follows the choices (adapter/animations.mjs);
+ * elsewhere it would be « Default » under another name. A trap that already stores it keeps it, shown, never rewritten.
  */
 import { loc, log } from "../shared.mjs";
+import { animationsPlay } from "../adapter/animations.mjs";
 import { lootSoundOf } from "../core/trap-fx.mjs";
-
-/** DAS · Animations (read by id). */
-const ANIMATIONS = "darsh-animations";
-
-/** The animation list of the window: hidden until DAS · Animations honours it (see above). */
-const ANIMATION_CHOICE = false;
-
-/** « None » in the sound list: hidden until DAS · Animations honours it (see above). */
-const NONE_SOUND_CHOICE = false;
 
 /** The lists, translated, and what the block shows. */
 export function fxContext(app) {
-  const none = NONE_SOUND_CHOICE || (app?.draft?.sound?.mode === "none");
+  const play = animationsPlay(), none = field => (play === "follows") || (app?.draft?.[field]?.mode === "none");
   return {
-    showAnimation: ANIMATION_CHOICE,
-    animationsActive: game.modules.get(ANIMATIONS)?.active === true,
-    animationModes: { auto: loc("TrapEditor.Fx.Mode.autoAnimation"), none: loc("TrapEditor.Fx.Mode.noneAnimation"),
+    animationsAlways: play === "always", animationsFollow: play === "follows",
+    animationModes: { auto: loc("TrapEditor.Fx.Mode.autoAnimation"), ...(none("animation") ? { none: loc("TrapEditor.Fx.Mode.noneAnimation") } : {}),
       pick: loc("TrapEditor.Fx.Mode.pickAnimation") },
-    soundModes: { auto: loc("TrapEditor.Fx.Mode.autoSound"), ...(none ? { none: loc("TrapEditor.Fx.Mode.noneSound") } : {}),
+    soundModes: { auto: loc("TrapEditor.Fx.Mode.autoSound"), ...(none("sound") ? { none: loc("TrapEditor.Fx.Mode.noneSound") } : {}),
       pick: loc("TrapEditor.Fx.Mode.pickSound") }
   };
 }

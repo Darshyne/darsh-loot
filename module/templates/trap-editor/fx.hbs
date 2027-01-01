@@ -1,7 +1,6 @@
-{{!-- Lot 4c (TRP-70): the trap's sound (and, hidden for now, its animation) when it goes off — apps/trap-editor-fx.mjs --}}
+{{!-- Lot 4c (TRP-70): the image and the sound in the zone it strikes, when it goes off — apps/trap-editor-fx.mjs --}}
 <fieldset class="dlo-trap-fx">
-  <legend><i class="fa-solid fa-volume-high" inert></i> {{#if fx.showAnimation}}{{localize "DLO.TrapEditor.Fx.Legend"}}{{else}}{{localize "DLO.TrapEditor.Fx.Sound"}}{{/if}}</legend>
-  {{#if fx.showAnimation}}
+  <legend><i class="fa-solid fa-volume-high" inert></i> {{localize "DLO.TrapEditor.Fx.Legend"}}</legend>
   <div class="form-group">
     <label>{{localize "DLO.TrapEditor.Fx.Animation"}}</label>
     <div class="form-fields">
@@ -10,7 +9,6 @@
     </div>
     <p class="hint">{{localize "DLO.TrapEditor.Fx.AnimationHint"}}</p>
   </div>
-  {{/if}}
   <div class="form-group">
     <label>{{localize "DLO.TrapEditor.Fx.Sound"}}</label>
     <div class="form-fields">
@@ -20,6 +18,7 @@
               data-tooltip="DLO.TrapEditor.Fx.Hear" aria-label="{{localize "DLO.TrapEditor.Fx.Hear"}}"></button>
     </div>
     <p class="hint">{{words.soundHint}}</p>
-    {{#if fx.animationsActive}}<p class="hint">{{words.animationsActive}}</p>{{/if}}
   </div>
+  {{#if fx.animationsAlways}}<p class="hint">{{words.animationsActive}}</p>{{/if}}
+  {{#if fx.animationsFollow}}<p class="hint">{{localize "DLO.TrapEditor.Fx.AnimationsFollow"}}</p>{{/if}}
 </fieldset>

@@ -13,7 +13,7 @@ import { setZone, startZones, trapWithZones } from "./trap-creator-zones.mjs";
 import { saySpot, setSpot, spotProblems, startSpot, trapWithSpot } from "./trap-creator-spot.mjs";
 import { copiedSettings } from "./trap-creator-source.mjs";
 import { tidyWords } from "./trap-creator-text.mjs";
-import { chosenEffects, readEffects, setEffect, trapWithEffects } from "./trap-creator-effects.mjs";
+import { chosenEffects, readEffects, setEffect, silentEffects, trapWithEffects } from "./trap-creator-effects.mjs";
 import { IMAGE_STATES, normalizeImages } from "./trap-images.mjs";
 import { MODEL_VALUES, modelTrap } from "./simple-trap-model.mjs";
 
@@ -30,7 +30,7 @@ export const startCreator = ({ name="", img="", folder=null }={}) => ({ from: "n
 export function chosenTrap(state) {
   if ( state.was ) return copiedSettings(state);
   const trap = { ...trapWithSpot(trapWithZones(modelTrap(), state.zones), state.spot), ...(Object.values(state.images).some(Boolean) ? { images: state.images } : {}) };
-  return chosenEffects(state.effects).length ? trapWithEffects(trap, state.effects) : trap;
+  return (chosenEffects(state.effects).length || silentEffects(state.effects).length) ? trapWithEffects(trap, state.effects) : trap;
 }
 
 /** « A new trap » or « Copy a trap »: going back to a new one gives up the trap copied, never the name typed. */

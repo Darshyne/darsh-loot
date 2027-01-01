@@ -2291,22 +2291,23 @@
         "Tip": "Ticked: disabled (out of play). Untick: put back in play."
       },
       "Fx": {
-        "Legend": "Animation and sound",
-        "Animation": "Animation",
+        "Legend": "Image and sound",
+        "Animation": "Image or video",
         "Sound": "Sound",
         "Hear": "Listen",
         "Mode": {
-          "autoAnimation": "Automatic (DAS · Animations, by the trap)",
+          "autoAnimation": "Default (no image from Loot & Trade)",
           "noneAnimation": "None",
-          "pickAnimation": "Choose an animation…",
+          "pickAnimation": "Choose a file…",
           "autoSound": "Default (no sound from Loot & Trade)",
           "noneSound": "None",
           "pickSound": "Choose a file…"
         },
-        "AnimationHint": "Automatic: DAS · Animations plays this trap's animation when it goes off, if it is active.",
+        "AnimationHint": "« Choose a file… »: that image or video is shown in the zone struck, or on each creature struck when there is no zone.",
         "SoundHint": "By default, Loot & Trade plays no sound when the trap goes off. « Choose a file… »: that sound is played, heard by everyone viewing that scene, on that level.",
         "HearNone": "No sound chosen for this trap.",
-        "AnimationsActive": "DAS · Animations is active: it still plays its own sound when the trap goes off. A sound chosen here is heard on top of it."
+        "AnimationsActive": "DAS · Animations is active: it still plays its own effects when the trap goes off. What you choose here is added to them.",
+        "AnimationsFollow": "DAS · Animations is active: « Default » plays its effects. A chosen file or « None » replaces them."
       },
       "Image": {
         "Change": "Change the origin's image (the tile on the scene)",
@@ -2814,7 +2815,9 @@
           "zoneVisual": "image in the zone",
           "zoneSound": "sound in the zone",
           "trapVideo": "video on the trap",
-          "zoneVideo": "video in the zone"
+          "zoneVideo": "video in the zone",
+          "noZoneVisual": "no image in the zone",
+          "noZoneSound": "no sound in the zone"
         },
         "None": "None",
         "SaidOnce": "Once: {what}",
@@ -2834,8 +2837,14 @@
           "canvas": "Nothing continuous for a player who switched off the display of scenes.",
           "noImage": "« No image for the players » is ticked: they do not see the image on the trap.",
           "object": "On a chest or a door, only those of the zone are played, once.",
-          "animations": "DAS · Animations is active: it also plays its own effects."
-        }
+          "animations": "DAS · Animations is active: it also plays its own effects.",
+          "default": "« Default »: DAS · Animations plays its own effects. « Silence » stops them."
+        },
+        "Default": "Default",
+        "Silence": "Silence",
+        "SilenceWhat": "Silence: {what}",
+        "Restore": "Restore",
+        "RestoreWhat": "Restore the default effect: {what}"
       }
     },
     "TrapActor": {
@@ -2887,7 +2896,7 @@
       "ResetHint": "The hazard is active again and no longer disarmed. Written at once.",
       "OutOfPlayHint": "The hazard disappears for players and strikes nobody. Written at once. Untick to put it back in play.",
       "SoundHint": "By default, Loot & Trade plays no sound of this hazard's own when it strikes. « Choose a file… »: that sound is played, heard by everyone viewing that scene, on that level.",
-      "AnimationsActive": "DAS · Animations is active: it still plays its own sound when the hazard strikes. A sound chosen here is heard on top of it.",
+      "AnimationsActive": "DAS · Animations is active: it still plays its own effects when the hazard strikes. What you choose here is added to them.",
       "AreaHint": "One click shapes the hazard's area, from the square it started on. Nothing is written before « Save ».",
       "ConditionOnly": "Leave it empty if the hazard only gives a condition.",
       "None": {
