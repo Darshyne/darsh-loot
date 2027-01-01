@@ -205,7 +205,7 @@
     <button type="button" id="{{../../id}}-loop-{{value}}" class="dlo-beside" data-action="choose" data-field="loop" data-value="{{value}}" aria-pressed="{{on}}"{{#if ../idle}} disabled{{/if}}><i class="{{icon}}" inert></i><b>{{label}}</b><small>{{hint}}</small></button>
     {{/each}}
   </div>
-  {{#if levels}}<div class="dlo-creator-levels">{{#each levels}}<label for="{{../../id}}-{{field}}"><span>{{label}}</span> <input type="range" id="{{../../id}}-{{field}}" name="{{field}}" min="0" max="{{max}}" step="{{step}}" value="{{value}}"> <output for="{{../../id}}-{{field}}">{{said}}</output></label>{{/each}}</div>{{/if}}
+  {{#if levels}}<div class="dlo-creator-levels">{{#each levels}}<label for="{{../../id}}-{{field}}"><span>{{label}}</span> <input type="range" id="{{../../id}}-{{field}}" name="{{field}}" min="0" max="{{max}}" step="{{step}}" value="{{value}}"> <output for="{{../../id}}-{{field}}">{{said}}</output></label>{{#if differ}}<p class="hint dlo-differ">{{differ}}</p>{{/if}}{{/each}}</div>{{/if}}
   <div class="dlo-creator-notes">{{#each notes}}<p class="hint">{{this}}</p>{{/each}}</div>
   {{/with}}
 

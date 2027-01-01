@@ -6,7 +6,7 @@ import { loc, log } from "../shared.mjs";
 import { around, layOn } from "../core/trap-effects.mjs";
 import { animationsPlay } from "../adapter/animations.mjs";
 import { PAUSE_MAX } from "../core/trap-breath.mjs";
-import { VOLUME } from "../core/trap-fx.mjs";
+import { VOLUME, volumeOf } from "../core/trap-fx.mjs";
 import { SILENCE, chosenEffects, chosenSounds, effectFile, goesOn, loopingSounds, silentEffects } from "../core/trap-creator-effects.mjs";
 import { isVideo } from "../core/trap-images.mjs";
 
@@ -67,11 +67,18 @@ function loopNotes(loops, { zones, spot, trap }) {
 /** A level as it is read beside its slider. */
 export const levelSaid = (field, value) => loc((field === "volume") ? "TrapCreator.Effects.Percent" : Number(value) ? "TrapCreator.Effects.Seconds" : "TrapCreator.Effects.NoPause", { n: value });
 
-/** The sliders: how loud, once a sound is chosen; the silence between two plays, once one goes on. */
+/**
+ * The sliders: how loud, once a sound is chosen; the silence between two plays, once one goes on. Two sounds set apart in the trap's own
+ * window: both values are said, until the slider is moved and gives them the same.
+ */
 function levelsContext(effects) {
-  const level = (field, value, max, step) => ({ field, value, max, step, label: loc((field === "volume") ? "TrapCreator.Effects.volume" : "TrapCreator.Effects.pause"), said: levelSaid(field, value) });
-  return [...(chosenSounds(effects).length ? [level("volume", Math.round((effects.volume ?? VOLUME) * 100), 100, 5)] : []),
-    ...(loopingSounds(effects).length ? [level("pause", effects.pause ?? 0, PAUSE_MAX, 1)] : [])];
+  const level = (field, sounds, own, max, step) => {
+    const shown = effects[field] ?? own(effects[sounds[0]]), value = v => (field === "volume") ? Math.round(v * 100) : v;
+    const differ = (effects[field] === null) ? loc("TrapCreator.Effects.Differ", { trap: levelSaid(field, value(own(effects.trapSound))), zone: levelSaid(field, value(own(effects.zoneSound))) }) : null;
+    return { field, value: value(shown), max, step, differ, label: loc((field === "volume") ? "TrapCreator.Effects.volume" : "TrapCreator.Effects.pause"), said: differ ? "" : levelSaid(field, value(shown)) };
+  };
+  const chosen = chosenSounds(effects), loops = loopingSounds(effects);
+  return [...(chosen.length ? [level("volume", chosen, volumeOf, 100, 5)] : []), ...(loops.length ? [level("pause", loops, s => s.pause ?? 0, PAUSE_MAX, 1)] : [])];
 }
 
 /** The screen « Its effects ». */

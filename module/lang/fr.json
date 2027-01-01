@@ -2860,10 +2860,11 @@
         "RestoreWhat": "Rétablir l'effet par défaut : {what}",
         "ShowFailed": "Cette image ou cette vidéo ne peut pas être affichée : le fichier est absent, ou son format n'est pas reconnu.",
         "volume": "Volume",
-        "pause": "Pause entre deux",
+        "pause": "Pause entre deux lectures",
         "Percent": "{n} %",
         "Seconds": "{n} s",
-        "NoPause": "Aucune"
+        "NoPause": "Aucune",
+        "Differ": "Différents : {trap} sur le piège, {zone} dans la zone. Le curseur les rend égaux."
       }
     },
     "TrapActor": {

@@ -2860,10 +2860,11 @@
         "RestoreWhat": "Restore the default effect: {what}",
         "ShowFailed": "This image or video cannot be shown: the file is missing, or its format is not recognised.",
         "volume": "Volume",
-        "pause": "Pause between",
+        "pause": "Pause between two plays",
         "Percent": "{n}%",
         "Seconds": "{n} s",
-        "NoPause": "None"
+        "NoPause": "None",
+        "Differ": "Different: {trap} on the trap, {zone} in the zone. The slider makes them equal."
       }
     },
     "TrapActor": {

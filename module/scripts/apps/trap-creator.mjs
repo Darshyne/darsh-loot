@@ -51,7 +51,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     tag: "form",
     classes: ["dlo-loot", "dlo-trap-creator", "standard-form", "dnd5e2", "das-themed"],
     window: { icon: "fa-solid fa-burst", resizable: true },
-    position: { width: 900, height: 700 },
+    position: { width: 900, height: 730 },
     form: { handler: TrapCreator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
     actions: { goStep: TrapCreator.#onGoStep, choose: TrapCreator.#onChoose, chooseFile: TrapCreator.#onChooseFile, hear: TrapCreator.#onHear, leave() { return this.close(); }, openSheet: TrapCreator.#onOpenSheet, createAndPlace() { return this.#create(true); } }
   };
@@ -136,6 +136,8 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     this.#set(el.name, (el.type === "checkbox") ? el.checked : el.value);
     if ( el.type !== "range" ) return;
     el.nextElementSibling.value = levelSaid(el.name, el.value);
+    const differ = el.closest("label").nextElementSibling;
+    if ( differ?.matches(".dlo-differ") ) differ.remove();   // the same for both now
     if ( el.name === "volume" ) this.listening.louder(this.draft.effects.volume);
   }
 

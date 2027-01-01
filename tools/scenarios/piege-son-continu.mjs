@@ -75,8 +75,11 @@ export default {
     ctx.expect(rearmed.was === true && rearmed.is === false && !rearmed.idle, "rearmed: no longer cut, and nothing offered while nothing is heard");
 
     const own = label => player(`const menu = await import(S + "runtime/trap-ground-menu.mjs"), t = mark().object; await canvas.animatePan({ x: t.center.x, y: t.center.y, duration: 0 }); await wait(400);
-      scene.tokens.get(args.hero).object.control({ releaseOthers: true }); await wait(200); const p = canvas.clientCoordinatesFromCanvas(t.center); menu.openSquareMenu({ clientX: p.x, clientY: p.y });
-      const want = game.i18n.localize("DLO.TrapSound." + args.label), find = () => [...document.querySelectorAll("body *")].filter(e => !e.children.length || e.matches("button, li, a")).filter(e => e.textContent.trim() === want); for ( let i = 0; (i < 40) && !find().length; i++ ) await wait(100);
+      scene.tokens.get(args.hero).object.control({ releaseOthers: true }); await wait(200); const p = canvas.clientCoordinatesFromCanvas(t.center);
+      // The menu is made at the click: what it needs is waited for before.
+      const ready = () => t.visible && (states.tokenState(states.tokenTrap(mark()))?.id === "sprung") && canvas.tokens.controlled.length; for ( let i = 0; (i < 40) && !ready(); i++ ) await wait(100);
+      menu.openSquareMenu({ clientX: p.x, clientY: p.y });
+      const want = game.i18n.localize("DLO.TrapSound." + args.label), find = () => [...document.querySelectorAll("body *")].filter(e => !e.children.length || e.matches("button, li, a")).filter(e => e.textContent.trim() === want); await wait(300);
       const all = find(), one = all.at(-1), menus = all.length ? null : { shown: [...document.querySelectorAll("[class*=combat-menu]")].map(m => m.textContent.replace(/\\s+/g, " ").trim().slice(0, 200)), visible: t.visible, hand: canvas.tokens.controlled.length, at: [Math.round(p.x), Math.round(p.y)] }; (one?.closest("button, li, a, [role=menuitem]") ?? one)?.click(); await wait(900); return { found: all.length, menus, ...now() };`, { label });
     const mine = await own("CutMine"), theirs = await gm(ear), mineBack = await own("RestoreMine");
     log("player", { mine, theirs, mineBack });
