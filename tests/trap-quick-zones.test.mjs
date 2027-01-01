@@ -34,6 +34,11 @@ describe("the squares a region's shapes are", () => {
   });
 });
 
+it("a square clicked in a hole is written after it: the core takes the shapes in order, so it fills the hole", () => {
+  const holed = [rect(0, 0, 300, 300), rect(100, 100, 100, 100, { hole: true })];
+  expect(shapesOf({ cells: new Set(["1,1"]), solid: holed }, SQUARE)).toEqual([...holed, expect.objectContaining({ x: 100, y: 100, width: 100, height: 100 })]);
+});
+
 describe("one click", () => {
   const start = { trigger: zone("0,0"), effect: emptyZone() };
   const press = (zones, choice, k, covered) => clickSquare(zones, choice, k, covered).zones;

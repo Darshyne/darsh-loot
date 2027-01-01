@@ -4,7 +4,7 @@
  * « Confirm » (runtime/trap-quick-write.mjs); « Cancel », Escape, another scene or level give up.
  *
  * The mouse is taken on `window`, in capture, before the Core's and this module's own (on the document): a left click is a square. A right
- * click gives nothing up: dragged, it moves the view; released on the spot, no menu opens. Everything here is on this GM's screen alone.
+ * button gives nothing up and opens nothing: held, it moves the view. Everything here is on this GM's screen alone.
  */
 import { loc, log, sentence } from "../shared.mjs";
 import { QUICK_CHOICES, clickSquare, freeCellAt, freeCellCentre, isEmpty, keyOffset, offsetKey, shapesOf, squareGroups } from "../core/trap-quick-zones.mjs";
@@ -22,8 +22,6 @@ import { redraw } from "./highlight.mjs";
 
 const NAMES = Object.freeze({ trigger: "TrapEditor.Card.Trigger", effect: "TrapEditor.Card.Area" });
 const BUTTONS = Object.freeze({ trigger: { label: "TrapToken.Quick.Trigger", role: "trigger" }, effect: { label: "TrapToken.Quick.Effect", role: "area" }, both: { label: "TrapToken.Quick.Both", role: "both" } });
-/** A right press released within this many pixels is a click, not a drag of the view. */
-const STILL = 6;
 
 /** A trap quick zones are offered on: a trap token of section 12, a trapped chest, a trapped door (TRP-228). */
 const offered = h => isTokenTrap(h) || ["container", "door"].includes(h?.kind);
@@ -79,7 +77,7 @@ export function openQuickZones(doc) {
 
 /** Shows the bar and takes the mouse until `close`. */
 function start(mine) {
-  const on = { pointerdown: e => onDown(mine, e), pointerup: e => onUp(mine, e), pointermove: onMove, keydown: e => onKey(mine, e) };
+  const on = { pointerdown: e => onDown(mine, e), pointerup: e => onUp(mine, e), pointermove: e => onMove(mine, e), keydown: e => onKey(mine, e) };
   const held = { uuid: mine.doc.uuid, mine, close: () => {
     for ( const [type, fn] of Object.entries(on) ) window.removeEventListener(type, fn, true);
     canvas.app?.view?.classList.remove("dlo-picking");
@@ -176,26 +174,42 @@ const onScene = event => event.target === canvas.app.view;
 /** Another tool of Foundry or of the Core waits for this click (an area being placed): it is theirs. */
 const placing = () => !!canvas.regions?._placementContext;
 
-function onDown(mine, event) {
-  if ( !onScene(event) || placing() ) return;
-  if ( event.button === 2 ) mine.right = { x: event.clientX, y: event.clientY };
-  if ( event.button !== 0 ) return;
+/** Nobody else hears it: neither Foundry's canvas, nor the menus. */
+function take(event) {
   event.preventDefault();
   event.stopImmediatePropagation();
-  if ( !mine.busy ) click(mine, canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY }));
 }
 
-/** A right click on the spot: the canvas hears it (on the window too), the menus do not (they listen on the document). */
+/**
+ * Left: a square. Right: the view, moved from here — let through, a right press on the token the pointer was on as the bar opened would
+ * show Foundry's Token HUD, a double one its sheet, and a drag from it would move nothing.
+ */
+function onDown(mine, event) {
+  if ( !onScene(event) || placing() || ![0, 2].includes(event.button) ) return;
+  take(event);
+  if ( event.button === 2 ) mine.right = { x: event.clientX, y: event.clientY };
+  else if ( !mine.busy ) click(mine, canvas.canvasCoordinatesFromClient({ x: event.clientX, y: event.clientY }));
+}
+
 function onUp(mine, event) {
-  const from = mine.right;
-  if ( (event.button !== 2) || !from ) return;
+  if ( (event.button !== 2) || !mine.right ) return;
   mine.right = null;
-  if ( Math.hypot(event.clientX - from.x, event.clientY - from.y) <= STILL ) event.stopPropagation();
+  take(event);
 }
 
-/** With no button held, nothing under the mouse reacts: no path of the token in hand, no frame around a creature. */
-function onMove(event) {
-  if ( onScene(event) && !event.buttons && !placing() ) event.stopImmediatePropagation();
+/**
+ * The right button held: the scene stays under the pointer. No button: nothing under the mouse reacts, no path of the token in hand, no
+ * frame around a creature.
+ */
+function onMove(mine, event) {
+  if ( !(event.buttons & 2) ) mine.right = null;   // released outside the window
+  if ( mine.right ) {
+    const { x, y } = mine.right, { pivot, scale } = canvas.stage;
+    mine.right = { x: event.clientX, y: event.clientY };
+    canvas.pan({ x: pivot.x - ((event.clientX - x) / scale.x), y: pivot.y - ((event.clientY - y) / scale.y) });
+    take(event);
+  }
+  else if ( onScene(event) && !event.buttons && !placing() ) event.stopImmediatePropagation();
 }
 
 const typing = target => !!target?.closest?.("input, textarea, select, [contenteditable], prose-mirror");
@@ -232,7 +246,10 @@ function click(mine, point) {
 async function confirm(mine) {
   if ( mine.busy || mine.closed ) return;
   const h = trapHandle(mine.doc), name = foundry.utils.escapeHTML(mine.name);
-  if ( !offered(h) ) return mine.close();
+  if ( !offered(h) ) {   // switched off meanwhile: nothing was deleted, so nothing closed the bar
+    mine.close();
+    return void ui.notifications.warn(loc("TrapToken.Quick.Gone", { name }));
+  }
   const no = refusal(h);
   if ( no ) return void ui.notifications.warn(no);
   const now = readZones(h);

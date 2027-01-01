@@ -28,9 +28,9 @@ function sounds(h) {
   return !!(trap.sound || zone.sound) && isGoneOff(h, tokenState(h));
 }
 
-const entry = (cut, label, run) => trapMenuEntry({ icon: cut ? "fa-solid fa-volume-high" : "fa-solid fa-volume-xmark", label: loc(label), run });
+const entry = (cut, label, run) => ({ icon: cut ? "fa-solid fa-volume-high" : "fa-solid fa-volume-xmark", label: loc(label), run });
 
-/** The GM's: for everyone. */
+/** The GM's: for everyone. Among the trap's own entries, which are marked as such together (runtime/traps.mjs `gmTrapEntries`). */
 export function gmSoundEntries(h) {
   const cut = h.trap.soundCut === true;
   if ( !cut && !sounds(h) ) return [];
@@ -49,12 +49,12 @@ function playerSoundEntries(token) {
   const h = tokenTrap(token);
   if ( !h || h.trap.soundCut || !sounds(h) ) return [];
   const cut = mine.has(token.uuid);
-  return [entry(cut, cut ? "TrapSound.RestoreMine" : "TrapSound.CutMine", () => {
+  return [trapMenuEntry(entry(cut, cut ? "TrapSound.RestoreMine" : "TrapSound.CutMine", () => {
     if ( cut ) mine.delete(token.uuid);
     else mine.add(token.uuid);
     for ( const fn of listeners ) fn();
     ui.notifications.info(loc(cut ? "TrapSound.RestoreMineDone" : "TrapSound.CutMineDone"));
-  })];
+  }))];
 }
 
 /** The square's menu, which the Core gives a player who has a token in hand: the traps they see there. */

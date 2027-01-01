@@ -2494,6 +2494,7 @@
         "NoTrigger": "At least one trigger square is needed.",
         "NotSquares": "This zone is not made of whole squares: you can add squares to it, not remove any. To change its shape: « Edit the region », in the trap's settings.",
         "NotAligned": "The trap's token does not stand on whole squares: its own squares cannot be removed. Put it back on the grid first.",
+        "Gone": "{name}: this trap was switched off or removed in the meantime. Nothing was saved.",
         "Changed": "{name}: its zones changed in the meantime. Here they are as they stand now; nothing was saved.",
         "NotWritten": "the zones were not changed, another module may have blocked them.",
         "Done": "{name}: zones saved.",

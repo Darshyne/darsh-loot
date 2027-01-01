@@ -4,7 +4,8 @@
  *  2. refused at a click or at « Confirm »: outside the scene, no trigger square left, zones changed meanwhile (shown again);
  *  3. a zone that is not made of squares: squares are added to it, none taken away; one shared with another trap: greyed, with the reason;
  *  4. one gesture at a time: a zone being drawn is given up, and gives the bar up in its turn; the trap deleted closes the bar;
- *  5. a chest and a door: their effect area alone, the trigger greyed.
+ *  5. a chest and a door: their effect area alone, the trigger greyed; the trap switched off meanwhile: « Confirm » says so;
+ *  6. a zone with a hole: a square clicked in the hole fills it (the core takes the shapes in order).
  */
 import { trapTokenScene } from "../lib/trap-token-scene.mjs";
 import { QUICK } from "../lib/quick-zones-page.mjs";
@@ -95,12 +96,23 @@ export default {
         const area = box(q().effectRegion); openQuickZones(doc); await wait(200); await click(x, y); await press("place"); await until(() => !bar(), 5000); await wait(500);
         out[what] = { opened, off, pressed, said, told: told.length, area, after: q().effectRegion?.id ?? null };
       }
-      out.names = scene.regions.size; return out;`);
+      const wasOff = trapHandle(door); openQuickZones(door); await wait(200); await click(1550, 750); await door.update({ [wasOff.prefix + "enabled"]: false }); await wait(300);
+      const still = !!bar(), regions = scene.regions.size; out.off = { still, told: await notices(async () => { await press("place"); await wait(400); }), bar: !!bar(), same: scene.regions.size === regions, want: text("TrapToken.Quick.Gone").split("{name}")[1] };
+      return out;`);
     ctx.log(`chest, door: ${show(made)}`);
     for ( const [what, area] of [["chest", "1200,800,100,100"], ["door", "1500,700,100,100"]] ) {
       const r = made?.[what];
       ctx.expect(r?.opened && r.off === "trigger both" && r.pressed === "effect" && r.said, `${what}: the trigger is greyed, with its reason (${show(r)})`);
       ctx.expect(r?.area === area && r.told === 1 && r.after === null, `${what}: a square of effect added, then taken away`);
     }
+    ctx.expect(made?.off.still && !made.off.bar && made.off.same && made.off.told.length === 1 && made.off.told[0].endsWith(made.off.want), `switched off meanwhile: nothing written, and said (${show(made?.off)})`);
+
+    const hole = await gm(`
+      await view(); const out = {}, levels = args.level ? [args.level] : [];
+      const [ring] = await scene.createEmbeddedDocuments("Region", [{ name: "das ring", levels, shapes: [{ type: "rectangle", x: 700, y: 300, width: 300, height: 300 }, { type: "rectangle", x: 800, y: 400, width: 100, height: 100, hole: true }] }]);
+      await h().update({ triggerRegion: ring.uuid }); await wait(400); out.before = Math.round(ring.area); await openByMenu(); await click(850, 450);
+      out.drawn = quickZonesState().trigger.join(); out.saved = (await confirmed()).told.length; out.after = Math.round(ring.area); out.inside = ring.polygonTree.testPoint({ x: 850, y: 450 }); return out;`);
+    ctx.log(`hole: ${show(hole)}`);
+    ctx.expect(hole?.drawn === "4,8" && hole.saved === 1 && hole.before === 80000 && hole.after === 90000 && hole.inside, `a square clicked in a hole fills it (${hole?.before} then ${hole?.after})`);
   }
 };

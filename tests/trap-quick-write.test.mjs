@@ -129,6 +129,21 @@ describe("one Ctrl+Z on the tokens", () => {
   });
 });
 
+it.each([
+  ["a circle", { type: "circle", hole: false, x: 850, y: 850, radius: 140, gridBased: false }, { radius: 300 }],
+  ["a polygon", { type: "polygon", hole: false, points: [800, 800, 950, 800, 900, 950] }, { points: [800, 800, 950, 800, 900, 1200] }]
+])("%s beside the squares changed by hand since: Ctrl+Z is refused too", async (name, solid, edit) => {
+  region("T", [solid]);
+  link("T", null);
+  await write({ cells: new Set(["5,5"]), solid: [solid] }, zone());
+  const shapes = scene.regions.get("T")._source.shapes;
+  scene.regions.get("T")._source.shapes = shapes.map(s => (s.type === solid.type) ? { ...s, ...edit } : s);
+  const now = state(scene);
+  await undo();
+  expect(state(scene)).toEqual(now);
+  expect(warned).toHaveLength(1);
+});
+
 describe("a write that breaks", () => {
   // Split of a « both » region: one creation, one reshape, the links.
   const prepare = () => { region("B", square(500, 500)); link("B", "B"); };

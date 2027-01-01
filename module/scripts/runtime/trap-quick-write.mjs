@@ -5,7 +5,7 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { gridKind, regionShared, sameShapes } from "../core/trap-layouts.mjs";
-import { emptyZone, planZones, shapesOf, zoneOf, offsetKey } from "../core/trap-quick-zones.mjs";
+import { emptyZone, planZones, shapesOf, sameZone, zoneOf, offsetKey } from "../core/trap-quick-zones.mjs";
 import { partField } from "../core/trap-token.mjs";
 import { pieceCss } from "../core/trap-draw.mjs";
 import { isTokenTrap, trapHandle, trapMasked } from "../adapter/trapped.mjs";
@@ -202,10 +202,10 @@ function onUndo(token, changes, options, userId) {
 
 /** Has nothing else changed these zones since (the trap window, an edit by hand)? That would be lost. */
 function untouched(h, { now, set }) {
-  const frame = frameOf(h.scene), squares = shapes => [...zoneOf(shapes, frame).cells].sort().join(" ");
+  const frame = frameOf(h.scene);   // its squares, whatever the shapes they are written as; and the shapes beside them as they are
   return sameFields(h, now) && set.every(({ _id, shapes }) => {
     const region = h.scene.regions.get(_id);
-    return !!region && (squares(region.toObject().shapes) === squares(shapes));
+    return !!region && sameZone(zoneOf(region.toObject().shapes, frame), zoneOf(shapes, frame));
   });
 }
 

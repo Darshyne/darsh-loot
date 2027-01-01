@@ -520,7 +520,8 @@ export function gmTrapEntries(target) {
   const inMenu = list => engineMenuTips(list.map(trapMenuEntry));   // TRP-115: the menu's categories; TRP-238: their icon in orange
   if ( isTokenTrap(h) ) {   // TRP-146
     const list = trapTokenEntries(h, { fire: gmFire, reset: resetTrap, settings: t => openTrapEditor(t.doc) });
-    list.splice(list.findIndex(entry => entry.icon === SETTINGS_ICON), 0, ...quickZonesEntries(h));   // TRP-228: just before « Settings »
+    const at = list.findIndex(entry => entry.icon === SETTINGS_ICON);
+    list.splice((at < 0) ? list.length : at, 0, ...quickZonesEntries(h));   // TRP-228: just before « Settings »
     return inMenu(list);
   }
   const entries = [
