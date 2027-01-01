@@ -64,12 +64,16 @@ async function begin(b) {
   if ( !live() ) return void (going.has(b.src) || sound._manager || await sound.stop());   // its trap stopped it while it was starting
   if ( taken(b) ) return leave(b);
   if ( !b.audible ) { drop(b.src); return void await sound.stop(); }
+  if ( !sound.playing ) return void later(b, LEAVE / 1000, again);   // stopped meanwhile by another source: a little later, from its start
   b.phase = "play";
-  later(b, times.out, () => out(b, times));
+  later(b, times.out, () => out(b, times.fade));
   await b.core(true, b.volume, { ...b.options, fade: times.fade * 1000 });
 }
 
-async function out(b, { fade, rest }) {
+/** After a silence: the layer says who begins. */
+const again = b => { drop(b.src); ask(); };
+
+async function out(b, fade) {
   const mine = () => b.sound._manager === b.source;
   if ( !mine() ) return leave(b);
   b.phase = "out";
@@ -80,7 +84,7 @@ async function out(b, { fade, rest }) {
   if ( going.get(b.src) !== b ) return;
   if ( taken(b) ) return leave(b);
   b.phase = "rest";
-  later(b, rest, () => { drop(b.src); ask(); });
+  later(b, b.pause, again);   // of the trap that has it now
 }
 
 /** The breath of this file as this source finds it, when the layer hears that source: null when there is none to go on with. */
@@ -88,7 +92,8 @@ function held(src, { source, core, pause }) {
   const b = going.get(src);
   if ( !b ) return null;
   if ( b.source !== source ) {   // another trap with the same file is the nearer now
-    if ( b.sound?._manager === b.source ) b.sound._manager = null;
+    const had = !!b.sound && (b.sound._manager === b.source);
+    if ( had ) b.sound._manager = (pause > 0) ? source : null;   // handed over: a fade under way goes on to its silence
     if ( !(pause > 0) ) {
       drop(src);
       if ( b.sound?.playing ) b.sound.loop = true;
@@ -106,7 +111,10 @@ function held(src, { source, core, pause }) {
 
 /** What the layer asks of this source, at each refresh. */
 async function sync(mine, audible, volume, options={}) {
-  const { source, core, pause } = mine, src = source.data.path, b = held(src, mine);
+  const { source, core, pause } = mine, src = source.data.path;
+  let b = held(src, mine);
+  // Stopped by another source, which the layer spoke to when nobody heard the file: the core would play it from anywhere, round and round.
+  if ( audible && (b?.phase === "play") && !b.sound.playing ) { drop(src); b = null; }
   if ( !(pause > 0) ) return core(audible, volume, options);
   if ( !b ) {
     if ( !audible ) return core(false, volume, options);

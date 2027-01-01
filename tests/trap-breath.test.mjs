@@ -3,7 +3,7 @@ import { normalizeTrap } from "../module/scripts/core/traps.mjs";
 import { describe, expect, it } from "vitest";
 import { breathOf } from "../module/scripts/core/trap-breath.mjs";
 import { normalizeFx, volumeOf } from "../module/scripts/core/trap-fx.mjs";
-import { readEffects, sameEffects, setEffect, trapWithEffects } from "../module/scripts/core/trap-creator-effects.mjs";
+import { SILENCE, levelsDiffer, readEffects, sameEffects, setEffect, trapWithEffects } from "../module/scripts/core/trap-creator-effects.mjs";
 import { bornTrap, copiedTrap } from "../module/scripts/core/trap-token.mjs";
 import { valueFits } from "../module/scripts/core/trap-export.mjs";
 import { draftChanges, setDraftValue, toDraft } from "../module/scripts/core/trap-draft.mjs";
@@ -75,6 +75,13 @@ describe("what the trap keeps of it", () => {
     const file = (src, more) => ({ mode: "pick", src, loop: true, ...more });
     expect([pause({ animation: file("a.webm") }), pause({ sound: file("a.ogg", { pause: 9 }) }), pause({ sound: file("a.ogg") })]).toEqual([5, 9, undefined]);
   });
+  it("two sounds set apart: said so while both are chosen, and both go on for the silence", () => {
+    const e = readEffects({ sound: pick("a.ogg", { loop: true, volume: 0.2, pause: 3 }), onTrap: { sound: pick("b.ogg", { loop: true, volume: 0.6, pause: 9 }) } });
+    const said = effects => ["volume", "pause"].map(field => levelsDiffer(effects, field));
+    expect([said(e), said(setEffect(e, "zoneSound", "")), said(setEffect(e, "trapSound", "")), said(setEffect(e, "zoneSound", SILENCE))]).toEqual([[true, true], [false, false], [false, false], [false, false]]);
+    expect([said(setEffect(e, "volume", "50")), said(setEffect(e, "loop", "false"))]).toEqual([[false, true], [true, false]]);
+  });
+
   it("the volume moved in its window is written, and only it (TRP-227)", () => {
     const a = toDraft("container", { sound: { mode: "pick", src: "a.ogg", volume: null } });
     expect(draftChanges("container", a, setDraftValue(a, "sound.volume", 40))).toEqual({ "system.trap.sound.volume": 0.4 });

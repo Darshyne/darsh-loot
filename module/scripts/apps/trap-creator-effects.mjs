@@ -7,7 +7,7 @@ import { around, layOn } from "../core/trap-effects.mjs";
 import { animationsPlay } from "../adapter/animations.mjs";
 import { PAUSE_MAX } from "../core/trap-breath.mjs";
 import { VOLUME, volumeOf } from "../core/trap-fx.mjs";
-import { SILENCE, chosenEffects, chosenSounds, effectFile, goesOn, loopingSounds, silentEffects } from "../core/trap-creator-effects.mjs";
+import { SILENCE, chosenEffects, chosenSounds, effectFile, goesOn, levelsDiffer, loopingSounds, silentEffects } from "../core/trap-creator-effects.mjs";
 import { isVideo } from "../core/trap-images.mjs";
 
 /** Where the choice of a file starts when there is none yet: Foundry's own. */
@@ -74,7 +74,7 @@ export const levelSaid = (field, value) => loc((field === "volume") ? "TrapCreat
 function levelsContext(effects) {
   const level = (field, sounds, own, max, step) => {
     const shown = effects[field] ?? own(effects[sounds[0]]), value = v => (field === "volume") ? Math.round(v * 100) : v;
-    const differ = (effects[field] === null) ? loc("TrapCreator.Effects.Differ", { trap: levelSaid(field, value(own(effects.trapSound))), zone: levelSaid(field, value(own(effects.zoneSound))) }) : null;
+    const differ = levelsDiffer(effects, field) ? loc("TrapCreator.Effects.Differ", { trap: levelSaid(field, value(own(effects.trapSound))), zone: levelSaid(field, value(own(effects.zoneSound))) }) : null;
     return { field, value: value(shown), max, step, differ, label: loc((field === "volume") ? "TrapCreator.Effects.volume" : "TrapCreator.Effects.pause"), said: differ ? "" : levelSaid(field, value(shown)) };
   };
   const chosen = chosenSounds(effects), loops = loopingSounds(effects);

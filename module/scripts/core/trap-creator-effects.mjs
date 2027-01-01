@@ -69,6 +69,9 @@ export const goesOn = (effects, field) => !!effectFile(effects[field]) && (effec
 /** The sounds that go on: their fields. */
 export const loopingSounds = effects => chosenSounds(effects).filter(field => goesOn(effects, field));
 
+/** Two sounds that each have their own volume, or their own silence: both chosen, and both going on for the silence. */
+export const levelsDiffer = (effects, field) => (effects[field] === null) && (((field === "volume") ? chosenSounds(effects) : loopingSounds(effects)).length > 1);
+
 /** What a sound's own settings say, when it is not what goes without saying, or when they say something already. */
 function levelsOf(effects, field, held) {
   if ( !chosenSounds(effects).includes(field) ) return {};
