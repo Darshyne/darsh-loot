@@ -309,7 +309,8 @@ async function exchange(trade, actors) {
       const giver = actors[side];
       const taker = actors[other(side)];
       for ( const { id, quantity } of trade[side].items ) {
-        const moved = await moveItemNow(giver, taker, id, quantity, { op });
+        // What an NPC offers arrives as the trade window showed it, not as its gear version (issue #34).
+        const moved = await moveItemNow(giver, taker, id, quantity, { exact: giver.type === "npc", op });
         given[side].push(moved.quantity > 1 ? `${moved.name} (${moved.quantity})` : moved.name);
       }
       const coins = trade[side].coins;

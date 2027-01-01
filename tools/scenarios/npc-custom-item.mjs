@@ -3,7 +3,8 @@
  *  1. stolen by a real player client from a merchant: as on the stall, marked stolen, one weapon of the line at a time; the pockets
  *     window lists it under its own name;
  *  2. given by an NPC (the GM) to the character: as it is; a customised potion does not join a plain one of the same name;
- *  3. unchanged: stolen from an ordinary creature, it is the compendium's weapon.
+ *  3. traded by an NPC (the GM) with the player, who agrees in their own client: as it is;
+ *  4. unchanged: stolen from an ordinary creature, it is the compendium's weapon.
  * Without the bench's player client: not applicable. Restored: the viewed scene, the settings; the test documents are deleted.
  *
  * On the bench: `npm run banc:passe -- --module darsh-loot "<worktree>" "<path of this file>"`.
@@ -12,10 +13,10 @@ const show = x => JSON.stringify(x);
 const CUSTOM = "<p>DAS test custom</p>";
 
 export default {
-  name: "loot — a customised item stolen from a merchant or given by an NPC stays as it is",
+  name: "loot — a customised item stolen from a merchant, given or traded by an NPC stays as it is",
   levels: ["essentials", "assisted", "full", "cinematic"],
   kind: "regression",
-  fails: "stolen from a merchant",
+  fails: "traded by an NPC",
   players: true,
 
   async run(ctx) {
@@ -50,7 +51,7 @@ export default {
         await item.createEmbeddedDocuments("ActiveEffect", [{ name: "DAS test effect", img: "icons/svg/aura.svg", transfer: true }]);
         return item.id;
       };
-      const items = { stall: await add(merchant, sword, 2, true, "DAS test cane"), given: await add(npc, sword, 2, true, "DAS test cane"),
+      const items = { stall: await add(merchant, sword, 2, true, "DAS test cane"), given: await add(npc, sword, 3, true, "DAS test cane"),
         potion: await add(npc, potion, 1, true), mine: await add(pc, potion, 1, false) };
       const made = await scene.createEmbeddedDocuments("Token", [pc, merchant, npc].map((a, i) =>
         ({ name: a.name, actorId: a.id, actorLink: true, x: 300 + (i * 100), y: 300, elevation: 0 })));
@@ -109,7 +110,23 @@ export default {
     const potions = (await held("pc")).filter(i => /potion/i.test(i.name)).map(i => `${i.quantity} ${i.custom ? "custom" : "plain"}`).sort();
     ctx.expect(show(potions) === show(["1 custom", "1 plain"]), `a customised potion given does not join the plain one (${r?.error ?? show(potions)})`);
 
-    // 3. An ordinary creature's pocket.
+    // 3. A trade: the GM holds the NPC's side, the player the character's.
+    await clear();
+    const opened = await gm(`try {
+      const q = (name, data) => CONFIG.queries["darsh-loot.trade" + name](data, { user: game.user });
+      const { id } = await q("Open", { from: "Actor." + args.npc, to: "Actor." + args.pc });
+      await q("Update", { id, offer: { items: [{ id: args.item, quantity: 1 }], coins: {} } });
+      const { TradeWindow } = await import("/modules/darsh-loot/scripts/apps/trade-window.mjs");
+      const trade = TradeWindow.open.get(id)?.trade;
+      await q("Accept", { id, value: true, rev: trade?.rev });
+      return { id, rev: trade?.rev, offered: trade?.a.items.map(i => i.name) };
+    } catch(err) { return { error: String(err?.message ?? err) }; }`, { ...setup.actors, item: setup.items.given });
+    r = opened?.error ? opened : await ctx.asPlayer(`try { await game.users.activeGM.query("darsh-loot.tradeAccept", { id: args.id, value: true, rev: args.rev }, { timeout: 20000 }); return {}; }
+      catch(err) { return { error: String(err?.message ?? err) }; }`, opened);
+    got = swords(await held("pc"));
+    ctx.expect(show(got) === show([{ ...source, quantity: 1 }]), `traded by an NPC: as it is, as the window showed it (${r?.error ?? `${show(opened.offered)} → ${brief(got)}`})`);
+
+    // 4. An ordinary creature's pocket.
     await clear();
     r = await steal("npc", setup.items.given);
     got = swords(await held("pc"));
