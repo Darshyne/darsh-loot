@@ -52,5 +52,5 @@ describe("test code loaded on the first api.mcp call", () => {
     expect(through).toEqual(testApi.status());
     // Once loaded, a stand-in calls the real function directly (a synchronous answer stays synchronous).
     expect(loader.lazyTestApi.status()).toEqual(testApi.status());
-  });
+  }, 60000);   // imports nearly the whole module: about 4 s on a quiet PC, more under load
 });
