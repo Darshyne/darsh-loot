@@ -2554,7 +2554,8 @@
         "hits": "Whom it hits",
         "spot": "Spot it, disarm it",
         "check": "Check and create",
-        "text": "Its text"
+        "text": "Its text",
+        "images": "Its images"
       },
       "Steps": "Steps",
       "Cancel": "Cancel",
@@ -2652,7 +2653,8 @@
         "AfterTime": "Rearms after {n} min",
         "Later": "A zone of another shape and the rarer settings (acting each round, being destroyed, magical trap, size and height) are changed in the trap's own window, once placed.",
         "Folder": "It will be filed in the folder \"{folder}\" of the Actors tab.",
-        "Text": "Text"
+        "Text": "Text",
+        "Images": "Images"
       },
       "Panel": {
         "Title": "Your trap",
@@ -2752,6 +2754,29 @@
         "Seen": "Players have access to this trap's sheet: they can read this text there, DCs included. To keep it secret, remove that right by right-clicking the trap in the Actors tab.",
         "Meanwhile": "The notes of this trap have just changed on its sheet. Those you typed here will replace them when you save.",
         "KeptHintCopy": "This trap comes from a compendium: the text of its sheet stays as it is, without a summary. To add notes once the trap is made, open its sheet from the Actors tab."
+      },
+      "Images": {
+        "Ask": "What does it show in each state?",
+        "Lead": "An image or a video for each state. Only the default image is needed.",
+        "default": "Default",
+        "When": {
+          "default": "While it waits",
+          "sprung": "When it strikes, until it is rearmed",
+          "disarmed": "Once it is disarmed",
+          "destroyed": "Once it is broken"
+        },
+        "None": {
+          "greyed": "No image of its own: the default one, greyed",
+          "cracked": "No image of its own: the default one, cracked"
+        },
+        "Choose": "Choose…",
+        "ChooseWhat": "Choose an image or a video: {what}",
+        "Remove": "Remove",
+        "RemoveWhat": "Remove the image: {what}",
+        "Hint": "The image is shown whole, at the token's size: for a long trap, choose a long image. A video (.webm, .mp4) loops, without its sound.",
+        "Still": "A sheet shows no video: the trap's keeps a still image.",
+        "Own": "Default, {states}",
+        "DefaultOnly": "The default one"
       }
     },
     "TrapActor": {

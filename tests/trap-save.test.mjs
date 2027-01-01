@@ -74,6 +74,13 @@ describe("« Save »", () => {
     await saveTrap(open({}), text);
     expect(writes).toEqual([]);
   });
+  it("its images: those changed here, on those it has now; a video never goes to the sheet", async () => {
+    const draft = open({ sprung: "fire.webm", img: "pit.webm" });
+    trap().images = { sprung: "", disarmed: "off.webp", destroyed: "" };
+    await saveTrap(draft);
+    expect(trap().images).toEqual({ sprung: "fire.webm", disarmed: "off.webp", destroyed: "" });
+    expect([actor.img, at(actor, "prototypeToken.texture.src"), actor.items[0].img]).toEqual(["p.webp", "pit.webm", "p.webp"]);
+  });
   it("a write refused: the earlier ones are put back", async () => {
     refuse = changes => Object.keys(changes).some(path => path.includes(".hidden"));
     await expect(saveTrap(open({ name: "Chasm", spotDc: "15" }))).rejects.toThrow();

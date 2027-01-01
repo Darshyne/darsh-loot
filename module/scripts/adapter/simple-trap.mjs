@@ -5,6 +5,7 @@
 import { MODULE_ID } from "../shared.mjs";
 import { simpleItem } from "../core/simple-trap.mjs";
 import { summaryLines } from "../core/trap-creator-text.mjs";
+import { isVideo } from "../core/trap-images.mjs";
 import { bodySystem } from "../core/trap-body.mjs";
 import { trapFolder } from "./trap-actor.mjs";
 
@@ -42,12 +43,12 @@ export const conditionOf = id => {
  */
 export async function createSimpleTrap(values, name, { trap=null, flags={}, img=TRAP_IMG, folder=null, biography="" }={}) {
   const into = folder ?? (await trapFolder())?.id ?? null;
-  const id = foundry.utils.randomID;
+  const id = foundry.utils.randomID, still = isVideo(img) ? TRAP_IMG : img;   // only a token may be a video
   return Actor.implementation.create({
-    name, type: "npc", img, folder: into,
+    name, type: "npc", img: still, folder: into,
     system: { ...bodySystem(values), details: { type: { value: "custom", custom: "Trap" }, ...(biography ? { biography: { value: biography } } : {}) } },
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
-    items: [simpleItem(values, { name, img, activity: id(), effect: id(), condition: conditionOf(values.condition) })],
+    items: [simpleItem(values, { name, img: still, activity: id(), effect: id(), condition: conditionOf(values.condition) })],
     prototypeToken: { name, texture: { src: img }, ...(trap ? { flags: { [MODULE_ID]: { trap } } } : {}) },
     flags: { [MODULE_ID]: { simpleTrap: true, ...(biography ? { trapSummary: summaryLines(biography) } : {}), ...flags } }
   });

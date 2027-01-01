@@ -1,6 +1,6 @@
 /** TRP-210, TRP-211: which image a trap token shows in each state, and what its settings keep of them. */
 import { describe, expect, it } from "vitest";
-import { IMAGE_STATES, normalizeImages, rearmsAtOnce, trapImageOf } from "../module/scripts/core/trap-images.mjs";
+import { IMAGE_STATES, isVideo, normalizeImages, rearmsAtOnce, trapImageOf } from "../module/scripts/core/trap-images.mjs";
 import { TRAP_STATES, trapStateOf } from "../module/scripts/core/trap-token-state.mjs";
 import { normalizeTrap, armedAt, firedUpdate } from "../module/scripts/core/traps.mjs";
 
@@ -23,6 +23,10 @@ describe("the image of each state", () => {
     const at = now => trapImageOf(trapStateOf({ known: true, armed: armedAt(trap, now), trap }), trap);
     expect([at(101), at(160)]).toEqual(["fire.webp", null]);
   });
+});
+
+it("a video, by its name, as Foundry tells it", () => {
+  expect(["a.webm", "b.MP4", "c.webm?v=2", "a.webp", "webm", "", undefined].map(isVideo)).toEqual([true, true, true, false, false, false, false]);
 });
 
 describe("the settings", () => {

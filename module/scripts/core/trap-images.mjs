@@ -9,6 +9,9 @@ export const IMAGE_STATES = Object.freeze(["sprung", "disarmed", "destroyed"]);
 /** The stored images read back: one path per state, empty when there is none (every trap made before them). */
 export const normalizeImages = raw => Object.fromEntries(IMAGE_STATES.map(id => [id, (typeof raw?.[id] === "string") ? raw[id].trim() : ""]));
 
+/** Is this file a video? Foundry's own list. An actor's or a feature's image cannot be one: only its token's can. */
+export const isVideo = src => /\.(webm|mp4|m4v|ogv)(\?.*)?$/i.test(src ?? "");
+
 /** Does this trap rearm the very moment it has gone off? Nothing in its settings then says that it strikes. */
 export const rearmsAtOnce = trap => (trap?.rearm === "time") && !(trap.delay > 0);
 

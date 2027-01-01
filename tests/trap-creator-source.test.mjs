@@ -183,6 +183,11 @@ describe("the actor of a copy", () => {
     const { data } = await make(setCreatorValue(copy(), "img", "new.webp"));
     expect([data.img, data.prototypeToken.texture, data.items.map(i => i.img)]).toEqual(["new.webp", { src: "new.webp", scaleX: 2 }, ["new.webp", "s.webp"]]);
   });
+  it("a video is the token's alone: the sheet and its attack keep their image; a state's image is in its settings", async () => {
+    const { data } = await make(setCreatorValue(setCreatorValue(copy(), "img", "new.webm"), "sprung", "fire.webm"));
+    expect([data.img, data.prototypeToken.texture.src, data.items.map(i => i.img)]).toEqual(["portrait.webp", "new.webm", ["portrait.webp", "s.webp"]]);
+    expect(data.prototypeToken.flags["darsh-loot"].trap.images).toEqual({ sprung: "fire.webm", disarmed: "", destroyed: "" });
+  });
   it("the trap copied gone meanwhile: nothing is made", async () => {
     globalThis.fromUuid = async () => null;
     const { copyTrap } = await import("../module/scripts/adapter/trap-source.mjs");

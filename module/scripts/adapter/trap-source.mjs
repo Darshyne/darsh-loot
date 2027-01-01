@@ -7,6 +7,7 @@ import { MODULE_ID, loc, log } from "../shared.mjs";
 import { chosenTrap } from "../core/trap-creator.mjs";
 import { changesOf, editedSettings, rebase } from "../core/trap-creator-source.mjs";
 import { readText, sameText, summaryLines } from "../core/trap-creator-text.mjs";
+import { isVideo } from "../core/trap-images.mjs";
 import { trapChecks } from "../core/traps.mjs";
 import { operation, updateWithin } from "./ledger.mjs";
 import { siblingTraps, simpleTrapOf, strikeSummary, updateSimpleTrap } from "./simple-trap-edit.mjs";
@@ -71,8 +72,10 @@ function copyData(source, state, folder, biography) {
   const { simpleModel, fromItem, trapCopy, ...own } = data.flags?.[MODULE_ID] ?? {}, token = data.prototypeToken;
   for ( const item of data.items ) if ( item.name === data.name ) item.name = name;
   if ( changesOf(state).img ) {
-    for ( const item of data.items ) if ( item.img === data.img ) item.img = state.img;
-    data.img = state.img;
+    if ( !isVideo(state.img) ) {
+      for ( const item of data.items ) if ( item.img === data.img ) item.img = state.img;
+      data.img = state.img;
+    }
     Object.assign(token, { randomImg: false, texture: { ...token.texture, src: state.img } });
   }
   // Its DCs are written: never read again from its texts at the drop.
@@ -120,9 +123,9 @@ export async function saveTrap(draft, write=() => null) {
     if ( !state.sheet && (changed.values || changed.name) ) await updateSimpleTrap(actor, state.values, name, op);
     else if ( changed.name ) await updateWithin(op, label, actor, { name, ...((actor.prototypeToken.name === actor.name) ? { [`${token}.name`]: name } : {}) });
     if ( changed.img ) {
-      const before = actor.img;
-      await updateWithin(op, label, actor, { img: state.img, [`${token}.texture.src`]: state.img, [`${token}.randomImg`]: false });
-      if ( !state.sheet ) for ( const item of actor.items.filter(i => i.img === before) ) await updateWithin(op, label, item, { img: state.img });
+      const before = actor.img, still = !isVideo(state.img);   // a sheet shows no video: it keeps its image
+      await updateWithin(op, label, actor, { ...(still ? { img: state.img } : {}), [`${token}.texture.src`]: state.img, [`${token}.randomImg`]: false });
+      if ( still && !state.sheet ) for ( const item of actor.items.filter(i => i.img === before) ) await updateWithin(op, label, item, { img: state.img });
     }
     const own = `${token}.flags.${MODULE_ID}`, settings = Object.fromEntries(Object.entries(editedSettings(state)).map(([key, v]) => [`${own}.trap.${key}`, v]));
     await updateWithin(op, label, actor, { ...settings, ...(changed.spot ? { [`${own}.trapChecksFrom`]: actor.uuid } : {}),

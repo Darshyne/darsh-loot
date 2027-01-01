@@ -39,13 +39,13 @@ export default {
     const hits = await gm(`
       await next(); const start = state(); await press('[data-value="line"]'); const line = state();
       const s = el('[name="hitsLength"]'); s.focus(); s.value = "3"; s.dispatchEvent(new Event("input", { bubbles: true })); await wait(400); const short = state();
-      await press('[data-field="hitsTurn"]'); const turned = state(); await next(); await next(); await next();
+      await press('[data-field="hitsTurn"]'); const turned = state(); for ( let k = 0; (k < 9) && (TrapCreator.instance.at !== "check"); k++ ) await next();
       return { start, line, short, turned, recap: [...TrapCreator.instance.element.querySelectorAll(".dlo-creator-recap dd")].map(d => d.textContent.trim()), last: state().at, links: TrapCreator.instance.element.querySelectorAll(".dlo-creator-link").length };`);
     ctx.log(`hits: ${JSON.stringify(hits)}`);
     ctx.expect(hits?.start.on === "opener" && hits.start.hits.length === 0 && hits.line.hits.length === 5 && hits.line.box === "0 0 9 9" && hits.line.length === "5",
       "« whom it hits »: whoever sets it off to start with; a line of five squares, the grid grows with it");
     ctx.expect(hits?.short.hits.length === 3 && hits.short.focus === "hits-length" && hits.turned.hits.join() === "2,2,2,3,2,4" && hits.turned.goes.join() === "1,2", "its length and its turn are drawn at once, the trigger stays");
-    ctx.expect(hits?.last === "check" && hits.links === 8 && hits.recap[3]?.includes("3"), "the last screen names both shapes, each with « Change »");
+    ctx.expect(hits?.last === "check" && hits.links === 9 && hits.recap[3]?.includes("3"), "the last screen names both shapes, each with « Change »");
 
     const made = await gm(`
       await next(); const a = await until(() => game.actors.getName("DAS creator shapes")); await until(() => !TrapCreator.instance);

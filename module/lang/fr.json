@@ -2554,7 +2554,8 @@
         "hits": "Qui il touche",
         "spot": "Le repérer, le désamorcer",
         "check": "Vérifier et créer",
-        "text": "Son texte"
+        "text": "Son texte",
+        "images": "Ses images"
       },
       "Steps": "Étapes",
       "Cancel": "Annuler",
@@ -2652,7 +2653,8 @@
         "AfterTime": "Se réarme après {n} min",
         "Later": "Une zone d'une autre forme et les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
         "Folder": "Il sera rangé dans le dossier « {folder} » de l'onglet Acteurs.",
-        "Text": "Texte"
+        "Text": "Texte",
+        "Images": "Images"
       },
       "Panel": {
         "Title": "Votre piège",
@@ -2752,6 +2754,29 @@
         "Seen": "Des joueurs ont accès à la fiche de ce piège : ils peuvent y lire ce texte, avec ses DD. Pour le garder secret, retirez-leur ce droit, d'un clic droit sur le piège dans l'onglet Acteurs.",
         "Meanwhile": "Les notes de ce piège viennent de changer sur sa fiche. Celles que vous avez tapées ici les remplaceront à l'enregistrement.",
         "KeptHintCopy": "Ce piège vient d'un compendium : le texte de sa fiche reste tel quel, sans résumé. Pour y ajouter des notes une fois le piège créé, ouvrez sa fiche depuis l'onglet Acteurs."
+      },
+      "Images": {
+        "Ask": "Que montre-t-il selon son état ?",
+        "Lead": "Une image ou une vidéo par état. Seule l'image par défaut est nécessaire.",
+        "default": "Par défaut",
+        "When": {
+          "default": "Tant qu'il attend",
+          "sprung": "Quand il frappe, jusqu'à ce qu'il soit réarmé",
+          "disarmed": "Une fois neutralisé",
+          "destroyed": "Une fois cassé"
+        },
+        "None": {
+          "greyed": "Sans image à lui : celle par défaut, grisée",
+          "cracked": "Sans image à lui : celle par défaut, fissurée"
+        },
+        "Choose": "Choisir…",
+        "ChooseWhat": "Choisir une image ou une vidéo : {what}",
+        "Remove": "Retirer",
+        "RemoveWhat": "Retirer l'image : {what}",
+        "Hint": "L'image est montrée entière, à la taille du pion : pour un piège en longueur, choisissez une image allongée. Une vidéo (.webm, .mp4) tourne en boucle, sans le son.",
+        "Still": "Une fiche n'affiche pas de vidéo : celle du piège garde une image fixe.",
+        "Own": "Par défaut, {states}",
+        "DefaultOnly": "Celle par défaut"
       }
     },
     "TrapActor": {

@@ -11,6 +11,7 @@ import { TRAP_IMG, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
 import { readTrap, trapSources } from "../adapter/trap-source.mjs";
 import { followEditor } from "./trap-creator-text.mjs";
 import { trapSheetOf } from "../adapter/trap-sheet.mjs";
+import { ART } from "./trap-creator-images.mjs";
 import { creatorContext } from "./trap-creator-context.mjs";
 
 const { ApplicationV2, DialogV2, HandlebarsApplicationMixin } = foundry.applications.api;
@@ -18,7 +19,7 @@ const TEMPLATES = `modules/${MODULE_ID}/templates/trap-creator`;
 /** What follows each keystroke: everything but the screen being typed in. */
 const AROUND = ["steps", "side", "footer"];
 /** Changing these changes what the screen itself shows. */
-const REDRAWS = new Set(["from", "kind", "img", "condition", "trigger", "triggerLength", "triggerTurn", "hits", "hitsLength", "hitsTurn", "hidden", "rearm"]);
+const REDRAWS = new Set(["from", "kind", "img", "sprung", "disarmed", "destroyed", "condition", "trigger", "triggerLength", "triggerTurn", "hits", "hitsLength", "hitsTurn", "hidden", "rearm"]);
 
 export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
@@ -185,9 +186,11 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
 
   static #onChoose(event, target) { this.#set(target.dataset.field, target.dataset.value); }
 
-  static #onChooseFile() {
+  /** The trap's own image, or one of its states': an image or a video. */
+  static #onChooseFile(event, target) {
+    const { field="img" } = target.dataset;
     const FilePicker = foundry.applications.apps.FilePicker.implementation;
-    new FilePicker({ type: "image", current: this.draft.img, callback: path => this.#set("img", path) }).render({ force: true });
+    new FilePicker({ type: "imagevideo", current: ((field === "img") ? this.draft.img : this.draft.images[field]) || ART, callback: path => this.#set(field, path) }).render({ force: true });
   }
 
   static #onOpenSheet() { trapSheetOf(this.editing, this.draft.trap.activity).render({ force: true }); }

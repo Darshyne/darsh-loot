@@ -35,13 +35,13 @@ describe("what blocks a screen", () => {
 describe("the list of screens", () => {
   const list = (state, at, seen) => creatorSteps(state, { at, seen, ids }).map(s => `${s.id}${s.current ? "*" : ""}${s.done ? "+" : ""}${s.open ? "" : "-"}`);
   it("opens one by one, each ticked once passed", () => {
-    expect(list(startCreator({ name: "Pit" }), "start", 0)).toEqual(["start*", "look-", "strike-", "trigger-", "hits-", "spot-", "text-", "check-"]);
-    expect(list(startCreator({ name: "Pit" }), "check", 7)).toEqual(["start+", "look+", "strike+", "trigger+", "hits+", "spot+", "text+", "check*"]);
-    expect(list(startCreator({ name: "Pit" }), "look", 3)).toEqual(["start+", "look*", "strike+", "trigger", "hits-", "spot-", "text-", "check-"]);
+    expect(list(startCreator({ name: "Pit" }), "start", 0)).toEqual(["start*", "look-", "strike-", "trigger-", "hits-", "spot-", "images-", "text-", "check-"]);
+    expect(list(startCreator({ name: "Pit" }), "check", 8)).toEqual(["start+", "look+", "strike+", "trigger+", "hits+", "spot+", "images+", "text+", "check*"]);
+    expect(list(startCreator({ name: "Pit" }), "look", 3)).toEqual(["start+", "look*", "strike+", "trigger", "hits-", "spot-", "images-", "text-", "check-"]);
   });
   it("what follows a screen with something missing is closed again", () => {
-    expect(list(given({ dc: "" }), "strike", 5)).toEqual(["start+", "look+", "strike*", "trigger-", "hits-", "spot-", "text-", "check-"]);
-    expect(list(given({ name: "" }), "look", 5)).toEqual(["start+", "look*", "strike-", "trigger-", "hits-", "spot-", "text-", "check-"]);
+    expect(list(given({ dc: "" }), "strike", 5)).toEqual(["start+", "look+", "strike*", "trigger-", "hits-", "spot-", "images-", "text-", "check-"]);
+    expect(list(given({ name: "" }), "look", 5)).toEqual(["start+", "look*", "strike-", "trigger-", "hits-", "spot-", "images-", "text-", "check-"]);
   });
   it("before and after", () => {
     const s = startCreator();
