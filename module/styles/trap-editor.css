@@ -49,7 +49,7 @@
 .dlo-zones-bar button { white-space: nowrap; }
 .dlo-zones-bar button:disabled { opacity: 0.5; }
 /* TRP-229: quick zones, one button per part of the trap, the chosen one filled; « both » wears the two colours. */
-.dlo-quick-bar { top: 72px; max-width: min(1000px, 92vw); }
+.dlo-quick-bar { top: 72px; width: max-content; max-width: min(1100px, 92vw); }
 .dlo-quick-bar button { white-space: nowrap; }
 .dlo-quick-bar button:disabled { opacity: 0.5; }
 .dlo-scene-edit-bar button[data-role="both"] { border: 2px solid; border-color: var(--dlo-section-trigger) var(--dlo-section-area) var(--dlo-section-area) var(--dlo-section-trigger); }
