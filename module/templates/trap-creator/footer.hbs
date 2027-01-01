@@ -1,10 +1,10 @@
 <footer class="form-footer dlo-creator-footer">
-  <button type="button" data-action="leave"><i class="fa-solid fa-xmark" inert></i> <span>{{localize "DLO.TrapCreator.Cancel"}}</span></button>
+  <button type="button" id="{{id}}-leave" data-action="leave"><i class="fa-solid fa-xmark" inert></i> <span>{{localize "DLO.TrapCreator.Cancel"}}</span></button>
   <p role="status">{{#if problem}}<i class="fa-solid fa-triangle-exclamation" inert></i> {{problem}}{{/if}}</p>
-  {{#if previous}}<button type="button" data-action="goStep" data-step="{{previous}}"><i class="fa-solid fa-chevron-left" inert></i> <span>{{localize "DLO.TrapCreator.Previous"}}</span></button>{{/if}}
+  {{#if previous}}<button type="button" id="{{id}}-previous" data-action="goStep" data-step="{{previous}}"><i class="fa-solid fa-chevron-left" inert></i> <span>{{localize "DLO.TrapCreator.Previous"}}</span></button>{{/if}}
   {{#if last}}
-  <button type="submit" class="dlo-creator-go" {{disabled (or problem busy)}}><i class="fa-solid fa-burst" inert></i> <span>{{localize "DLO.TrapCreator.Create"}}</span></button>
+  <button type="submit" id="{{id}}-go" class="dlo-creator-go" {{disabled (or problem busy)}}><i class="fa-solid fa-burst" inert></i> <span>{{localize "DLO.TrapCreator.Create"}}</span></button>
   {{else}}
-  <button type="submit" class="dlo-creator-go" {{disabled problem}}><span>{{localize "DLO.TrapCreator.Next"}}</span> <i class="fa-solid fa-chevron-right" inert></i></button>
+  <button type="submit" id="{{id}}-go" class="dlo-creator-go" {{disabled problem}}><span>{{localize "DLO.TrapCreator.Next"}}</span> <i class="fa-solid fa-chevron-right" inert></i></button>
   {{/if}}
 </footer>

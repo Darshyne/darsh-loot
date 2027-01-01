@@ -2,7 +2,7 @@
   <ol>
     {{#each steps}}
     <li>
-      <button type="button" data-action="goStep" data-step="{{id}}" class="{{#if current}}dlo-current{{else if done}}dlo-done{{/if}}" {{#if current}}aria-current="step"{{/if}} {{disabled (not open)}}>
+      <button type="button" id="{{../id}}-step-{{id}}" data-action="goStep" data-step="{{id}}" class="{{#if current}}dlo-current{{else if done}}dlo-done{{/if}}" {{#if current}}aria-current="step"{{/if}} {{disabled (not open)}}>
         <span class="dlo-creator-dot">{{#if done}}<i class="fa-solid fa-check" inert></i>{{else}}{{number}}{{/if}}</span>
         <span>{{label}}{{#if said}}<small>{{said}}</small>{{/if}}</span>
       </button>

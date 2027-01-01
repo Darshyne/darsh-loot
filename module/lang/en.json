@@ -2602,7 +2602,7 @@
       },
       "Panel": {
         "Title": "Your trap",
-        "Unsure": "In italics: what the next steps have yet to show."
+        "Unsure": "In italics: the starting settings, not read through yet, and what is still missing."
       },
       "Say": {
         "trigger": "When a creature steps on the trap,",
@@ -2629,6 +2629,7 @@
         "No": "Go on with the trap"
       },
       "Done": "\"{name}\" is created in the folder \"{folder}\": drag it onto a scene to place it.",
+      "AlreadyOpen": "A trap is already being created: finish it or give it up first. What you just typed was not taken over.",
       "Failed": "The trap was not created. Nothing is lost: try again, or look at the console (F12)."
     },
     "TrapActor": {

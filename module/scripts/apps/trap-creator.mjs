@@ -51,13 +51,18 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   /** The one window, or null. */
   static instance = null;
 
-  /** Opens the window; the one already open comes forward as it is: what was chosen in it is never lost. */
+  /** Opens the window; the one already open comes forward as it is — what was chosen in it is never lost —, and says so. */
   static show({ make, given }) {
     const open = TrapCreator.instance;
-    if ( open?.rendered ) { open.bringToFront(); return open; }
-    TrapCreator.instance = new TrapCreator({ make, given });
-    TrapCreator.instance.render({ force: true });
-    return TrapCreator.instance;
+    // Below NONE, it is closing or its first drawing failed: it is no longer there. Being drawn for the first time, it is.
+    if ( open && (open.state >= ApplicationV2.RENDER_STATES.NONE) ) {
+      if ( open.rendered ) open.bringToFront();
+      ui.notifications.warn(loc("TrapCreator.AlreadyOpen"));
+      return open;
+    }
+    const app = TrapCreator.instance = new TrapCreator({ make, given });
+    app.render({ force: true }).catch(err => log.error("trap creator: the window was not drawn:", err));
+    return app;
   }
 
   get title() {
@@ -72,6 +77,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   /** « Next » is offered as soon as what was missing is typed, not when the field is left. */
   async _onFirstRender(context, options) {
     await super._onFirstRender(context, options);
+    this.element.querySelector('[name="name"]')?.focus();
     this.element.addEventListener("input", event => this.#onInput(event.target));
   }
 
@@ -112,14 +118,16 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( missing ) return this.#go(missing);
     this.busy = true;
     await this.render({ parts: ["footer"] });
+    let made = false;
     try {
       await this.make(this.draft);
-      this.touched = false;
+      made = true;
     } catch(err) {
       log.error("trap creator: the trap was not made:", err);
       ui.notifications.error(loc("TrapCreator.Failed"));
     } finally { this.busy = false; }
-    if ( this.touched ) return this.render({ parts: ["footer"] });
+    if ( !made ) return this.render({ parts: ["footer"] });
+    this.touched = false;
     await this.close();
   }
 

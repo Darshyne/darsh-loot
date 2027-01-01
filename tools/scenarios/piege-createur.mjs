@@ -4,6 +4,7 @@
  *  2. the line chosen: no actor is made, the window opens with the name typed; « Next » waits for what is missing and says so;
  *  3. closed: nothing is left, and it asks first once something was chosen;
  *  4. « Create »: one actor, as chosen, in the trap actors' folder or the one picked; dropped on a scene, it is a trap;
+ *     A second « Trap » while the window is open keeps it and says so; a failed creation keeps the window;
  *  5. a player has neither the line nor the window.
  */
 import { trapTokenScene } from "../lib/trap-token-scene.mjs";
@@ -49,17 +50,28 @@ export default {
       const placeholder = d.element.querySelector('[name="name"]').placeholder;
       d.element.querySelector('.form-footer button').click();
       await until(() => el(".dlo-creator-footer")); await wait(500);
-      const first = state(); await type('[name="name"]', "DAS creator pit"); const named = { ...state(), focus: document.activeElement?.name, title: TrapCreator.instance.element.querySelector(".window-title").textContent };
-      return { placeholder, left: !!dialog(), actors: game.actors.size - n, first, named, subtype: game.settings.get("dnd5e", "defaultDocumentSubtypes").Actor };`);
+      const first = state(); const given = el('[name="name"]') === document.activeElement; await type('[name="name"]', "DAS creator pit"); const named = { ...state(), focus: document.activeElement?.name, title: TrapCreator.instance.element.querySelector(".window-title").textContent };
+      return { placeholder, left: !!dialog(), actors: game.actors.size - n, first, named, given, subtype: game.settings.get("dnd5e", "defaultDocumentSubtypes").Actor };`);
     ctx.log(`open: ${JSON.stringify(open)}`);
     ctx.expect(open && !open.left && open.actors === 0 && open.subtype !== "das-trap", "« Trap » chosen: the dialog closes, no actor is made, dnd5e does not remember it");
     ctx.expect(open?.first.at === "look" && open.first.blocked && open.first.why && !open.named.blocked && !open.named.why && open.named.title.includes("DAS creator pit"),
       "« Next » waits for the name and says so, then is offered as it is typed");
 
+    // The dialog drawn again, and the window asked for while one is open.
+    const again = await gm(`
+      const d = await ask(); await d.render(); await wait(300); const lines = d.element.querySelectorAll('[value="das-trap"]').length;
+      ui.notifications.clear(); d.element.querySelector('[value="das-trap"]').click(); d.element.querySelector('[name="name"]').value = "DAS creator other"; d.element.querySelector('.form-footer button').click();
+      const said = await until(() => [...document.querySelectorAll("#notifications li")].some(l => l.textContent.includes(text("TrapCreator.AlreadyOpen"))), 3000);
+      const out = { lines, said: !!said, name: el('[name="name"]').value, windows: document.querySelectorAll(".dlo-trap-creator").length };
+      const card = el('[data-value*="net.webp"]'); card.focus(); card.click(); await wait(400); out.card = document.activeElement === el('[data-value*="net.webp"]');
+      return out;`);
+    ctx.expect(again?.lines === 1 && again.said && again.name === "DAS creator pit" && again.windows === 1, `the dialog drawn again has one line; « Trap » again keeps the open window and says so (${JSON.stringify(again)})`);
+    ctx.expect(open?.given && again?.card, "the name has the focus at the opening, then an image chosen keeps it");
+
     const strike = await gm(`
       await press('[data-value*="metal-spikes"]'); await next(); const start = state();
       await type('[name="dc"]', "99"); const bad = { ...state(), closed: el('[data-step="check"]').disabled };
-      await type('[name="dc"]', "15"); await type('[name="formula"]', "2d6"); await type('[name="condition"]', "prone"); const good = state();
+      await type('[name="dc"]', "15"); await type('[name="formula"]', "2d6"); el('[name="condition"]').focus(); await type('[name="condition"]', "prone"); const good = { ...state(), focus: document.activeElement?.name };
       await press('[data-value="attack"]'); const attack = { ...state(), field: !!el('[name="bonus"]'), dc: !!el('[name="dc"]') };
       await press('[data-value="save"]'); const back = { dc: el('[name="dc"]')?.value };
       await next(); const check = { ...state(), rows: [...document.querySelectorAll(".dlo-creator-recap > div")].map(r => r.innerText.replace(/\\s+/g, " ")), unsure: !!el(".dlo-unsure") };
@@ -69,7 +81,7 @@ export default {
       "what it does: a wrong DC closes what follows, and says why");
     ctx.expect(strike?.good.say.includes("15") && strike.good.say.includes("2d6") && strike.attack.blocked && strike.attack.field && !strike.attack.dc && strike.back.dc === "15",
       "the sentence follows; each kind shows its own fields and keeps what was typed");
-    ctx.expect(strike?.check.at === "check" && strike.check.rows.length === 6 && !strike.check.unsure, "the last screen: the whole trap, nothing left unsure");
+    ctx.expect(strike?.check.at === "check" && strike.check.rows.length === 6 && !strike.check.unsure && strike.good.focus === "condition", "the last screen: the whole trap, nothing left unsure; a condition chosen kept the focus");
 
     // 3. Given up.
     const leave = await gm(`
@@ -92,24 +104,37 @@ export default {
       return { n: game.actors.size - n, uuid: a?.uuid, folder: !!a?.folder?.getFlag(L, "trapActors"), img: a?.img, token: a?.prototypeToken.texture.src, dc: simpleTrapOf(a)?.values.dc, own: a?.ownership.default, closed: !TrapCreator.instance };`);
     ctx.expect(made?.n === 1 && made.folder && made.img.includes("metal-spikes") && made.token === made.img && made.dc === "15" && made.own === 0 && made.closed,
       `« Create », pressed twice: one actor, as chosen, in the trap actors' folder, no right for players (${JSON.stringify(made)})`);
+    const failed = await gm(`
+      const n = game.actors.size; game.modules.get(L).api.openTrapCreator({ name: "DAS creator refused", folder: game.folders.find(f => f.type !== "Actor")?.id }); await until(() => el(".dlo-creator-footer")); await wait(300);
+      const folder = TrapCreator.instance.draft.folder; await next(); await next();
+      const hook = Hooks.on("preCreateActor", () => false); await next(); await wait(500); Hooks.off("preCreateActor", hook);
+      const kept = state(), refused = game.actors.size - n; await next(); const a = await until(() => game.actors.getName("DAS creator refused")); await until(() => !TrapCreator.instance);
+      const out = { told: text("TrapCreator.Failed"), folder, kept: kept.at, blocked: kept.blocked, refused, made: !!a?.folder?.getFlag(L, "trapActors"), closed: !TrapCreator.instance }; await a?.delete(); return out;`);
+    ctx.expect(failed?.folder === null && failed.kept === "check" && !failed.blocked && failed.refused === 0 && failed.made && failed.closed,
+      `a creation refused keeps the window, « Create » again makes it; a folder that is not the actors' is not taken (${JSON.stringify(failed)})`);
+    // Read here, so that the runner's own check at the end only sees what was not meant; anything else said until now fails this one.
+    const said = (await ctx.clientErrors()).map(e => String(e.message ?? e.text ?? e));
+    ctx.expect(said.length === 2 && said[0].includes("the trap was not made") && said[1].trim() === failed?.told, `the console tells that refusal and the message shown to the GM, nothing else (${said.join(" | ").slice(0, 1000)})`);
     const placed = await gm(`
       const { vetoed, token } = await drop("Actor", args.made, 850, 450);
       const t = token?.getFlag(L, "trap"), out = { vetoed, hidden: token?.hidden, dcs: [t?.hidden?.dc, t?.disarmDc], on: !!trapHandle(token), name: token?.name };
       await token?.delete({ isUndo: true }); await fromUuidSync(args.made)?.delete();
       const folder = await Folder.create({ name: "DAS creator folder", type: "Actor" });
-      const d = await ask(); d.element.querySelector('[value="das-trap"]').click(); d.element.querySelector('[name="name"]').value = "DAS creator filed"; d.element.querySelector('[name="folder"]').value = folder.id;
+      // The button of the folder itself, in the Actors tab.
+      const plus = await until(() => ui.actors.element.querySelector('[data-folder-id="' + folder.id + '"] [data-action="createEntry"]')); plus.click(); const d = await until(dialog); await wait(300);
+      out.preset = d.element.querySelector('[name="folder"]').value === folder.id; d.element.querySelector('[value="das-trap"]').click(); d.element.querySelector('[name="name"]').value = "DAS creator filed";
       d.element.querySelector('.form-footer button').click(); await until(() => el(".dlo-creator-footer")); await wait(300); await next(); await next(); await next();
       const a = await until(() => game.actors.getName("DAS creator filed")); out.filed = a?.folder?.id === folder.id; await a?.delete(); await folder.delete();
       return out;`, { made: made?.uuid });
     ctx.expect(placed?.vetoed && placed.hidden && placed.on && placed.dcs.join() === "12,12" && placed.name === "DAS creator pit", `dropped on the scene: a hidden trap with its DCs (${JSON.stringify(placed)})`);
-    ctx.expect(placed?.filed, "the name typed and the folder picked in the dialog are kept");
+    ctx.expect(placed?.preset && placed.filed, "from a folder's own button: the name typed and the folder are kept");
 
     // 5. The player.
     const seen = await player(`
-      const { addTrapLine } = await import(S + "runtime/trap-creator.mjs");
-      const form = document.createElement("form"); form.innerHTML = '<ol><li><input type="radio" name="type" value="npc"></li></ol>';
-      addTrapLine({ options: { documentType: Actor.implementation } }, form);
-      return { gm: game.user.isGM, line: form.querySelectorAll("li").length, window: game.modules.get(L).api.openTrapCreator() };`);
-    ctx.expect(seen && !seen.gm && seen.line === 1 && seen.window === null, `a player has neither the line nor the window (${JSON.stringify(seen)})`);
+      // dnd5e's real dialog, as a player allowed to create actors opens it.
+      Actor.implementation.createDialog(); let d; for ( let i = 0; i < 50 && !d; i++ ) { await wait(100); d = [...foundry.applications.instances.values()].find(a => a.constructor.name === "CreateDocumentDialog" && a.rendered); }
+      const types = [...d.element.querySelectorAll('[name="type"]')].map(i => i.value); await d.close();
+      return { gm: game.user.isGM, types, window: game.modules.get(L).api.openTrapCreator() };`);
+    ctx.expect(seen && !seen.gm && seen.types.includes("npc") && !seen.types.includes("das-trap") && seen.window === null, `a player has neither the line nor the window (${JSON.stringify(seen)})`);
   }
 };

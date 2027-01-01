@@ -1,34 +1,121 @@
-/**
- * TRP-167: the gestures that made a trap and no longer do — the tile HUD's zone tool, and « DAS · Trap » among the region behaviors the
- * core offers to add. (The placed token's box is checked in game: tools/scenarios/trap-settings-form.mjs.)
- */
-import { describe, it, expect, vi } from "vitest";
+/** TRP-207: the line « Trap » in dnd5e's « Create Actor » dialog — for whom, where, what it stops —, and the window it opens: one at a time, kept when the creation fails. */
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { installFakeFoundry } from "./fake-foundry.mjs";
-
 installFakeFoundry();
-globalThis.HTMLElement ??= class {};
-vi.mock("../module/scripts/runtime/trap-editor.mjs", () => ({ openTrapEditor: () => null }));
-const { hideTrapType } = await import("../module/scripts/runtime/trap-entry.mjs");
+const RENDER_STATES = { ERROR: -3, CLOSING: -2, CLOSED: -1, NONE: 0, RENDERING: 1, RENDERED: 2 };
+foundry.applications.api = { DialogV2: {}, HandlebarsApplicationMixin: base => base, ApplicationV2: class {
+  static RENDER_STATES = RENDER_STATES;
+  state = 0;
+  get rendered() { return this.state === 2; }
+  async render() { this.state = 2; return this; }
+  async close() { this.state = -1; this._onClose({}); return this; }
+  bringToFront() {}
+  _onClose() {}
+} };
+CONFIG.DND5E = { ...CONFIG.DND5E, abilities: { dex: { label: "Dexterity" } }, damageTypes: { piercing: { label: "Piercing" } }, conditionTypes: { prone: { name: "Prone" } } };
+const { addTrapLine, openTrapCreator } = await import("../module/scripts/runtime/trap-creator.mjs");
+const { TrapCreator } = await import("../module/scripts/apps/trap-creator.mjs");
 
-/** A window whose type list holds these behavior types. */
-function dialog(types) {
-  const options = new Set(types);
-  return { left: options, element: { querySelector: selector => {
-    const id = selector.match(/option\[value="([^"]+)"\]/)?.[1];
-    return options.has(id) ? { remove: () => options.delete(id) } : null;
-  } } };
+/** The dialog as far as the line needs it: a list of labels, one radio chosen, two fields. */
+function dialog(labels=["Group", "NPC", "Vehicle"]) {
+  const list = { children: labels.map(textContent => ({ textContent })), insertBefore(li, before) {
+    const at = before ? this.children.indexOf(before) : this.children.length;
+    this.children.splice(at, 0, Object.assign(li, { textContent: "DLO.TrapCreator.Entry" }));
+  } };
+  const on = {}, fields = { name: { value: "Pit", placeholder: "" }, folder: { value: "f1" } };
+  const element = { dataset: {}, chosen: "npc", list, fields, on, addEventListener: (type, fn) => { (on[type] ??= []).push(fn); }, querySelector(sel) {
+    if ( sel.includes(":checked") ) return { value: this.chosen };
+    if ( sel.includes('value="das-trap"') ) return list.children.some(li => li.innerHTML) ? {} : null;
+    if ( sel.includes('"type"') ) return labels.length ? { closest: () => list } : null;
+    return sel.includes('"name"') ? fields.name : fields.folder;
+  } };
+  return element;
 }
+const app = over => ({ options: { documentType: { documentName: "Actor" }, types: undefined, createOptions: {}, ...over }, close: vi.fn(async () => {}) });
+const event = target => ({ target, preventDefault: vi.fn(), stopPropagation: vi.fn() });
+const names = el => el.list.children.map(li => li.textContent);
 
-describe("the region behaviors offered", () => {
-  it("« DAS · Trap » leaves the list; the module's other behaviors and the core's stay", () => {
-    const app = dialog(["darsh-loot.trap", "darsh-loot.container", "toggleBehavior"]);
-    hideTrapType(app);
-    expect([...app.left]).toEqual(["darsh-loot.container", "toggleBehavior"]);
+beforeEach(() => {
+  TrapCreator.instance = null;
+  game.user.isGM = true;
+  game.folders = new Map([["f1", { type: "Actor", name: "Traps" }], ["j1", { type: "JournalEntry" }]]);
+  globalThis.document = { createElement: () => ({ dataset: {} }) };
+  ui.notifications.warn = vi.fn();
+  ui.notifications.error = vi.fn();
+});
+
+describe("the line", () => {
+  it("is put at its alphabetical place, once, even when the dialog is drawn again", () => {
+    const el = dialog(["Alpha", "Zeta"]), a = app();
+    addTrapLine(a, el);
+    addTrapLine(a, el);
+    expect(names(el)).toEqual(["Alpha", "DLO.TrapCreator.Entry", "Zeta"]);
+    el.list.children = el.list.children.filter(li => !li.innerHTML);   // drawn again: dnd5e's list is new, the listeners are still there
+    addTrapLine(a, el);
+    expect(names(el)).toHaveLength(3);
+    expect([el.on.submit.length, el.on.change.length]).toEqual([1, 1]);
   });
-  it("any other dialog is left as it is", () => {
-    const app = dialog(["npc", "character"]);
-    hideTrapType(app);
-    expect([...app.left]).toEqual(["npc", "character"]);
-    expect(() => hideTrapType({ element: null })).not.toThrow();
+  it.each([["an item's dialog", { documentType: { documentName: "Item" } }], ["a dialog narrowed to some types", { types: ["npc"] }], ["a compendium's", { createOptions: { pack: "world.x" } }],
+    ["one made inside another document", { createOptions: { parent: {} } }]])("is not in %s", (what, options) => {
+    const el = dialog();
+    addTrapLine(app(options), el);
+    expect(names(el)).toHaveLength(3);
+  });
+  it("is the GM's only, and a dialog without a list is left alone", () => {
+    expect(() => addTrapLine(app(), dialog([]))).not.toThrow();
+    game.user.isGM = false;
+    const el = dialog();
+    addTrapLine(app(), el);
+    expect(names(el)).toHaveLength(3);
+    expect(openTrapCreator({ name: "Pit" })).toBe(null);
+  });
+  it("another type goes on to dnd5e; « Trap » is stopped and opens the window with the name and the folder", async () => {
+    const el = dialog(), a = app();
+    addTrapLine(a, el);
+    const npc = event({ name: "type" });
+    el.on.submit[0](npc);
+    el.on.change[0](npc);
+    expect([npc.preventDefault.mock.calls.length, npc.stopPropagation.mock.calls.length, a.close.mock.calls.length]).toEqual([0, 0, 0]);
+    el.chosen = "das-trap";
+    const trap = event({ name: "type" });
+    el.on.change[0](trap);
+    expect([trap.stopPropagation.mock.calls.length, el.fields.name.placeholder]).toEqual([1, "DLO.TrapCreator.Entry"]);
+    el.on.submit[0](trap);
+    await vi.waitFor(() => expect(TrapCreator.instance?.draft).toMatchObject({ name: "Pit", folder: "f1" }));
+    expect([trap.preventDefault.mock.calls.length, a.close.mock.calls.length]).toEqual([1, 1]);
+  });
+});
+
+describe("the window", () => {
+  const submit = window => TrapCreator.DEFAULT_OPTIONS.form.handler.call(window);
+  const show = (make, given={ name: "Pit" }) => TrapCreator.show({ make, given });
+
+  it("a folder that is not an actors' one, or is gone, is not taken", () => {
+    expect(openTrapCreator({ folder: "j1" }).draft.folder).toBe(null);
+    TrapCreator.instance = null;
+    expect(openTrapCreator({ folder: "gone" }).draft.folder).toBe(null);
+  });
+  it("asked for again while open or being drawn: the same one, and the GM is told", async () => {
+    const first = show(async () => {});
+    first.state = RENDER_STATES.RENDERING;
+    expect(show(async () => {}, { name: "Other" })).toBe(first);
+    first.state = RENDER_STATES.RENDERED;
+    expect(show(async () => {}, { name: "Other" }).draft.name).toBe("Pit");
+    expect(ui.notifications.warn).toHaveBeenCalledTimes(2);
+    first.state = RENDER_STATES.CLOSING;
+    expect(show(async () => {})).not.toBe(first);
+  });
+  it("nothing changed in it and the creation fails: it stays, and « Create » can be pressed again", async () => {
+    let fails = true;
+    const make = vi.fn(async () => { if ( fails ) throw new Error("refused"); });
+    const window = show(make);
+    await submit(window);
+    await submit(window);
+    expect([window.at, window.touched, make.mock.calls.length]).toEqual(["check", false, 0]);
+    await submit(window);
+    expect([window.rendered, window.busy, ui.notifications.error.mock.calls.length]).toEqual([true, false, 1]);
+    fails = false;
+    await submit(window);
+    expect([make.mock.calls.length, window.rendered, TrapCreator.instance]).toEqual([2, false, null]);
   });
 });

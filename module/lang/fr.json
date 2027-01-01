@@ -2558,7 +2558,7 @@
       "Create": "Créer le piège",
       "NeedName": "Donnez un nom au piège.",
       "Look": {
-        "Ask": "Comment s'appelle‑t‑il, et à quoi ressemble‑t‑il ?",
+        "Ask": "Quel nom et quelle image lui donner ?",
         "Lead": "Les joueurs voient l'image une fois le piège repéré ou déclenché.",
         "Name": "Nom",
         "NameExample": "Exemple : Fosse à pieux",
@@ -2602,7 +2602,7 @@
       },
       "Panel": {
         "Title": "Votre piège",
-        "Unsure": "En italique : ce que les étapes suivantes montrent encore."
+        "Unsure": "En italique : les réglages de départ, pas encore relus, et ce qui reste à compléter."
       },
       "Say": {
         "trigger": "Quand une créature marche sur le piège,",
@@ -2615,7 +2615,7 @@
         "hidden": "Caché : {skill} DD {dc} pour le repérer.",
         "seen": "Visible de tous.",
         "disarm": "Outils de voleur DD {dc} pour le désamorcer.",
-        "disarmSure": "Le désamorcer réussit toujours."
+        "disarmSure": "Le désamorçage réussit toujours."
       },
       "Gives": {
         "damage": "{formula} dégâts ({type})",
@@ -2629,6 +2629,7 @@
         "No": "Continuer le piège"
       },
       "Done": "« {name} » est créé dans le dossier « {folder} » : glissez-le sur une scène pour le poser.",
+      "AlreadyOpen": "Un piège est déjà en cours de création : terminez-le ou abandonnez-le d'abord. Ce que vous venez de saisir n'a pas été repris.",
       "Failed": "Le piège n'a pas été créé. Rien n'est perdu : réessayez, ou regardez la console (F12)."
     },
     "TrapActor": {

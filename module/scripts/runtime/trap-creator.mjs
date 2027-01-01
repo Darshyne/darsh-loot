@@ -15,11 +15,13 @@ import { folderName } from "../apps/trap-creator-context.mjs";
 
 const TYPE = "das-trap";
 
-/** The trap as chosen, in the actors' folder. */
+/** An actors' folder that is still there, or null: the trap actors' own is taken then. */
+const actorFolder = id => (game.folders.get(id)?.type === "Actor") ? id : null;
+
+/** The trap as chosen, in its folder. */
 async function makeTrap({ name, img, folder, values, trap }) {
   // The folder may have gone while the window was open.
-  const into = game.folders.has(folder) ? folder : null;
-  const actor = await createSimpleTrap(values, name.trim(), { trap, img, folder: into });
+  const actor = await createSimpleTrap(values, name.trim(), { trap, img, folder: actorFolder(folder) });
   if ( !actor ) throw new Error("the creation was refused");
   log.info(`trap creator: ${actor.uuid} made`);
   ui.notifications.info(loc("TrapCreator.Done", { name: foundry.utils.escapeHTML(actor.name), folder: foundry.utils.escapeHTML(actor.folder?.name ?? folderName(null)) }));
@@ -32,7 +34,7 @@ async function makeTrap({ name, img, folder, values, trap }) {
  * @returns {TrapCreator|null}  null for a player
  */
 export function openTrapCreator({ name, folder }={}) {
-  return game.user.isGM ? TrapCreator.show({ make: makeTrap, given: { name, folder: folder || null } }) : null;
+  return game.user.isGM ? TrapCreator.show({ make: makeTrap, given: { name, folder: actorFolder(folder) } }) : null;
 }
 
 /** Is this the dialog that makes an actor of any type in this world? Not a compendium's, nor one narrowed to some types. */

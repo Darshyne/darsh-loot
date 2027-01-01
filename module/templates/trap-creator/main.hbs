@@ -6,7 +6,7 @@
   {{#if at.look}}
   <div class="form-group">
     <label for="{{id}}-name">{{localize "DLO.TrapCreator.Look.Name"}}</label>
-    <div class="form-fields"><input type="text" id="{{id}}-name" name="name" value="{{state.name}}" placeholder="{{localize "DLO.TrapCreator.Look.NameExample"}}" autofocus></div>
+    <div class="form-fields"><input type="text" id="{{id}}-name" name="name" value="{{state.name}}" placeholder="{{localize "DLO.TrapCreator.Look.NameExample"}}"></div>
   </div>
   <div class="dlo-creator-cards dlo-four" role="group" aria-label="{{localize "DLO.TrapCreator.Look.Image"}}">
     {{#each images}}
@@ -15,7 +15,7 @@
     </button>
     {{/each}}
   </div>
-  <button type="button" class="dlo-creator-file" data-action="chooseFile"><i class="fa-solid fa-file-import" inert></i> <span>{{localize "DLO.TrapCreator.Look.File"}}</span></button>
+  <button type="button" id="{{id}}-file" class="dlo-creator-file" data-action="chooseFile"><i class="fa-solid fa-file-import" inert></i> <span>{{localize "DLO.TrapCreator.Look.File"}}</span></button>
   {{/if}}
 
   {{#if at.strike}}
@@ -67,7 +67,7 @@
   {{#if at.check}}
   <dl class="dlo-creator-recap">
     {{#each recap}}
-    <div><dt>{{label}}</dt><dd>{{value}}</dd>{{#if step}}<button type="button" class="dlo-creator-link" data-action="goStep" data-step="{{step}}" aria-label="{{change}}">{{localize "DLO.TrapCreator.Check.Change"}}</button>{{/if}}</div>
+    <div><dt>{{label}}</dt><dd>{{value}}</dd>{{#if step}}<button type="button" id="{{../id}}-change-{{step}}" class="dlo-creator-link" data-action="goStep" data-step="{{step}}" aria-label="{{change}}">{{localize "DLO.TrapCreator.Check.Change"}}</button>{{/if}}</div>
     {{/each}}
   </dl>
   <p class="hint">{{folderSaid}}</p>
