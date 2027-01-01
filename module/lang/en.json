@@ -2468,6 +2468,38 @@
         "Place": "Confirm",
         "Cancel": "Cancel"
       },
+      "Quick": {
+        "Entry": "Quick zones",
+        "EntryTip": "Add or remove squares of the trigger and the effect area, one click per square.",
+        "Ask": "{name}: click the squares to add or remove.",
+        "Trigger": "Trigger",
+        "Effect": "Effect",
+        "Both": "Trigger + Effect",
+        "Hits": {
+          "opener": "Hits: whoever sets it off.",
+          "openerAround": "Hits: whoever sets it off and their neighbours.",
+          "attack": "Hits: its attack's own area."
+        },
+        "Blocked": {
+          "container": "The trigger is the chest itself.",
+          "door": "The trigger is the door itself.",
+          "shared": "One of its zones also serves another trap or a mechanism: it is not changed from here.",
+          "level": "One of its zones is on another level: view that level and use « Edit the region » in the trap's settings."
+        },
+        "OtherLevel": "This trap is on another level: view that level first.",
+        "WindowOpen": "This trap's window is open: save or close it first.",
+        "EditOpen": "Regions are being edited on the scene: finish that first.",
+        "NoRight": "You cannot create regions: quick zones are not available.",
+        "Outside": "This square is outside the scene.",
+        "NoTrigger": "At least one trigger square is needed.",
+        "NotSquares": "This zone is not made of whole squares: you can add squares to it, not remove any. To change its shape: « Edit the region », in the trap's settings.",
+        "NotAligned": "The trap's token does not stand on whole squares: its own squares cannot be removed. Put it back on the grid first.",
+        "Changed": "{name}: its zones changed in the meantime. Here they are as they stand now; nothing was saved.",
+        "NotWritten": "the zones were not changed, another module may have blocked them.",
+        "Done": "{name}: zones saved.",
+        "HitsNow": "Now hits: {hits}.",
+        "UndoLate": "{name}: its zones have changed since, they stay as they are."
+      },
       "Kept": {
         "Legend": "Zones kept on the actor",
         "CarriesNone": "{name}: no zone yet.",

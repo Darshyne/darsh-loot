@@ -10,6 +10,7 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
+import { giveUpQuickZones } from "./trap-quick-state.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { describeTrap } from "../adapter/trap-group.mjs";
 import { BANNER_KEY, groupContext } from "../apps/trap-editor-group.mjs";
@@ -35,6 +36,9 @@ function groupOf(carrierDoc, edited) {
 
 /** The edit under way, if any: its window and how to end it (« Done », or the window closed). */
 let current = null;
+
+/** Is an edit on the scene under way on this client? */
+export const sceneEditOpen = () => !!current;
 
 /** The bar's button that selects one element, named and coloured as its part of the window. */
 function selectButton({ uuid, role, label }) {
@@ -125,6 +129,7 @@ export async function editOnScene(carrierDoc, elements, app, keep) {
   }
   const docs = shown.map(e => e.doc);
   if ( current ) current.finish(false);
+  giveUpQuickZones();
   keep(new Map(groupOf(carrierDoc, docs.map(d => d.uuid)).map(d => [d.uuid, d.toObject()])));
   await app.minimize();
   const previous = canvas.activeLayer;

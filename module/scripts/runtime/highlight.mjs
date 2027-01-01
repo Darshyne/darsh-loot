@@ -36,6 +36,7 @@ import { trapsToDraw as trapDrawPlan, TRAP_DRAW_COLORS, trapPiecesToDraw, insetO
 import { isHazard } from "../core/hazards.mjs";
 import { trapPieceGraphics } from "./trap-piece-draw.mjs";
 import { refreshAreaPreview, areaPreviewState } from "./trap-area.mjs";
+import { quickZonesOpen } from "./trap-quick-state.mjs";
 import { TrapEditor } from "../apps/trap-editor.mjs";
 import { armedAt } from "../core/traps.mjs";
 import { concealed } from "../core/hidden.mjs";
@@ -89,9 +90,9 @@ const placeViewed = doc => (["Tile", "Token"].includes(doc.documentName) ? !!doc
 
 /** The traps of the viewed scene, read into the plain records `trapsToDraw` (core/trap-draw.mjs) decides on. */
 function trapStates() {
-  const now = game.time.worldTime;
+  const now = game.time.worldTime, quick = quickZonesOpen()?.uuid;   // TRP-230: its squares are drawn as they will be, not as they are
   return allTraps(canvas.scene).map(h => ({
-    trigger: h.wall ? null : h.triggerRegion, effect: h.effectRegion,
+    trigger: (h.wall || (h.token && (h.uuid === quick))) ? null : h.triggerRegion, effect: (h.uuid === quick) ? null : h.effectRegion,
     // TRP-147: a trap token shows itself; what is drawn is the squares not to step on. `own`: those of the token, no region of the GM's.
     source: isTokenTrap(h) && (h.source.doc === h.token) ? null : h.source.doc, own: isTokenTrap(h) ? h.region : null,
     walkedOn: ((h.kind === "zone") || isTokenTrap(h)) && enterActivated(h),

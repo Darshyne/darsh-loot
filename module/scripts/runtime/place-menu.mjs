@@ -13,6 +13,7 @@ import { GROUND_MENU_HOOK, DOOR_MENU_HOOK } from "../adapter/engine.mjs";
 import { trapsUnder, containerUnder } from "../adapter/trap-place.mjs";
 import { isDoorWall } from "../adapter/trapped.mjs";
 import { carriesTrap, newTrapRefusal } from "../core/trap-carrier.mjs";
+import { trapMenuEntry } from "../core/trap-menu-entry.mjs";
 import { isPileRegion } from "../adapter/drop.mjs";
 import { gmTrapEntries } from "./traps.mjs";
 import { containerEntries } from "./thing-entries.mjs";
@@ -22,7 +23,7 @@ import { orphanEntries } from "./trap-copies.mjs";
 /** « Trap this chest », for the GM, on a container that carries no trap (never a ground pile). */
 export function trapChestEntries(chest) {
   if ( !game.user.isGM || newTrapRefusal({ trap: chest._source.system?.trap, pile: isPileRegion(chest.region) }) ) return [];
-  return [{ group: "trap", icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapChest"), run: () => createAndOpen({ carrier: chest }) }];
+  return [trapMenuEntry({ icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapChest"), run: () => createAndOpen({ carrier: chest }) })];
 }
 
 /** `groundMenu`: the GM's entries of the square. With a token in hand, runtime/pointer.mjs already gives the traps' and container's. */
@@ -41,7 +42,7 @@ function onPlaceMenu(entries, { token, point }={}) {
 function onDoorPlaceMenu(entries, { wall }={}) {
   const door = wall?.document ?? wall;
   if ( !game.user.isGM || !isDoorWall(door) || carriesTrap(door.getFlag(MODULE_ID, "trap")) ) return;
-  entries.push({ group: "trap", icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapDoor"), run: () => createAndOpen({ carrier: door }) });
+  entries.push(trapMenuEntry({ icon: "fa-solid fa-burst", label: loc("PlaceMenu.TrapDoor"), run: () => createAndOpen({ carrier: door }) }));
 }
 
 export function registerPlaceMenu() {

@@ -10,6 +10,7 @@ import { aimable, aimDistance } from "./search-aim.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
 import { containerSource } from "../adapter/sources.mjs";
 import { DOOR_MENU_HOOK } from "../adapter/engine.mjs";
+import { trapMenuEntry } from "../core/trap-menu-entry.mjs";
 
 /** A door as something to walk to: its distance and its box, in squares. */
 function doorSource(wall) {
@@ -32,7 +33,7 @@ export async function searchForTraps(doc, token) {
 export function aimedSearchEntries(doc, token) {
   const searcher = token?.document ?? token;
   if ( !searcher?.actor || !aimable(doc) ) return [];
-  return [{ group: "trap", icon: "fa-solid fa-magnifying-glass", label: loc("Hidden.SearchTraps"), run: () => searchForTraps(doc, searcher) }];
+  return [trapMenuEntry({ icon: "fa-solid fa-magnifying-glass", label: loc("Hidden.SearchTraps"), run: () => searchForTraps(doc, searcher) })];
 }
 
 export function registerAimedSearch() {

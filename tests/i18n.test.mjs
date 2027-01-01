@@ -56,7 +56,10 @@ const SOURCES = [
 /** The built key prefixes (`loc(\`X.${…}\`)`) this test can enumerate, with their values. */
 const DYNAMIC = {
   // Lot 4d: the trap import dialog (apps/trap-import-dialog.mjs).
-  "DLO.TrapToken.Hits": [...EFFECT_CHOICES],   // what a trap hits without its area (runtime/trap-actor-zones.mjs)
+  "DLO.TrapToken.Hits": [...EFFECT_CHOICES, "zone"],   // what a trap hits without its area (runtime/trap-actor-zones.mjs)
+  // TRP-229, TRP-234: the quick zones' bar (runtime/trap-quick-zones.mjs).
+  "DLO.TrapToken.Quick.Hits": ["opener", "openerAround", "attack"],
+  "DLO.TrapToken.Quick.Blocked": ["container", "door", "shared", "level"],
   "DLO.TrapToken.State": TRAP_STATES.map(s => s.id),
   "DLO.TrapExport.Field": SUMMARY_FIELDS.map(k => k.replace(".", "_")),
   "DLO.TrapExport.Kind": [...CARRIERS],

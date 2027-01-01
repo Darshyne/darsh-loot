@@ -13,6 +13,7 @@
 import { MODULE_ID, loc, log, sentence } from "../shared.mjs";
 import { route } from "./router.mjs";
 import { NO_FOLLOW } from "./follow.mjs";
+import { giveUpQuickZones } from "./trap-quick-state.mjs";
 import { trapHandle } from "../adapter/trapped.mjs";
 import { trapsOfElement, outsideUsers } from "../adapter/trap-group.mjs";
 import { TRAP_RELAY } from "../adapter/trap-behavior.mjs";
@@ -74,6 +75,9 @@ let awaited = null;
 /** What the GM draws next, for the scenarios and the drawings. */
 export const awaitedZone = () => (awaited ? { token: awaited.token.uuid, part: awaited.part } : null);
 
+/** Another gesture takes the mouse: the drawing awaited is given up. */
+export const giveUpDrawing = () => awaited?.finish(null);
+
 function drawBar(part, cancel) {
   const bar = document.createElement("div");
   bar.className = "dlo-loot dlo-scene-edit-bar";
@@ -120,6 +124,7 @@ export async function drawTrapZone(h, part) {
   if ( !game.user.isGM || !token ) return null;
   if ( token.parent !== canvas.scene ) { ui.notifications.warn(loc("TrapEditor.Element.OtherScene")); return null; }
   awaited?.finish(null);
+  giveUpQuickZones();
   canvas.regions._cancelPlacement?.();   // zones shown before they are laid (TRP-204): given up, the click is the drawing's now
   const layer = canvas.regions, previous = canvas.activeLayer, template = layer.templateMode;
   layer.releaseAll();   // a selected region would receive the shape instead of a new one being made

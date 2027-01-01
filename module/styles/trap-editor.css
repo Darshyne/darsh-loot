@@ -48,6 +48,14 @@
 .dlo-zones-bar { top: 72px; max-width: min(900px, 90vw); }
 .dlo-zones-bar button { white-space: nowrap; }
 .dlo-zones-bar button:disabled { opacity: 0.5; }
+/* TRP-229: quick zones, one button per part of the trap, the chosen one filled; « both » wears the two colours. */
+.dlo-quick-bar { top: 72px; max-width: min(1000px, 92vw); }
+.dlo-quick-bar button { white-space: nowrap; }
+.dlo-quick-bar button:disabled { opacity: 0.5; }
+.dlo-scene-edit-bar button[data-role="both"] { border: 2px solid; border-color: var(--dlo-section-trigger) var(--dlo-section-area) var(--dlo-section-area) var(--dlo-section-trigger); }
+.dlo-quick-bar button[aria-pressed="true"] { background: rgb(255 255 255 / 34%); font-weight: bold; text-decoration: underline; text-underline-offset: 3px; }
+/* TRP-238: the icon of a trap's entry in the Core's menu (twice the class: over the menu's own colour for its icons). */
+.dlo-trap-entry.dlo-trap-entry { color: #ff9f1c; }
 /* TRP-194: « Group / Ungroup », apart from the regions and from « Done ». */
 .dlo-scene-edit-group { display: flex; align-items: center; gap: 8px; padding: 0 10px; border-inline: 1px solid var(--dlo-edge); white-space: nowrap; }
 .dlo-scene-edit-group[hidden] { display: none; }

@@ -9,12 +9,16 @@
  */
 import { loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
+import { giveUpQuickZones } from "./trap-quick-state.mjs";
 import { MECHANISM_ZONE } from "../adapter/zone-behaviors.mjs";
 import { tokensAt, seen, regionUnder } from "../adapter/under.mjs";
 import { pointSegmentDistance } from "../core/hidden.mjs";
 
 /** Ends the choice waiting on this client with no answer; null: none is waiting. */
 let giveUp = null;
+
+/** Another gesture takes the mouse: the choice waiting is given up. */
+export const giveUpPick = () => giveUp?.();
 
 /** The fields that designate a place, by behaviour type: field name → accepted document types. */
 const PICKS = {
@@ -79,6 +83,7 @@ function placeAt(point, types) {
  */
 function awaitMapClick(prompt, app, choose, { stay=false }={}) {
   giveUp?.();   // one choice at a time
+  giveUpQuickZones();
   return new Promise(resolve => {
     const view = canvas.app.view;
     app?.minimize?.();

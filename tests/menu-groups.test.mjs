@@ -3,11 +3,13 @@
  */
 import { describe, it, expect } from "vitest";
 import { readFileSync, readdirSync } from "node:fs";
+import { trapMenuEntry } from "../module/scripts/core/trap-menu-entry.mjs";
 
 const DIR = new URL("../module/scripts/runtime/", import.meta.url);
 const read = name => readFileSync(new URL(name, DIR), "utf8");
 const groupOf = (name, key) => {
   const line = read(name).split("\n").find(l => l.includes(`loc("${key}")`) && l.includes("icon:"));
+  if ( line?.includes("trapMenuEntry({") ) return trapMenuEntry({}).group;
   return line?.match(/group: "(\w+)"/)?.[1] ?? null;
 };
 
@@ -17,6 +19,12 @@ describe("the category of an entry", () => {
     ["thing-entries.mjs", "TrappedTrap.Disarm", "trap"], ["trap-ground-menu.mjs", "TrappedTrap.Disarm", "trap"],
     ["traps.mjs", "TrappedTrap.Disarm", "trap"], ["aimed-search.mjs", "Hidden.SearchTraps", "trap"], ["thing-entries.mjs", "Window.SearchContainer", "container"]
   ])("%s, %s: %s", (name, key, group) => expect(groupOf(name, key)).toBe(group));
+
+  it("a trap's entry goes through `trapMenuEntry`, never by its category alone: its icon is orange (TRP-238)", () => {
+    const bare = readdirSync(DIR).filter(name => name.endsWith(".mjs") && /group: "trap"/.test(read(name)));
+    expect(bare).toEqual([]);
+    expect(trapMenuEntry({ icon: "fa-solid fa-burst", label: "x" })).toEqual({ icon: "fa-solid fa-burst dlo-trap-entry", label: "x", group: "trap" });
+  });
 
   it("no entry of the square menu creates anything (TRP-164)", () => {
     const tagged = readdirSync(DIR).flatMap(name => name.endsWith(".mjs") ? (read(name).match(/group: "create"/g) ?? []) : []);

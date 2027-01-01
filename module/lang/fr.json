@@ -2468,6 +2468,38 @@
         "Place": "Valider",
         "Cancel": "Annuler"
       },
+      "Quick": {
+        "Entry": "Zones rapides",
+        "EntryTip": "Ajouter ou retirer des cases au déclencheur et à la zone d'effet, d'un clic par case.",
+        "Ask": "{name} : cliquez les cases à ajouter ou à retirer.",
+        "Trigger": "Déclencheur",
+        "Effect": "Effet",
+        "Both": "Déclencheur + Effet",
+        "Hits": {
+          "opener": "Touche : celui qui le déclenche.",
+          "openerAround": "Touche : celui qui le déclenche et ses voisins.",
+          "attack": "Touche : la zone de son attaque."
+        },
+        "Blocked": {
+          "container": "Le déclencheur, c'est le coffre lui-même.",
+          "door": "Le déclencheur, c'est la porte elle-même.",
+          "shared": "Une de ses zones sert aussi à un autre piège ou à un mécanisme : elle ne change pas d'ici.",
+          "level": "Une de ses zones est sur un autre niveau : affichez ce niveau et utilisez « Modifier la région » dans les réglages du piège."
+        },
+        "OtherLevel": "Ce piège est sur un autre niveau : affichez d'abord ce niveau.",
+        "WindowOpen": "La fenêtre de ce piège est ouverte : enregistrez ou fermez-la d'abord.",
+        "EditOpen": "Une modification de régions est en cours sur la scène : terminez-la d'abord.",
+        "NoRight": "Vous ne pouvez pas créer de régions : les zones rapides ne sont pas disponibles.",
+        "Outside": "Cette case est hors de la scène.",
+        "NoTrigger": "Il faut au moins une case de déclencheur.",
+        "NotSquares": "Cette zone n'est pas faite de cases entières : vous pouvez lui ajouter des cases, pas lui en retirer. Pour changer sa forme : « Modifier la région », dans les réglages du piège.",
+        "NotAligned": "Le jeton du piège n'occupe pas des cases entières : ses propres cases ne peuvent pas être retirées. Replacez-le d'abord sur la grille.",
+        "Changed": "{name} : ses zones ont changé entre-temps. Les voici telles qu'elles sont maintenant ; rien n'a été enregistré.",
+        "NotWritten": "les zones n'ont pas été modifiées, un autre module les a peut-être bloquées.",
+        "Done": "{name} : zones enregistrées.",
+        "HitsNow": "Touche maintenant : {hits}.",
+        "UndoLate": "{name} : ses zones ont changé depuis, elles restent comme elles sont."
+      },
       "Kept": {
         "Legend": "Zones gardées dans l’acteur",
         "CarriesNone": "{name} : aucune zone pour l’instant.",

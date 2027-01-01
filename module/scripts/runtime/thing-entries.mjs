@@ -15,6 +15,7 @@ import { trapHandle, disarmOffered, clickTrapsOn } from "../adapter/trapped.mjs"
 import { behaviorConcealed } from "../adapter/hidden.mjs";
 import { regionUnder } from "../adapter/under.mjs";
 import { lootableInCombat } from "../core/combat-loot.mjs";
+import { trapMenuEntry } from "../core/trap-menu-entry.mjs";
 
 /** 0.25.0: during a combat, only the kinds `combatLoot` opens (corpses, containers); none when it is off. */
 export const closedInCombat = kind => (game.combat?.started === true) && !lootableInCombat(setting("combatLoot"), kind);
@@ -34,8 +35,8 @@ export function containerEntries(behavior, token) {
   if ( closedInCombat("container") ) return [...aimed, ...gmEntries];
   const entries = [];
   // 0.16.0: a chest whose trap is spotted is disarmed from here (one walks there first); not one the GM put out of play.
-  if ( trap && disarmOffered(trap) ) entries.push({ group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"),
-    run: async () => { await withinReach(containerSource(behavior), looter); await requestDisarm(trap, looter); } });
+  if ( trap && disarmOffered(trap) ) entries.push(trapMenuEntry({ icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"),
+    run: async () => { await withinReach(containerSource(behavior), looter); await requestDisarm(trap, looter); } }));
   if ( trap ) entries.push(...gmTrapEntries(trap));   // 0.17.0
   // For the Core's unfolded stack (its setting `stackUnfold`, experimental): `primary` — what a left click on the chest's
   // or the pile's chip of the Core's unfolded stack does at once (its hook `pointTargets`); ignored everywhere else.

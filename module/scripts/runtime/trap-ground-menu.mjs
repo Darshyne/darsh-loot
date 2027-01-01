@@ -11,6 +11,7 @@ import { pointSeen } from "../adapter/sight.mjs";
 import { tokenHolds, regionUnder } from "../adapter/under.mjs";
 import { knownTrapPlaces, requestDisarm, gmTrapEntries } from "./traps.mjs";
 import { canApproach, approachSource } from "./approach.mjs";
+import { trapMenuEntry } from "../core/trap-menu-entry.mjs";
 
 /** Is this spotted place (a region of the viewed level, or a visible tile or token) under this point, and seen? A token: by its shape. */
 function placeUnder({ place }, point) {
@@ -34,11 +35,11 @@ function disarmPlace(h, looter) {
 
 /** « Disarm the trap »: the character walks there first when out of reach (Core), then the thieves' tools check. */
 export function disarmEntry(h, looter) {
-  return { group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"), run: async () => {
+  return trapMenuEntry({ icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"), run: async () => {
     const source = trapSource(h.doc, disarmPlace(h, looter), h);
     if ( canApproach() && (source.distance(looter) > sceneSetting("reach", looter.parent)) && !(await approachSource(source, looter)) ) return;
     await requestDisarm(h, looter);
-  } };
+  } });
 }
 
 /**

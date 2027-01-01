@@ -11,6 +11,7 @@ import { haveDirection, partsOf, pieceShapes, turnPieces } from "../core/trap-de
 import { TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
 import { firstStill } from "../core/trap-images.mjs";
 import { footprintFrom, gridOf } from "./trap-area.mjs";
+import { giveUpQuickZones } from "./trap-quick-state.mjs";
 import { trapPieceGraphics } from "./trap-piece-draw.mjs";
 
 const NAMES = Object.freeze({ trigger: "TrapEditor.Card.Trigger", effect: "TrapEditor.Card.Area" });
@@ -94,6 +95,7 @@ function giveBack({ layer, tool }, held) {
 export async function confirmZones(token, pieces, { again=false }={}) {
   const possible = possibleZones(token, pieces), { x, y, width, height } = token._source, size = { width, height };
   if ( !possible.length ) return pieces;
+  giveUpQuickZones();
   const square = token.parent.grid.size, level = token._source.level;
   const from = shown?.from ?? { layer: canvas.activeLayer, tool: ui.controls.tool?.name };
   const mine = { token, turns: 0, pieces: possible, drawn: [], from }, art = new PIXI.Container();

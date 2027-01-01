@@ -60,6 +60,8 @@ import { registerTrapTokenState } from "./runtime/trap-token-state.mjs";
 import { registerDestructibleTraps } from "./runtime/trap-destructible.mjs";
 import { registerTrapPaste } from "./runtime/trap-paste.mjs";
 import { registerActorZones } from "./runtime/trap-actor-zones.mjs";
+import { registerQuickZones } from "./runtime/trap-quick-zones.mjs";
+import { registerQuickWrite } from "./runtime/trap-quick-write.mjs";
 import { registerTrapTokenLook } from "./runtime/trap-token-look.mjs";
 import { registerFeedback } from "./runtime/feedback.mjs";
 import { registerHandoutInit, registerHandout, showHandout } from "./runtime/handout.mjs";
@@ -171,6 +173,8 @@ Hooks.once("ready", () => {
   registerTrapPaste();   // TRP-195
   registerTrapCreator();   // TRP-207: the line « Trap » of « Create Actor »
   registerActorZones();   // TRP-206
+  registerQuickZones();   // TRP-228
+  registerQuickWrite();   // TRP-233
   registerTrapTokenLook();
   registerTraps();
   registerTrapRounds();   // TRP-159

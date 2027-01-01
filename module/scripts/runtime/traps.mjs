@@ -43,6 +43,8 @@ import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
 import { disarmSucceeds } from "../core/trap-disarm.mjs";
 import { trapGroupEntries } from "./trap-mask.mjs";
 import { trapTokenEntries } from "./trap-token-menu.mjs";
+import { quickZonesEntries } from "./trap-quick-zones.mjs";
+import { trapMenuEntry } from "../core/trap-menu-entry.mjs";
 import { isHazard, disarmRefused, hazardStrike, refuseHazardDisarm, disarmableHandle } from "./hazards.mjs";
 import { trapConfigClass } from "../apps/trap-config.mjs";
 import { openTrapEditor } from "./trap-editor.mjs";
@@ -505,6 +507,8 @@ export function knownTrapPlaces(scene) {
 /*  GM gestures (context menu, 0.17.0)          */
 /* -------------------------------------------- */
 
+const SETTINGS_ICON = "fa-solid fa-gear";
+
 /**
  * The GM's entries on a trap, in the engine's context menu (token, square, door, chest): set it off, restore it (armed,
  * not disarmed, trigger and source hidden again), disarm it without a roll, show it to players or hide it from them, open its
@@ -513,9 +517,11 @@ export function knownTrapPlaces(scene) {
 export function gmTrapEntries(target) {
   const h = asHandle(target);
   if ( !h || !game.user.isGM ) return [];
-  const inMenu = list => engineMenuTips(list.map(entry => ({ ...entry, group: "trap" })));   // TRP-115: the menu's categories
+  const inMenu = list => engineMenuTips(list.map(trapMenuEntry));   // TRP-115: the menu's categories; TRP-238: their icon in orange
   if ( isTokenTrap(h) ) {   // TRP-146
-    return inMenu(trapTokenEntries(h, { fire: gmFire, reset: resetTrap, settings: t => openTrapEditor(t.doc) }));
+    const list = trapTokenEntries(h, { fire: gmFire, reset: resetTrap, settings: t => openTrapEditor(t.doc) });
+    list.splice(list.findIndex(entry => entry.icon === SETTINGS_ICON), 0, ...quickZonesEntries(h));   // TRP-228: just before « Settings »
+    return inMenu(list);
   }
   const entries = [
     ...releaseEntries(h),   // TRP-113: its chest is held closed
@@ -529,7 +535,7 @@ export function gmTrapEntries(target) {
     : { icon: "fa-solid fa-eye", label: loc("TrapMenu.Reveal"), run: () => h.update({ "hidden.found": true, "source.hidden.found": true }) });
   // TRP-111: out of play because no trap is chosen — the entry says so.
   const idle = trapMasked(h) && !h.trap.actor;
-  entries.push({ icon: "fa-solid fa-gear", label: loc(idle ? "TrapMenu.ConfigureNoTrap" : "TrapMenu.Configure"), run: () => openTrapEditor(h.doc) });   // lot 4: the single trap window
+  entries.push(...quickZonesEntries(h), { icon: SETTINGS_ICON, label: loc(idle ? "TrapMenu.ConfigureNoTrap" : "TrapMenu.Configure"), run: () => openTrapEditor(h.doc) });   // lot 4: the single trap window
   entries.push(...trapGroupEntries(h));   // lot 3a: mask the group, delete the whole trap (runtime/trap-mask.mjs)
   return inMenu(entries);
 }
@@ -586,7 +592,7 @@ function onDoorMenu(entries, { token, wall }={}) {
   const h = trapHandle(wall?.document ?? wall);
   const looter = token?.document ?? token;
   if ( !h ) return;
-  if ( disarmOffered(h) && looter?.actor ) entries.push({ group: "trap", icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"), run: () => requestDisarm(h, looter) });
+  if ( disarmOffered(h) && looter?.actor ) entries.push(trapMenuEntry({ icon: "fa-solid fa-screwdriver-wrench", label: loc("TrappedTrap.Disarm"), run: () => requestDisarm(h, looter) }));
   entries.push(...gmTrapEntries(h));   // 0.17.0
 }
 
