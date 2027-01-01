@@ -43,13 +43,13 @@ export default {
 
     // 1. The menu.
     const menu = await gm(`
-      const first = labels(), KEYS = ["TrapMenu.Fire", "TrapMenu.Reset", "TrapMenu.GmDisarm", "TrapToken.Destroy", "TrapToken.Show", "ContainerMenu.Hide", "TrapToken.Unlock", "TrapMenu.Configure"];
+      const first = labels(), KEYS = ["TrapMenu.Fire", "TrapMenu.Reset", "TrapMenu.GmDisarm", "TrapToken.Destroy", "TrapToken.Show", "ContainerMenu.Hide", "TrapToken.Unlock", "TrapToken.Quick.Entry", "TrapMenu.Configure"];
       const ran = await run("ContainerMenu.Hide"); await wait(600);
       const out = { masked: settings().masked === true, labels: labels() };
       const back = await run("ContainerMenu.Show"); await wait(600);
       return { first, want: KEYS.map(text), ran, out, back, now: settings().masked === true, hidden: trap().hidden, show: text("TrapToken.Show"), play: text("ContainerMenu.Show") };`);
     ctx.log(`menu: ${JSON.stringify(menu)}`);
-    ctx.expect(menu?.first.length === 9 && menu.want.every((l, i) => menu.first[i] === l), `nine entries, gestures of play alone (${menu?.first?.join(" | ")})`);
+    ctx.expect(menu?.first.length === 10 && menu.want.every((l, i) => menu.first[i] === l), `ten entries, gestures of play alone (${menu?.first?.join(" | ")})`);
     ctx.expect(menu?.ran && menu.out.masked && menu.out.labels.includes(menu.play) && !menu.out.labels.includes(menu.show), "out of play: the way back, nothing to show");
     ctx.expect(menu?.back && !menu.now && menu.hidden, "back in play, still hidden");
 
@@ -121,7 +121,7 @@ export default {
     ctx.expect(win?.preview?.cells === 5 && win.preview.trigger === 9 && win.none === 0, `layouts chosen for both parts: previewed, nothing written (${JSON.stringify(win?.preview)})`);
     ctx.expect(win?.cancelled.regions === 0 && !win.cancelled.preview, "closed without « Save »: nothing left");
     ctx.expect(win?.saved.trigger === "300,300,300,300" && win.saved.effect === "400,400,500,100" && win.saved.regions === 2 && !win.saved.preview, `« Save »: two regions (${JSON.stringify(win?.saved)})`);
-    ctx.expect(win?.saved.menu === 9 && !win.group0 && win.group, "with zones the window alone offers to ungroup, the menu stays the same");
+    ctx.expect(win?.saved.menu === 10 && !win.group0 && win.group, "with zones the window alone offers to ungroup, the menu stays the same");
     ctx.expect(win?.followed.join(" ") === "400,400,300,300 500,500,500,100", "grouped: they follow the token");
     ctx.expect(win?.reopened === "area3,line", `reopened: the layouts are read back (${win?.reopened})`);
     ctx.expect(win?.reshaped.trigger === "300,300,500,500" && win.reshaped.regions === 2, "another layout reshapes the same region");
