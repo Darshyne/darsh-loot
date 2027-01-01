@@ -34,6 +34,7 @@ describe("the new trap's fields", () => {
   it("armed, hidden, locked, clean state, no effect area, the object as origin", () => {
     expect(carrierTrapFields("Actor.A")).toEqual({
       enabled: true, actor: "Actor.A", effectRegion: null, armed: true, disarmed: false, triggeredAt: null, linked: true,
+      animation: { mode: "auto", src: "" }, sound: { mode: "auto", src: "" },   // not those of an earlier trap on this object
       hidden: { enabled: true, found: false }, source: { uuid: null, likeTrigger: true, hidden: { enabled: true, found: false } }
     });
     expect(carrierTrapFields(undefined).actor).toBeNull();
@@ -63,6 +64,12 @@ describe("the DCs of its kind (TRP-150, TRP-168)", () => {
     const fields = carrierTrapFields("Actor.a", kind);
     expect(fields).toMatchObject({ actor: "Actor.a", disarmDc: 12, failure: "nothing", armed: true, effectRegion: null,
       hidden: { enabled: true, found: false, skill: "inv", dc: 13 } });
+  });
+  it("the effects of its zone come with it, once; without an actor, the object keeps its own (TRP-212)", () => {
+    const pick = (src, more) => ({ mode: "pick", src, ...more }), kind = { animation: pick("a.webm", { loop: true }), sound: pick("a.ogg"), onTrap: { sound: pick("b.ogg") } };
+    const fields = carrierTrapFields("Actor.a", kind);
+    expect([fields.animation, fields.sound, "onTrap" in fields]).toEqual([pick("a.webm"), pick("a.ogg"), false]);
+    expect(Object.keys(carrierTrapFields(null))).not.toEqual(expect.arrayContaining(["sound"]));
   });
   it("a kind that says nothing leaves the object's own", () => {
     expect(Object.keys(carrierTrapFields("Actor.a"))).not.toContain("disarmDc");

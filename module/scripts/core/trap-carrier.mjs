@@ -5,6 +5,7 @@
  */
 
 import { pointSegmentDistance } from "./hidden.mjs";
+import { normalizeFx } from "./trap-fx.mjs";
 
 /**
  * Does the object already carry a trap, whatever its state — armed, gone off, disarmed, out of play (TRP-110)? The same reading as
@@ -48,15 +49,25 @@ function kindChecks(kind) {
 }
 
 /**
+ * TRP-212: the image and the sound of the zone it strikes come with the trap, played once (an object has no « on the trap », and nothing that
+ * goes on). Always written: those of an earlier trap on this object are not this one's.
+ */
+function kindEffects(kind) {
+  const once = raw => { const { mode, src } = normalizeFx(raw); return { mode, src }; };
+  return { animation: once(kind?.animation), sound: once(kind?.sound) };
+}
+
+/**
  * The trap fields a new trap on a container or door writes, nested (the caller flattens them under its prefix). No effect area: it
  * hits only whoever opens it (TRP-07). Its origin is the object itself.
  * @param {string|null} actor   The trap actor's UUID.
- * @param {object|null} [kind]  its prototype token's trap settings: the DCs of that kind of trap
+ * @param {object|null} [kind]  its prototype token's trap settings: the DCs of that kind of trap, and its effects.
+ *   Without an actor (« Trap this chest »), the object keeps the effects it had
  */
 export function carrierTrapFields(actor, kind=null) {
   const { out, hidden } = kindChecks(kind);
   return {
-    enabled: true, actor: actor ?? null, effectRegion: null, ...out,
+    enabled: true, actor: actor ?? null, effectRegion: null, ...out, ...(actor ? kindEffects(kind) : {}),
     armed: true, disarmed: false, triggeredAt: null, linked: true,
     hidden: { ...hidden, enabled: true, found: false },
     source: { uuid: null, likeTrigger: true, hidden: { enabled: true, found: false } }

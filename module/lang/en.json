@@ -2827,7 +2827,7 @@
           "first": "First choose an image, a video or a sound.",
           "canvas": "Nothing continuous for a player who switched off the display of scenes.",
           "noImage": "« No image for the players » is ticked: they do not see the image on the trap.",
-          "object": "Placed on a chest or a door, the trap plays none of these effects.",
+          "object": "On a chest or a door, only those of the zone are played, once.",
           "animations": "DAS · Animations is active: it also plays its own effects."
         }
       }

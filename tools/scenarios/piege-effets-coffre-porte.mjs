@@ -1,7 +1,7 @@
 /**
  * TRP-212: the effects of a trap carried by a chest or a door, with no trap token, in the GM's client: what the window says of them
- * (apps/trap-creator-effects.mjs). Dropped on each with its four files chosen, then gone off: none is played, the object took the
- * trap's checks only.
+ * (apps/trap-creator-effects.mjs). Dropped on each with its four files chosen, then gone off: those of the zone are
+ * played, the image on the creature struck, once; nothing on the trap, nothing that goes on.
  */
 import { trapTokenScene } from "../lib/trap-token-scene.mjs";
 
@@ -32,7 +32,8 @@ export default {
       const trapped = await gm("return trapIt(fromUuidSync(args.doc), args.x, args.y);", { doc: made?.[what], x, y });
       const fired = await gm("return fire(fromUuidSync(args.doc));", { doc: made?.[what] });
       ctx.log(`${what}: ${JSON.stringify({ trapped, fired })}`);
-      ctx.expect(trapped && fired?.told && !fired.shown.length && !fired.heard.length && !fired.loops, `a ${what}: it goes off, none of the effects chosen for the trap is played`);
+      ctx.expect(trapped && fired?.told && fired.shown.length === 1 && fired.shown[0].endsWith("spiked-wall.webp") && fired.heard.join() === "sounds/drums.wav" && !fired.loops, `a ${what}: it goes off, the zone's image and sound are played once; nothing on the trap, nothing that goes on`);
+      await gm("await until(() => !fx.trapEffectsShown().length, 5000); return true;");
     }
   }
 };

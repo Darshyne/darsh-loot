@@ -2827,7 +2827,7 @@
           "first": "Choisissez d'abord une image, une vidéo ou un son.",
           "canvas": "Rien en continu pour un joueur qui a désactivé l'affichage des scènes.",
           "noImage": "« Aucune image pour les joueurs » est coché : ils ne voient pas l'image sur le piège.",
-          "object": "Posé sur un coffre ou une porte, le piège ne joue aucun de ces effets.",
+          "object": "Sur un coffre ou une porte, seuls ceux de la zone sont joués, une seule fois.",
           "animations": "DAS · Animations est actif : il joue aussi ses propres effets."
         }
       }

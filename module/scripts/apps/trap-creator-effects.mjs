@@ -36,7 +36,7 @@ function effectNotes({ effects, zones, spot, trap }) {
   const loops = chosenEffects(effects).filter(field => goesOn(effects, field));
   return [...(loops.length ? loopNotes(loops, { zones, spot, trap }) : []),
     ...((effectFile(effects.trapVisual) && trap?.noImage) ? [loc("TrapCreator.Effects.Note.noImage")] : []),
-    loc("TrapCreator.Effects.Note.object")];   // a chest or a door takes the trap's checks, not its effects (core/trap-carrier.mjs)
+    loc("TrapCreator.Effects.Note.object")];   // what a chest or a door takes of it: core/trap-carrier.mjs
 }
 
 function loopNotes(loops, { zones, spot, trap }) {
