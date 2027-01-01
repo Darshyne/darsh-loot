@@ -1,4 +1,4 @@
-{{!-- TRP-208: one question per screen; `at` = { look | strike | check: true } --}}
+{{!-- TRP-208: one question per screen; `at` = { look | strike | trigger | hits | check: true } --}}
 <section class="dlo-creator-main">
   <h2>{{ask}}</h2>
   <p class="hint">{{lead}}</p>
@@ -63,6 +63,31 @@
     <p class="hint">{{conditionHint}}{{#if levelHint}} <b>{{levelHint}}</b>{{/if}}</p>
   </div>
   {{/if}}
+
+  {{#with shapes}}
+  <div class="dlo-creator-cards dlo-five dlo-creator-shapes dlo-part-{{part}}" role="group" aria-label="{{../ask}}">
+    {{#each cards}}
+    <button type="button" id="{{../../id}}-{{../part}}-{{id}}" data-action="choose" data-field="{{../part}}" data-value="{{id}}" aria-pressed="{{on}}">
+      {{#if thumb}}<span class="dlo-creator-thumb" style="grid-template-columns:repeat({{thumb.cols}},{{size}}px);grid-auto-rows:{{size}}px" inert>{{#each thumb.cells}}<i class="{{this}}"></i>{{/each}}</span>
+      {{else}}<span class="dlo-creator-thumb"><i class="fa-solid fa-person-falling-burst" inert></i></span>{{/if}}
+      <b>{{label}}</b>
+    </button>
+    {{/each}}
+  </div>
+  <div class="dlo-creator-tools">
+    {{#if rotates}}
+    <button type="button" id="{{../id}}-{{part}}-turn" data-action="choose" data-field="{{part}}Turn"><i class="fa-solid fa-rotate-right" inert></i> <span>{{localize "DLO.TrapArea.Rotate"}}</span></button>
+    <span class="hint">{{turned}}</span>
+    {{/if}}
+    {{#if lengths}}
+    <label for="{{../id}}-{{part}}-length">{{localize "DLO.TrapArea.Length.Label"}}</label>
+    <select id="{{../id}}-{{part}}-length" name="{{part}}Length">{{selectOptions lengths selected=length}}</select>
+    <span class="hint">{{localize "DLO.TrapCreator.Shape.Squares"}}</span>
+    {{/if}}
+    {{#if still}}<span class="hint">{{still}}</span>{{/if}}
+  </div>
+  <p class="hint">{{localize "DLO.TrapCreator.Shape.Other"}}</p>
+  {{/with}}
 
   {{#if at.check}}
   <dl class="dlo-creator-recap">

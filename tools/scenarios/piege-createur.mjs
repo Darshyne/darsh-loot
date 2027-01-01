@@ -17,6 +17,7 @@ const LOCAL = `
   const type = async (sel, value) => { const i = el(sel); i.value = value; i.dispatchEvent(new Event("input", { bubbles: true })); await wait(300); };
   const press = async sel => { el(sel).click(); await wait(400); };
   const next = () => press('button[type="submit"]');
+  const last = async () => { while ( TrapCreator.instance.at !== "check" ) await next(); };
   const state = () => ({ at: TrapCreator.instance?.at, blocked: el('button[type="submit"]')?.disabled, why: el(".dlo-creator-footer p")?.textContent.trim(), say: el(".dlo-creator-say")?.textContent.replace(/\\s+/g, " ").trim() });`;
 
 export default {
@@ -74,7 +75,7 @@ export default {
       await type('[name="dc"]', "15"); await type('[name="formula"]', "2d6"); el('[name="condition"]').focus(); await type('[name="condition"]', "prone"); const good = { ...state(), focus: document.activeElement?.name };
       await press('[data-value="attack"]'); const attack = { ...state(), field: !!el('[name="bonus"]'), dc: !!el('[name="dc"]') };
       await press('[data-value="save"]'); const back = { dc: el('[name="dc"]')?.value };
-      await next(); const check = { ...state(), rows: [...document.querySelectorAll(".dlo-creator-recap > div")].map(r => r.innerText.replace(/\\s+/g, " ")), unsure: !!el(".dlo-unsure") };
+      await last(); const check = { ...state(), rows: [...document.querySelectorAll(".dlo-creator-recap > div")].map(r => r.innerText.replace(/\\s+/g, " ")), unsure: !!el(".dlo-unsure") };
       return { start, bad, good, attack, back, check };`);
     ctx.log(`strike: ${JSON.stringify(strike)}`);
     ctx.expect(strike?.start.at === "strike" && !strike.start.blocked && strike.bad.blocked && strike.bad.why && strike.bad.closed && !strike.good.blocked,
@@ -98,7 +99,7 @@ export default {
     const made = await gm(`
       const { simpleTrapOf } = await import(S + "adapter/simple-trap-edit.mjs");
       const go = async given => { game.modules.get(L).api.openTrapCreator(given); await until(() => el(".dlo-creator-footer")); await wait(300); };
-      const n = game.actors.size; await go({ name: "DAS creator pit" }); await press('[data-value*="metal-spikes"]'); await next(); await type('[name="dc"]', "15"); await next();
+      const n = game.actors.size; await go({ name: "DAS creator pit" }); await press('[data-value*="metal-spikes"]'); await next(); await type('[name="dc"]', "15"); await last();
       const b = el('button[type="submit"]'); b.click(); b.click();
       const a = await until(() => game.actors.getName("DAS creator pit")); await until(() => !TrapCreator.instance); await wait(500);
       return { n: game.actors.size - n, uuid: a?.uuid, folder: !!a?.folder?.getFlag(L, "trapActors"), img: a?.img, token: a?.prototypeToken.texture.src, dc: simpleTrapOf(a)?.values.dc, own: a?.ownership.default, closed: !TrapCreator.instance };`);
@@ -106,7 +107,7 @@ export default {
       `« Create », pressed twice: one actor, as chosen, in the trap actors' folder, no right for players (${JSON.stringify(made)})`);
     const failed = await gm(`
       const n = game.actors.size; game.modules.get(L).api.openTrapCreator({ name: "DAS creator refused", folder: game.folders.find(f => f.type !== "Actor")?.id }); await until(() => el(".dlo-creator-footer")); await wait(300);
-      const folder = TrapCreator.instance.draft.folder; await next(); await next();
+      const folder = TrapCreator.instance.draft.folder; await last();
       const hook = Hooks.on("preCreateActor", () => false); await next(); await wait(500); Hooks.off("preCreateActor", hook);
       const kept = state(), refused = game.actors.size - n; await next(); const a = await until(() => game.actors.getName("DAS creator refused")); await until(() => !TrapCreator.instance);
       const out = { told: text("TrapCreator.Failed"), folder, kept: kept.at, blocked: kept.blocked, refused, made: !!a?.folder?.getFlag(L, "trapActors"), closed: !TrapCreator.instance }; await a?.delete(); return out;`);
@@ -123,7 +124,7 @@ export default {
       // The button of the folder itself, in the Actors tab.
       const plus = await until(() => ui.actors.element.querySelector('[data-folder-id="' + folder.id + '"] [data-action="createEntry"]')); plus.click(); const d = await until(dialog); await wait(300);
       out.preset = d.element.querySelector('[name="folder"]').value === folder.id; d.element.querySelector('[value="das-trap"]').click(); d.element.querySelector('[name="name"]').value = "DAS creator filed";
-      d.element.querySelector('.form-footer button').click(); await until(() => el(".dlo-creator-footer")); await wait(300); await next(); await next(); await next();
+      d.element.querySelector('.form-footer button').click(); await until(() => el(".dlo-creator-footer")); await wait(300); await last(); await next();
       const a = await until(() => game.actors.getName("DAS creator filed")); out.filed = a?.folder?.id === folder.id; await a?.delete(); await folder.delete();
       return out;`, { made: made?.uuid });
     ctx.expect(placed?.vetoed && placed.hidden && placed.on && placed.dcs.join() === "12,12" && placed.name === "DAS creator pit", `dropped on the scene: a hidden trap with its DCs (${JSON.stringify(placed)})`);

@@ -32,13 +32,13 @@ describe("what blocks a screen", () => {
 describe("the list of screens", () => {
   const list = (state, at, seen) => creatorSteps(state, { at, seen, ids }).map(s => `${s.id}${s.current ? "*" : ""}${s.done ? "+" : ""}${s.open ? "" : "-"}`);
   it("opens one by one, each ticked once passed", () => {
-    expect(list(startCreator({ name: "Pit" }), "look", 0)).toEqual(["look*", "strike-", "check-"]);
-    expect(list(startCreator({ name: "Pit" }), "check", 2)).toEqual(["look+", "strike+", "check*"]);
-    expect(list(startCreator({ name: "Pit" }), "look", 2)).toEqual(["look*", "strike+", "check"]);
+    expect(list(startCreator({ name: "Pit" }), "look", 0)).toEqual(["look*", "strike-", "trigger-", "hits-", "check-"]);
+    expect(list(startCreator({ name: "Pit" }), "check", 4)).toEqual(["look+", "strike+", "trigger+", "hits+", "check*"]);
+    expect(list(startCreator({ name: "Pit" }), "look", 2)).toEqual(["look*", "strike+", "trigger", "hits-", "check-"]);
   });
   it("what follows a screen with something missing is closed again", () => {
-    expect(list(given({ dc: "" }), "strike", 2)).toEqual(["look+", "strike*", "check-"]);
-    expect(list(given({ name: "" }), "look", 2)).toEqual(["look*", "strike-", "check-"]);
+    expect(list(given({ dc: "" }), "strike", 4)).toEqual(["look+", "strike*", "trigger-", "hits-", "check-"]);
+    expect(list(given({ name: "" }), "look", 4)).toEqual(["look*", "strike-", "trigger-", "hits-", "check-"]);
   });
   it("before and after", () => {
     expect([stepFrom("look", -1), stepFrom("look", 1), stepFrom("check", 1)]).toEqual([null, "strike", null]);
@@ -69,7 +69,7 @@ describe("the trap read aloud", () => {
     const { readFileSync } = await import("node:fs");
     for ( const lang of ["fr", "en"] ) {
       const t = JSON.parse(readFileSync(new URL(`../module/lang/${lang}.json`, import.meta.url), "utf8")).DLO.TrapCreator;
-      for ( const key of ["trigger", "opener", "missing", "attack", "save", "saveHalf", "damage", "hidden", "seen", "disarm", "disarmSure"] ) expect(t.Say[key], `${lang} Say.${key}`).toBeTruthy();
+      for ( const key of ["trigger", "triggerTile", "triggerZone", "opener", "hitsCells", "hitsZone", "missing", "attack", "save", "saveHalf", "damage", "hidden", "seen", "disarm", "disarmSure"] ) expect(t.Say[key], `${lang} Say.${key}`).toBeTruthy();
       for ( const key of ["both", "damage", "condition"] ) expect(t.Gives[key], `${lang} Gives.${key}`).toBeTruthy();
       for ( const key of CREATOR_STEPS ) expect(t.Step[key], `${lang} Step.${key}`).toBeTruthy();
     }

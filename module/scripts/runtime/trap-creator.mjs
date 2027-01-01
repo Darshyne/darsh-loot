@@ -9,6 +9,7 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
+import { trapWithZones } from "../core/trap-creator-zones.mjs";
 import { createSimpleTrap } from "../adapter/simple-trap.mjs";
 import { TrapCreator } from "../apps/trap-creator.mjs";
 import { folderName } from "../apps/trap-creator-context.mjs";
@@ -19,9 +20,9 @@ const TYPE = "das-trap";
 const actorFolder = id => (game.folders.get(id)?.type === "Actor") ? id : null;
 
 /** The trap as chosen, in its folder. */
-async function makeTrap({ name, img, folder, values, trap }) {
+async function makeTrap({ name, img, folder, values, zones, trap }) {
   // The folder may have gone while the window was open.
-  const actor = await createSimpleTrap(values, name.trim(), { trap, img, folder: actorFolder(folder) });
+  const actor = await createSimpleTrap(values, name.trim(), { trap: trapWithZones(trap, zones), img, folder: actorFolder(folder) });
   if ( !actor ) throw new Error("the creation was refused");
   log.info(`trap creator: ${actor.uuid} made`);
   ui.notifications.info(loc("TrapCreator.Done", { name: foundry.utils.escapeHTML(actor.name), folder: foundry.utils.escapeHTML(actor.folder?.name ?? folderName(null)) }));

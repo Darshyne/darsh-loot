@@ -1,7 +1,21 @@
 <aside class="dlo-creator-side" aria-live="polite">
   <h3>{{localize "DLO.TrapCreator.Panel.Title"}}</h3>
-  <img src="{{state.img}}" alt="">
-  {{#if state.name}}<b>{{state.name}}</b>{{/if}}
+  {{#with grid}}
+  <svg class="dlo-creator-grid" viewBox="0 0 {{side}} {{side}}" role="img" aria-label="{{localize "DLO.TrapCreator.Panel.Grid"}}">
+    <rect class="dlo-floor" width="{{side}}" height="{{side}}"></rect>
+    {{#each lines}}<path d="M{{this}} 0V{{../side}}M0 {{this}}H{{../side}}"></path>{{/each}}
+    <rect class="dlo-own" x="{{token}}" y="{{token}}" width="1" height="1"></rect>
+    {{#each hits}}<rect class="dlo-hits" x="{{x}}" y="{{y}}" width="1" height="1"></rect>{{/each}}
+    <image href="{{../state.img}}" x="{{token}}.14" y="{{token}}.14" width=".72" height=".72"></image>
+    {{#each trigger}}<rect class="dlo-goes" x="{{x}}.05" y="{{y}}.05" width=".9" height=".9"></rect>{{/each}}
+  </svg>
+  {{#if (or keys.trigger keys.hits)}}
+  <p class="dlo-creator-keys">
+    {{#if keys.trigger}}<span><i class="dlo-goes" inert></i> {{localize "DLO.TrapCreator.Check.Trigger"}}</span>{{/if}}
+    {{#if keys.hits}}<span><i class="dlo-hits" inert></i> {{localize "DLO.TrapCreator.Check.Hits"}}</span>{{/if}}
+  </p>
+  {{/if}}
+  {{/with}}
   <p class="dlo-creator-say">{{#each said}}<span {{#unless sure}}class="dlo-unsure"{{/unless}}>{{text}}</span> {{/each}}</p>
   {{#if unsure}}<p class="hint">{{localize "DLO.TrapCreator.Panel.Unsure"}}</p>{{/if}}
 </aside>

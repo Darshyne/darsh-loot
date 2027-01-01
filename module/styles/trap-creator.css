@@ -31,8 +31,23 @@ body.theme-dark .dlo-trap-creator:not(.theme-light), .dlo-trap-creator.theme-dar
 .dlo-creator-cards button > i { font-size: 30px; }
 .dlo-creator-cards button > img { width: 52px; height: 52px; border: none; object-fit: contain; }
 .dlo-creator-cards button > small { color: var(--dlo-muted); }
+.dlo-creator-cards.dlo-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.dlo-trap-creator .window-content .dlo-creator-shapes button { padding: 8px 4px; font-size: var(--font-size-12, 12px); text-wrap: balance; }
+/* A shape in squares: red for what sets it off, orange for whom it hits; the trap's own square is a ring, filled when it is part of it. */
+.dlo-creator-shapes { --dlo-zone: var(--dlo-section-trigger); }
+.dlo-creator-shapes.dlo-part-hits { --dlo-zone: var(--dlo-section-area); }
+.dlo-creator-thumb { display: grid; gap: 1px; height: 62px; align-content: center; justify-content: center; }
+.dlo-trap-creator .window-content .dlo-creator-thumb i { margin: 0; border: 1px solid var(--dlo-field); }
+.dlo-trap-creator .window-content .dlo-creator-thumb i.on { background: var(--dlo-zone); border-color: var(--dlo-zone); }
+.dlo-trap-creator .window-content .dlo-creator-thumb i.trig { border-color: var(--dlo-text); box-shadow: inset 0 0 0 1px var(--dlo-text); }
+.dlo-trap-creator .window-content .dlo-creator-thumb i.fa-solid { border: none; font-size: 30px; color: var(--dlo-zone); }
+.dlo-creator-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; }
+.dlo-trap-creator .window-content .dlo-creator-tools button { flex: 0 0 auto; width: auto; padding: 0 12px; }
+.dlo-creator-tools label { margin-left: 8px; font-weight: bold; }
+.dlo-creator-tools label:first-child { margin-left: 0; }
+.dlo-trap-creator .window-content .dlo-creator-tools select { flex: 0 0 64px; width: 64px; }
 /* Foundry's plain trap is white ink on nothing: on paper it needs a dark ground. */
-.dlo-creator-cards img[src$=".svg"], .dlo-creator-side img[src$=".svg"] { padding: 4px; border-radius: 4px; background: var(--dlo-slot); }
+.dlo-creator-cards img[src$=".svg"] { padding: 4px; border-radius: 4px; background: var(--dlo-slot); }
 .dlo-trap-creator .window-content .dlo-creator-file { align-self: flex-start; width: auto; padding: 0 12px; }
 
 .dlo-creator-recap { margin: 0; }
@@ -41,11 +56,20 @@ body.theme-dark .dlo-trap-creator:not(.theme-light), .dlo-trap-creator.theme-dar
 .dlo-creator-recap dd { margin: 0; }
 .dlo-trap-creator .window-content button.dlo-creator-link { width: auto; height: auto; min-height: 0; padding: 0 2px; border: none; background: none; box-shadow: none; color: var(--dlo-muted); text-decoration: underline; }
 
-.dlo-creator-side { display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 14px; border-left: 1px solid var(--dlo-edge); background: var(--dlo-row); overflow-y: auto; }
+.dlo-creator-side { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 12px 14px; border-left: 1px solid var(--dlo-edge); background: var(--dlo-row); overflow-y: auto; }
 .dlo-creator-side h3 { align-self: flex-start; margin: 0; border: none; font-family: var(--dnd5e-font-roboto-slab, inherit); font-size: var(--font-size-16, 16px); font-weight: bold; color: var(--dlo-title); }
-.dlo-creator-side > img { width: 96px; height: 96px; border: none; object-fit: contain; }
-.dlo-creator-side > b { overflow-wrap: anywhere; text-align: center; }
-.dlo-creator-say { align-self: stretch; margin: 0; padding: 10px 12px; border-left: 3px solid var(--dlo-edge); background: var(--dlo-card); line-height: 1.45; }
+/* The small grid: the floor, the zones in the colours they have on the scene (--dlo-section-*), the trap in the middle. */
+.dlo-creator-grid { flex: none; width: 184px; aspect-ratio: 1; border: 1px solid var(--dlo-edge); border-radius: 4px; }
+.dlo-creator-grid .dlo-floor { fill: #4a4d55; }
+.dlo-creator-grid path { stroke: #6d717c; stroke-width: 1; vector-effect: non-scaling-stroke; }
+.dlo-creator-grid .dlo-own { fill: #23252b; }
+.dlo-creator-grid .dlo-hits { fill: var(--dlo-section-area); fill-opacity: 0.75; }
+.dlo-creator-grid .dlo-goes { fill: var(--dlo-section-trigger); fill-opacity: 0.15; stroke: var(--dlo-section-trigger); stroke-width: 2.5; vector-effect: non-scaling-stroke; }
+.dlo-creator-keys { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 12px; margin: 0; font-size: var(--font-size-12, 12px); }
+.dlo-creator-keys i { display: inline-block; width: 11px; height: 11px; vertical-align: -1px; }
+.dlo-creator-keys .dlo-goes { border: 2px solid var(--dlo-section-trigger); }
+.dlo-creator-keys .dlo-hits { background: var(--dlo-section-area); }
+.dlo-creator-say { align-self: stretch; margin: 0; padding: 10px 12px; border-left: 3px solid var(--dlo-edge); background: var(--dlo-card); line-height: 1.4; }
 .dlo-unsure { color: var(--dlo-muted); font-style: italic; }
 
 .dlo-trap-creator .window-content .dlo-creator-footer { grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; margin: 0; padding: 10px 14px; border-top: 1px solid var(--dlo-edge); }

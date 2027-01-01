@@ -14,6 +14,7 @@ foundry.applications.api = { DialogV2: {}, HandlebarsApplicationMixin: base => b
 } };
 CONFIG.DND5E = { ...CONFIG.DND5E, abilities: { dex: { label: "Dexterity" } }, damageTypes: { piercing: { label: "Piercing" } }, conditionTypes: { prone: { name: "Prone" } } };
 const { addTrapLine, openTrapCreator } = await import("../module/scripts/runtime/trap-creator.mjs");
+const { CREATOR_STEPS } = await import("../module/scripts/core/trap-creator.mjs");
 const { TrapCreator } = await import("../module/scripts/apps/trap-creator.mjs");
 
 /** The dialog as far as the line needs it: a list of labels, one radio chosen, two fields. */
@@ -109,8 +110,7 @@ describe("the window", () => {
     let fails = true;
     const make = vi.fn(async () => { if ( fails ) throw new Error("refused"); });
     const window = show(make);
-    await submit(window);
-    await submit(window);
+    for ( let k = 1; k < CREATOR_STEPS.length; k++ ) await submit(window);
     expect([window.at, window.touched, make.mock.calls.length]).toEqual(["check", false, 0]);
     await submit(window);
     expect([window.rendered, window.busy, ui.notifications.error.mock.calls.length]).toEqual([true, false, 1]);

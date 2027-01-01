@@ -13,7 +13,7 @@ const TEMPLATES = `modules/${MODULE_ID}/templates/trap-creator`;
 /** What follows each keystroke: everything but the screen being typed in. */
 const AROUND = ["steps", "side", "footer"];
 /** Changing these changes what the screen itself shows. */
-const REDRAWS = new Set(["kind", "img", "condition"]);
+const REDRAWS = new Set(["kind", "img", "condition", "trigger", "triggerLength", "triggerTurn", "hits", "hitsLength", "hitsTurn"]);
 
 export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
@@ -36,7 +36,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     tag: "form",
     classes: ["dlo-loot", "dlo-trap-creator", "standard-form", "dnd5e2", "das-themed"],
     window: { icon: "fa-solid fa-burst", resizable: true },
-    position: { width: 900, height: 620 },
+    position: { width: 900, height: 640 },
     form: { handler: TrapCreator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
     actions: { goStep: TrapCreator.#onGoStep, choose: TrapCreator.#onChoose, chooseFile: TrapCreator.#onChooseFile, leave() { return this.close(); } }
   };

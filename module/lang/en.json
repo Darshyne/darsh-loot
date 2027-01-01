@@ -2549,6 +2549,8 @@
       "Step": {
         "look": "Name and image",
         "strike": "What it does",
+        "trigger": "What sets it off",
+        "hits": "Whom it hits",
         "check": "Check and create"
       },
       "Steps": "Steps",
@@ -2582,31 +2584,52 @@
         "save": "The victim rolls a d20 against a DC.",
         "damage": "No roll: the damage is dealt."
       },
+      "Trigger": {
+        "Ask": "Where must one step to set it off?",
+        "Lead": "The red zone. The ringed square is the trap itself."
+      },
+      "Hits": {
+        "Ask": "Who is hit when it goes off?",
+        "Lead": "The orange zone. The ringed square is the trap itself."
+      },
+      "Shape": {
+        "single": "Its own squares",
+        "opener": "Whoever sets it off",
+        "openerHint": "A single creature, wherever the trap is.",
+        "Still": "This shape is the same whichever way it faces.",
+        "Turns": "A quarter turn.",
+        "TurnsAround": "Goes around the trap, square by square.",
+        "Squares": "squares",
+        "Other": "Another shape? Place the trap, draw the zone from its window, then « Save these zones to the actor »."
+      },
       "Check": {
         "Ask": "All set",
         "Lead": "Read it through, change what you need, then create the trap. Nothing is written in your world yet.",
         "Change": "Change",
         "ChangeWhat": "Change: {what}",
         "Trigger": "Goes off",
-        "TriggerOwn": "On its own squares",
         "Hits": "Strikes",
-        "HitsOpener": "Whoever sets it off",
         "Spot": "Spotting it",
         "Disarm": "Disarming it",
         "Visible": "Visible to all",
         "SkillDc": "{skill}, DC {dc}",
         "ToolsDc": "Thieves' tools, DC {dc}",
         "DisarmSure": "Always succeeds",
-        "Later": "Its zones, its DCs, its rearming and the rarer settings (acting each round, being destroyed, magical trap, size and height) are changed in the trap's own window, once placed.",
+        "Later": "Its DCs, its rearming, a zone of another shape and the rarer settings (acting each round, being destroyed, magical trap, size and height) are changed in the trap's own window, once placed.",
         "Folder": "It will be filed in the folder \"{folder}\" of the Actors tab."
       },
       "Panel": {
         "Title": "Your trap",
+        "Grid": "The trap and its zones on a small grid",
         "Unsure": "In italics: the starting settings, not read through yet, and what is still missing."
       },
       "Say": {
         "trigger": "When a creature steps on the trap,",
+        "triggerTile": "When a creature steps on the red tile,",
+        "triggerZone": "When a creature enters the red zone,",
         "opener": "it is struck:",
+        "hitsCells": "every creature on the trap's squares is struck:",
+        "hitsZone": "every creature in the orange zone is struck:",
         "missing": "(to be completed)",
         "attack": "attack at {bonus}; on a hit, {gives}.",
         "save": "{ability} saving throw, DC {dc}; on a failure, {gives}.",

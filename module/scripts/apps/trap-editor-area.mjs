@@ -14,7 +14,7 @@ import { partField } from "../core/trap-token.mjs";
 import { ATTACK_AREA } from "../core/trap-attack-area.mjs";
 
 /** Label key of each layout (written out, for the translation tests); a hex grid has its own words for the sizes. */
-const LABELS = {
+export const LAYOUT_LABELS = {
   single: "TrapArea.Layout.single", area3: "TrapArea.Layout.area3", area5: "TrapArea.Layout.area5", cross: "TrapArea.Layout.cross",
   ring: "TrapArea.Layout.ring", pit: "TrapArea.Layout.pit", line: "TrapArea.Layout.line", corridor: "TrapArea.Layout.corridor",
   cone: "TrapArea.Layout.cone", custom: "TrapArea.Layout.custom", opener: "TrapArea.Layout.opener",
@@ -85,7 +85,7 @@ function thumbContext(app, layout, zone) {
   const rotation = chosen ? zone.area.rotation : info.rotations[0];
   const objects = OBJECTS[info.carrier];
   const obj = objects ? loc(layout.id.startsWith("around") ? objects.around : objects.front) : "";
-  const key = ((gridKind(app.carrier.scene?.grid.type) === "hex") && HEX_LABELS[layout.id]) || LABELS[layout.id];
+  const key = ((gridKind(app.carrier.scene?.grid.type) === "hex") && HEX_LABELS[layout.id]) || LAYOUT_LABELS[layout.id];
   const icon = ICONS[layout.id];
   const thumb = layoutThumb(layout.id, { carrier: info.carrier, rotation, length }, (layout.id === "tile") ? info.footprint : undefined);
   const size = thumb ? Math.max(5, Math.min(11, Math.floor(70 / Math.max(thumb.cols, thumb.cells.length / thumb.cols)))) : 0;

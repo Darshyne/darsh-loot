@@ -2549,6 +2549,8 @@
       "Step": {
         "look": "Nom et image",
         "strike": "Ce qu'il fait",
+        "trigger": "Ce qui le déclenche",
+        "hits": "Qui il touche",
         "check": "Vérifier et créer"
       },
       "Steps": "Étapes",
@@ -2582,31 +2584,52 @@
         "save": "La victime lance un d20 contre un DD.",
         "damage": "Aucun jet : les dégâts tombent."
       },
+      "Trigger": {
+        "Ask": "Où faut-il marcher pour le déclencher ?",
+        "Lead": "La zone rouge. Le carré entouré est le piège lui-même."
+      },
+      "Hits": {
+        "Ask": "Qui est touché quand il se déclenche ?",
+        "Lead": "La zone orange. Le carré entouré est le piège lui-même."
+      },
+      "Shape": {
+        "single": "Ses propres cases",
+        "opener": "Celui qui le déclenche",
+        "openerHint": "Une seule créature, où que soit le piège.",
+        "Still": "Cette forme est la même dans tous les sens.",
+        "Turns": "Un quart de tour.",
+        "TurnsAround": "Fait le tour du piège, case par case.",
+        "Squares": "cases",
+        "Other": "Une autre forme ? Posez le piège, dessinez la zone depuis sa fenêtre, puis « Enregistrer ces zones dans l’acteur »."
+      },
       "Check": {
         "Ask": "Tout est prêt",
         "Lead": "Relisez, corrigez au besoin, puis créez le piège. Rien n'est encore écrit dans votre monde.",
         "Change": "Changer",
         "ChangeWhat": "Changer : {what}",
         "Trigger": "Se déclenche",
-        "TriggerOwn": "Sur ses propres cases",
         "Hits": "Touche",
-        "HitsOpener": "Celui qui le déclenche",
         "Spot": "Le repérer",
         "Disarm": "Le désamorcer",
         "Visible": "Visible de tous",
         "SkillDc": "{skill}, DD {dc}",
         "ToolsDc": "Outils de voleur, DD {dc}",
         "DisarmSure": "Réussit toujours",
-        "Later": "Ses zones, ses DD, son réarmement et les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
+        "Later": "Ses DD, son réarmement, une zone d'une autre forme et les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
         "Folder": "Il sera rangé dans le dossier « {folder} » de l'onglet Acteurs."
       },
       "Panel": {
         "Title": "Votre piège",
+        "Grid": "Le piège et ses zones sur une petite grille",
         "Unsure": "En italique : les réglages de départ, pas encore relus, et ce qui reste à compléter."
       },
       "Say": {
         "trigger": "Quand une créature marche sur le piège,",
+        "triggerTile": "Quand une créature marche sur la dalle rouge,",
+        "triggerZone": "Quand une créature entre dans la zone rouge,",
         "opener": "elle est frappée :",
+        "hitsCells": "toute créature sur les cases du piège est frappée :",
+        "hitsZone": "toute créature dans la zone orange est frappée :",
         "missing": "(à compléter)",
         "attack": "attaque à {bonus} ; si elle touche, {gives}.",
         "save": "sauvegarde de {ability} DD {dc} ; en cas d'échec, {gives}.",
