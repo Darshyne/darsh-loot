@@ -4,9 +4,10 @@
  *     icon kept, fitted to the token, which keeps its size and its own image; back to spotted, its own image again. A video too;
  *  2. a state with none, and a file that does not exist: the token's image with today's look;
  *  3. a trap that rearms at once: « gone off » while it strikes, then its own image, on both sides;
- *  4. « No image for the players »: none of them for the player.
+ *  4. « No image for the players »: none of them for the player;
+ *  5. the default image a video: the zones shown before they are laid and the trap's window show its sheet's picture; a state's video has no sound.
  */
-import { trapTokenScene } from "../lib/trap-token-scene.mjs";
+import { trapTokenScene, PREVIEW } from "../lib/trap-token-scene.mjs";
 
 const IMAGES = { sprung: "icons/environment/traps/trap-jaw-steel.webp", disarmed: "icons/environment/traps/pressure-plate.webp", destroyed: "toolclips/tools/token-select.webm" };
 const SIZES = { half: [0.5, 0.5], big: [2, 2], long: [1, 3] };
@@ -87,5 +88,23 @@ export default {
     ctx.log(`no image: ${JSON.stringify(gone)}`);
     ctx.expect(gone.gm?.[0].own === IMAGES.sprung && gone.gm[0].image, "« No image for the players »: the GM sees it");
     ctx.expect(gone.player && !gone.player[0].image && !gone.player[0].own, "the player has none of it");
+
+    // 5. The default image a video: a still picture where a video cannot be.
+    const still = await set.gm(PREVIEW + `
+      const actor = await fromUuid(args.darts), { openTrapEditor } = await import(S + "runtime/trap-editor.mjs");
+      await actor.update({ "prototypeToken.texture.src": args.video, "prototypeToken.flags.darsh-loot.trap.zones": { version: 1, pieces: [{ role: "effect", layout: { id: "line", rotation: 0, length: 5 } }] } });
+      announce(args.darts, 250, 1050); await opened(); await wait(800);
+      const sprites = canvas.interface.children.flatMap(c => c.children ?? []).filter(s => (s instanceof PIXI.Sprite) && (s.alpha === 0.85));
+      const preview = sprites.map(s => !game.video.getVideoSource(s.texture) && s.texture.valid); pressBar("cancel"); await closed();
+      const t = scene.tokens.get(args.big); await t.update({ "texture.src": args.video, "flags.darsh-loot.trap.images.sprung": args.video });
+      const app = openTrapEditor(t), img = await until(() => app.element?.querySelector(".dlo-trap-ident img")); await until(() => img?.complete, 3000);
+      const head = img && { src: img.getAttribute("src"), drawn: img.naturalWidth > 0 }; await app.close();
+      return { preview, head };`, { big: made.half, video: IMAGES.destroyed });
+    ctx.log(`default a video: ${JSON.stringify(still)}`);
+    ctx.expect(still?.preview?.join() === "true", "the zones shown before they are laid: a still picture on the square");
+    ctx.expect(still?.head?.drawn && still.head.src.endsWith("trap.svg"), "its window: its sheet's picture");
+    await put("sprung", [made.half]);
+    const sound = await gm(`const v = game.video.getVideoSource(scene.tokens.get(args.big).object.mesh.texture); return v && { muted: v.muted, playing: !v.paused };`, { big: made.half });
+    ctx.expect(sound?.muted && sound.playing, `a state's video plays without its sound (${JSON.stringify(sound)})`);
   }
 };

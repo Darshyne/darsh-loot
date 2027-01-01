@@ -8,7 +8,8 @@
  * client when it starts striking and when it is over.
  */
 import { MODULE_ID, log } from "../shared.mjs";
-import { trapImageOf, rearmsAtOnce } from "../core/trap-images.mjs";
+import { firstStill, rearmsAtOnce, trapImageOf } from "../core/trap-images.mjs";
+import { dropMedia, trapMedia } from "./trap-media.mjs";
 
 const STRIKE_QUERY = `${MODULE_ID}.trapStrike`;
 /** A strike resolved at once must still be seen; one whose end is never told (the GM is gone) must not stay. Milliseconds. */
@@ -26,29 +27,11 @@ const inTracker = id => !!id && game.combats.some(c => c.combatants.has(id));
 export const stateImage = (h, state) => trapImageOf(state.id, h.trap, striking.has(h.uuid) || inTracker(h.trap.struck));
 
 /** The same for a picture on the page, where a video shows nothing: then the token's own image, or null. */
-export function stillImage(h, state) {
-  const { hasVideoExtension } = foundry.helpers.media.VideoHelper;
-  return [stateImage(h, state), h.token.texture?.src].find(src => src && !hasVideoExtension(src)) ?? null;
-}
+export const stillImage = (h, state) => firstStill(stateImage(h, state), h.token.texture?.src);
 
 /* -------------------------------------------- */
 /*  On the token                                */
 /* -------------------------------------------- */
-
-/** The texture of this file; a video gets its own copy, as the core does for a token, so that two traps do not share one playback. */
-async function load(mine) {
-  const texture = await foundry.canvas.loadTexture(mine.src);
-  if ( !texture ) throw new Error("the file could not be loaded");
-  const source = game.video.getVideoSource(texture);
-  if ( !source ) return texture;
-  const own = await game.video.cloneTexture(source);
-  mine.video = true;
-  game.video.play(game.video.getVideoSource(own), { volume: 0, loop: true });
-  return own;
-}
-
-/** A copied video is ours to destroy; an image is shared with the whole canvas. */
-const discard = mine => { if ( mine.video ) mine.texture?.baseTexture?.destroy(); };
 
 /** Gives the token its own image back. */
 export function dropTrapImage(token) {
@@ -60,7 +43,7 @@ export function dropTrapImage(token) {
     mesh.texture = mine.before;
     if ( !token.destroyed ) token.renderFlags.set(REDRAW);
   }
-  discard(mine);
+  dropMedia(mine);
 }
 
 /**
@@ -74,11 +57,11 @@ export function drawTrapImage(token, src) {
   if ( !src ) return false;
   let mine = drawn.get(token);
   if ( !mine ) {
-    drawn.set(token, mine = { src, texture: null, before: null, video: false });
+    drawn.set(token, mine = { src, texture: null, before: null, video: null });
     const wanted = mine;
-    load(mine).then(texture => {
-      wanted.texture = texture;
-      if ( token.destroyed || (drawn.get(token) !== wanted) ) return discard(wanted);
+    trapMedia(src).then(media => {
+      Object.assign(wanted, media);
+      if ( token.destroyed || (drawn.get(token) !== wanted) ) return dropMedia(wanted);
       token.renderFlags.set(REDRAW);
     }).catch(err => log.warn(`trap image ${src}:`, err.message));
   }

@@ -2731,8 +2731,8 @@
         "Save": "Enregistrer",
         "Later": "Les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
         "PlacedNone": "Aucun piège de ce type n'est posé : ceux que vous poserez auront ces réglages.",
-        "PlacedOne": "Un piège de ce type est déjà posé : ses jets, ses dégâts et le nom de son attaque suivront, sauf s'il a été changé à part. Le nom de son pion, son image, ses zones et ses DD pour le repérer et le désamorcer ne changent pas.",
-        "PlacedMany": "{n} pièges de ce type sont déjà posés : leurs jets, leurs dégâts et le nom de leur attaque suivront, sauf ceux changés à part. Le nom de leur pion, leur image, leurs zones et leurs DD pour les repérer et les désamorcer ne changent pas.",
+        "PlacedOne": "Un piège de ce type est déjà posé : ses jets, ses dégâts et le nom de son attaque suivront, sauf s'il a été changé à part. Le nom de son token, son image, ses zones et ses DD pour le repérer et le désamorcer ne changent pas.",
+        "PlacedMany": "{n} pièges de ce type sont déjà posés : leurs jets, leurs dégâts et le nom de leur attaque suivront, sauf ceux changés à part. Le nom de leur token, leur image, leurs zones et leurs DD pour les repérer et les désamorcer ne changent pas.",
         "Same": "Rien n'a été changé : « {name} » reste comme il était.",
         "Done": "« {name} » est modifié.",
         "Failed": "Le piège n'a pas été modifié. Vos choix sont toujours là : réessayez, ou regardez la console (F12).",
@@ -2762,18 +2762,18 @@
         "When": {
           "default": "Tant qu'il attend",
           "sprung": "Quand il frappe, jusqu'à ce qu'il soit réarmé",
-          "disarmed": "Une fois neutralisé",
-          "destroyed": "Une fois cassé"
+          "disarmed": "Une fois désamorcé",
+          "destroyed": "Une fois détruit"
         },
         "None": {
-          "greyed": "Sans image à lui : celle par défaut, grisée",
-          "cracked": "Sans image à lui : celle par défaut, fissurée"
+          "greyed": "Sans image propre : celle par défaut, grisée",
+          "cracked": "Sans image propre : celle par défaut, fissurée"
         },
         "Choose": "Choisir…",
         "ChooseWhat": "Choisir une image ou une vidéo : {what}",
         "Remove": "Retirer",
         "RemoveWhat": "Retirer l'image : {what}",
-        "Hint": "L'image est montrée entière, à la taille du pion : pour un piège en longueur, choisissez une image allongée. Une vidéo (.webm, .mp4) tourne en boucle, sans le son.",
+        "Hint": "L'image est montrée entière, à la taille du token : pour un piège en longueur, choisissez une image allongée. Une vidéo (.webm, .mp4) tourne en boucle, sans le son.",
         "Still": "Une fiche n'affiche pas de vidéo : celle du piège garde une image fixe.",
         "Own": "Par défaut, {states}",
         "DefaultOnly": "Celle par défaut"

@@ -12,11 +12,11 @@ describe("a trap dropped on the scene (TRP-143)", () => {
       armed: true, disarmed: false, destroyed: false, triggeredAt: null, hidden: { found: false }, source: { uuid: null, likeTrigger: true } });
   });
   it("keeps the settings of its actor's prototype token, never its state nor another trap's regions", () => {
-    const prototype = { disarmDc: 19, rearm: "time", delay: 3, armed: false, disarmed: true, triggeredAt: 50, masked: true, triggerRegion: "Scene.a.Region.b",
+    const prototype = { disarmDc: 19, rearm: "time", delay: 3, armed: false, disarmed: true, triggeredAt: 50, struck: "line", masked: true, triggerRegion: "Scene.a.Region.b",
       effectRegion: "Scene.a.Region.c", hidden: { dc: 17, found: true }, source: { uuid: "Scene.a.Tile.d", hidden: { found: true } } };
     const before = structuredClone(prototype);
     const born = bornTrap(prototype);
-    expect(born).toMatchObject({ disarmDc: 19, rearm: "time", delay: 3, armed: true, disarmed: false, triggeredAt: null, masked: false,
+    expect(born).toMatchObject({ disarmDc: 19, rearm: "time", delay: 3, armed: true, disarmed: false, triggeredAt: null, struck: null, masked: false,
       triggerRegion: null, effectRegion: null, hidden: { dc: 17, found: false }, source: { uuid: null, hidden: { found: false } } });
     expect(prototype).toEqual(before);
   });

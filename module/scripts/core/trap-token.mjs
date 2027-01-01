@@ -26,7 +26,7 @@ export function bornTrap(prototype) {
   const raw = structuredClone(prototype ?? {});
   return {
     ...raw, enabled: true, effectOn: effectOnOf(raw) ?? "opener", triggerRegion: null, effectRegion: null, zones: null, linked: true, masked: false,
-    armed: true, disarmed: false, destroyed: false, triggeredAt: null, direction: null,   // a direction is given on the scene (TRP-165)
+    armed: true, disarmed: false, destroyed: false, triggeredAt: null, struck: null, direction: null,   // a direction is given on the scene (TRP-165)
     hidden: { ...(raw.hidden ?? {}), found: false },
     // One thing to find: the token is found with its trigger, wherever a drawn trigger stands (TRP-147, one single state).
     source: { ...(raw.source ?? {}), uuid: null, likeTrigger: true, hidden: { ...(raw.source?.hidden ?? {}), found: false } }

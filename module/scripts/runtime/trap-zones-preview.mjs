@@ -9,6 +9,7 @@
 import { loc, log } from "../shared.mjs";
 import { haveDirection, partsOf, pieceShapes, turnPieces } from "../core/trap-definition.mjs";
 import { TRAP_PIECE_COLORS } from "../core/trap-draw.mjs";
+import { firstStill } from "../core/trap-images.mjs";
 import { footprintFrom, gridOf } from "./trap-area.mjs";
 import { trapPieceGraphics } from "./trap-piece-draw.mjs";
 
@@ -64,9 +65,9 @@ function showBar(token, { again, turnable, turn, done }) {
   return bar;
 }
 
-/** The trap's image on its square, for a token not placed yet. */
+/** The trap's image on its square, for a token not placed yet; its sheet's when the token's is a video. */
 async function drawImage(layer, token) {
-  const src = token._source.texture?.src, size = token.parent.grid.size;
+  const src = firstStill(token._source.texture?.src, token.actor?.img), size = token.parent.grid.size;
   const texture = src ? await foundry.canvas.loadTexture(src) : null;
   if ( !texture || layer.destroyed ) return;
   const image = layer.addChildAt(new PIXI.Sprite(texture), 0), { x, y, width, height } = token._source;

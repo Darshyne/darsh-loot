@@ -12,6 +12,9 @@ export const normalizeImages = raw => Object.fromEntries(IMAGE_STATES.map(id => 
 /** Is this file a video? Foundry's own list. An actor's or a feature's image cannot be one: only its token's can. */
 export const isVideo = src => /\.(webm|mp4|m4v|ogv)(\?.*)?$/i.test(src ?? "");
 
+/** The first of these files that a picture on the page can show: a video would leave a broken one. Null when there is none. */
+export const firstStill = (...files) => files.find(src => src && !isVideo(src)) ?? null;
+
 /** Does this trap rearm the very moment it has gone off? Nothing in its settings then says that it strikes. */
 export const rearmsAtOnce = trap => (trap?.rearm === "time") && !(trap.delay > 0);
 

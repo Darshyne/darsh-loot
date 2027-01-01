@@ -18,6 +18,7 @@ import { fxContext } from "./trap-editor-fx.mjs";
 import { editStrikeContext, followActor } from "./trap-editor-strike.mjs";
 import { simpleContext } from "./trap-editor-simple.mjs";
 import { readBody } from "../core/trap-body.mjs";
+import { firstStill } from "../core/trap-images.mjs";
 import { wordsContext, word } from "./trap-editor-words.mjs";
 import { strikeSummary } from "../adapter/simple-trap-edit.mjs";
 import { changedHere, playedActor } from "../adapter/trap-actor.mjs";
@@ -71,7 +72,7 @@ function headerContext(app, actor) {
   const origin = d.source.uuid ? fromUuidSync(d.source.uuid, { strict: false }) : null;
   const tileImg = sourceTile(origin)?.texture?.src ?? null;
   return {
-    img: tileImg || ((kind === "token") && app.carrier.doc.texture?.src) || actor?.img || shown.img,
+    img: firstStill(tileImg, (kind === "token") && app.carrier.doc.texture?.src, actor?.img) ?? shown.img,
     imgEditable: !!tileImg,   // TRP-93 (lot 4c): a click changes the origin tile's image
     carrierIcon: shown.icon,
     carrierLabel: loc(shown.label),

@@ -115,7 +115,8 @@ export async function fireTrap(target, triggerer=null, { gm=false, entered=false
     haltScene(h.scene);
     // TRP-159: in a running combat, one that acts each round stays armed whatever its rearm.
     const stays = actsEachRound(h) && !!combatOn(h.scene);
-    await h.update({ ...(stays ? { struck: lineIdOf(h) } : firedUpdate(h.trap, game.time.worldTime)), "hidden.found": true, "source.hidden.found": true });
+    // TRP-211: « it has struck » only serves the image of that state.
+    await h.update({ ...(stays ? (h.trap.images?.sprung ? { struck: lineIdOf(h) } : {}) : firedUpdate(h.trap, game.time.worldTime)), "hidden.found": true, "source.hidden.found": true });
     if ( h.kind === "container" ) closeLid(h.uuid);   // TRP-113
     givePass(h, triggerer);
     if ( !stays ) over = showStrike(h);   // TRP-211
