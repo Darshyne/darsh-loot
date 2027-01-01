@@ -7,7 +7,8 @@ import { simpleItem } from "../core/simple-trap.mjs";
 import { bodySystem } from "../core/trap-body.mjs";
 import { trapFolder } from "./trap-actor.mjs";
 
-const IMG = "icons/svg/trap.svg";
+/** The image of a trap that was given none (Foundry's own, transparent). */
+export const TRAP_IMG = "icons/svg/trap.svg";
 
 /** dnd5e's abilities, damage types and conditions, by id, as the GM's client names them. */
 export function simpleLists() {
@@ -34,18 +35,19 @@ export const conditionOf = id => {
  * Makes the actor of a simple trap.
  * @param {object} values   checked (`simpleProblems`)
  * @param {string} name
- * @param {{ trap?: object|null, flags?: object }} [given]  `trap`: what its tokens are born with (DCs…); `flags`: more of this module's
+ * @param {{ trap?: object|null, flags?: object, img?: string, folder?: string|null }} [given]  `trap`: what its tokens are born with (DCs…);
+ *   `flags`: more of this module's; `folder`: an actors' folder of the GM's choice, else « DAS · Traps »
  * @returns {Promise<Actor>}
  */
-export async function createSimpleTrap(values, name, { trap=null, flags={} }={}) {
-  const folder = await trapFolder();
+export async function createSimpleTrap(values, name, { trap=null, flags={}, img=TRAP_IMG, folder=null }={}) {
+  const into = folder ?? (await trapFolder())?.id ?? null;
   const id = foundry.utils.randomID;
   return Actor.implementation.create({
-    name, type: "npc", img: IMG, folder: folder?.id ?? null,
+    name, type: "npc", img, folder: into,
     system: { ...bodySystem(values), details: { type: { value: "custom", custom: "Trap" } } },
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
-    items: [simpleItem(values, { name, img: IMG, activity: id(), effect: id(), condition: conditionOf(values.condition) })],
-    prototypeToken: { name, texture: { src: IMG }, ...(trap ? { flags: { [MODULE_ID]: { trap } } } : {}) },
+    items: [simpleItem(values, { name, img, activity: id(), effect: id(), condition: conditionOf(values.condition) })],
+    prototypeToken: { name, texture: { src: img }, ...(trap ? { flags: { [MODULE_ID]: { trap } } } : {}) },
     flags: { [MODULE_ID]: { simpleTrap: true, ...flags } }
   });
 }

@@ -2541,6 +2541,96 @@
       "ConcealedHint": "Coché : invisible pour les joueurs jusqu'à sa découverte. Décoché : repéré, visible de tous. Appliqué immédiatement.",
       "StateHint": "Appliqué immédiatement. Caché ou hors jeu, le piège est invisible pour les joueurs ; hors jeu, il ne se déclenche pas."
     },
+    "TrapCreator": {
+      "Title": "Créer un piège",
+      "TitleNamed": "Créer un piège — {name}",
+      "Entry": "Piège",
+      "EntryHint": "Ouvre la création pas à pas d'un piège, avec DAS · Loot & Trade.",
+      "Step": {
+        "look": "Nom et image",
+        "strike": "Ce qu'il fait",
+        "check": "Vérifier et créer"
+      },
+      "Steps": "Étapes",
+      "Cancel": "Annuler",
+      "Previous": "Précédent",
+      "Next": "Suivant",
+      "Create": "Créer le piège",
+      "NeedName": "Donnez un nom au piège.",
+      "Look": {
+        "Ask": "Comment s'appelle-t-il, et à quoi ressemble-t-il ?",
+        "Lead": "Les joueurs voient l'image une fois le piège repéré ou déclenché.",
+        "Name": "Nom",
+        "NameExample": "Exemple : Fosse à pieux",
+        "Image": "Image",
+        "File": "Choisir un fichier…",
+        "Own": "Votre image"
+      },
+      "Image": {
+        "plain": "Simple",
+        "jaw": "Mâchoires",
+        "spikes": "Pieux",
+        "wall": "Mur à pointes",
+        "plate": "Dalle",
+        "saw": "Lame",
+        "net": "Filet"
+      },
+      "Strike": {
+        "Ask": "Que fait-il à sa victime ?",
+        "Lead": "Choisissez comment il frappe, puis ses chiffres.",
+        "attack": "Le piège lance un d20 contre la CA.",
+        "save": "La victime lance un d20 contre un DD.",
+        "damage": "Aucun jet : les dégâts tombent."
+      },
+      "Check": {
+        "Ask": "Tout est prêt",
+        "Lead": "Relisez, corrigez au besoin, puis créez le piège. Rien n'est encore écrit dans votre monde.",
+        "Change": "Changer",
+        "ChangeWhat": "Changer : {what}",
+        "Trigger": "Se déclenche",
+        "TriggerOwn": "Sur ses propres cases",
+        "Hits": "Touche",
+        "HitsOpener": "Celui qui le déclenche",
+        "Spot": "Le repérer",
+        "Disarm": "Le désamorcer",
+        "Visible": "Visible de tous",
+        "SkillDc": "{skill}, DD {dc}",
+        "ToolsDc": "Outils de voleur, DD {dc}",
+        "DisarmSure": "Réussit toujours",
+        "Later": "Ses zones, ses DD, son réarmement et les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
+        "Folder": "Il sera rangé dans le dossier « {folder} » de l'onglet Acteurs."
+      },
+      "Panel": {
+        "Title": "Votre piège",
+        "Unsure": "En italique : ce que les étapes suivantes montrent encore."
+      },
+      "Say": {
+        "trigger": "Quand une créature marche sur le piège,",
+        "opener": "elle est frappée :",
+        "missing": "(à compléter)",
+        "attack": "attaque à {bonus} ; si elle touche, {gives}.",
+        "save": "sauvegarde de {ability} DD {dc} ; en cas d'échec, {gives}.",
+        "saveHalf": "sauvegarde de {ability} DD {dc} ; en cas d'échec, {gives}. Réussie, la moitié des dégâts.",
+        "damage": "{gives}, sans jet.",
+        "hidden": "Caché : {skill} DD {dc} pour le repérer.",
+        "seen": "Visible de tous.",
+        "disarm": "Outils de voleur DD {dc} pour le désamorcer.",
+        "disarmSure": "Le désamorcer réussit toujours."
+      },
+      "Gives": {
+        "damage": "{formula} dégâts ({type})",
+        "condition": "l'état « {condition} »",
+        "both": "{formula} dégâts ({type}) et l'état « {condition} »"
+      },
+      "Leave": {
+        "Title": "Abandonner ce piège ?",
+        "Text": "Ce que vous avez choisi sera perdu. Rien n'a été créé dans votre monde.",
+        "Yes": "Abandonner",
+        "No": "Continuer le piège"
+      },
+      "Done": "« {name} » est créé dans le dossier « {folder} » : glissez-le sur une scène pour le poser.",
+      "Failed": "Le piège n'a pas été créé. Rien n'est perdu : réessayez, ou regardez la console (F12)."
+    },
     "TrapActor": {
       "Folder": "DAS · Pièges",
       "Name": "Piège — {name}",

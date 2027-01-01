@@ -2541,6 +2541,96 @@
       "ConcealedHint": "Ticked: invisible to the players until found. Unticked: spotted, seen by everyone. Written at once.",
       "StateHint": "Written at once. Hidden or out of play, the trap is invisible to the players; out of play, it does not go off."
     },
+    "TrapCreator": {
+      "Title": "Create a trap",
+      "TitleNamed": "Create a trap — {name}",
+      "Entry": "Trap",
+      "EntryHint": "Opens the step-by-step creation of a trap, with DAS · Loot & Trade.",
+      "Step": {
+        "look": "Name and image",
+        "strike": "What it does",
+        "check": "Check and create"
+      },
+      "Steps": "Steps",
+      "Cancel": "Cancel",
+      "Previous": "Previous",
+      "Next": "Next",
+      "Create": "Create the trap",
+      "NeedName": "Give the trap a name.",
+      "Look": {
+        "Ask": "What is it called, and what does it look like?",
+        "Lead": "The players see the image once the trap is spotted or has gone off.",
+        "Name": "Name",
+        "NameExample": "Example: Spiked pit",
+        "Image": "Image",
+        "File": "Choose a file…",
+        "Own": "Your image"
+      },
+      "Image": {
+        "plain": "Plain",
+        "jaw": "Jaws",
+        "spikes": "Spikes",
+        "wall": "Spiked wall",
+        "plate": "Pressure plate",
+        "saw": "Blade",
+        "net": "Net"
+      },
+      "Strike": {
+        "Ask": "What does it do to its victim?",
+        "Lead": "Choose how it strikes, then its numbers.",
+        "attack": "The trap rolls a d20 against the AC.",
+        "save": "The victim rolls a d20 against a DC.",
+        "damage": "No roll: the damage is dealt."
+      },
+      "Check": {
+        "Ask": "All set",
+        "Lead": "Read it through, change what you need, then create the trap. Nothing is written in your world yet.",
+        "Change": "Change",
+        "ChangeWhat": "Change: {what}",
+        "Trigger": "Goes off",
+        "TriggerOwn": "On its own squares",
+        "Hits": "Strikes",
+        "HitsOpener": "Whoever sets it off",
+        "Spot": "Spotting it",
+        "Disarm": "Disarming it",
+        "Visible": "Visible to all",
+        "SkillDc": "{skill}, DC {dc}",
+        "ToolsDc": "Thieves' tools, DC {dc}",
+        "DisarmSure": "Always succeeds",
+        "Later": "Its zones, its DCs, its rearming and the rarer settings (acting each round, being destroyed, magical trap, size and height) are changed in the trap's own window, once placed.",
+        "Folder": "It will be filed in the folder \"{folder}\" of the Actors tab."
+      },
+      "Panel": {
+        "Title": "Your trap",
+        "Unsure": "In italics: what the next steps have yet to show."
+      },
+      "Say": {
+        "trigger": "When a creature steps on the trap,",
+        "opener": "it is struck:",
+        "missing": "(to be completed)",
+        "attack": "attack at {bonus}; on a hit, {gives}.",
+        "save": "{ability} saving throw, DC {dc}; on a failure, {gives}.",
+        "saveHalf": "{ability} saving throw, DC {dc}; on a failure, {gives}. On a success, half the damage.",
+        "damage": "{gives}, no roll.",
+        "hidden": "Hidden: {skill} DC {dc} to spot it.",
+        "seen": "Visible to all.",
+        "disarm": "Thieves' tools DC {dc} to disarm it.",
+        "disarmSure": "Disarming it always succeeds."
+      },
+      "Gives": {
+        "damage": "{formula} damage ({type})",
+        "condition": "the {condition} condition",
+        "both": "{formula} damage ({type}) and the {condition} condition"
+      },
+      "Leave": {
+        "Title": "Give up this trap?",
+        "Text": "What you chose will be lost. Nothing was created in your world.",
+        "Yes": "Give up",
+        "No": "Go on with the trap"
+      },
+      "Done": "\"{name}\" is created in the folder \"{folder}\": drag it onto a scene to place it.",
+      "Failed": "The trap was not created. Nothing is lost: try again, or look at the console (F12)."
+    },
     "TrapActor": {
       "Folder": "DAS · Traps",
       "Name": "Trap — {name}",
