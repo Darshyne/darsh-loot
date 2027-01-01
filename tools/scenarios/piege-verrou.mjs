@@ -7,6 +7,7 @@
  *  5. the slab and the area dragged together (one update): the origin and the image move once, not twice;
  *  6. the slab sent to the upper level takes the area, the origin and the image there; an UNLOCKED trap's trigger too (TRP-12);
  *  7. a trapped door: its effect area moves alone, moving the origin moves the area (TRP-219); the door never moves (TRP-85);
+ *     « Group » says that its area follows its source, or no more than « grouped » without a source (TRP-224);
  *  8. a trap token moved: its named effect area follows, its own region stays under it;
  *  9. (review) the GM drags the slab, then ONE Ctrl+Z: the whole trap is back; only the GM's own move is in the undo history;
  * 10. (review) the origin image resized: the slab and the area do not move;
@@ -170,6 +171,20 @@ export default {
     ctx.expect(s7 && moved(s7.b0.darts, s7.b1.darts, 0, 0) && moved(s7.b0.blast, s7.b1.blast, 0, 200) && moved(s7.b1.blast, s7.b2.blast, 100, 0),
       `the door's effect area moves alone, and follows its origin (${JSON.stringify(s7)})`);
     ctx.expect(s7 && (JSON.stringify(s7.b0.wall) === JSON.stringify(s7.b2.wall)), "the door never moves (TRP-85)");
+
+    const said = await gm(`
+      const { setTrapLinked } = await import("/modules/darsh-loot/scripts/runtime/trap-menu.mjs"), door = scene.walls.get(args.door), told = [], info = ui.notifications.info;
+      ui.notifications.info = msg => { told.push(String(msg)); };
+      try {
+        await setTrapLinked(await handle(door.uuid), true);
+        const source = door.toObject().flags["darsh-loot"].trap.source;
+        await door.update({ "flags.darsh-loot.trap.source.uuid": null }); await wait(500);
+        await setTrapLinked(await handle(door.uuid), true);
+        await door.update({ "flags.darsh-loot.trap.source.uuid": source.uuid }); await wait(500);
+      } finally { ui.notifications.info = info; }
+      const words = key => game.i18n.localize("DLO.TrapMenu." + key).split("{name}").at(-1);
+      return { told, follows: words("LockDoneDoor"), alone: words("LockDoneAlone") };`, setup);
+    ctx.expect(said?.told.length === 2 && said.told[0].endsWith(said.follows) && said.told[1].endsWith(said.alone), `« Group » on a door: its area follows its source; without a source, grouped and no more (${JSON.stringify(said)})`);
 
     // 8. The trap token.
     const s8 = await gm(`

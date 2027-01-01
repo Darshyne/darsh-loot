@@ -1,7 +1,8 @@
 /**
  * TRP-216 to TRP-223: a grouped trap's token takes its zones along, a zone moved goes alone. At the GM, and on the real client of « claude player »:
  *  1. the effect area moved, by an update and dragged with the mouse, raised, sent to another level: the token and the trigger stay;
- *  2. the token moved, then turned on the spot: both zones follow, the one moved alone keeps its new place around the token;
+ *  2. the token dragged with the mouse (once unlocked, TRP-160), then turned on the spot: both zones follow, the one moved alone keeps its new place around the token;
+ *     sent to another level: both follow, one the GM had put on a third level included (TRP-220); Ctrl+Z on the tokens brings all three back;
  *  3. Ctrl+Z on the tokens, twice: token and zones back; Ctrl+Z on the regions: that zone alone back;
  *  4. gone off, the picture that goes on in the zone follows the zone moved alone, the one on the trap stays, on both sides;
  *  5. the trigger moved alone: its former square does nothing, its new one sets the trap off; the player's client has it at the same place;
@@ -89,10 +90,27 @@ export default {
     ctx.expect(high?.raised.zone[0] === 10 && show(high.raised.token) === show(high.before.token), "raised: alone");
     ctx.expect(high?.sent.zone[2] === high?.below && show(high.sent.token) === show(high.before.token) && high.sent.trigger === high.before.trigger, "sent to another level: alone");
 
-    // 2. The token leads, from where its zones are. Token's centre after the move: 450, 550.
-    const led = await gm(`await trap().update({ x: 400, y: 500 }); await wait(1200); const moved = at(); await trap().update({ rotation: 90 }); await wait(1200); return { moved, turned: at() };`);
+    // 2. The token leads. Another level first: the trigger is on the token's, the effect area on a third one.
+    const floors = `const floors = () => ({ token: trap()._source.level, trigger: [...R("das trigger")._source.levels].join(), effect: [...R("das effect")._source.levels].join(), at: show(at()) });
+      const show = v => JSON.stringify(v);`;
+    const sent = await gm(`${floors}
+      const [third] = await scene.createEmbeddedDocuments("Level", [{ name: "das third", elevation: { bottom: 40, top: 60 } }]); await wait(400);
+      await R("das effect").update({ levels: [third.id] }); await wait(900); const apart = floors();
+      await trap().update({ level: args.below }); await wait(1500); const down = floors();
+      canvas.tokens.activate(); canvas.tokens.releaseAll(); await canvas.tokens.undoHistory(); await wait(1500);
+      return { third: third.id, apart, down, back: floors() };`, { below: high?.below });
+    ctx.log(`levels: ${show(sent)}`);
+    ctx.expect(sent?.apart.effect === sent?.third && sent.apart.token === sent.apart.trigger && sent.apart.token !== high?.below, "before: the effect area on a level of its own");
+    ctx.expect(sent && [sent.down.token, sent.down.trigger, sent.down.effect].every(l => l === high?.below) && sent.down.at === sent.apart.at, "the token sent to another level: both zones with it, at the same place");
+    ctx.expect(sent && [sent.back.token, sent.back.trigger, sent.back.effect].every(l => l === sent.apart.token) && sent.back.at === sent.apart.at, "Ctrl+Z: all three back on the token's level");
+
+    // The mouse, then a turn. A trap dropped is locked (TRP-160): no drag until the GM unlocks it. Token's centre after the move: 450, 550.
+    const led = await gm(`await canvas.animatePan({ x: 900, y: 600, scale: 0.6, duration: 0 }); canvas.tokens.activate({ tool: "select" }); trap().object.control({ releaseOthers: true }); await wait(400);
+      const byHand = async () => { await drag({ x: 450, y: 450 }, { x: 450, y: 550 }); await wait(1800); return at(); };
+      const held = await byHand(); await trap().update({ locked: false }); await wait(300); const moved = await byHand(); canvas.tokens.releaseAll(); await trap().update({ rotation: 90 }); await wait(1200); return { held, moved, turned: at() };`);
     ctx.log(`led: ${show(led)}`);
-    same(led?.moved, { token: "400,500", trigger: "600,500,100,200", effect: "1000,500,100,200" }, "the token moved: both follow, the offset kept");
+    same(led?.held, { token: "400,400", trigger: "600,400,100,200", effect: "1000,400,100,200" }, "locked, the token dragged with the mouse: nothing moves");
+    same(led?.moved, { token: "400,500", trigger: "600,500,100,200", effect: "1000,500,100,200" }, "unlocked, the token dragged with the mouse: both follow, the offset kept");
     same(led?.turned, { token: "400,500", trigger: "300,700,200,100", effect: "300,1100,200,100" }, "the token turned: both turn around it, from where they are");
 
     // 3. Ctrl+Z.

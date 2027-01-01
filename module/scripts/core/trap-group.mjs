@@ -175,6 +175,12 @@ export function leaderOf({ kind, elements=[] }) {
   return leader ? (leader.parent ?? leader.uuid) : null;
 }
 
+/** Whether a trap has an effect area that follows its leader: what « Group » says of a chest or a door (TRP-224). */
+export function areaFollows(trap) {
+  const leader = leaderOf(trap);
+  return !!leader && (trap.elements ?? []).some(e => e.roles.includes("effect") && ((e.parent ?? e.uuid) !== leader));
+}
+
 /**
  * The follow graph of the traps. Lot 2 (owner, 2027-01-01): the leader of a trap (`leaderOf`) takes its zones along, a zone takes nothing.
  * A trap of zones only has no leader: its elements stay tied both ways, as before (TRP-221). The squares of a trap token (`own`, its own
@@ -252,7 +258,7 @@ export function groupFollow(moves=[], { moveEdges=new Map(), levelEdges=new Map(
  * (and their image ↔ zone partners) — every trap holding one of them is « the moved trap » and is never named. `targets`: what followed
  * (`groupFollow`'s keys). Named: each other trap holding a target, then each container whose region followed and that is neither an
  * element of a moved trap nor already named as a trap. A nameless one gets `fallback`.
- * TRP-222: of a trap whose leader stayed, only the shared zone moved: named in `zones`, apart from those that moved whole.
+ * TRP-222: of a trap whose leader stayed, or of a door without a source (nothing leads it), only the shared zone moved: named in `zones`, apart from those that moved whole.
  * @param {{ own: string[], targets: string[], traps: object[], containers?: { uuid: string, name: string }[], fallback?: string }} input
  * @returns {{ whole: string[], zones: string[] }}
  */
@@ -265,7 +271,7 @@ export function alsoMoved({ own=[], targets=[], traps=[], containers=[], fallbac
   const targetSet = new Set(targets);
   const others = traps.filter(t => !ownTraps.includes(t) && holds(t, targetSet));
   const namedElements = new Set(others.flatMap(t => t.elements.map(node)));
-  const stayed = t => { const leader = leaderOf(t); return !!leader && !targetSet.has(leader); };
+  const stayed = t => { const leader = leaderOf(t); return leader ? !targetSet.has(leader) : (t.kind === "door"); };
   const names = list => list.map(t => t.name || fallback);
   const lone = containers.filter(c => targetSet.has(c.uuid) && !ownElements.has(c.uuid) && !namedElements.has(c.uuid));
   return { whole: names([...others.filter(t => !stayed(t)), ...lone]), zones: names(others.filter(stayed)) };

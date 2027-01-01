@@ -150,7 +150,7 @@ export function registerTileZone() {
   route("updateTile", "zone follows its tile", followTile);
   route("preUpdateRegion", "tile follows its zone", noteRegionChange);
   route("updateRegion", "tile follows its zone", followRegion);
-  route("preUpdateToken", "trap follows its token", noteTokenChange);   // lot 3b: a locked trap moves as one block
+  route("preUpdateToken", "trap follows its token", noteTokenChange);   // a grouped trap's token takes its zones along (TRP-216)
   route("updateToken", "trap follows its token", (token, changes, options, userId) => followGroup(token, options, userId));
   if ( isActiveGM() ) linkOldZones().catch(err => log.warn("linking zones to their tiles:", err.message));
 }

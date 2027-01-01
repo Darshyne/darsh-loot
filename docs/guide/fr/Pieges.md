@@ -74,7 +74,7 @@ Pour le régler : clic droit sur le jeton, **« Réglages du piège »**.
   **« Tourner »** l'oriente, ou fait passer la dalle d'une case à l'autre autour du jeton ;
 - **« Dessiner la région »**, puis **« Modifier la région »** : le tracé à la main, avec les outils de la scène. **« Terminé »**, dans le
   bandeau, ramène à la fenêtre ;
-- **« Grouper »** : le jeton et ses régions se déplacent ensemble. **« Dégrouper »** : chaque élément bouge seul.
+- **« Grouper »** : déplacer ou tourner le jeton emporte ses régions ; une région déplacée bouge seule. **« Dégrouper »** : chaque élément bouge seul.
 
 ![« Touche », dans les réglages de base : les trois réponses et les templates](images/fr/piege-zones.webp)
 

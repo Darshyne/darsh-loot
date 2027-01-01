@@ -72,7 +72,7 @@ To set it up: right-click the token, **"Trap settings"**.
   **"Rotate"** turns it, or moves the tile from one square to the next around the token;
 - **"Draw the region"**, then **"Edit the region"**: drawing by hand, with the scene's own tools. **"Done"**, on the banner, brings the
   window back;
-- **"Group"**: the token and its regions move together. **"Ungroup"**: each element moves alone.
+- **"Group"**: moving or turning the token takes its regions along; a region moved goes alone. **"Ungroup"**: each element moves alone.
 
 **An attack with an area of its own** (a cone, a line) leaves the token towards whoever sets it off. **"Orient the shot…"**, in the trap's
 menu or its window, gives it a fixed direction: click a point of the scene. An arrow at the edge of the token shows it, to the GM only.

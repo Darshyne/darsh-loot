@@ -4,7 +4,7 @@
  */
 import { describe, it, expect } from "vitest";
 import { installFakeFoundry, documents } from "./fake-foundry.mjs";
-import { trapElements, elementIndex, trapsTouching, deletionPlan, trapEdges, followSet, groupFollow, addEdge, leaderOf, alsoMoved, cutNames }
+import { trapElements, elementIndex, trapsTouching, deletionPlan, trapEdges, followSet, groupFollow, addEdge, leaderOf, areaFollows, alsoMoved, cutNames }
   from "../module/scripts/core/trap-group.mjs";
 
 installFakeFoundry();
@@ -405,6 +405,8 @@ describe("TRP-216 to TRP-222: a token or a container leads, a zone moves alone",
     elements: [el(id, "Token", ["carrier", "origin"]), el(`${id}-own`, "Region", ["trigger"]), ...zones.map(z => el(z, "Region", ["effect"]))], ...over });
   const chest = { uuid: "C.b", name: "C", kind: "container", linked: true,
     elements: [el("C.b", "RegionBehavior", ["carrier"], "C"), el("C", "Region", ["trigger"]), el("C-img", "Tile", ["image"]), el("gas", "Region", ["effect"])] };
+  const door = { uuid: "D", name: "D", kind: "door", linked: true,
+    elements: [el("D", "Wall", ["carrier", "trigger"]), el("blast", "Region", ["effect"]), el("darts", "Tile", ["origin"])] };
   const follows = (traps, move) => {
     const opts = { moveEdges: trapEdges(traps), levelEdges: trapEdges(traps, { onlyLinked: false }) };
     return [...groupFollow([{ dx: 0, dy: 0, dz: 0, levels: null, ...move }], opts).keys()].sort();
@@ -437,6 +439,17 @@ describe("TRP-216 to TRP-222: a token or a container leads, a zone moves alone",
     expect(follows([a, b], { uuid: "A", dx: 100 })).toEqual(["A-own", "gas"]);
     expect(alsoMoved({ own: ["A"], targets: ["gas"], traps: [a, b] })).toEqual({ whole: [], zones: ["B"] });
     expect(alsoMoved({ own: ["gas"], targets: [], traps: [a, b] })).toEqual({ whole: [], zones: [] });
+  });
+  it("a door without a source: its shared zone moved, the door is named apart", () => {
+    const a = token("A", ["blast"]), bare = { ...door, name: "Door", elements: door.elements.slice(0, 2) };
+    expect(alsoMoved({ own: ["A"], targets: ["blast"], traps: [a, bare] })).toEqual({ whole: [], zones: ["Door"] });
+  });
+  it("TRP-224: « its effect area follows » only when one does", () => {
+    expect(areaFollows(door)).toBe(true);
+    expect(areaFollows({ ...door, elements: door.elements.slice(0, 2) })).toBe(false);                            // no source
+    expect(areaFollows({ ...door, elements: [door.elements[0], door.elements[2]] })).toBe(false);                 // no area
+    expect(areaFollows(chest)).toBe(true);
+    expect(areaFollows({ ...chest, elements: chest.elements.filter(e => !e.roles.includes("effect")) })).toBe(false);
   });
   it("a shared zone that is itself a container: the container leads on, named whole", () => {
     const a = token("A", ["C"]);

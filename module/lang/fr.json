@@ -1261,6 +1261,7 @@
       "LockDone": "{name} : piège groupé — ses éléments se déplacent ensemble.",
       "LockDoneToken": "{name} : piège groupé — ses zones suivent son jeton.",
       "LockDoneContainer": "{name} : piège groupé — sa zone d'effet suit le conteneur.",
+      "LockDoneAlone": "{name} : piège groupé.",
       "LockDoneDoor": "{name} : piège groupé — sa zone d'effet suit sa source.",
       "UnlockDone": "{name} : piège dégroupé — chaque élément se déplace seul.",
       "FireTip": "Alt + clic : Avantage au jet d'attaque du piège. Ctrl + clic : Désavantage."

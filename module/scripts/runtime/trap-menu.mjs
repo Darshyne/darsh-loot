@@ -10,6 +10,8 @@
  */
 import { loc, log, sentence } from "../shared.mjs";
 import { trapLinked, carrierGroups } from "../core/traps.mjs";
+import { areaFollows } from "../core/trap-group.mjs";
+import { describeTrap } from "../adapter/trap-group.mjs";
 
 /** The grouping entry of a trap handle (adapter/trapped.mjs), none for a grouped chest or door (TRP-175); a trap token's is in its window (TRP-169). */
 export function lockTrapEntries(h) {
@@ -25,6 +27,9 @@ export function lockTrapEntries(h) {
 /** What « Group » just did, by what leads the trap (core/trap-group.mjs `leaderOf`). */
 const LOCK_DONE = { token: "TrapMenu.LockDoneToken", container: "TrapMenu.LockDoneContainer", door: "TrapMenu.LockDoneDoor", zone: "TrapMenu.LockDone" };
 
+/** The words of « Group »: a chest without an effect area, a door without a source: nothing follows, nothing more is said. */
+const lockDone = h => ((carrierGroups(h.kind) && !areaFollows(describeTrap(h))) ? "TrapMenu.LockDoneAlone" : LOCK_DONE[h.kind]);
+
 /** Lock or unlock a trap; the GM is told what it changes. True when written, false when refused (the GM is told why). */
 export async function setTrapLinked(h, linked) {
   try {
@@ -36,6 +41,6 @@ export async function setTrapLinked(h, linked) {
   }
   const name = h.name || loc("TrapZone.ThisTrap");
   log.info(`trap ${name}: ${linked ? "locked" : "unlocked"} by the GM`);
-  ui.notifications.info(sentence(loc(linked ? LOCK_DONE[h.kind] : "TrapMenu.UnlockDone", { name })));
+  ui.notifications.info(sentence(loc(linked ? lockDone(h) : "TrapMenu.UnlockDone", { name })));
   return true;
 }

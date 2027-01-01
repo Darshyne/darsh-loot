@@ -1261,6 +1261,7 @@
       "LockDone": "{name}: grouped — its elements move together.",
       "LockDoneToken": "{name}: grouped — its zones follow its token.",
       "LockDoneContainer": "{name}: grouped — its effect area follows the container.",
+      "LockDoneAlone": "{name}: grouped.",
       "LockDoneDoor": "{name}: grouped — its effect area follows its source.",
       "UnlockDone": "{name}: ungrouped — each element moves alone.",
       "FireTip": "Alt + click: Advantage on the trap's attack roll. Ctrl + click: Disadvantage."
