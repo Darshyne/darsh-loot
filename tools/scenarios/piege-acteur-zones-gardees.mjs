@@ -1,6 +1,6 @@
 /**
  * TRP-206 (2): « Save these zones to the actor », with real clicks in the trap window, at the GM:
- *  1. a trap without zones, its actor without any: no block;
+ *  1. a trap without zones, its actor without any: the button is greyed, the reason is written under it;
  *  2. a template chosen and not saved: the button is greyed; saved, then clicked: the actor carries it, and says so; nothing left to save;
  *  3. the next drop has the same zones around it; the first trap has not changed;
  *  4. that second trap's zone edited by hand: neither its actor nor the first trap follows, until the button is clicked again;
@@ -41,13 +41,13 @@ export default {
       await click('[data-action="areaLayout"][data-part="effect"][data-layout="line"]');
       const early = block(); await save(); return { none, early };`);
     ctx.log(`chosen: ${show(chosen)}`);
-    ctx.expect(chosen && chosen.none === null, "no zone anywhere: no block");
+    ctx.expect(chosen?.none?.off && chosen.none.tip && chosen.none.text.includes(chosen.none.tip), "no zone anywhere: greyed, the reason written");
     const kept = await gm(`
       await open(); const ready = block(); await keep();
       const after = block(), raw = app().element.textContent.match(/DLO\\.[\\w.]+/g); await shut();
       return { ready, after, raw, carried: carried(), trap: box(trap()) };`);
     ctx.log(`kept: ${show(kept)}`);
-    ctx.expect(chosen?.early === null || chosen?.early?.off, "not saved yet: nothing to click");
+    ctx.expect(chosen?.early?.off && chosen.early.tip !== chosen.none?.tip, "not saved yet: greyed, for that reason");
     ctx.expect(kept?.ready && !kept.ready.off && kept.carried?.pieces?.length === 1 && kept.carried.pieces[0].layout?.id === "line", `clicked: the actor carries the template (${show(kept?.carried)})`);
     ctx.expect(kept?.after?.off && kept.after.tip && kept.after.text !== kept.ready.text && !kept.raw, "the block says what the actor carries, nothing left to save, nothing untranslated");
 
@@ -73,7 +73,7 @@ export default {
       await open(); const ready = block(); await keep(); const after = block(); await shut();
       return { ready, after, carried: carried(), first: box(scene.tokens.get(args.first)) };`);
     ctx.log(`gone: ${show(gone)}`);
-    ctx.expect(gone?.ready && !gone.ready.off && gone.carried === null && gone.after === null, "a trap without zones: the actor's removed, no block left");
+    ctx.expect(gone?.ready && !gone.ready.off && gone.carried === null && gone.after?.off && gone.after.tip === chosen?.none?.tip, "a trap without zones: the actor's removed, greyed again");
     ctx.expect(gone?.first === kept?.trap, "the first trap keeps its zone");
   }
 };

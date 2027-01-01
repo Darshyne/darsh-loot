@@ -2451,6 +2451,7 @@
         "Remove": "Retirer les zones de l’acteur",
         "RemoveHint": "Ce piège n’a pas de zone. Les prochains pièges posés depuis cet acteur n’en auront pas non plus. Les pièges déjà posés ne changent pas. Appliqué immédiatement.",
         "Unsaved": "Enregistrer d’abord les réglages de ce piège : une de ses zones vient de changer.",
+        "NoZone": "Ce piège n’a pas encore de zone : choisir un template ou dessiner la zone, puis enregistrer.",
         "Same": "L’acteur a déjà ces zones.",
         "ReasonGrid": "Une zone dessinée à la main ne se garde que depuis une scène à cases carrées.",
         "ReasonHole": "Une des zones a un trou : elle ne peut pas être gardée dans l’acteur.",

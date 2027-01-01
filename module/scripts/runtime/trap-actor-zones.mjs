@@ -109,7 +109,7 @@ function placedZones(h) {
 }
 
 /**
- * What the trap window says of the zones its actor carries; null when there is nothing to keep nor to remove, or for another carrier.
+ * What the trap window says of the zones its actor carries; null for another carrier than a placed trap token.
  * @returns {{ carried: string[], placed: boolean, same: boolean, reason: string|null, name: string }|null}
  */
 export function actorZonesState(doc) {
@@ -117,7 +117,6 @@ export function actorZonesState(doc) {
   if ( (h?.kind !== "token") || !h.trap.effectOn || !actor ) return null;
   const { pieces: carried, unknown } = carriedZones(actor.prototypeToken?.flags?.[MODULE_ID]?.trap), zones = placedZones(h);
   const { pieces } = zones, reason = unknown ? "later" : zones.reason, placed = !!pieces.length || !!zones.reason;
-  if ( !placed && !carried.length && !unknown ) return null;
   return { carried: carried.flatMap(partsOf), placed, reason, same: !reason && sameZones(pieces, carried), name: actor.name };
 }
 

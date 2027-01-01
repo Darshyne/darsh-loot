@@ -2451,6 +2451,7 @@
         "Remove": "Remove the actor's zones",
         "RemoveHint": "This trap has no zone. The next traps placed from this actor will have none either. Traps already placed do not change. Written at once.",
         "Unsaved": "Save this trap's settings first: one of its zones has just changed.",
+        "NoZone": "This trap has no zone yet: choose a template or draw the zone, then save.",
         "Same": "The actor already has these zones.",
         "ReasonGrid": "A zone drawn by hand can only be kept from a scene with square spaces.",
         "ReasonHole": "One of the zones has a hole: it cannot be kept on the actor.",

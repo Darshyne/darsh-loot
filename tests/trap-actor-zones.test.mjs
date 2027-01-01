@@ -146,8 +146,8 @@ describe("kept on the actor", () => {
     expect(await keepActorZones(token)).toBe(false);
     expect(actor.updates).toEqual([]);
   });
-  it("a trap with no zone: nothing to say, or the actor's can be removed", async () => {
-    expect(actorZonesState(placed(actorWith(undefined)))).toBeNull();
+  it("a trap with no zone: said, or the actor's can be removed", async () => {
+    expect(actorZonesState(placed(actorWith(undefined)))).toMatchObject({ carried: [], placed: false, reason: null });
     const actor = actorWith(storedZones([LINE])), token = placed(actor);
     expect(actorZonesState(token)).toMatchObject({ carried: ["effect"], placed: false, same: false });
     await keepActorZones(token);
@@ -165,9 +165,10 @@ describe("in the trap window", () => {
   const app = (zones, extra={}) => ({ actions: { actorZones: () => zones }, areaInfo: null, area: null, triggerZone: {}, drawnParts: new Set(), sceneSnapshots: new Map(),
     draft: { triggerRegion: null, effectRegion: null }, initial: { triggerRegion: null, effectRegion: null }, ...extra });
   const zones = { carried: [], placed: true, same: false, reason: null, name: "Darts" };
-  it("no block when there is nothing to say", () => expect(keptZonesContext(app(null))).toBeNull());
+  it("no block for another carrier", () => expect(keptZonesContext(app(null))).toBeNull());
   it("ready, or greyed with its reason", () => {
     expect(keptZonesContext(app(zones))).toMatchObject({ off: false, tip: "", label: "DLO.TrapToken.Kept.Save" });
+    expect(keptZonesContext(app({ ...zones, placed: false, same: true }))).toMatchObject({ off: true, hint: "DLO.TrapToken.Kept.NoZone", label: "DLO.TrapToken.Kept.Save" });
     expect(keptZonesContext(app({ ...zones, same: true }))).toMatchObject({ off: true, tip: "DLO.TrapToken.Kept.Same" });
     expect(keptZonesContext(app({ ...zones, reason: "hole" }))).toMatchObject({ off: true, tip: "DLO.TrapToken.Kept.ReasonHole" });
     expect(keptZonesContext(app({ ...zones, placed: false, carried: ["effect"] }))).toMatchObject({ off: false, label: "DLO.TrapToken.Kept.Remove" });
