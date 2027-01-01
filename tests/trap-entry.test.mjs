@@ -150,7 +150,7 @@ describe("the window", () => {
     fails = false;
     await submit(window);
     expect([make.mock.calls.length, window.rendered, TrapCreator.instance]).toEqual([2, false, null]);
-    expect(done.mock.calls).toEqual([["the actor", false, window.draft]]);
+    expect(done.mock.calls).toEqual([["the actor", false]]);
   });
   it("« Create and place »: made once, closed, then placed; nothing is made without a scene", async () => {
     done.mockClear();
@@ -161,6 +161,6 @@ describe("the window", () => {
     expect([make.mock.calls.length, ui.notifications.warn.mock.calls]).toEqual([0, [["no scene"]]]);
     blocked = "";
     await Promise.all([place(window), place(window)]);
-    expect([make.mock.calls.length, window.rendered, done.mock.calls]).toEqual([1, false, [["the actor", true, window.draft]]]);
+    expect([make.mock.calls.length, window.rendered, done.mock.calls]).toEqual([1, false, [["the actor", true]]]);
   });
 });

@@ -42,17 +42,17 @@ export function readSpot(trap) {
 
 /**
  * The window's state from a trap.
- * @param {{ uuid: string, name: string, img: string, values: object|null, sheet: string[], trap: object, hasArea: boolean }} source
+ * @param {{ uuid: string, name: string, img: string, values: object|null, sheet: string[], trap: object, hasArea: boolean, text: string|null }} source
  *   adapter/trap-source.mjs `readTrap`; `values` null: its sheet is not one the form holds, `sheet` says what it launches
  * @param {{ state: object, names?: string[], edit?: boolean }} into   `names`: those already borne by an actor
  */
 export function fromTrap(source, { state, names=[], edit=false }) {
   const typed = state.name.trim() && (state.name !== state.proposed), proposed = (edit || !names.includes(source.name)) ? source.name : nextName(source.name, names);
-  const answers = { name: typed ? state.name : proposed, img: source.img, values: source.values ?? state.values, zones: readZones(source.trap, source.hasArea), spot: readSpot(source.trap) };
+  const answers = { name: typed ? state.name : proposed, img: source.img, values: source.values ?? state.values, zones: readZones(source.trap, source.hasArea), spot: readSpot(source.trap), text: source.text };
   return { ...state, ...answers, proposed, edit, from: "copy", source: source.uuid, sheet: source.values ? null : source.sheet, trap: source.trap, was: { ...answers, name: source.name } };
 }
 
-/** What the GM changed of the trap it comes from: `{ name, img, values, zones, spot }`, each true or false. */
+/** What the GM changed of the trap it comes from: `{ name, img, values, zones, spot, text }`, each true or false. */
 export const changesOf = state => Object.fromEntries(Object.keys(state.was).map(key => [key, !same(state.was[key], state[key])]));
 
 const BLOW = ["kind", "bonus", "ability", "dc", "half", "formula", "type", "condition"];
@@ -75,7 +75,7 @@ export function rebase(state, source) {
   const { kept, ...parts } = now.zones, later = kept.trigger === "later";
   return { lost: changed.values && !source.values, state: { ...now, name: changed.name ? state.name : now.name, proposed: state.edit ? now.proposed : state.proposed, img: changed.img ? state.img : now.img,
     values: (changed.values && source.values) ? blowNow(source.values, state.was.values, state.values) : now.values,
-    zones: later ? now.zones : { ...mine("zones", parts), kept }, spot: { ...mine("spot"), skills: now.spot.skills, tools: now.spot.tools } } };
+    zones: later ? now.zones : { ...mine("zones", parts), kept }, spot: { ...mine("spot"), skills: now.spot.skills, tools: now.spot.tools }, text: changed.text ? state.text : now.text } };
 }
 
 /** The zones chosen, in the trap's settings: a part left alone keeps its own. */

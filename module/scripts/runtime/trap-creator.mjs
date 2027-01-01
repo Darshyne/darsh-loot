@@ -16,7 +16,7 @@ import { changesOf } from "../core/trap-creator-source.mjs";
 import { copyTrap, isTrapToEdit, saveTrap } from "../adapter/trap-source.mjs";
 import { createSimpleTrap } from "../adapter/simple-trap.mjs";
 import { TrapCreator } from "../apps/trap-creator.mjs";
-import { folderName } from "../apps/trap-creator-context.mjs";
+import { biographyOf, folderName } from "../apps/trap-creator-context.mjs";
 import { pickPoint } from "./pick.mjs";
 import { placeTrapActor } from "./trap-drop.mjs";
 
@@ -29,20 +29,27 @@ const actorFolder = id => (game.folders.get(id)?.type === "Actor") ? id : null;
 async function makeTrap(state) {
   const { name, img, folder, values } = state;
   // The folder may have gone while the window was open.
-  const actor = state.was ? await copyTrap(state, actorFolder(folder))
-    : await createSimpleTrap(values, name.trim(), { trap: chosenTrap(state), img, folder: actorFolder(folder) });
+  const actor = state.was ? await copyTrap(state, actorFolder(folder), biographyOf(state))
+    : await createSimpleTrap(values, name.trim(), { trap: chosenTrap(state), img, folder: actorFolder(folder), biography: biographyOf(state) });
   if ( !actor ) throw new Error("the creation was refused");
   log.info(`trap creator: ${actor.uuid} made`);
   return actor;
 }
 
-/** The trap changed. */
-async function saveEdited(state) {
-  const actor = await saveTrap(state);
-  log.info(`trap creator: ${actor.uuid} changed`);
-  return actor;
+/** « Edit the trap »: saved, then the GM is told what it was — changed, its text included, or not at all. */
+function editing() {
+  let wrote = false;
+  const text = state => fromUuidSync(state.source, { strict: false })?.system.details.biography.value;
+  return {
+    make: async state => {
+      const before = text(state), actor = await saveTrap(state, biographyOf);
+      wrote = Object.values(changesOf(state)).some(Boolean) || (text(state) !== before);
+      log.info(`trap creator: ${actor.uuid} ${wrote ? "changed" : "saved as it was"}`);
+      return actor;
+    },
+    done: actor => ui.notifications.info(loc(wrote ? "TrapCreator.Edit.Done" : "TrapCreator.Edit.Same", { name: foundry.utils.escapeHTML(actor.name) }))
+  };
 }
-const tellSaved = (actor, place, state) => ui.notifications.info(loc(Object.values(changesOf(state)).some(Boolean) ? "TrapCreator.Edit.Done" : "TrapCreator.Edit.Same", { name: foundry.utils.escapeHTML(actor.name) }));
 
 /** Where the trap is, for a GM who did not place it. */
 const tellDone = actor => ui.notifications.info(loc("TrapCreator.Done", { name: foundry.utils.escapeHTML(actor.name), folder: foundry.utils.escapeHTML(actor.folder?.name ?? folderName(null)) }));
@@ -67,9 +74,9 @@ const whenMade = (actor, place) => afterCreate(actor, place).catch(err => log.er
 export function openTrapCreator({ name, folder, actor }={}) {
   if ( !game.user.isGM ) return null;
   if ( actor ) {
-    const editing = (typeof actor === "string") ? fromUuidSync(actor, { strict: false }) : actor;
-    if ( isTrapToEdit(editing) ) return TrapCreator.show({ make: saveEdited, done: tellSaved, noScene, editing });
-    log.warn("trap creator: not a trap actor that can be changed here:", editing?.uuid ?? actor);
+    const trap = (typeof actor === "string") ? fromUuidSync(actor, { strict: false }) : actor;
+    if ( isTrapToEdit(trap) ) return TrapCreator.show({ ...editing(), noScene, editing: trap });
+    log.warn("trap creator: not a trap actor that can be changed here:", trap?.uuid ?? actor);
     return null;
   }
   return TrapCreator.show({ make: makeTrap, done: whenMade, noScene, given: { name, folder: actorFolder(folder) } });

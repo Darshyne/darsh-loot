@@ -2553,7 +2553,8 @@
         "trigger": "What sets it off",
         "hits": "Whom it hits",
         "spot": "Spot it, disarm it",
-        "check": "Check and create"
+        "check": "Check and create",
+        "text": "Its text"
       },
       "Steps": "Steps",
       "Cancel": "Cancel",
@@ -2650,7 +2651,8 @@
         "After": "Afterwards",
         "AfterTime": "Rearms after {n} min",
         "Later": "A zone of another shape and the rarer settings (acting each round, being destroyed, magical trap, size and height) are changed in the trap's own window, once placed.",
-        "Folder": "It will be filed in the folder \"{folder}\" of the Actors tab."
+        "Folder": "It will be filed in the folder \"{folder}\" of the Actors tab.",
+        "Text": "Text"
       },
       "Panel": {
         "Title": "Your trap",
@@ -2735,6 +2737,18 @@
         "LeaveTitle": "Give up these changes?",
         "LeaveText": "What you changed here will be lost. The trap stays as it was.",
         "LeaveNo": "Go on"
+      },
+      "Text": {
+        "Ask": "What is there to know about this trap?",
+        "Lead": "This text goes into the biography of its sheet, for the GM. The module never shows it to the players.",
+        "SummaryTitle": "Summary of the trap",
+        "SummaryHint": "Written for you from your settings. It is rewritten each time you save in this window, and only here.",
+        "Words": "Your notes",
+        "Line": "{label}: {value}",
+        "Summary": "A summary",
+        "Both": "A summary and your notes",
+        "Kept": "The one on its sheet",
+        "KeptHint": "This trap comes from a compendium: the text of its sheet stays as it is, without a summary. To add notes, open its sheet from the Actors tab."
       }
     },
     "TrapActor": {

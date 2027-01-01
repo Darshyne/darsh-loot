@@ -16,14 +16,14 @@ let writes, actor, refuse;
 
 /** An actor of one feature, as far as the window reads and writes it. */
 function world() {
-  const data = { name: "Pit", img: "p.webp", system: { details: { type: { value: "custom", custom: "Trap" } }, attributes: { hp: { value: 0, max: 0 }, ac: {} }, traits: {} },
+  const data = { name: "Pit", img: "p.webp", system: { details: { type: { value: "custom", custom: "Trap" }, biography: { value: "" } }, attributes: { hp: { value: 0, max: 0 }, ac: {} }, traits: {} },
     prototypeToken: { name: "Pit", texture: { src: "p.webp" }, flags: { "darsh-loot": { trap: { ...modelTrap(), hidden: { enabled: true, skill: "prc", dc: 12, radius: 30 } }, trapChecksFrom: "Actor.a" } } } };
   const blow = { _id: "i", ...simpleItem(MODEL_VALUES, { name: "Pit", img: "p.webp", activity: "act", effect: "e", condition: null }) };
   const write = (target, what) => async changes => { if ( refuse?.(changes) ) throw new Error("refused"); for ( const [path, v] of Object.entries(changes) ) { writes.push(`${what}:${path}`); put(target, path, v); } };
   const item = Object.assign(blow, { toObject: () => JSON.parse(JSON.stringify({ ...blow, toObject: undefined, update: undefined })) });
   Object.defineProperty(item, "update", { value: write(blow, "item") });
   const items = Object.assign([item], { contents: [item], get: id => (id === "i") ? item : undefined });
-  const made = Object.assign(data, { documentName: "Actor", type: "npc", uuid: "Actor.a", id: "a", pack: null, isToken: false, items, flags: {}, getFlag: (_, key) => (key === "simpleTrap") || undefined });
+  const made = Object.assign(data, { documentName: "Actor", type: "npc", uuid: "Actor.a", id: "a", pack: null, _stats: {}, isToken: false, items, flags: {}, getFlag: (_, key) => (key === "simpleTrap") || undefined });
   Object.defineProperty(made, "_source", { get: () => made });
   Object.defineProperty(made, "update", { value: write(made, "actor") });
   return made;
@@ -64,6 +64,15 @@ describe("« Save »", () => {
     expect(writes).toEqual([]);
     await saveTrap(other);
     expect(actor.name).toBe("Chasm");
+  });
+  it("its text is written from what is saved, not from what the window opened on; the same one is not written again", async () => {
+    const draft = open({ name: "Chasm" }), text = state => `${state.name} ${state.values.dc}`;
+    act("save.dc.formula", "19");
+    await saveTrap(draft, text);
+    expect(actor.system.details.biography.value).toBe("Chasm 19");
+    writes = [];
+    await saveTrap(open({}), text);
+    expect(writes).toEqual([]);
   });
   it("a write refused: the earlier ones are put back", async () => {
     refuse = changes => Object.keys(changes).some(path => path.includes(".hidden"));

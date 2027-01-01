@@ -2553,7 +2553,8 @@
         "trigger": "Ce qui le déclenche",
         "hits": "Qui il touche",
         "spot": "Le repérer, le désamorcer",
-        "check": "Vérifier et créer"
+        "check": "Vérifier et créer",
+        "text": "Son texte"
       },
       "Steps": "Étapes",
       "Cancel": "Annuler",
@@ -2650,7 +2651,8 @@
         "After": "Ensuite",
         "AfterTime": "Se réarme après {n} min",
         "Later": "Une zone d'une autre forme et les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
-        "Folder": "Il sera rangé dans le dossier « {folder} » de l'onglet Acteurs."
+        "Folder": "Il sera rangé dans le dossier « {folder} » de l'onglet Acteurs.",
+        "Text": "Texte"
       },
       "Panel": {
         "Title": "Votre piège",
@@ -2735,6 +2737,18 @@
         "LeaveTitle": "Abandonner ces changements ?",
         "LeaveText": "Ce que vous avez changé ici sera perdu. Le piège reste comme il était.",
         "LeaveNo": "Continuer"
+      },
+      "Text": {
+        "Ask": "Que faut-il savoir de ce piège ?",
+        "Lead": "Ce texte va dans la biographie de sa fiche, pour le MJ. Le module ne le montre jamais aux joueurs.",
+        "SummaryTitle": "Résumé du piège",
+        "SummaryHint": "Écrit pour vous d'après vos réglages. Il est réécrit à chaque enregistrement dans cette fenêtre, et seulement ici.",
+        "Words": "Vos notes",
+        "Line": "{label} : {value}",
+        "Summary": "Un résumé",
+        "Both": "Un résumé et vos notes",
+        "Kept": "Celui de sa fiche",
+        "KeptHint": "Ce piège vient d'un compendium : le texte de sa fiche reste tel quel, sans résumé. Pour y ajouter des notes, ouvrez sa fiche depuis l'onglet Acteurs."
       }
     },
     "TrapActor": {

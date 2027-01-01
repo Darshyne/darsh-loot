@@ -9,6 +9,7 @@ import { firstProblem, setCreatorValue, startCreator, stepFrom, stepProblem, ste
 import { fromTrap, rebase } from "../core/trap-creator-source.mjs";
 import { TRAP_IMG, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
 import { readTrap, trapSources } from "../adapter/trap-source.mjs";
+import { followEditor } from "./trap-creator-text.mjs";
 import { trapSheetOf } from "../adapter/trap-sheet.mjs";
 import { creatorContext } from "./trap-creator-context.mjs";
 
@@ -23,7 +24,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
    * @param {object} options
    * @param {(state: object) => Promise<Actor>} options.make
-   * @param {(actor: Actor, place: boolean, state: object) => void} options.done   `place`: « Create and place on the scene »
+   * @param {(actor: Actor, place: boolean) => void} options.done   `place`: « Create and place on the scene »
    * @param {() => string} options.noScene   why nothing can be placed now, or an empty text
    * @param {{ name?: string, folder?: string|null }} [options.given]
    * @param {Actor|null} [options.editing]   the trap to change
@@ -100,13 +101,26 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     this.element.addEventListener("input", event => this.#onInput(event.target));
   }
 
+  async _onRender(context, options) {
+    await super._onRender(context, options);
+    if ( options.parts.includes("main") ) this.editor = followEditor(this.element);
+  }
+
+  /** The GM's own words are taken as they are typed, and before this screen is left: a button of the editor says nothing. */
+  #readText() {
+    const text = this.editor?.read();
+    if ( text !== undefined ) this.#set("text", text);
+  }
+
   #onInput(el) {
+    if ( el.closest("prose-mirror") ) return this.#readText();
     if ( !el.name ) return;
     this.#set(el.name, (el.type === "checkbox") ? el.checked : el.value);
   }
 
   /** The trap read again, with what the GM touched here. True when the blow chosen here could not be kept: they are told. */
   #follow(actor) {
+    this.#readText();
     const { state, lost } = rebase(this.draft, readTrap(actor));
     this.draft = state;
     if ( lost ) ui.notifications.warn(loc("TrapCreator.Sheet.Grown"));
@@ -149,6 +163,8 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   }
 
   #go(step) {
+    this.#readText();
+    this.editor = null;
     this.at = step;
     this.seen = Math.max(this.seen, stepsOf(this.draft).indexOf(step));
     this.render().then(() => {
@@ -196,12 +212,13 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( !made ) return this.render(moved ? {} : { parts: ["footer"] });
     this.touched = false;
     await this.close();
-    this.done(made, place, this.draft);
+    this.done(made, place);
   }
 
   /** The cross, Escape and « Cancel »: asked first when something was chosen. */
   async close(options={}) {
     if ( this.busy || this.asking ) return this;
+    this.#readText();
     if ( this.touched && this.rendered && !options.force && (options.renderContext !== "deleteActor") ) {
       this.asking = true;
       const title = loc(this.editing ? "TrapCreator.Edit.LeaveTitle" : "TrapCreator.Leave.Title"), said = loc(this.editing ? "TrapCreator.Edit.LeaveText" : "TrapCreator.Leave.Text");

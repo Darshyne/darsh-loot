@@ -5,10 +5,11 @@
 import { loc, sentence } from "../shared.mjs";
 import { SIMPLE_KINDS, simpleFields } from "../core/simple-trap.mjs";
 import { creatorSteps, sayTrap, stepFrom, stepProblem } from "../core/trap-creator.mjs";
-import { TRAP_IMG, byLevels, simpleLists } from "../adapter/simple-trap.mjs";
+import { TRAP_IMG, byLevels, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
 import { placedOf } from "../adapter/trap-source.mjs";
 import { gridContext, partName, shapesContext } from "./trap-creator-shapes.mjs";
 import { placedSaid, sheetContext, startContext, startSaid } from "./trap-creator-source.mjs";
+import { biographyText, textContext, textSaid } from "./trap-creator-text.mjs";
 import { SPOT_PROBLEMS, spotContext, spotRecap, spotSaid } from "./trap-creator-spot.mjs";
 import { CONDITION_HINT, KIND, simpleProblemText } from "./trap-editor-simple.mjs";
 
@@ -17,9 +18,9 @@ const ART = "icons/environment/traps/";
 const IMAGES = { [TRAP_IMG]: "TrapCreator.Image.plain", [`${ART}trap-jaw-steel.webp`]: "TrapCreator.Image.jaw", [`${ART}metal-spikes.webp`]: "TrapCreator.Image.spikes",
   [`${ART}spiked-wall.webp`]: "TrapCreator.Image.wall", [`${ART}pressure-plate.webp`]: "TrapCreator.Image.plate",
   [`${ART}saw-mechanical-steel.webp`]: "TrapCreator.Image.saw", [`${ART}net.webp`]: "TrapCreator.Image.net" };
-const STEP = { start: "TrapCreator.Step.start", look: "TrapCreator.Step.look", strike: "TrapCreator.Step.strike", trigger: "TrapCreator.Step.trigger", hits: "TrapCreator.Step.hits", spot: "TrapCreator.Step.spot", check: "TrapCreator.Step.check" };
-const ASK = { start: "TrapCreator.Start.Ask", look: "TrapCreator.Look.Ask", strike: "TrapCreator.Strike.Ask", trigger: "TrapCreator.Trigger.Ask", hits: "TrapCreator.Hits.Ask", spot: "TrapCreator.Spot.Ask", check: "TrapCreator.Check.Ask" };
-const LEAD = { start: "TrapCreator.Start.Lead", look: "TrapCreator.Look.Lead", strike: "TrapCreator.Strike.Lead", trigger: "TrapCreator.Trigger.Lead", hits: "TrapCreator.Hits.Lead", spot: "TrapCreator.Spot.Lead", check: "TrapCreator.Check.Lead" };
+const STEP = { start: "TrapCreator.Step.start", look: "TrapCreator.Step.look", strike: "TrapCreator.Step.strike", trigger: "TrapCreator.Step.trigger", hits: "TrapCreator.Step.hits", spot: "TrapCreator.Step.spot", text: "TrapCreator.Step.text", check: "TrapCreator.Step.check" };
+const ASK = { start: "TrapCreator.Start.Ask", look: "TrapCreator.Look.Ask", strike: "TrapCreator.Strike.Ask", trigger: "TrapCreator.Trigger.Ask", hits: "TrapCreator.Hits.Ask", spot: "TrapCreator.Spot.Ask", text: "TrapCreator.Text.Ask", check: "TrapCreator.Check.Ask" };
+const LEAD = { start: "TrapCreator.Start.Lead", look: "TrapCreator.Look.Lead", strike: "TrapCreator.Strike.Lead", trigger: "TrapCreator.Trigger.Lead", hits: "TrapCreator.Hits.Lead", spot: "TrapCreator.Spot.Lead", text: "TrapCreator.Text.Lead", check: "TrapCreator.Check.Lead" };
 /** Its words when a trap is being changed. */
 const EDIT = { step: "TrapCreator.Edit.Step", ask: "TrapCreator.Edit.Ask", lead: "TrapCreator.Edit.Lead" };
 const ICON = { attack: "fa-solid fa-crosshairs", save: "fa-solid fa-shield-halved", damage: "fa-solid fa-burst" };
@@ -55,6 +56,15 @@ function recapOf(state, strike) {
     ...spotRecap(state.spot).map(([label, value]) => line(label, value, "spot"))];
 }
 
+/** What it does, in one sentence. */
+const strikeSaid = said => sentence(said[2].text);
+
+/** The biography of the trap chosen (TRP-209), or null: its text stays as it is. */
+export function biographyOf(state) {
+  const lists = simpleLists();
+  return biographyText(state, recapOf(state, strikeSaid(aloud(state, { seen: Infinity, ids: simpleIds(lists) }, lists))));
+}
+
 /** The images offered, the GM's own one added when it is not among them. */
 function imagesOf(current) {
   const list = Object.entries(IMAGES).map(([src, key]) => ({ src, label: loc(key), on: src === current }));
@@ -67,17 +77,17 @@ function imagesOf(current) {
  */
 export function creatorContext({ id, draft: state, at, seen, ids, busy, noScene, sources, editing }) {
   const lists = simpleLists(), { values } = state, now = { at, seen, ids };
-  const said = aloud(state, now, lists), strike = sentence(said[2].text);
+  const said = aloud(state, now, lists), recap = recapOf(state, strikeSaid(said));
   const wrong = stepProblem(at, state, ids);
-  const short = { start: startSaid(state, sources), look: state.name, strike: state.sheet ? loc("TrapCreator.Sheet.Short") : loc(KIND[values.kind]), trigger: partName(state.zones, "trigger"), hits: partName(state.zones, "hits"), spot: spotSaid(state.spot) };
+  const short = { start: startSaid(state, sources), look: state.name, strike: state.sheet ? loc("TrapCreator.Sheet.Short") : loc(KIND[values.kind]), trigger: partName(state.zones, "trigger"), hits: partName(state.zones, "hits"), spot: spotSaid(state.spot), text: textSaid(state) };
   const edit = state.edit && (at === "check");
   return { id, state, edit: state.edit, start: (at === "start") ? startContext(state, sources) : null, sheet: sheetContext(state, editing), values, lists, busy, said, unsure: said.some(p => !p.sure), at: { [at]: true }, shapes: shapesContext(state.zones, at), grid: gridContext(state, seen),
-    spot: (at === "spot") ? spotContext(state.spot) : null, ask: loc(edit ? EDIT.ask : ASK[at]), lead: loc(edit ? EDIT.lead : (state.sheet && (at === "strike")) ? "TrapCreator.Sheet.Lead" : LEAD[at]),
+    spot: (at === "spot") ? spotContext(state.spot) : null, words: (at === "text") ? textContext(state, recap) : null, ask: loc(edit ? EDIT.ask : ASK[at]), lead: loc(edit ? EDIT.lead : (state.sheet && (at === "strike")) ? "TrapCreator.Sheet.Lead" : LEAD[at]),
     steps: creatorSteps(state, now).map(s => ({ ...s, label: loc((state.edit && (s.id === "check")) ? EDIT.step : STEP[s.id]), said: s.done ? short[s.id] : "" })),
     images: imagesOf(state.img), has: simpleFields(values.kind),
     kinds: SIMPLE_KINDS.map(kind => ({ kind, icon: ICON[kind], label: loc(KIND[kind]), hint: loc(KIND_HINT[kind]), on: kind === values.kind })),
     conditionHint: loc(CONDITION_HINT[values.kind]), levelHint: byLevels(values.condition) ? loc("SimpleTrap.LevelHint") : "",
-    recap: recapOf(state, strike), folderSaid: edit ? placedSaid(placedOf(editing)) : editing ? "" : loc("TrapCreator.Check.Folder", { folder: folderName(state.folder) }),
+    recap: [...recap, { label: loc("TrapCreator.Check.Text"), value: textSaid(state), step: "text", change: loc("TrapCreator.Check.ChangeWhat", { what: loc("TrapCreator.Check.Text") }) }], folderSaid: edit ? placedSaid(placedOf(editing)) : editing ? "" : loc("TrapCreator.Check.Folder", { folder: folderName(state.folder) }),
     problem: wrong ? problemText(wrong.why) : "",
     previous: stepFrom(at, -1, state), last: !stepFrom(at, 1, state), noScene: noScene() };
 }

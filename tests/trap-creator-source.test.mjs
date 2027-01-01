@@ -11,7 +11,7 @@ const ids = { abilities: ["dex"], types: ["piercing"], conditions: [] };
 const LINE = { role: "effect", layout: { id: "line", rotation: 1, length: 5 } }, TILE = { role: "trigger", layout: { id: "tile", rotation: 4, length: null } };
 const DRAWN = { role: "both", shapes: [{ type: "rectangle", x: 0, y: 1, width: 2, height: 3, anchorX: 0, anchorY: 0, rotation: 0 }] };
 const settings = (over={}) => ({ enabled: true, minSize: "lg", sound: { mode: "file", src: "a.ogg" }, disarmDc: 14, hidden: { enabled: true, skill: "inv", dc: 16, radius: 20 }, rearm: "time", delay: 10, zones: storedZones([TILE, LINE]), ...over });
-const source = (over={}) => ({ uuid: "Actor.a", name: "Pit", img: "pit.webp", values: { ...MODEL_VALUES, dc: "15" }, sheet: [], trap: settings(), hasArea: false, ...over });
+const source = (over={}) => ({ uuid: "Actor.a", name: "Pit", img: "pit.webp", values: { ...MODEL_VALUES, dc: "15" }, sheet: [], trap: settings(), hasArea: false, text: "<p>Old</p>", ...over });
 const copy = (over, into={}) => fromTrap(source(over), { state: startCreator({ img: "plain.svg" }), names: ["Pit", "Pit 2"], ...into });
 const set = (state, changes) => Object.entries(changes).reduce((s, [k, v]) => setCreatorValue(s, k, v), state);
 
@@ -142,6 +142,10 @@ describe("the trap changed elsewhere while the window was open", () => {
   it("zones of a later version come meanwhile: the one chosen here is not written over them", () => {
     const { state } = rebase(set(edit(), { hits: "cross" }), source({ trap: settings({ zones: { version: 9, pieces: [] } }) }));
     expect([state.zones.hits.id, "zones" in editedSettings(state)]).toEqual(["kept", false]);
+  });
+  it("its text: the GM's words typed here stay, else those written on its sheet meanwhile", () => {
+    const now = source({ text: "<p>New</p>" });
+    expect([rebase(edit(), now).state.text, rebase(set(edit(), { text: "<p>Mine</p>" }), now).state.text]).toEqual(["<p>New</p>", "<p>Mine</p>"]);
   });
   it("a copy keeps the name it was given", () => {
     expect(rebase(copy(), source({ name: "Chasm" })).state.name).toBe("Pit 3");

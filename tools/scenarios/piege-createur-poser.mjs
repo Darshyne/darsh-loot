@@ -39,7 +39,7 @@ export default {
       const good = state(); await press('[data-value="false"]'); const seen = { field: !!el('[name="spotDc"]'), say: state().say }; await press('[data-value="true"]');
       await type('[name="disarmDc"]', ""); const sure = state().say; await type('[name="disarmDc"]', "14");
       const before = !!el('[name="delay"]'); await press('[data-value="time"]'); await type('[name="delay"]', "0"); const late = state(); await type('[name="delay"]', "30");
-      await next(); return { start, bad, good, seen, sure, before, late, at: state().at, kept: el(".dlo-creator-recap").textContent.replace(/\\s+/g, " ") };`);
+      await upTo("check"); return { start, bad, good, seen, sure, before, late, at: state().at, kept: el(".dlo-creator-recap").textContent.replace(/\\s+/g, " ") };`);
     ctx.log(`spot: ${JSON.stringify(spot)}`);
     ctx.expect(spot?.start.at === "spot" && !spot.start.blocked && spot.bad.blocked && spot.bad.why && spot.bad.focus === "spotDc" && !spot.good.blocked && spot.good.say.includes("17"),
       "« spot it, disarm it »: passable as it is; a DC out of bounds blocks and says why, the sentence follows");
@@ -56,7 +56,7 @@ export default {
       "the square clicked: one hidden trap there, with the DCs and the rearming chosen");
 
     const zoned = await gm(`
-      await open("DAS creator zoned"); await upTo("hits"); await press('[data-value="line"]'); await upTo("spot"); await press('[data-value="false"]'); await next(); await press('[data-action="createAndPlace"]'); await until(pickOpen);
+      await open("DAS creator zoned"); await upTo("hits"); await press('[data-value="line"]'); await upTo("spot"); await press('[data-value="false"]'); await upTo("check"); await press('[data-action="createAndPlace"]'); await until(pickOpen);
       await click(1050, 650); const bar = !!(await until(zonesBar)), early = scene.tokens.some(t => t.name === "DAS creator zoned"); pressBar("turn"); await wait(300); pressBar("place");
       const token = await until(() => scene.tokens.find(t => t.name === "DAS creator zoned")); await wait(600); const r = fromUuidSync(token?.getFlag(L, "trap").effectRegion ?? "")?.toObject().shapes[0];
       const out = { bar, early, hidden: token?.hidden, token: token?.id, actor: token?.actorId, line: r && [(r.x - token.x) / 100, (r.y - token.y) / 100, r.width / 100, r.height / 100].join() };

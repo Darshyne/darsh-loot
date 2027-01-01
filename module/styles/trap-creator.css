@@ -59,6 +59,8 @@ body.theme-dark .dlo-trap-creator:not(.theme-light), .dlo-trap-creator.theme-dar
 .dlo-trap-creator .window-content .dlo-creator-file { align-self: flex-start; width: auto; padding: 0 12px; }
 .dlo-creator-sheet { margin: 0; padding: 10px 12px 10px 28px; border: 1px solid var(--dlo-edge); border-radius: 5px; background: var(--dlo-card); line-height: 1.5; }
 
+.dlo-trap-creator .dlo-creator-words { flex: 1 0 170px; min-height: 170px; }
+
 .dlo-creator-recap { margin: 0; }
 .dlo-creator-recap > div { display: grid; grid-template-columns: 130px 1fr auto; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--dlo-field); }
 .dlo-creator-recap dt { font-weight: bold; text-shadow: none; }

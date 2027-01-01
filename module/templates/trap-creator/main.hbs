@@ -1,4 +1,4 @@
-{{!-- TRP-208: one question per screen; `at` = { start | look | strike | trigger | hits | spot | check: true } --}}
+{{!-- TRP-208: one question per screen; `at` = { start | look | strike | trigger | hits | spot | text | check: true } --}}
 <section class="dlo-creator-main">
   <h2>{{ask}}</h2>
   <p class="hint">{{lead}}</p>
@@ -153,6 +153,16 @@
     <input type="text" inputmode="numeric" class="dlo-trap-short" id="{{../id}}-delay" name="delay" value="{{delay}}">
     <span class="hint">{{localize "DLO.TrapCreator.Spot.Minutes"}}</span>
   </div>
+  {{/if}}
+  {{/with}}
+
+  {{#with words}}
+  {{#if kept}}<p>{{localize "DLO.TrapCreator.Text.KeptHint"}}</p>{{else}}
+  <h3>{{localize "DLO.TrapCreator.Text.SummaryTitle"}}</h3>
+  <ul class="dlo-creator-sheet">{{#each lines}}<li>{{localize "DLO.TrapCreator.Text.Line" label=label value=value}}</li>{{/each}}</ul>
+  <p class="hint">{{localize "DLO.TrapCreator.Text.SummaryHint"}}</p>
+  <h3 id="{{../id}}-words">{{localize "DLO.TrapCreator.Text.Words"}}</h3>
+  <prose-mirror name="text" class="dlo-creator-words" value="{{text}}" aria-labelledby="{{../id}}-words" compact></prose-mirror>
   {{/if}}
   {{/with}}
 

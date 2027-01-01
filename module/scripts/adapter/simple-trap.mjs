@@ -36,15 +36,15 @@ export const conditionOf = id => {
  * @param {object} values   checked (`simpleProblems`)
  * @param {string} name
  * @param {{ trap?: object|null, flags?: object, img?: string, folder?: string|null }} [given]  `trap`: what its tokens are born with (DCs…);
- *   `flags`: more of this module's; `folder`: an actors' folder of the GM's choice, else « DAS · Traps »
+ *   `flags`: more of this module's; `folder`: an actors' folder of the GM's choice, else « DAS · Traps »; `biography`: its text (TRP-209)
  * @returns {Promise<Actor>}
  */
-export async function createSimpleTrap(values, name, { trap=null, flags={}, img=TRAP_IMG, folder=null }={}) {
+export async function createSimpleTrap(values, name, { trap=null, flags={}, img=TRAP_IMG, folder=null, biography="" }={}) {
   const into = folder ?? (await trapFolder())?.id ?? null;
   const id = foundry.utils.randomID;
   return Actor.implementation.create({
     name, type: "npc", img, folder: into,
-    system: { ...bodySystem(values), details: { type: { value: "custom", custom: "Trap" } } },
+    system: { ...bodySystem(values), details: { type: { value: "custom", custom: "Trap" }, ...(biography ? { biography: { value: biography } } : {}) } },
     ownership: { default: CONST.DOCUMENT_OWNERSHIP_LEVELS.NONE },
     items: [simpleItem(values, { name, img, activity: id(), effect: id(), condition: conditionOf(values.condition) })],
     prototypeToken: { name, texture: { src: img }, ...(trap ? { flags: { [MODULE_ID]: { trap } } } : {}) },
