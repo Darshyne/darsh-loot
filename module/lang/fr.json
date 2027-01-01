@@ -69,7 +69,7 @@
       },
       "TheftHostile": {
         "Name": "Un voleur pris se fait des ennemis",
-        "Hint": "Quand un vol à la tire échoue, le token de la victime devient hostile. Sinon, elle devient seulement méfiante et le MJ est prévenu."
+        "Hint": "Quand un vol à la tire échoue, le jeton de la victime devient hostile. Sinon, elle devient seulement méfiante et le MJ est prévenu."
       },
       "DropMode": {
         "Name": "Poser des objets au sol",
@@ -109,7 +109,7 @@
       },
       "SearchMenu": {
         "Name": "Proposer « Fouiller les environs »",
-        "Hint": "Ajoute l’action « Fouiller les environs » au menu contextuel de son propre token. Décoché : l’action disparaît du menu, mais les objets cachés se trouvent toujours par Perception passive. Utile surtout pour le dungeon crawl."
+        "Hint": "Ajoute l’action « Fouiller les environs » au menu contextuel de son propre jeton. Décoché : l’action disparaît du menu, mais les objets cachés se trouvent toujours par Perception passive. Utile surtout pour le dungeon crawl."
       },
       "SearchCooldown": {
         "Name": "Délai entre deux fouilles",
@@ -117,15 +117,15 @@
       },
       "SearchDuration": {
         "Name": "Durée d'une fouille",
-        "Hint": "Hors combat, secondes réelles que dure « Fouiller les environs » : une barre de progression chez le joueur, un ping autour du token ; bouger l'interrompt (0 : aussitôt)."
+        "Hint": "Hors combat, secondes réelles que dure « Fouiller les environs » : une barre de progression chez le joueur, un ping autour du jeton ; bouger l'interrompt (0 : aussitôt)."
       },
       "DisarmDuration": {
         "Name": "Durée d'un désamorçage",
-        "Hint": "Secondes réelles que dure « Désamorcer le piège » avant le jet : une barre de progression chez le joueur, un ping et un bruit d'outils autour du token ; bouger l'interrompt (0 : aussitôt)."
+        "Hint": "Secondes réelles que dure « Désamorcer le piège » avant le jet : une barre de progression chez le joueur, un ping et un bruit d'outils autour du jeton ; bouger l'interrompt (0 : aussitôt)."
       },
       "TrapImmunities": {
         "Name": "Pièges : immunités d’objet",
-        "Hint": "Un token piège posé reçoit les immunités d’un objet (Guide du maître) : dégâts de poison et psychiques, et les états qu’un objet ne subit pas (tous sauf Invisible). Celles déjà présentes restent ; rien n’est retiré si vous décochez."
+        "Hint": "Un jeton piège posé reçoit les immunités d’un objet (Guide du maître) : dégâts de poison et psychiques, et les états qu’un objet ne subit pas (tous sauf Invisible). Celles déjà présentes restent ; rien n’est retiré si vous décochez."
       },
       "ObjectSize": {
         "Name": "Taille des objets posés (%)",
@@ -184,7 +184,7 @@
       },
       "FreeMode": {
         "Name": "Mode libre des scènes",
-        "Hint": "Pour les scènes jouées sans grille ou sans tokens (théâtre de l'esprit, une illustration en guise de scène) : un joueur ouvre un tas, un conteneur ou un marchand d'un clic, sans distance ni token, et ce qu'il prend va à son personnage attribué. Les objets hors jeu ou à découvrir, les serrures et les pièges restent en vigueur. Automatique : une scène sans grille. Chaque scène peut choisir autrement dans sa fenêtre de configuration (onglet Grille) : « Toujours » pour une scène quadrillée jouée sans tokens.",
+        "Hint": "Pour les scènes jouées sans grille ou sans jetons (théâtre de l'esprit, une illustration en guise de scène) : un joueur ouvre un tas, un conteneur ou un marchand d'un clic, sans distance ni jeton, et ce qu'il prend va à son personnage attribué. Les objets hors jeu ou à découvrir, les serrures et les pièges restent en vigueur. Automatique : une scène sans grille. Chaque scène peut choisir autrement dans sa fenêtre de configuration (onglet Grille) : « Toujours » pour une scène quadrillée jouée sans jetons.",
         "Auto": "Automatique (scène sans grille)",
         "Always": "Toujours",
         "Never": "Jamais"
@@ -381,7 +381,7 @@
     "Necro": {
       "Hud": "Relever le mort",
       "DialogTitle": "Relever {name}",
-      "DialogCaster": "Sous le contrôle de {name} (le token sélectionné).",
+      "DialogCaster": "Sous le contrôle de {name} (le jeton sélectionné).",
       "DialogNoCaster": "Aucun lanceur sélectionné : le mort-vivant n'appartiendra à aucun joueur.",
       "Skeleton": "Squelette",
       "Zombie": "Zombi",
@@ -573,7 +573,7 @@
       "Title": "Marchand : {name}",
       "Shop": "Boutique",
       "Enabled": "Tient boutique",
-      "EnabledHint": "Les joueurs ouvrent la boutique d'un clic sur son token, hors combat.",
+      "EnabledHint": "Les joueurs ouvrent la boutique d'un clic sur son jeton, hors combat.",
       "ClosedField": "Fermée",
       "Owner": "Propriétaire",
       "OwnerHint": "Ce qu'on a volé à ce nom, la boutique le refuse.",
@@ -814,7 +814,7 @@
       "NotDisarmable": "Désamorçage impossible pour {hazard}."
     },
     "TrapZone": {
-      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un token qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le déclenche : l'acteur piège utilise son activité sur les tokens de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun. Un déclencheur ou une source repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; le chemin du moteur évite un déclencheur repéré. L'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
+      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un jeton qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le déclenche : l'acteur piège utilise son activité sur les jetons de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun. Un déclencheur ou une source repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; le chemin du moteur évite un déclencheur repéré. L'un ou l'autre se désamorce d'un clic (outils de voleur, ou Arcanes pour un piège magique).",
       "FIELDS": {
         "variant": {
           "label": "Genre",
@@ -826,7 +826,7 @@
         },
         "actor": {
           "label": "Acteur piège",
-          "hint": "L'acteur qui « lance » le piège (un piège du DMG 2024, ou un PNJ fait main), sans token sur la carte."
+          "hint": "L'acteur qui « lance » le piège (un piège du DMG 2024, ou un PNJ fait main), sans jeton sur la carte."
         },
         "activity": {
           "label": "Activité",
@@ -834,7 +834,7 @@
         },
         "triggerRegion": {
           "label": "Déclencheur",
-          "hint": "La région où un token doit entrer (la dalle), choisie sur la carte. Vide : cette région."
+          "hint": "La région où un jeton doit entrer (la dalle), choisie sur la carte. Vide : cette région."
         },
         "minSize": {
           "label": "Taille minimale",
@@ -842,7 +842,7 @@
         },
         "height": {
           "label": "Hauteur",
-          "hint": "Au-dessus du sol de la zone (unités de la scène), un token ne déclenche pas : une créature qui vole passe. 0 : seules les créatures au sol le déclenchent."
+          "hint": "Au-dessus du sol de la zone (unités de la scène), un jeton ne déclenche pas : une créature qui vole passe. 0 : seules les créatures au sol le déclenchent."
         },
         "source": {
           "label": "Source",
@@ -931,7 +931,7 @@
         },
         "activation": {
           "label": "Déclenchement",
-          "hint": "Le piège se déclenche quand un token entre dans le déclencheur (une dalle), quand un personnage clique sur le déclencheur (un levier ou un bouton piégé : curseur main, à portée), ou dans les deux cas. Au clic, le déclencheur reste visible des joueurs ; seul le piège est caché."
+          "hint": "Le piège se déclenche quand un jeton entre dans le déclencheur (une dalle), quand un personnage clique sur le déclencheur (un levier ou un bouton piégé : curseur main, à portée), ou dans les deux cas. Au clic, le déclencheur reste visible des joueurs ; seul le piège est caché."
         }
       },
       "Rearm": {
@@ -969,14 +969,14 @@
         "Thief": "Outils de voleur"
       },
       "Activation": {
-        "enter": "Quand un token y entre",
+        "enter": "Quand un jeton y entre",
         "click": "Au clic (levier, bouton)",
         "both": "Les deux"
       }
     },
     "TrapRelay": {
       "Name": "DAS · Déclencheur de piège",
-      "Hint": "Ajouté par DAS · Butin et commerce sur la région choisie comme déclencheur d'un piège : un token qui y entre déclenche ce piège. Rien à régler.",
+      "Hint": "Ajouté par DAS · Butin et commerce sur la région choisie comme déclencheur d'un piège : un jeton qui y entre déclenche ce piège. Rien à régler.",
       "FIELDS": {
         "trap": {
           "label": "Piège",
@@ -1022,7 +1022,7 @@
           },
           "actor": {
             "label": "Acteur piège",
-            "hint": "L'acteur qui « lance » le piège (un piège du DMG 2024, ou un PNJ fait main), sans token sur la carte."
+            "hint": "L'acteur qui « lance » le piège (un piège du DMG 2024, ou un PNJ fait main), sans jeton sur la carte."
           },
           "activity": {
             "label": "Activité",
@@ -1188,7 +1188,7 @@
       "Nothing": "Rien à choisir ici.",
       "PromptDoor": "Cliquez une porte sur la carte (clic droit ou Échap : renoncer).",
       "PromptLight": "Cliquez une lumière sur la carte (clic droit ou Échap : renoncer).",
-      "PromptTrap": "Cliquez la région d'un piège ou un token piège sur la carte (clic droit ou Échap : renoncer).",
+      "PromptTrap": "Cliquez la région d'un piège ou un jeton piège sur la carte (clic droit ou Échap : renoncer).",
       "PromptVictim": "Cliquez la créature touchée (clic droit ou Échap : renoncer, le piège reste armé).",
       "NoCreature": "Aucune créature ici : cliquez la créature touchée."
     },
@@ -1226,7 +1226,7 @@
     "TrapAttack": {
       "Layout": "La zone de l'attaque",
       "Card": "La zone de l'attaque",
-      "Hint": "Posée à partir du token quand le piège se déclenche, telle que l'attaque la définit et jusqu'aux murs : toute créature à l'intérieur est touchée, quelle que soit celle qui déclenche le piège. Avant cela, les joueurs ne voient que le déclencheur.",
+      "Hint": "Posée à partir du jeton quand le piège se déclenche, telle que l'attaque la définit et jusqu'aux murs : toute créature à l'intérieur est touchée, quelle que soit celle qui déclenche le piège. Avant cela, les joueurs ne voient que le déclencheur.",
       "NoArea": "L'attaque de ce piège n'a pas de zone : seule la créature qui le déclenche est touchée.",
       "Aim": {
         "Label": "Visée",
@@ -1235,7 +1235,7 @@
         "Orient": "Orienter le tir…",
         "Banner": "{name} : la zone de l'attaque suit la souris — clic gauche pour fixer la direction du tir (clic droit ou Échap pour renoncer).",
         "Release": "Viser la créature qui déclenche le piège",
-        "Mark": "La flèche au bord du token montre la direction, au MJ seulement. La zone apparaît au survol du token."
+        "Mark": "La flèche au bord du jeton montre la direction, au MJ seulement. La zone apparaît au survol du jeton."
       }
     },
     "TrapReady": {
@@ -1286,7 +1286,7 @@
       "Type": {
         "Region": "Région",
         "Tile": "Tuile",
-        "Token": "Token",
+        "Token": "Jeton",
         "Wall": "Porte",
         "RegionBehavior": "Comportement"
       },
@@ -1294,7 +1294,7 @@
         "zone": "Zone piégée",
         "container": "Conteneur piégé",
         "door": "Porte piégée",
-        "token": "Token piège"
+        "token": "Jeton piège"
       },
       "Reason": {
         "container": "un conteneur piégé n'est jamais supprimé avec son piège",
@@ -1313,52 +1313,52 @@
       "WindowOpen": "Ce piège vient d’être créé et sa fenêtre est encore ouverte. Enregistrez-le ou annulez d’abord.",
       "Unsaved": "Sa fenêtre de réglages contient des changements non enregistrés : ils seront perdus. Pour les garder, annulez, enregistrez, puis recommencez.",
       "WindowLost": "Un autre MJ a retiré ou remplacé le piège « {name} ». Sa fenêtre de réglages a été fermée : vos changements non enregistrés sont perdus.",
-      "Attached": "La région « {region} » est attachée à un token. Détachez-la ou supprimez-la vous-même d’abord, dans ses réglages, puis recommencez. Attention : une fois détachée d’un token caché, une région redevient active et visible.",
-      "BackShared": "« {element} » appartient à l’ancien token piège, et « {user} » s’en sert maintenant. Donnez d’abord un autre élément à « {user} », puis recommencez ; ou oubliez l’ancien token.",
+      "Attached": "La région « {region} » est attachée à un jeton. Détachez-la ou supprimez-la vous-même d’abord, dans ses réglages, puis recommencez. Attention : une fois détachée d’un jeton caché, une région redevient active et visible.",
+      "BackShared": "« {element} » appartient à l’ancien jeton piège, et « {user} » s’en sert maintenant. Donnez d’abord un autre élément à « {user} », puis recommencez ; ou oubliez l’ancien jeton.",
       "Vetoed": "Un autre module a refusé un des changements.",
-      "NoCopy": "Il ne reste aucune copie utilisable du token piège.",
+      "NoCopy": "Il ne reste aucune copie utilisable du jeton piège.",
       "LeftOver": "une partie du piège en zone n’a pas pu être retirée ; elle le sera au prochain chargement du monde",
-      "UnderWay": "Ce token est déjà en cours de remplacement (par un autre MJ, ou après un échec). Attendez un instant ; si le refus dure, rechargez le monde.",
-      "BackNoActor": "L’acteur du token « {name} » a été supprimé : le token reviendrait vide et ne déclencherait rien.",
-      "BackNoLevel": "Le niveau où se trouvait le token « {name} », ou un élément de son piège, a été supprimé : il n’y a plus de place où le remettre.",
+      "UnderWay": "Ce jeton est déjà en cours de remplacement (par un autre MJ, ou après un échec). Attendez un instant ; si le refus dure, rechargez le monde.",
+      "BackNoActor": "L’acteur du jeton « {name} » a été supprimé : le jeton reviendrait vide et ne déclencherait rien.",
+      "BackNoLevel": "Le niveau où se trouvait le jeton « {name} », ou un élément de son piège, a été supprimé : il n’y a plus de place où le remettre.",
       "Unchanged": "Rien n’a été changé.",
       "ZoneTookOver": "Son remplacement avait été coupé : le piège en zone a été allumé et prend sa place pour de bon.",
-      "BackMenu": "Revenir au token piège",
-      "BackMenuOf": "Revenir au token piège « {name} »",
-      "BackTitle": "Revenir au token piège ?",
+      "BackMenu": "Revenir au jeton piège",
+      "BackMenuOf": "Revenir au jeton piège « {name} »",
+      "BackTitle": "Revenir au jeton piège ?",
       "BackYes": "Le remettre",
-      "BackText": "Le piège en zone « {name} » sera retiré et le token remis comme il était le jour du remplacement. Les changements faits sur le piège depuis seront perdus.",
+      "BackText": "Le piège en zone « {name} » sera retiré et le jeton remis comme il était le jour du remplacement. Les changements faits sur le piège depuis seront perdus.",
       "BackAdded": "Donnés au piège depuis le remplacement, ces éléments restent sur la scène mais ne font plus partie du piège. Les images qu’il cachait restent cachées, et les effets de régions qu’il avait éteints restent éteints :",
-      "BackDeletedText": "Le piège en zone fait à partir du token « {name} » a été supprimé. Le token sera remis comme il était le jour du remplacement.",
-      "BackLabel": "Revenir au token piège « {name} »",
+      "BackDeletedText": "Le piège en zone fait à partir du jeton « {name} » a été supprimé. Le jeton sera remis comme il était le jour du remplacement.",
+      "BackLabel": "Revenir au jeton piège « {name} »",
       "DidMark": "retour noté",
       "DidOff": "piège en zone éteint",
       "DidElement": "élément du piège remis",
-      "BackDone": "Le token piège « {name} » est de retour.",
-      "BackPartly": "Le token piège « {name} » est de retour et fonctionne. Une partie du piège en zone n’a pas pu être retirée : elle est éteinte et sera retirée au prochain chargement du monde.",
-      "ForgetMenu": "Oublier l’ancien token",
-      "ForgetMenuOf": "Oublier l’ancien token « {name} »",
-      "ForgetTitle": "Oublier l’ancien token ?",
+      "BackDone": "Le jeton piège « {name} » est de retour.",
+      "BackPartly": "Le jeton piège « {name} » est de retour et fonctionne. Une partie du piège en zone n’a pas pu être retirée : elle est éteinte et sera retirée au prochain chargement du monde.",
+      "ForgetMenu": "Oublier l’ancien jeton",
+      "ForgetMenuOf": "Oublier l’ancien jeton « {name} »",
+      "ForgetTitle": "Oublier l’ancien jeton ?",
       "ForgetYes": "Oublier",
-      "ForgetText": "La copie du token « {name} » sera effacée : « Revenir au token piège » ne sera plus possible. Le piège en zone, s’il est encore là, ne change pas.",
-      "ForgetPending": "Son remplacement, ou son retour, n’était pas terminé. Il sera terminé d’abord, pour qu’un piège fonctionne : le token s’il est encore là, sinon le piège en zone ; si aucun des deux n’est là, le token est remis.",
+      "ForgetText": "La copie du jeton « {name} » sera effacée : « Revenir au jeton piège » ne sera plus possible. Le piège en zone, s’il est encore là, ne change pas.",
+      "ForgetPending": "Son remplacement, ou son retour, n’était pas terminé. Il sera terminé d’abord, pour qu’un piège fonctionne : le jeton s’il est encore là, sinon le piège en zone ; si aucun des deux n’est là, le jeton est remis.",
       "ForgetOff": "Cette copie est illisible, et son piège en zone est éteint : l’oublier ne laisserait aucun piège qui fonctionne. Activez d’abord ce piège en zone, dans les réglages de sa région.",
-      "ForgetNothing": "Attention : il ne restera aucun piège. Le piège en zone fait à partir du token « {name} » n’existe plus, et le token ne peut pas être remis. Sa copie sera effacée pour de bon.",
-      "Unreadable": "La copie est illisible. Si l’ancien token est encore sur la scène, il y reste tel quel.",
-      "ForgottenLost": "{user} a oublié la copie du token piège « {name} » (scène « {scene} »). Il n’y avait plus de piège à remettre. {reason}",
-      "ForgetDone": "La copie du token « {name} » est effacée.",
-      "DeleteKeepsCopy": "La copie du token « {name} », que ce piège avait remplacé, reste dans la scène. Un message privé vous permettra de remettre le token ou de l’oublier.",
-      "CopyKept": "Le piège en zone « {name} » (scène « {scene} ») a été supprimé. La copie du token qu’il avait remplacé est toujours gardée.",
-      "Repaired": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement. Le token piège a été remis et fonctionne.",
-      "RepairedPartly": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement. Le token piège fonctionne, mais une partie du piège en zone n’a pas pu être retirée : un nouvel essai aura lieu au prochain chargement du monde.",
-      "RepairedZone": "Le changement du piège « {name} » (scène « {scene} ») a été coupé par un rechargement. Son token ne peut pas être remis : son acteur ou son niveau a été supprimé, ou un élément de son piège sert maintenant à autre chose. Le piège en zone prend sa place et fonctionne.",
-      "NotRepaired": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement et le token piège n’a pas pu être remis. Vérifiez ce piège ; un nouvel essai aura lieu au prochain chargement du monde.",
+      "ForgetNothing": "Attention : il ne restera aucun piège. Le piège en zone fait à partir du jeton « {name} » n’existe plus, et le jeton ne peut pas être remis. Sa copie sera effacée pour de bon.",
+      "Unreadable": "La copie est illisible. Si l’ancien jeton est encore sur la scène, il y reste tel quel.",
+      "ForgottenLost": "{user} a oublié la copie du jeton piège « {name} » (scène « {scene} »). Il n’y avait plus de piège à remettre. {reason}",
+      "ForgetDone": "La copie du jeton « {name} » est effacée.",
+      "DeleteKeepsCopy": "La copie du jeton « {name} », que ce piège avait remplacé, reste dans la scène. Un message privé vous permettra de remettre le jeton ou de l’oublier.",
+      "CopyKept": "Le piège en zone « {name} » (scène « {scene} ») a été supprimé. La copie du jeton qu’il avait remplacé est toujours gardée.",
+      "Repaired": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement. Le jeton piège a été remis et fonctionne.",
+      "RepairedPartly": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement. Le jeton piège fonctionne, mais une partie du piège en zone n’a pas pu être retirée : un nouvel essai aura lieu au prochain chargement du monde.",
+      "RepairedZone": "Le changement du piège « {name} » (scène « {scene} ») a été coupé par un rechargement. Son jeton ne peut pas être remis : son acteur ou son niveau a été supprimé, ou un élément de son piège sert maintenant à autre chose. Le piège en zone prend sa place et fonctionne.",
+      "NotRepaired": "Le changement du piège « {name} » (scène « {scene} ») a été interrompu par un rechargement et le jeton piège n’a pas pu être remis. Vérifiez ce piège ; un nouvel essai aura lieu au prochain chargement du monde.",
       "RepairedMany": "{count} changements de pièges ont été interrompus par un rechargement.",
       "Ended": {
-        "Repaired": "« {name} » (scène « {scene} ») : le token piège est revenu et fonctionne.",
-        "RepairedPartly": "« {name} » (scène « {scene} ») : le token piège fonctionne ; le reste du piège en zone sera retiré au prochain chargement du monde.",
-        "RepairedZone": "« {name} » (scène « {scene} ») : le token ne peut pas être remis, le piège en zone prend sa place et fonctionne.",
-        "NotRepaired": "« {name} » (scène « {scene} ») : le token n’a pas pu être remis. Vérifiez ce piège ; un nouvel essai aura lieu au prochain chargement du monde."
+        "Repaired": "« {name} » (scène « {scene} ») : le jeton piège est revenu et fonctionne.",
+        "RepairedPartly": "« {name} » (scène « {scene} ») : le jeton piège fonctionne ; le reste du piège en zone sera retiré au prochain chargement du monde.",
+        "RepairedZone": "« {name} » (scène « {scene} ») : le jeton ne peut pas être remis, le piège en zone prend sa place et fonctionne.",
+        "NotRepaired": "« {name} » (scène « {scene} ») : le jeton n’a pas pu être remis. Vérifiez ce piège ; un nouvel essai aura lieu au prochain chargement du monde."
       }
     },
     "TrapToToken": {
@@ -1378,7 +1378,7 @@
       "Click": "Ce piège se déclenche d’un clic (levier, bouton). Un jeton de piège se déclenche seulement à l’entrée d’une créature : ce réglage serait perdu.",
       "NoTrap": "Aucun piège n’est choisi dans ses réglages : le jeton n’aurait pas d’acteur.",
       "ActorGone": "L’acteur de ce piège n’existe plus. Choisir un autre piège dans ses réglages, puis recommencer.",
-      "OldCopy": "La copie de son ancien token est encore gardée. Revenir à ce token ou l’oublier d’abord, dans le menu du piège.",
+      "OldCopy": "La copie de son ancien jeton est encore gardée. Revenir à ce jeton ou l’oublier d’abord, dans le menu du piège.",
       "Label": "Convertir « {name} » en jeton de piège",
       "DidCopy": "copie du piège en zone",
       "DidZone": "piège en zone remis",
@@ -1482,11 +1482,11 @@
       "Disarm": "Désamorçage…"
     },
     "MechanismZone": {
-      "Hint": "Un levier, un bouton ou une dalle : au clic (à portée) ou quand un token y entre, le MJ actif fait ses actions — ouvrir ou verrouiller une porte, allumer une lumière, montrer une tuile, jouer un son, déclencher un piège, lancer une macro. À bascule, chaque fois inverse la précédente.",
+      "Hint": "Un levier, un bouton ou une dalle : au clic (à portée) ou quand un jeton y entre, le MJ actif fait ses actions — ouvrir ou verrouiller une porte, allumer une lumière, montrer une tuile, jouer un son, déclencher un piège, lancer une macro. À bascule, chaque fois inverse la précédente.",
       "Sheet": "DAS · Mécanisme (actions)",
       "Activation": {
         "click": "Au clic",
-        "enter": "Quand un token y entre",
+        "enter": "Quand un jeton y entre",
         "both": "Les deux"
       },
       "Mode": {
@@ -1497,7 +1497,7 @@
       "FIELDS": {
         "activation": {
           "label": "Déclenchement",
-          "hint": "Au clic : un levier, un bouton (curseur main, à portée). Quand un token y entre : une dalle de pression. Les deux : une dalle qu'on peut aussi enfoncer à la main."
+          "hint": "Au clic : un levier, un bouton (curseur main, à portée). Quand un jeton y entre : une dalle de pression. Les deux : une dalle qu'on peut aussi enfoncer à la main."
         },
         "minSize": {
           "label": "Taille minimale",
@@ -1545,7 +1545,7 @@
         "Door": "Porte",
         "Light": "Lumière",
         "MacroHint": "Glissez une macro sur le champ, ou collez son UUID.",
-        "NoTrap": "Aucun piège ici : cliquez la région d'un « DAS · Piège » ou un token piège.",
+        "NoTrap": "Aucun piège ici : cliquez la région d'un « DAS · Piège » ou un jeton piège.",
         "Type": {
           "door": "Porte",
           "light": "Lumière",
@@ -1609,7 +1609,7 @@
         "CoinsOut": "pièces retirées à {who}",
         "Purse": "bourse de {who} réécrite",
         "Created": "acteur créé : {what}",
-        "Placed": "token posé : {what}",
+        "Placed": "jeton posé : {what}",
         "Belongings": "affaires de {who} tombées au sol"
       }
     },
@@ -1627,9 +1627,9 @@
       "Settings": {
         "ShareWith": {
           "Name": "Partage : qui reçoit une part",
-          "Hint": "Les personnages joueurs du groupe principal de dnd5e. Sans groupe principal : les personnages de joueurs qui ont un token sur la scène.",
+          "Hint": "Les personnages joueurs du groupe principal de dnd5e. Sans groupe principal : les personnages de joueurs qui ont un jeton sur la scène.",
           "Party": "Tout le groupe, absents compris",
-          "Scene": "Seulement les personnages qui ont un token sur la scène"
+          "Scene": "Seulement les personnages qui ont un jeton sur la scène"
         },
         "ShareRemainder": {
           "Name": "Partage : les pièces qui ne se divisent pas",
@@ -1668,7 +1668,7 @@
       "Settings": {
         "Mode": {
           "Name": "Donner un objet ou des pièces",
-          "Hint": "Glisser un objet, ou des pièces de la fiche, sur le token d'un autre personnage. Les deux personnages doivent être à portée l'un de l'autre.",
+          "Hint": "Glisser un objet, ou des pièces de la fiche, sur le jeton d'un autre personnage. Les deux personnages doivent être à portée l'un de l'autre.",
           "Direct": "Remis tout de suite",
           "Ask": "Le receveur doit accepter (le MJ répond pour un joueur absent)",
           "Off": "Désactivé"
@@ -1778,7 +1778,7 @@
         },
         "Toolbar": {
           "Name": "Bouton XP dans la barre d'outils",
-          "Hint": "Le bouton trophée de la barre des tokens (MJ). Les autres raccourcis restent : fiche de Groupe, clic droit sur un personnage, macro."
+          "Hint": "Le bouton trophée de la barre des jetons (MJ). Les autres raccourcis restent : fiche de Groupe, clic droit sur un personnage, macro."
         }
       },
       "GMOnly": "Seul le MJ peut donner de l'XP."
@@ -1998,7 +1998,7 @@
         "zone": "zone de piège",
         "container": "coffre piégé",
         "door": "porte piégée",
-        "token": "token piège",
+        "token": "jeton piège",
         "prototype": "acteur piège"
       },
       "Field": {
@@ -2054,8 +2054,8 @@
         "zone": "Zone de piège",
         "container": "Coffre piégé",
         "door": "Porte piégée",
-        "token": "Token piège",
-        "prototype": "Acteur piège (token prototype)"
+        "token": "Jeton piège",
+        "prototype": "Acteur piège (jeton prototype)"
       },
       "View": {
         "simple": "Réglages de base",
@@ -2180,15 +2180,15 @@
       "Element": {
         "Region": "Région",
         "Tile": "Tuile",
-        "Token": "Token",
+        "Token": "Jeton",
         "Missing": "Introuvable sur cette scène (supprimé ?)",
         "OneCell": "1 case",
         "Cells": "{w} × {h} cases",
         "ThisZone": "Cette zone elle-même",
         "TheContainer": "L'ouverture du contenant {name}",
         "TheDoor": "L'ouverture de la porte",
-        "TokenCells": "Les cases du token",
-        "TheToken": "Le token lui-même",
+        "TokenCells": "Les cases du jeton",
+        "TheToken": "Le jeton lui-même",
         "NoOrigin": "L'endroit du déclenchement",
         "Opener": "La créature qui ouvre",
         "Id": "Identifiant (à copier)",
@@ -2240,8 +2240,8 @@
       "Note": {
         "container": "Les réglages propres du contenant (contenu, serrure, image) restent dans sa fenêtre.",
         "door": "La porte elle-même (mur, serrure) reste dans la fenêtre du mur.",
-        "token": "Réglages du piège de ce token. En présence d'autres pièges du même type, « Enregistrer » demande lesquels changer.",
-        "prototype": "Un modèle : chaque nouveau token de cet acteur commence avec ce piège."
+        "token": "Réglages du piège de ce jeton. En présence d'autres pièges du même type, « Enregistrer » demande lesquels changer.",
+        "prototype": "Un modèle : chaque nouveau jeton de cet acteur commence avec ce piège."
       },
       "Open": "Piège…",
       "Box": {
@@ -2329,17 +2329,17 @@
     "FreeMode": {
       "NoCharacter": "Aucun personnage ne vous est attribué : demandez au MJ de vous en attribuer un.",
       "SceneField": "Mode libre (Loot & Trade)",
-      "SceneHint": "Un joueur ouvre les tas, conteneurs et marchands de cette scène d'un clic, sans distance ni token ; ce qu'il prend va à son personnage attribué.",
+      "SceneHint": "Un joueur ouvre les tas, conteneurs et marchands de cette scène d'un clic, sans distance ni jeton ; ce qu'il prend va à son personnage attribué.",
       "SceneDefault": "Réglage du monde ({choice})",
       "TrapTitle": "Piège en mode libre",
-      "TrapText": "Ouverture de {container} par {name} : il y a un piège. {name} n'a pas de token sur cette scène, le piège ne s'est pas déclenché. Le joueur attend votre choix pour ouvrir.",
+      "TrapText": "Ouverture de {container} par {name} : il y a un piège. {name} n'a pas de jeton sur cette scène, le piège ne s'est pas déclenché. Le joueur attend votre choix pour ouvrir.",
       "TrapFire": "Déclencher le piège",
       "TrapHold": "Ne pas le déclencher",
-      "TrapFireNote": "Déclencher le piège : ce personnage n'a pas de token, il n'est pas visé. Le piège touche les créatures de sa zone, ou celles autour du conteneur, selon son réglage ; s'il ne touche que la créature qui ouvre, cliquez ensuite la créature touchée. Reportez vous-même les dégâts sur la fiche du personnage.",
+      "TrapFireNote": "Déclencher le piège : ce personnage n'a pas de jeton, il n'est pas visé. Le piège touche les créatures de sa zone, ou celles autour du conteneur, selon son réglage ; s'il ne touche que la créature qui ouvre, cliquez ensuite la créature touchée. Reportez vous-même les dégâts sur la fiche du personnage.",
       "TrapWait": "Ce conteneur a un piège : le MJ décide de la suite.",
       "TrapPending": "Le MJ décide du piège de ce conteneur : attendez sa réponse.",
       "DepositOther": "En mode libre, seul votre personnage attribué dépose : glissez depuis sa fiche.",
-      "TrapTextPick": "{name} n'a pas réussi à crocheter la serrure de {container}, qui a un piège. {name} n'a pas de token sur cette scène, le piège ne s'est pas déclenché."
+      "TrapTextPick": "{name} n'a pas réussi à crocheter la serrure de {container}, qui a un piège. {name} n'a pas de jeton sur cette scène, le piège ne s'est pas déclenché."
     },
     "TrapGesture": {
       "Title": "Créer un piège",
@@ -2423,13 +2423,13 @@
       }
     },
     "TrapToken": {
-      "KeyToken": "token du piège",
+      "KeyToken": "jeton du piège",
       "RegionsTip": "Déclencheur et zone d’effet sur la scène, à déplacer ou à redessiner.",
       "Show": "Montrer aux joueurs",
       "Hide": "Cacher aux joueurs",
       "Lock": "Verrouiller sur place",
       "Unlock": "Déverrouiller (pour le déplacer)",
-      "NoRight": "Vous ne pouvez pas créer de tokens : le piège ne peut pas être posé.",
+      "NoRight": "Vous ne pouvez pas créer de jetons : le piège ne peut pas être posé.",
       "NoActor": "Acteur du piège introuvable : aucun piège posé.",
       "Placed": "Piège posé : {name}, caché aux joueurs. Ses options sont dans son menu (clic droit).",
       "DrawTrigger": "Déclencheur du piège : tracer la zone sur la scène (autres formes dans la barre de gauche).",
@@ -2445,7 +2445,7 @@
         "AskAgain": "{name} : voici les zones de l’acteur. « Valider » retire toutes les zones actuelles du piège et met celles-ci à la place.",
         "NoDirection": "Tourner n’y changerait rien : elles sont les mêmes dans tous les sens.",
         "Turn": "Tourner",
-        "TurnTip": "Un quart de tour des zones autour du token",
+        "TurnTip": "Un quart de tour des zones autour du jeton",
         "Place": "Valider",
         "Cancel": "Annuler"
       },
@@ -2467,7 +2467,7 @@
         "ReasonShape": "La forme d’une des zones ne peut pas être gardée dans l’acteur.",
         "ReasonLater": "Les zones de cet acteur viennent d’une version plus récente du module. Mettre le module à jour pour les modifier.",
         "Take": "Reprendre les zones de l’acteur",
-        "TakeHint": "Montre d’abord les zones de l’acteur sur la scène. « Valider » retire ensuite les zones actuelles de ce piège, même celle que l’acteur n’a pas, et met les siennes à la place. Une zone utilisée par autre chose reste sur la scène. Pour revenir en arrière : Ctrl+Z avec les commandes de token.",
+        "TakeHint": "Montre d’abord les zones de l’acteur sur la scène. « Valider » retire ensuite les zones actuelles de ce piège, même celle que l’acteur n’a pas, et met les siennes à la place. Une zone utilisée par autre chose reste sur la scène. Pour revenir en arrière : Ctrl+Z avec les commandes de jeton.",
         "TakeNone": "L’acteur n’a pas de zone à reprendre.",
         "TakeSame": "Ce piège a déjà les zones de l’acteur.",
         "TakeGrid": "Les zones de l’acteur sont impossibles sur la grille de cette scène.",
@@ -2481,12 +2481,12 @@
       "Destroy": "Détruire le piège",
       "Players": "Vue des joueurs",
       "NoImage": "Aucune image pour les joueurs",
-      "NoImageHint": "Pour un piège sans objet visible (un glyphe, une serrure empoisonnée) : une fois repéré, les joueurs ne voient que les cases à éviter. Le token reste visible pour le MJ, avec une image barrée dans un coin.",
+      "NoImageHint": "Pour un piège sans objet visible (un glyphe, une serrure empoisonnée) : une fois repéré, les joueurs ne voient que les cases à éviter. Le jeton reste visible pour le MJ, avec une image barrée dans un coin.",
       "Destructible": {
         "Legend": "Destruction",
         "Label": "Destructible",
         "Hint": "Une fois repéré, le piège peut être attaqué et subit les dégâts de zone. À 0 point de vie, il est détruit et ne se déclenche plus. Pour un piège qui explose à sa destruction : « Déclencher le piège », dans son menu.",
-        "Linked": "{name} : ce token est lié à son acteur, les dégâts ne détruiront donc pas le piège. Dissociez-le de son acteur dans la configuration du token.",
+        "Linked": "{name} : ce jeton est lié à son acteur, les dégâts ne détruiront donc pas le piège. Dissociez-le de son acteur dans la configuration du jeton.",
         "Ac": "Classe d'armure",
         "Hp": "Points de vie",
         "Di": "Immunités aux dégâts",
@@ -2513,7 +2513,7 @@
       "When": {
         "Legend": "Se déclenche",
         "cells": "sur ses cases",
-        "cellsHint": "Un pas sur les cases du token.",
+        "cellsHint": "Un pas sur les cases du jeton.",
         "zone": "dans la zone dessinée",
         "zoneHint": "Un pas dans la zone dessinée sur la scène."
       },
@@ -2522,11 +2522,11 @@
         "opener": "celui qui le déclenche",
         "openerHint": "Une seule créature, où que soit le piège.",
         "cells": "ceux qui sont sur ses cases",
-        "cellsHint": "Toutes les créatures sur les cases du token.",
+        "cellsHint": "Toutes les créatures sur les cases du jeton.",
         "zone": "ceux qui sont dans la zone dessinée",
         "zoneHint": "Toutes les créatures dans la zone dessinée sur la scène.",
         "attack": "ceux qui sont dans la zone de son attaque",
-        "attackHint": "La zone donnée par la fiche du piège, à partir du token."
+        "attackHint": "La zone donnée par la fiche du piège, à partir du jeton."
       },
       "Zone": {
         "Draw": "Dessiner la région",
@@ -2731,8 +2731,8 @@
         "Save": "Enregistrer",
         "Later": "Les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
         "PlacedNone": "Aucun piège de ce type n'est posé : ceux que vous poserez auront ces réglages.",
-        "PlacedOne": "Un piège de ce type est déjà posé : ses jets, ses dégâts et le nom de son attaque suivront, sauf s'il a été changé à part. Le nom de son token, son image, ses zones et ses DD pour le repérer et le désamorcer ne changent pas.",
-        "PlacedMany": "{n} pièges de ce type sont déjà posés : leurs jets, leurs dégâts et le nom de leur attaque suivront, sauf ceux changés à part. Le nom de leur token, leur image, leurs zones et leurs DD pour les repérer et les désamorcer ne changent pas.",
+        "PlacedOne": "Un piège de ce type est déjà posé : ses jets, ses dégâts et le nom de son attaque suivront, sauf s'il a été changé à part. Le nom de son jeton, son image, ses zones et ses DD pour le repérer et le désamorcer ne changent pas.",
+        "PlacedMany": "{n} pièges de ce type sont déjà posés : leurs jets, leurs dégâts et le nom de leur attaque suivront, sauf ceux changés à part. Le nom de leur jeton, leur image, leurs zones et leurs DD pour les repérer et les désamorcer ne changent pas.",
         "Same": "Rien n'a été changé : « {name} » reste comme il était.",
         "Done": "« {name} » est modifié.",
         "Failed": "Le piège n'a pas été modifié. Vos choix sont toujours là : réessayez, ou regardez la console (F12).",
@@ -2773,7 +2773,7 @@
         "ChooseWhat": "Choisir une image ou une vidéo : {what}",
         "Remove": "Retirer",
         "RemoveWhat": "Retirer l'image : {what}",
-        "Hint": "L'image est montrée entière, à la taille du token : pour un piège en longueur, choisissez une image allongée. Une vidéo (.webm, .mp4) tourne en boucle, sans le son.",
+        "Hint": "L'image est montrée entière, à la taille du jeton : pour un piège en longueur, choisissez une image allongée. Une vidéo (.webm, .mp4) tourne en boucle, sans le son.",
         "Still": "Une fiche n'affiche pas de vidéo : celle du piège garde une image fixe.",
         "Own": "Par défaut, {states}",
         "DefaultOnly": "Celle par défaut"
@@ -2786,7 +2786,7 @@
       "Unmark": "Retirer la marque de piège (DAS)",
       "Marked": "« {name} » porte la marque de piège : un glisser du MJ sur la scène pose un piège.",
       "Unmarked": "« {name} » ne porte plus la marque de piège : un glisser sur la scène pose du butin au sol.",
-      "UnmarkedActor": "« {name} » ne porte plus la marque de piège : un glisser sur la scène pose un token de créature."
+      "UnmarkedActor": "« {name} » ne porte plus la marque de piège : un glisser sur la scène pose un jeton de créature."
     },
     "TrapTool": {
       "TitleHazard": "Créer un danger (DAS)",
@@ -2796,8 +2796,8 @@
       "Trap": "Piège"
     },
     "TrapOnto": {
-      "container": "Le conteneur « {name} » se trouve ici. Piégé, il porte lui-même son piège, sans token sur la scène : le piège part à l'ouverture.",
-      "door": "Une porte se trouve ici. Piégée, elle porte elle-même son piège, sans token sur la scène : le piège part à l'ouverture.",
+      "container": "Le conteneur « {name} » se trouve ici. Piégé, il porte lui-même son piège, sans jeton sur la scène : le piège part à l'ouverture.",
+      "door": "Une porte se trouve ici. Piégée, elle porte elle-même son piège, sans jeton sur la scène : le piège part à l'ouverture.",
       "containerTrapped": "Le conteneur « {name} » se trouve ici. Il porte déjà un piège et n'a de place que pour un seul.",
       "doorTrapped": "Une porte se trouve ici. Elle porte déjà un piège et n'a de place que pour un seul.",
       "NoZones": "Sur cet objet, les zones de l’acteur ne sont pas posées : seuls ses autres réglages sont repris.",
