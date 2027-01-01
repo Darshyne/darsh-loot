@@ -2551,6 +2551,7 @@
         "strike": "Ce qu'il fait",
         "trigger": "Ce qui le déclenche",
         "hits": "Qui il touche",
+        "spot": "Le repérer, le désamorcer",
         "check": "Vérifier et créer"
       },
       "Steps": "Étapes",
@@ -2558,6 +2559,9 @@
       "Previous": "Précédent",
       "Next": "Suivant",
       "Create": "Créer le piège",
+      "CreatePlace": "Créer et poser sur la scène",
+      "PickSquare": "Cliquez la case où poser le piège (clic droit ou Échap : plus tard, il est déjà créé).",
+      "NoScene": "Affichez d'abord une scène pour y poser le piège.",
       "NeedName": "Donnez un nom au piège.",
       "Look": {
         "Ask": "Quel nom et quelle image lui donner ?",
@@ -2590,7 +2594,7 @@
       },
       "Hits": {
         "Ask": "Qui est touché quand il se déclenche ?",
-        "Lead": "La zone orange. Le carré entouré est le piège lui-même."
+        "Lead": "Une seule créature, ou toutes celles d'une zone, dessinée en orange. Le carré entouré est le piège lui-même."
       },
       "Shape": {
         "single": "Ses propres cases",
@@ -2599,8 +2603,29 @@
         "Still": "Cette forme est la même dans tous les sens.",
         "Turns": "Un quart de tour.",
         "TurnsAround": "Fait le tour du piège, case par case.",
-        "Squares": "cases",
-        "Other": "Une autre forme ? Posez le piège, dessinez la zone depuis sa fenêtre, puis « Enregistrer ces zones dans l’acteur »."
+        "Other": "Une autre forme ? Posez le piège, dessinez la zone depuis sa fenêtre, puis « Enregistrer ces zones dans l’acteur ». Sur une scène sans cases carrées, certaines formes ne peuvent pas être posées : un message vous le dira."
+      },
+      "Spot": {
+        "Ask": "Peut-on le repérer, le désamorcer ?",
+        "Lead": "Ces réglages marchent déjà tels quels : vous pouvez passer.",
+        "Look": "Au départ",
+        "Hidden": "Caché",
+        "HiddenHint": "Les joueurs ne le voient pas.",
+        "VisibleHint": "Les joueurs voient son image.",
+        "SpotHint": "Valeur passive en passant à côté, ou une fouille.",
+        "Tools": "Outils de voleur",
+        "DisarmHint": "Vide : le désamorçage réussit toujours.",
+        "After": "Une fois déclenché",
+        "never": "Ne sert qu'une fois",
+        "neverHint": "Il reste déclenché.",
+        "gm": "Vous le réarmez",
+        "gmHint": "D'un clic droit, quand vous voulez.",
+        "time": "Se réarme seul",
+        "timeHint": "Après un délai.",
+        "Minutes": "minutes, au calendrier de la partie",
+        "BadSpotDc": "Le DD pour le repérer va de 1 à 40.",
+        "BadDisarmDc": "Le DD pour le désamorcer va de 1 à 40.",
+        "BadDelay": "Indiquez un délai d'au moins 1 minute."
       },
       "Check": {
         "Ask": "Tout est prêt",
@@ -2615,7 +2640,9 @@
         "SkillDc": "{skill}, DD {dc}",
         "ToolsDc": "Outils de voleur, DD {dc}",
         "DisarmSure": "Réussit toujours",
-        "Later": "Ses DD, son réarmement, une zone d'une autre forme et les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
+        "After": "Ensuite",
+        "AfterTime": "Se réarme après {n} min",
+        "Later": "Une zone d'une autre forme et les réglages plus rares (agir à chaque round, être détruit, piège magique, taille et hauteur) se changent dans la fenêtre du piège, une fois posé.",
         "Folder": "Il sera rangé dans le dossier « {folder} » de l'onglet Acteurs."
       },
       "Panel": {

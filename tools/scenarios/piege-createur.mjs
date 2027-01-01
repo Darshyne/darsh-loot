@@ -17,7 +17,7 @@ const LOCAL = `
   const type = async (sel, value) => { const i = el(sel); i.value = value; i.dispatchEvent(new Event("input", { bubbles: true })); await wait(300); };
   const press = async sel => { el(sel).click(); await wait(400); };
   const next = () => press('button[type="submit"]');
-  const last = async () => { while ( TrapCreator.instance.at !== "check" ) await next(); };
+  const last = async () => { for ( let k = 0; (k < 9) && (TrapCreator.instance.at !== "check"); k++ ) await next(); if ( TrapCreator.instance.at !== "check" ) throw new Error("stuck on the screen " + TrapCreator.instance.at); };
   const state = () => ({ at: TrapCreator.instance?.at, blocked: el('button[type="submit"]')?.disabled, why: el(".dlo-creator-footer p")?.textContent.trim(), say: el(".dlo-creator-say")?.textContent.replace(/\\s+/g, " ").trim() });`;
 
 export default {
@@ -82,7 +82,7 @@ export default {
       "what it does: a wrong DC closes what follows, and says why");
     ctx.expect(strike?.good.say.includes("15") && strike.good.say.includes("2d6") && strike.attack.blocked && strike.attack.field && !strike.attack.dc && strike.back.dc === "15",
       "the sentence follows; each kind shows its own fields and keeps what was typed");
-    ctx.expect(strike?.check.at === "check" && strike.check.rows.length === 6 && !strike.check.unsure && strike.good.focus === "condition", "the last screen: the whole trap, nothing left unsure; a condition chosen kept the focus");
+    ctx.expect(strike?.check.at === "check" && strike.check.rows.length === 7 && !strike.check.unsure && strike.good.focus === "condition", "the last screen: the whole trap, nothing left unsure; a condition chosen kept the focus");
 
     // 3. Given up.
     const leave = await gm(`

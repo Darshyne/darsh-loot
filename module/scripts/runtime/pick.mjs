@@ -138,11 +138,12 @@ export function pickOnMap(types, app=null) {
 /**
  * Lot 5b (TRP-46): waits for a click on a square of the viewed scene and gives its canvas point, or null (right click, Escape).
  * @param {string} prompt   lang key (after `DLO.`) of the notification
+ * @param {{ stay?: boolean }} [options]   `stay`: the notification and a crosshair stay as long as the choice
  * @returns {Promise<{x: number, y: number}|null>}
  */
-export function pickPoint(prompt) {
+export function pickPoint(prompt, options) {
   if ( !canvas.ready ) return Promise.resolve(null);
-  return awaitMapClick(prompt, null, point => ({ x: Math.round(point.x), y: Math.round(point.y) }));
+  return awaitMapClick(prompt, null, point => ({ x: Math.round(point.x), y: Math.round(point.y) }), options);
 }
 
 /**

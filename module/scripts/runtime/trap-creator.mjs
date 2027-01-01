@@ -9,10 +9,12 @@
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
 import { route } from "./router.mjs";
-import { trapWithZones } from "../core/trap-creator-zones.mjs";
+import { chosenTrap } from "../core/trap-creator.mjs";
 import { createSimpleTrap } from "../adapter/simple-trap.mjs";
 import { TrapCreator } from "../apps/trap-creator.mjs";
 import { folderName } from "../apps/trap-creator-context.mjs";
+import { pickPoint } from "./pick.mjs";
+import { placeTrapActor } from "./trap-drop.mjs";
 
 const TYPE = "das-trap";
 
@@ -20,14 +22,28 @@ const TYPE = "das-trap";
 const actorFolder = id => (game.folders.get(id)?.type === "Actor") ? id : null;
 
 /** The trap as chosen, in its folder. */
-async function makeTrap({ name, img, folder, values, zones, trap }) {
+async function makeTrap(state) {
+  const { name, img, folder, values } = state;
   // The folder may have gone while the window was open.
-  const actor = await createSimpleTrap(values, name.trim(), { trap: trapWithZones(trap, zones), img, folder: actorFolder(folder) });
+  const actor = await createSimpleTrap(values, name.trim(), { trap: chosenTrap(state), img, folder: actorFolder(folder) });
   if ( !actor ) throw new Error("the creation was refused");
   log.info(`trap creator: ${actor.uuid} made`);
-  ui.notifications.info(loc("TrapCreator.Done", { name: foundry.utils.escapeHTML(actor.name), folder: foundry.utils.escapeHTML(actor.folder?.name ?? folderName(null)) }));
   return actor;
 }
+
+/** Where the trap is, for a GM who did not place it. */
+const tellDone = actor => ui.notifications.info(loc("TrapCreator.Done", { name: foundry.utils.escapeHTML(actor.name), folder: foundry.utils.escapeHTML(actor.folder?.name ?? folderName(null)) }));
+
+/** Why no trap can be placed from here, or an empty text. */
+const noScene = () => ((!canvas?.ready || !canvas.scene) ? loc("TrapCreator.NoScene") : game.user.can("TOKEN_CREATE") ? "" : loc("TrapToken.NoRight"));
+
+/** The window is closed: the GM is told, or clicks a square — then all goes as at a drop (a chest or a door there, the zones shown first). */
+async function afterCreate(actor, place) {
+  const point = (place && !noScene()) ? await pickPoint("TrapCreator.PickSquare", { stay: true }) : null;
+  const placed = point ? await placeTrapActor(actor.uuid, point) : null;
+  if ( !placed ) tellDone(actor);   // given up: it is made all the same
+}
+const whenMade = (actor, place) => afterCreate(actor, place).catch(err => log.error("trap creator: the trap was not placed:", err));
 
 /**
  * Opens the window, or brings forward the one already open.
@@ -35,7 +51,7 @@ async function makeTrap({ name, img, folder, values, zones, trap }) {
  * @returns {TrapCreator|null}  null for a player
  */
 export function openTrapCreator({ name, folder }={}) {
-  return game.user.isGM ? TrapCreator.show({ make: makeTrap, given: { name, folder: actorFolder(folder) } }) : null;
+  return game.user.isGM ? TrapCreator.show({ make: makeTrap, done: whenMade, noScene, given: { name, folder: actorFolder(folder) } }) : null;
 }
 
 /** Is this the dialog that makes an actor of any type in this world? Not a compendium's, nor one narrowed to some types. */
@@ -78,4 +94,6 @@ export function addTrapLine(app, element) {
 
 export function registerTrapCreator() {
   route("renderCreateDocumentDialog", `${MODULE_ID}: the line « Trap » of « Create Actor »`, addTrapLine);
+  // « Create and place » is offered, or not, for the scene now displayed.
+  route("canvasReady", "« Create a trap »: the scene to place it on", () => { if ( TrapCreator.instance?.rendered ) TrapCreator.instance.render({ parts: ["footer"] }); });
 }

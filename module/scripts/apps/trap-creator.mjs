@@ -1,6 +1,6 @@
 /**
  * TRP-207, TRP-208: « Create a trap », step by step — one question per screen, the trap as it will be always on the right. The window holds
- * a plain draft (core/trap-creator.mjs) and writes nothing: « Create » hands it to `make` (runtime/trap-creator.mjs). Closed before that,
+ * a plain draft (core/trap-creator.mjs) and writes nothing: « Create » hands it to `make` (runtime/trap-creator.mjs), and `done` tells the GM or has it placed once the window is closed. Closed before that,
  * it leaves nothing, and asks first when something was chosen.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
@@ -13,17 +13,19 @@ const TEMPLATES = `modules/${MODULE_ID}/templates/trap-creator`;
 /** What follows each keystroke: everything but the screen being typed in. */
 const AROUND = ["steps", "side", "footer"];
 /** Changing these changes what the screen itself shows. */
-const REDRAWS = new Set(["kind", "img", "condition", "trigger", "triggerLength", "triggerTurn", "hits", "hitsLength", "hitsTurn"]);
+const REDRAWS = new Set(["kind", "img", "condition", "trigger", "triggerLength", "triggerTurn", "hits", "hitsLength", "hitsTurn", "hidden", "rearm"]);
 
 export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   /**
    * @param {object} options
    * @param {(state: object) => Promise<Actor>} options.make
+   * @param {(actor: Actor, place: boolean) => void} options.done   `place`: « Create and place on the scene »
+   * @param {() => string} options.noScene   why nothing can be placed now, or an empty text
    * @param {{ name?: string, folder?: string|null }} [options.given]
    */
-  constructor({ make, given={}, ...options }) {
+  constructor({ make, done, noScene, given={}, ...options }) {
     super(options);
-    this.make = make;
+    Object.assign(this, { make, done, noScene });
     this.draft = startCreator({ img: TRAP_IMG, ...given });
     this.at = CREATOR_STEPS[0];
     this.seen = 0;
@@ -38,7 +40,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     window: { icon: "fa-solid fa-burst", resizable: true },
     position: { width: 900, height: 640 },
     form: { handler: TrapCreator.#onSubmit, submitOnChange: false, closeOnSubmit: false },
-    actions: { goStep: TrapCreator.#onGoStep, choose: TrapCreator.#onChoose, chooseFile: TrapCreator.#onChooseFile, leave() { return this.close(); } }
+    actions: { goStep: TrapCreator.#onGoStep, choose: TrapCreator.#onChoose, chooseFile: TrapCreator.#onChooseFile, leave() { return this.close(); }, createAndPlace() { return this.#create(true); } }
   };
 
   static PARTS = {
@@ -52,7 +54,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
   static instance = null;
 
   /** Opens the window; the one already open comes forward as it is — what was chosen in it is never lost —, and says so. */
-  static show({ make, given }) {
+  static show(options) {
     const open = TrapCreator.instance;
     // Below NONE, it is closing or its first drawing failed: it is no longer there. Being drawn for the first time, it is.
     if ( open && (open.state >= ApplicationV2.RENDER_STATES.NONE) ) {
@@ -60,7 +62,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
       ui.notifications.warn(loc("TrapCreator.AlreadyOpen"));
       return open;
     }
-    const app = TrapCreator.instance = new TrapCreator({ make, given });
+    const app = TrapCreator.instance = new TrapCreator(options);
     app.render({ force: true }).catch(err => log.error("trap creator: the window was not drawn:", err));
     return app;
   }
@@ -114,14 +116,19 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( this.busy || stepProblem(this.at, this.draft, this.ids) ) return;
     const next = stepFrom(this.at, 1);
     if ( next ) return this.#go(next);
+    return this.#create(false);
+  }
+
+  /** Made, then the window leaves the scene free. A creation refused keeps it. */
+  async #create(place) {
+    if ( this.busy || (place && this.noScene()) ) return;
     const missing = firstProblem(this.draft, this.ids);
     if ( missing ) return this.#go(missing);
     this.busy = true;
     await this.render({ parts: ["footer"] });
-    let made = false;
+    let made = null;
     try {
-      await this.make(this.draft);
-      made = true;
+      made = await this.make(this.draft);
     } catch(err) {
       log.error("trap creator: the trap was not made:", err);
       ui.notifications.error(loc("TrapCreator.Failed"));
@@ -129,6 +136,7 @@ export class TrapCreator extends HandlebarsApplicationMixin(ApplicationV2) {
     if ( !made ) return this.render({ parts: ["footer"] });
     this.touched = false;
     await this.close();
+    this.done(made, place);
   }
 
   /** The cross, Escape and « Cancel »: asked first when something was chosen. */

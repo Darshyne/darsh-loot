@@ -2551,6 +2551,7 @@
         "strike": "What it does",
         "trigger": "What sets it off",
         "hits": "Whom it hits",
+        "spot": "Spot it, disarm it",
         "check": "Check and create"
       },
       "Steps": "Steps",
@@ -2558,6 +2559,9 @@
       "Previous": "Previous",
       "Next": "Next",
       "Create": "Create the trap",
+      "CreatePlace": "Create and place on the scene",
+      "PickSquare": "Click the square to place the trap on (right click or Escape: later, it is already created).",
+      "NoScene": "Display a scene first to place the trap on it.",
       "NeedName": "Give the trap a name.",
       "Look": {
         "Ask": "What is it called, and what does it look like?",
@@ -2590,7 +2594,7 @@
       },
       "Hits": {
         "Ask": "Who is hit when it goes off?",
-        "Lead": "The orange zone. The ringed square is the trap itself."
+        "Lead": "A single creature, or all those in a zone, drawn in orange. The ringed square is the trap itself."
       },
       "Shape": {
         "single": "Its own squares",
@@ -2599,8 +2603,29 @@
         "Still": "This shape is the same whichever way it faces.",
         "Turns": "A quarter turn.",
         "TurnsAround": "Goes around the trap, square by square.",
-        "Squares": "squares",
-        "Other": "Another shape? Place the trap, draw the zone from its window, then « Save these zones to the actor »."
+        "Other": "Another shape? Place the trap, draw the zone from its window, then « Save these zones to the actor ». On a scene without square spaces, some shapes cannot be placed: a message will tell you."
+      },
+      "Spot": {
+        "Ask": "Can it be spotted and disarmed?",
+        "Lead": "These settings already work as they are: you may move on.",
+        "Look": "To begin with",
+        "Hidden": "Hidden",
+        "HiddenHint": "The players do not see it.",
+        "VisibleHint": "The players see its image.",
+        "SpotHint": "Passive score when walking by, or a search.",
+        "Tools": "Thieves' tools",
+        "DisarmHint": "Empty: disarming it always succeeds.",
+        "After": "Once it has gone off",
+        "never": "Works only once",
+        "neverHint": "It stays sprung.",
+        "gm": "You rearm it",
+        "gmHint": "With a right click, whenever you like.",
+        "time": "Rearms by itself",
+        "timeHint": "After a delay.",
+        "Minutes": "minutes, on the game's calendar",
+        "BadSpotDc": "The DC to spot it goes from 1 to 40.",
+        "BadDisarmDc": "The DC to disarm it goes from 1 to 40.",
+        "BadDelay": "Give a delay of at least 1 minute."
       },
       "Check": {
         "Ask": "All set",
@@ -2615,7 +2640,9 @@
         "SkillDc": "{skill}, DC {dc}",
         "ToolsDc": "Thieves' tools, DC {dc}",
         "DisarmSure": "Always succeeds",
-        "Later": "Its DCs, its rearming, a zone of another shape and the rarer settings (acting each round, being destroyed, magical trap, size and height) are changed in the trap's own window, once placed.",
+        "After": "Afterwards",
+        "AfterTime": "Rearms after {n} min",
+        "Later": "A zone of another shape and the rarer settings (acting each round, being destroyed, magical trap, size and height) are changed in the trap's own window, once placed.",
         "Folder": "It will be filed in the folder \"{folder}\" of the Actors tab."
       },
       "Panel": {

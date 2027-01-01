@@ -89,7 +89,10 @@ describe("the line", () => {
 
 describe("the window", () => {
   const submit = window => TrapCreator.DEFAULT_OPTIONS.form.handler.call(window);
-  const show = (make, given={ name: "Pit" }) => TrapCreator.show({ make, given });
+  const done = vi.fn();
+  let blocked = "";
+  const show = (make, given={ name: "Pit" }) => TrapCreator.show({ make, done, noScene: () => blocked, given });
+  const place = window => TrapCreator.DEFAULT_OPTIONS.actions.createAndPlace.call(window);
 
   it("a folder that is not an actors' one, or is gone, is not taken", () => {
     expect(openTrapCreator({ folder: "j1" }).draft.folder).toBe(null);
@@ -108,7 +111,7 @@ describe("the window", () => {
   });
   it("nothing changed in it and the creation fails: it stays, and « Create » can be pressed again", async () => {
     let fails = true;
-    const make = vi.fn(async () => { if ( fails ) throw new Error("refused"); });
+    const make = vi.fn(async () => { if ( fails ) throw new Error("refused"); return "the actor"; });
     const window = show(make);
     for ( let k = 1; k < CREATOR_STEPS.length; k++ ) await submit(window);
     expect([window.at, window.touched, make.mock.calls.length]).toEqual(["check", false, 0]);
@@ -117,5 +120,16 @@ describe("the window", () => {
     fails = false;
     await submit(window);
     expect([make.mock.calls.length, window.rendered, TrapCreator.instance]).toEqual([2, false, null]);
+    expect(done.mock.calls).toEqual([["the actor", false]]);
+  });
+  it("« Create and place »: made once, closed, then placed; nothing is made without a scene", async () => {
+    done.mockClear();
+    const make = vi.fn(async () => "the actor"), window = show(make);
+    blocked = "no scene";
+    await place(window);
+    expect(make).not.toHaveBeenCalled();
+    blocked = "";
+    await Promise.all([place(window), place(window)]);
+    expect([make.mock.calls.length, window.rendered, done.mock.calls]).toEqual([1, false, [["the actor", true]]]);
   });
 });

@@ -1,4 +1,4 @@
-{{!-- TRP-208: one question per screen; `at` = { look | strike | trigger | hits | check: true } --}}
+{{!-- TRP-208: one question per screen; `at` = { look | strike | trigger | hits | spot | check: true } --}}
 <section class="dlo-creator-main">
   <h2>{{ask}}</h2>
   <p class="hint">{{lead}}</p>
@@ -68,7 +68,7 @@
   <div class="dlo-creator-cards dlo-five dlo-creator-shapes dlo-part-{{part}}" role="group" aria-label="{{../ask}}">
     {{#each cards}}
     <button type="button" id="{{../../id}}-{{../part}}-{{id}}" data-action="choose" data-field="{{../part}}" data-value="{{id}}" aria-pressed="{{on}}">
-      {{#if thumb}}<span class="dlo-creator-thumb" style="grid-template-columns:repeat({{thumb.cols}},{{size}}px);grid-auto-rows:{{size}}px" inert>{{#each thumb.cells}}<i class="{{this}}"></i>{{/each}}</span>
+      {{#if thumb}}<span class="dlo-creator-thumb{{#if fine}} dlo-fine{{/if}}" style="grid-template-columns:repeat({{thumb.cols}},{{size}}px);grid-auto-rows:{{size}}px" inert>{{#each thumb.cells}}<i class="{{this}}"></i>{{/each}}</span>
       {{else}}<span class="dlo-creator-thumb"><i class="fa-solid fa-person-falling-burst" inert></i></span>{{/if}}
       <b>{{label}}</b>
     </button>
@@ -82,17 +82,58 @@
     {{#if lengths}}
     <label for="{{../id}}-{{part}}-length">{{localize "DLO.TrapArea.Length.Label"}}</label>
     <select id="{{../id}}-{{part}}-length" name="{{part}}Length">{{selectOptions lengths selected=length}}</select>
-    <span class="hint">{{localize "DLO.TrapCreator.Shape.Squares"}}</span>
+    <span class="hint">{{unit}}</span>
     {{/if}}
     {{#if still}}<span class="hint">{{still}}</span>{{/if}}
   </div>
   <p class="hint">{{localize "DLO.TrapCreator.Shape.Other"}}</p>
   {{/with}}
 
+  {{#with spot}}
+  <div class="dlo-creator-cards dlo-two" role="group" aria-label="{{localize "DLO.TrapCreator.Spot.Look"}}">
+    {{#each looks}}
+    <button type="button" id="{{../../id}}-hidden-{{value}}" class="dlo-beside" data-action="choose" data-field="hidden" data-value="{{value}}" aria-pressed="{{on}}"><i class="{{icon}}" inert></i><b>{{label}}</b><small>{{hint}}</small></button>
+    {{/each}}
+  </div>
+  {{#if hidden}}
+  <div class="form-group">
+    <label for="{{../id}}-skill">{{localize "DLO.TrapCreator.Check.Spot"}}</label>
+    <div class="form-fields">
+      <select id="{{../id}}-skill" name="skill">{{selectOptions skills selected=skill}}</select>
+      <label for="{{../id}}-spotDc">{{localize "DLO.SimpleTrap.Dc"}}</label>
+      <input type="text" inputmode="numeric" class="dlo-trap-short" id="{{../id}}-spotDc" name="spotDc" value="{{spotDc}}">
+    </div>
+    <p class="hint">{{localize "DLO.TrapCreator.Spot.SpotHint"}}</p>
+  </div>
+  {{/if}}
+  <div class="form-group">
+    <label for="{{../id}}-disarmDc">{{localize "DLO.TrapCreator.Check.Disarm"}}</label>
+    <div class="form-fields">
+      <span>{{localize "DLO.TrapCreator.Spot.Tools"}}</span>
+      <label for="{{../id}}-disarmDc">{{localize "DLO.SimpleTrap.Dc"}}</label>
+      <input type="text" inputmode="numeric" class="dlo-trap-short" id="{{../id}}-disarmDc" name="disarmDc" value="{{disarmDc}}" placeholder="—">
+    </div>
+    <p class="hint">{{localize "DLO.TrapCreator.Spot.DisarmHint"}}</p>
+  </div>
+  <h3>{{localize "DLO.TrapCreator.Spot.After"}}</h3>
+  <div class="dlo-creator-cards" role="group" aria-label="{{localize "DLO.TrapCreator.Spot.After"}}">
+    {{#each rearms}}
+    <button type="button" id="{{../../id}}-rearm-{{id}}" data-action="choose" data-field="rearm" data-value="{{id}}" aria-pressed="{{on}}"><i class="{{icon}}" inert></i><b>{{label}}</b><small>{{hint}}</small></button>
+    {{/each}}
+  </div>
+  {{#if timed}}
+  <div class="dlo-creator-tools">
+    <label for="{{../id}}-delay">{{localize "DLO.TrapEditor.Rearm.Delay"}}</label>
+    <input type="text" inputmode="numeric" class="dlo-trap-short" id="{{../id}}-delay" name="delay" value="{{delay}}">
+    <span class="hint">{{localize "DLO.TrapCreator.Spot.Minutes"}}</span>
+  </div>
+  {{/if}}
+  {{/with}}
+
   {{#if at.check}}
   <dl class="dlo-creator-recap">
     {{#each recap}}
-    <div><dt>{{label}}</dt><dd>{{value}}</dd>{{#if step}}<button type="button" id="{{../id}}-change-{{step}}" class="dlo-creator-link" data-action="goStep" data-step="{{step}}" aria-label="{{change}}">{{localize "DLO.TrapCreator.Check.Change"}}</button>{{/if}}</div>
+    <div><dt>{{label}}</dt><dd>{{value}}</dd><button type="button" id="{{../id}}-change-{{@index}}" class="dlo-creator-link" data-action="goStep" data-step="{{step}}" aria-label="{{change}}">{{localize "DLO.TrapCreator.Check.Change"}}</button></div>
     {{/each}}
   </dl>
   <p class="hint">{{folderSaid}}</p>

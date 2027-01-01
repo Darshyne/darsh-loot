@@ -35,8 +35,7 @@ describe("the shapes", () => {
 
 describe("what the actor carries", () => {
   it("nothing more for the ready-made shapes", () => {
-    const { trap, zones } = startCreator();
-    expect(trapWithZones(trap, zones)).toEqual(trap);
+    expect(trapWithZones({ enabled: true }, startZones())).toEqual({ enabled: true });
   });
   it("each zone as the drop reads it back and lays it; « its own squares » hit is a choice, not a zone", () => {
     const trap = trapWithZones({ enabled: true }, after(["trigger", "tile"], ["triggerTurn"], ["triggerTurn"], ["hits", "line"], ["hitsTurn"]));
@@ -48,6 +47,25 @@ describe("what the actor carries", () => {
     expect(trapWithZones({}, after(["hits", "single"]))).toEqual({ effectOn: "cells" });
     for ( const part of ["trigger", "hits"] ) for ( const { id, rule } of shapesFor(part) ) {
       if ( rule === "region" ) expect(carriedZones(trapWithZones({}, after([part, id]))).pieces, `${part} ${id}`).toHaveLength(1);
+    }
+  });
+});
+
+describe("each shape, turned every way and at every length", () => {
+  const grid = { anchor: { i: 0, j: 0 }, size: 100, gridType: 1 }, span = Array.from({ length: 29 }, (_, k) => k - 14);
+  const holds = (s, x, y) => {
+    if ( s.type === "rectangle" ) return (x > s.x) && (x < s.x + s.width) && (y > s.y) && (y < s.y + s.height);
+    const [dx, dy] = [x - s.x, y - s.y], turn = (((Math.atan2(dy, dx) * 180 / Math.PI) - s.rotation + 900) % 360) - 180;
+    return (Math.hypot(dx, dy) <= s.radius + 1e-6) && (Math.abs(turn) <= (s.angle / 2) + 1e-6);
+  };
+  const cases = ["trigger", "hits"].flatMap(part => shapesFor(part).filter(l => l.rule === "region").map(l => [part, l]));
+  it.each(cases)("%s: what the scene is given is what the small grid shows", (part, { id, rotates, length }) => {
+    const lengths = length ? Array.from({ length: length.max - length.min + 1 }, (_, k) => length.min + k) : [null];
+    for ( const n of lengths ) for ( let turns = 0; turns < (rotates ? (id === "tile" ? 8 : 4) : 1); turns++ ) {
+      const zones = after([part, id], ...(n ? [[`${part}Length`, String(n)]] : []), ...Array(turns).fill([`${part}Turn`]));
+      const { pieces } = carriedZones(trapWithZones({}, zones)), small = zonesGrid(zones, shown), shapes = pieceShapes(pieces[0], { x: 0, y: 0, grid });
+      const laid = span.flatMap(i => span.filter(j => shapes.some(s => holds(s, (j + 0.5) * 100, (i + 0.5) * 100))).map(j => `${i},${j}`));
+      expect(laid.sort(), `${id} ${n} turned ${turns}`).toEqual(small[part].map(c => `${c.y - small.token},${c.x - small.token}`).sort());
     }
   });
 });

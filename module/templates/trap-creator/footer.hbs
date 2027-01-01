@@ -3,6 +3,7 @@
   <p role="status">{{#if problem}}<i class="fa-solid fa-triangle-exclamation" inert></i> {{problem}}{{/if}}</p>
   {{#if previous}}<button type="button" id="{{id}}-previous" data-action="goStep" data-step="{{previous}}"><i class="fa-solid fa-chevron-left" inert></i> <span>{{localize "DLO.TrapCreator.Previous"}}</span></button>{{/if}}
   {{#if last}}
+  <span {{#if noScene}}data-tooltip="{{noScene}}"{{/if}}><button type="button" id="{{id}}-place" data-action="createAndPlace" {{disabled (or problem busy noScene)}} aria-description="{{noScene}}"><i class="fa-solid fa-location-dot" inert></i> <span>{{localize "DLO.TrapCreator.CreatePlace"}}</span></button></span>
   <button type="submit" id="{{id}}-go" class="dlo-creator-go" {{disabled (or problem busy)}}><i class="fa-solid fa-burst" inert></i> <span>{{localize "DLO.TrapCreator.Create"}}</span></button>
   {{else}}
   <button type="submit" id="{{id}}-go" class="dlo-creator-go" {{disabled problem}}><span>{{localize "DLO.TrapCreator.Next"}}</span> <i class="fa-solid fa-chevron-right" inert></i></button>

@@ -37,7 +37,7 @@ const TOKEN_CHOICES = {
 };
 /** What stands for a layout with no squares to draw. */
 const ICONS = { custom: "fa-solid fa-pen-ruler" };
-const UNITS = { line: "TrapArea.Length.line", corridor: "TrapArea.Length.corridor", cone: "TrapArea.Length.cone",
+export const LENGTH_UNITS = { line: "TrapArea.Length.line", corridor: "TrapArea.Length.corridor", cone: "TrapArea.Length.cone",
   front: "TrapArea.Length.front", frontCone: "TrapArea.Length.frontCone" };
 const OBJECTS = { container: { front: "TrapArea.Object.container.front", around: "TrapArea.Object.container.around" },
   door: { front: "TrapArea.Object.door.front", around: "TrapArea.Object.door.around" } };
@@ -151,7 +151,7 @@ export function areaContext(app, part="effect") {
     blocked: info.blocked ? loc(BLOCKED[info.blocked]) : "",
     layouts: info.layouts.filter(l => !token || (l.rule === "region")).map(l => thumbContext(app, l, zone)),
     canRotate: !!chosen?.rotates && (turnsOf(info, id).length > 1),
-    length: chosen?.length ? { value: zone.area.length, min: chosen.length.min, max: chosen.length.max, unit: loc(UNITS[id]) } : null,
+    length: chosen?.length ? { value: zone.area.length, min: chosen.length.min, max: chosen.length.max, unit: loc(LENGTH_UNITS[id]) } : null,
     aroundHint: id === "openerAround",
     // A region counts a creature by its centre; « the opener and their neighbours » counts the squares stood on (its own hint).
     centreHint: chosen?.rule === "region",

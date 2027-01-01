@@ -9,7 +9,7 @@ body.theme-dark .dlo-trap-creator:not(.theme-light), .dlo-trap-creator.theme-dar
 .dlo-creator-steps ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
 .dlo-creator-steps li { margin: 0; }
 .dlo-trap-creator .window-content .dlo-creator-steps button { display: flex; align-items: center; justify-content: flex-start; gap: 9px; width: 100%; height: auto; min-height: 42px;
-  padding: 6px; border: none; border-left: 3px solid transparent; border-radius: 0 4px 4px 0; background: none; box-shadow: none; color: var(--dlo-text); text-align: left; white-space: normal; }
+  padding: 6px; border: none; border-left: 3px solid transparent; border-radius: 0 4px 4px 0; background: none; box-shadow: none; color: var(--dlo-text); line-height: 1.25; text-align: left; white-space: normal; }
 .dlo-trap-creator .window-content .dlo-creator-steps button:hover:not(:disabled) { background: var(--dlo-row); }
 .dlo-trap-creator .window-content .dlo-creator-steps button.dlo-current { background: var(--dlo-field); border-left-color: var(--dlo-accent); font-weight: bold; }
 .dlo-creator-steps small { display: block; line-height: 1.25; color: var(--dlo-muted); font-weight: normal; overflow-wrap: anywhere; }
@@ -25,12 +25,17 @@ body.theme-dark .dlo-trap-creator:not(.theme-light), .dlo-trap-creator.theme-dar
 .dlo-trap-creator .window-content input.dlo-trap-short { flex: 0 0 64px; text-align: center; }
 .dlo-creator-cards { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .dlo-creator-cards.dlo-four { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.dlo-creator-cards.dlo-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.dlo-creator-main h3 { margin: 4px 0 0; border: none; font-size: var(--font-size-14, 14px); font-weight: bold; }
 .dlo-trap-creator .window-content .dlo-creator-cards button { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 5px; height: auto; padding: 10px 6px;
   background: var(--dlo-card); border: 1px solid var(--dlo-edge); border-radius: 5px; color: var(--dlo-text); line-height: 1.25; text-align: center; white-space: normal; }
 .dlo-trap-creator .window-content .dlo-creator-cards button[aria-pressed="true"] { border-color: var(--dlo-accent); box-shadow: 0 0 0 2px var(--dlo-accent); }
+/* An answer on two lines, its picture beside. */
+.dlo-trap-creator .window-content .dlo-creator-cards button.dlo-beside { display: grid; grid-template: auto auto / 44px 1fr; gap: 0 6px; padding: 7px 8px; text-align: left; }
+.dlo-creator-cards button.dlo-beside > i { grid-row: 1 / 3; place-self: center; font-size: 22px; }
 .dlo-creator-cards button > i { font-size: 30px; }
 .dlo-creator-cards button > img { width: 52px; height: 52px; border: none; object-fit: contain; }
-.dlo-creator-cards button > small { color: var(--dlo-muted); }
+.dlo-creator-cards button > small { color: var(--dlo-muted); font-weight: normal; }
 .dlo-creator-cards.dlo-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .dlo-trap-creator .window-content .dlo-creator-shapes button { padding: 8px 4px; font-size: var(--font-size-12, 12px); text-wrap: balance; }
 /* A shape in squares: red for what sets it off, orange for whom it hits; the trap's own square is a ring, filled when it is part of it. */
@@ -41,6 +46,9 @@ body.theme-dark .dlo-trap-creator:not(.theme-light), .dlo-trap-creator.theme-dar
 .dlo-trap-creator .window-content .dlo-creator-thumb i.on { background: var(--dlo-zone); border-color: var(--dlo-zone); }
 .dlo-trap-creator .window-content .dlo-creator-thumb i.trig { border-color: var(--dlo-text); box-shadow: inset 0 0 0 1px var(--dlo-text); }
 .dlo-trap-creator .window-content .dlo-creator-thumb i.fa-solid { border: none; font-size: 30px; color: var(--dlo-zone); }
+.dlo-creator-thumb.dlo-fine { gap: 0; }
+.dlo-trap-creator .window-content .dlo-creator-thumb.dlo-fine i:not(.on) { border: none; }
+.dlo-trap-creator .window-content .dlo-creator-thumb.dlo-fine i.trig { background: var(--dlo-text); }
 .dlo-creator-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 34px; }
 .dlo-trap-creator .window-content .dlo-creator-tools button { flex: 0 0 auto; width: auto; padding: 0 12px; }
 .dlo-creator-tools label { margin-left: 8px; font-weight: bold; }
@@ -52,7 +60,7 @@ body.theme-dark .dlo-trap-creator:not(.theme-light), .dlo-trap-creator.theme-dar
 
 .dlo-creator-recap { margin: 0; }
 .dlo-creator-recap > div { display: grid; grid-template-columns: 130px 1fr auto; gap: 10px; align-items: baseline; padding: 7px 0; border-bottom: 1px solid var(--dlo-field); }
-.dlo-creator-recap dt { font-weight: bold; }
+.dlo-creator-recap dt { font-weight: bold; text-shadow: none; }
 .dlo-creator-recap dd { margin: 0; }
 .dlo-trap-creator .window-content button.dlo-creator-link { width: auto; height: auto; min-height: 0; padding: 0 2px; border: none; background: none; box-shadow: none; color: var(--dlo-muted); text-decoration: underline; }
 

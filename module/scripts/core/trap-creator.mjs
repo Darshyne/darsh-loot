@@ -3,26 +3,33 @@
  * reached, and the sentence that reads the trap aloud. Pure: plain data in and out, no text (keys of the lang files under
  * `TrapCreator.`) and no Foundry global.
  *
- * The window works on one plain state: `{ name, img, folder, values, zones, trap }` — `values` the simple trap's form
- * (core/simple-trap.mjs), `zones` the shapes chosen (core/trap-creator-zones.mjs), `trap` what its tokens are born with (`prototypeToken.flags.darsh-loot.trap`). It starts as a complete trap (the ready-made « Simple
- * trap »), so that every screen after the name can be passed.
+ * The window works on one plain state: `{ name, img, folder, values, zones, spot }` — `values` the simple trap's form
+ * (core/simple-trap.mjs), `zones` the shapes chosen (core/trap-creator-zones.mjs), `spot` its discovery, its disarming and its rearming
+ * (core/trap-creator-spot.mjs). It starts as a complete trap (the ready-made « Simple trap »), so that every screen after the name can be
+ * passed.
  */
 import { setSimpleValue, simpleProblems } from "./simple-trap.mjs";
-import { setZone, startZones } from "./trap-creator-zones.mjs";
+import { setZone, startZones, trapWithZones } from "./trap-creator-zones.mjs";
+import { saySpot, setSpot, spotProblems, startSpot, trapWithSpot } from "./trap-creator-spot.mjs";
 import { MODEL_VALUES, modelTrap } from "./simple-trap-model.mjs";
 
-/** The screens, in order. « start » (a copy) and « spot, disarm » join the list with the code that fills them. */
-export const CREATOR_STEPS = Object.freeze(["look", "strike", "trigger", "hits", "check"]);
+/** The screens, in order. « start » (a copy) joins the list with the code that fills them. */
+export const CREATOR_STEPS = Object.freeze(["look", "strike", "trigger", "hits", "spot", "check"]);
 
 /** A new trap. */
 export const startCreator = ({ name="", img="", folder=null }={}) => ({ name: String(name ?? "").trim(), img, folder, values: { ...MODEL_VALUES },
-  zones: startZones(), trap: modelTrap() });
+  zones: startZones(), spot: startSpot(modelTrap()) });
 
-/** One field typed or chosen: the trap's own (`name`, `img`), a shape's, else the simple form's. An unknown field or kind changes nothing. */
+/** What the tokens of the trap chosen are born with (`prototypeToken.flags.darsh-loot.trap`). */
+export const chosenTrap = ({ zones, spot }) => trapWithSpot(trapWithZones(modelTrap(), zones), spot);
+
+/** One field typed or chosen: the trap's own (`name`, `img`), a shape's, its discovery's, else the simple form's. An unknown field or kind changes nothing. */
 export function setCreatorValue(state, field, value) {
   if ( (field === "name") || (field === "img") ) return { ...state, [field]: String(value ?? "") };
   const zones = setZone(state.zones, field, value);
   if ( zones ) return (zones === state.zones) ? state : { ...state, zones };
+  const spot = setSpot(state.spot, field, value);
+  if ( spot ) return (spot === state.spot) ? state : { ...state, spot };
   const values = setSimpleValue(state.values, field, value);
   return (values === state.values) ? state : { ...state, values };
 }
@@ -35,6 +42,10 @@ export function setCreatorValue(state, field, value) {
  */
 export function stepProblem(step, state, ids) {
   if ( step === "look" ) return state.name.trim() ? null : { field: "name", why: "name" };
+  if ( step === "spot" ) {
+    const [field] = spotProblems(state.spot);
+    return field ? { field, why: field } : null;
+  }
   if ( step !== "strike" ) return null;
   const problems = simpleProblems(state.values, ids);
   const field = ["bonus", "ability", "dc", "formula", "type", "condition"].find(f => problems[f]);
@@ -83,12 +94,11 @@ const zoneWords = ({ trigger, hits }) => [{ single: "Say.trigger", tile: "Say.tr
  */
 export function sayTrap(state, { seen, ids }) {
   const reached = step => seen >= CREATOR_STEPS.indexOf(step);
-  const { trap } = state, last = reached("check"), [where, whom] = zoneWords(state.zones);
+  const [where, whom] = zoneWords(state.zones);
   return [
     { key: where, data: {}, sure: reached("trigger") },
     { key: whom, data: {}, sure: reached("hits") },
     stepProblem("strike", state, ids) ? { key: "Say.missing", data: {}, sure: false } : { ...strikeWords(state.values), sure: reached("strike") },
-    trap.hidden?.enabled ? { key: "Say.hidden", data: { skill: trap.hidden.skill, dc: trap.hidden.dc }, sure: last } : { key: "Say.seen", data: {}, sure: last },
-    trap.disarmDc ? { key: "Say.disarm", data: { dc: trap.disarmDc }, sure: last } : { key: "Say.disarmSure", data: {}, sure: last }
+    ...saySpot(state.spot, reached("spot"))
   ];
 }

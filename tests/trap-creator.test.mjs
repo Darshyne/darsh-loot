@@ -1,7 +1,10 @@
 /** TRP-207, TRP-208: the « Create a trap » window — its screens, what blocks « Next », the sentence, and the actor it makes. */
 import { describe, it, expect } from "vitest";
 import { installFakeFoundry } from "./fake-foundry.mjs";
-import { CREATOR_STEPS, creatorSteps, firstProblem, sayTrap, setCreatorValue, startCreator, stepFrom, stepProblem } from "../module/scripts/core/trap-creator.mjs";
+import { CREATOR_STEPS, chosenTrap, creatorSteps, firstProblem, sayTrap, setCreatorValue, startCreator, stepFrom, stepProblem } from "../module/scripts/core/trap-creator.mjs";
+import { modelTrap } from "../module/scripts/core/simple-trap-model.mjs";
+import { normalizeTrap } from "../module/scripts/core/traps.mjs";
+import { bornTrap } from "../module/scripts/core/trap-token.mjs";
 import { readSimple } from "../module/scripts/core/simple-trap.mjs";
 
 installFakeFoundry();
@@ -32,13 +35,13 @@ describe("what blocks a screen", () => {
 describe("the list of screens", () => {
   const list = (state, at, seen) => creatorSteps(state, { at, seen, ids }).map(s => `${s.id}${s.current ? "*" : ""}${s.done ? "+" : ""}${s.open ? "" : "-"}`);
   it("opens one by one, each ticked once passed", () => {
-    expect(list(startCreator({ name: "Pit" }), "look", 0)).toEqual(["look*", "strike-", "trigger-", "hits-", "check-"]);
-    expect(list(startCreator({ name: "Pit" }), "check", 4)).toEqual(["look+", "strike+", "trigger+", "hits+", "check*"]);
-    expect(list(startCreator({ name: "Pit" }), "look", 2)).toEqual(["look*", "strike+", "trigger", "hits-", "check-"]);
+    expect(list(startCreator({ name: "Pit" }), "look", 0)).toEqual(["look*", "strike-", "trigger-", "hits-", "spot-", "check-"]);
+    expect(list(startCreator({ name: "Pit" }), "check", 5)).toEqual(["look+", "strike+", "trigger+", "hits+", "spot+", "check*"]);
+    expect(list(startCreator({ name: "Pit" }), "look", 2)).toEqual(["look*", "strike+", "trigger", "hits-", "spot-", "check-"]);
   });
   it("what follows a screen with something missing is closed again", () => {
-    expect(list(given({ dc: "" }), "strike", 4)).toEqual(["look+", "strike*", "trigger-", "hits-", "check-"]);
-    expect(list(given({ name: "" }), "look", 4)).toEqual(["look*", "strike-", "trigger-", "hits-", "check-"]);
+    expect(list(given({ dc: "" }), "strike", 4)).toEqual(["look+", "strike*", "trigger-", "hits-", "spot-", "check-"]);
+    expect(list(given({ name: "" }), "look", 4)).toEqual(["look*", "strike-", "trigger-", "hits-", "spot-", "check-"]);
   });
   it("before and after", () => {
     expect([stepFrom("look", -1), stepFrom("look", 1), stepFrom("check", 1)]).toEqual([null, "strike", null]);
@@ -62,8 +65,7 @@ describe("the trap read aloud", () => {
   });
   it("its spotting and disarming, as its tokens are born", () => {
     expect(sayTrap(startCreator(), { seen: 2, ids }).slice(3).map(p => p.key)).toEqual(["Say.hidden", "Say.disarm"]);
-    const open = { ...startCreator(), trap: { enabled: true, hidden: { enabled: false } } };
-    expect(sayTrap(open, { seen: 2, ids }).slice(3).map(p => p.key)).toEqual(["Say.seen", "Say.disarmSure"]);
+    expect(sayTrap(given({ hidden: "false", disarmDc: "" }), { seen: 2, ids }).slice(3).map(p => p.key)).toEqual(["Say.seen", "Say.disarmSure"]);
   });
   it("every sentence is in the lang files", async () => {
     const { readFileSync } = await import("node:fs");
@@ -76,6 +78,37 @@ describe("the trap read aloud", () => {
   });
 });
 
+describe("spot it, disarm it, and what follows", () => {
+  const born = changes => chosenTrap(given(changes));
+  it("the ready-made answers are the simple trap's, and never rearm", () => {
+    expect(born({})).toEqual({ ...modelTrap(), rearm: "never" });
+    expect(stepProblem("spot", given({}), ids)).toBe(null);
+  });
+  it("what is chosen is what a placed trap reads", () => {
+    const trap = normalizeTrap(bornTrap(born({ skill: "inv", spotDc: "17", disarmDc: " 9 ", rearm: "time", delay: "30" })));
+    expect(trap).toMatchObject({ disarmDc: 9, rearm: "time", delay: 30, armed: true });
+    expect(born({ skill: "inv", spotDc: "17" }).hidden).toEqual({ enabled: true, skill: "inv", dc: 17 });
+    expect(normalizeTrap(bornTrap(born({ disarmDc: "" }))).disarmDc).toBe(null);
+    expect(bornTrap(born({ hidden: "false" })).hidden.enabled).toBe(false);
+  });
+  it.each([["spotDc", "0"], ["spotDc", "41"], ["spotDc", ""], ["disarmDc", "x"], ["disarmDc", "2.5"]])("%s « %s » is refused", (field, value) => {
+    expect(stepProblem("spot", given({ [field]: value }), ids)).toEqual({ field, why: field });
+    expect(firstProblem(given({ [field]: value }), ids)).toBe("spot");
+  });
+  it("a field that is not shown never blocks, nor reaches the trap", () => {
+    expect(stepProblem("spot", given({ hidden: "false", spotDc: "99", delay: "0" }), ids)).toBe(null);
+    expect(born({ hidden: "false", spotDc: "99" }).hidden).toEqual({ enabled: false, skill: "prc", dc: 12 });
+    expect(stepProblem("spot", given({ rearm: "time", delay: "0" }), ids)?.why).toBe("delay");
+  });
+  it("what is not offered changes nothing", () => {
+    const s = startCreator({ name: "Pit" });
+    expect([setCreatorValue(s, "skill", "arc"), setCreatorValue(s, "rearm", "always")]).toEqual([s, s]);
+  });
+  it("a wrong DC is not read aloud", () => {
+    expect(sayTrap(given({ spotDc: "99", disarmDc: "99" }), { seen: 5, ids }).slice(3)).toEqual([{ key: "Say.missing", data: {}, sure: false }, { key: "Say.missing", data: {}, sure: false }]);
+  });
+});
+
 describe("the actor it makes", () => {
   it("named, drawn and filed as asked, its blow and its DCs on it, out of the players' reach", async () => {
     const made = [];
@@ -84,7 +117,7 @@ describe("the actor it makes", () => {
     CONST.DOCUMENT_OWNERSHIP_LEVELS = { ...CONST.DOCUMENT_OWNERSHIP_LEVELS, NONE: 0 };
     const { createSimpleTrap } = await import("../module/scripts/adapter/simple-trap.mjs");
     const s = given({ img: "a/pit.webp", dc: "15" });
-    await createSimpleTrap(s.values, s.name, { trap: s.trap, img: s.img, folder: "mine" });
+    await createSimpleTrap(s.values, s.name, { trap: chosenTrap(s), img: s.img, folder: "mine" });
     const [a] = made;
     expect(a).toMatchObject({ name: "Pit", type: "npc", img: "a/pit.webp", folder: "mine", ownership: { default: 0 }, system: { details: { type: { value: "custom", custom: "Trap" } } } });
     expect(a.prototypeToken).toMatchObject({ name: "Pit", texture: { src: "a/pit.webp" }, flags: { "darsh-loot": { trap: { enabled: true, disarmDc: 12 } } } });

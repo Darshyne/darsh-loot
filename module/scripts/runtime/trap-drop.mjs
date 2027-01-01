@@ -67,6 +67,9 @@ async function placeTrap(drop, uuid, point, options) {
   return placeTrapToken({ actor, point, force: place.answered, ...options });
 }
 
+/** GM: places a trap actor of this world at this point of the viewed scene, as if it had been dropped there. Null: given up or refused. */
+export const placeTrapActor = (uuid, point) => placeTrap({ kind: "actor", actor: uuid }, uuid, point, { snap: true });
+
 export function registerTrapDrop() {
   routeClaim("dropCanvasData", "drop a trap actor or item: a trap token", onDropCanvasData);
   if ( game.user.isGM ) warmTrapActorIndex().catch(err => log.warn("trap drop: actor index:", err.message));
