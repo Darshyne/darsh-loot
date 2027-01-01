@@ -153,7 +153,7 @@ export async function resolveTrap(h, triggerer, { targets: chosen=null, favour=n
   // Public hook: an animation module can play the trap (BLFX plays nothing without a source token, and the trap actor has
   // none). Who listens is not known. `behavior`: the behaviour (area or container), null for a door (`wall`).
   Hooks.callAll(TRAP_FIRED_HOOK, { behavior: h.wall ? null : h.doc, region: h.triggerRegion ?? h.region, effectRegion: effectRegionOf(h),
-    source: h.source.doc,
+    attackRegion: area?.region ?? null, source: h.source.doc,
     actor: activity.actor, activity, triggerer, targets, kind: h.kind, wall: h.wall, token: h.token ?? null, ...trapFx(h) });
   if ( !targets.length ) await tellNobody(h);   // TRP-172, TRP-197: whatever set it off
   if ( targets.length || playsOnNobody(activity.type, gm) ) await useOnTargets(activity, scene, targets, targetModes(favour, activity.type, targets.map(t => t.uuid)), h);

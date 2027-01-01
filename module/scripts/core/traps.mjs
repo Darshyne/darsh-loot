@@ -14,6 +14,8 @@ import { disarmCheckOf } from "./trap-disarm.mjs";
 import { effectOnOf } from "./trap-token.mjs";
 import { shotDirection } from "./trap-attack-area.mjs";
 import { normalizeImages } from "./trap-images.mjs";
+import { normalizeFx } from "./trap-fx.mjs";
+import { normalizeOnTrap } from "./trap-effects.mjs";
 
 const DETECT = new Set(["prc", "inv"]);
 const DISARM = new Set(["slt"]);
@@ -103,7 +105,8 @@ export const TRAP_DEFAULTS = Object.freeze({
   enabled: false, actor: null, activity: "", effectRegion: null, effectMode: "opener", triggerRegion: null, trigger: "open", armed: true, rearm: "never", delay: 60,
   triggeredAt: null, disarmDc: 15, failure: "trigger", disarmed: false, minSize: "sm", initiative: 20, source: Object.freeze({ uuid: null, hidden: {}, likeTrigger: false }),
   linked: true, disarmCheck: "thief", masked: false, effectOn: null, direction: null, destroyed: false, noImage: false, eachRound: false,
-  destructible: false, images: Object.freeze(normalizeImages()), struck: null
+  destructible: false, animation: Object.freeze(normalizeFx()), sound: Object.freeze(normalizeFx()), onTrap: Object.freeze(normalizeOnTrap()),
+  images: Object.freeze(normalizeImages()), struck: null
 });
 
 /**
@@ -153,6 +156,9 @@ export function normalizeTrap(raw={}) {
     noImage: raw.noImage === true,   // TRP-148: a trap token the players never see, only its squares
     eachRound: raw.eachRound === true,   // TRP-159: a trap token that acts each round of a combat
     destructible: raw.destructible === true,   // TRP-153: a trap token that can be attacked once spotted
+    animation: normalizeFx(raw.animation),   // TRP-70, TRP-212: in its zone
+    sound: normalizeFx(raw.sound),
+    onTrap: normalizeOnTrap(raw.onTrap),   // TRP-212: on the trap itself
     images: normalizeImages(raw.images),   // TRP-210: a trap token's image once gone off, disarmed, destroyed
     struck: uuid(raw.struck),   // TRP-211: one that acts each round has struck: the id of its line in the tracker, the state of that line alone
     effectOn: effectOnOf(raw),   // TRP-143, TRP-157: a trap token's effect without a region (null: any other trap)

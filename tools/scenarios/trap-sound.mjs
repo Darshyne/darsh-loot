@@ -6,7 +6,7 @@
  *  2. the window's « Sound » block: no animation list, no « None » (hidden too); the DAS · Animations hint shown exactly when that
  *     module is active; a trap that already stores « None » shows it and keeps it; set off: the hook carries `sound: { mode: "none" }`,
  *     nothing from Loot & Trade;
- *  3. « Choose… » a sound file: that file is played for everyone (broadcast);
+ *  3. « Choose… » a sound file: that file is played, by each client on the scene for itself (the player's: piege-effets-une-fois);
  *  4. « Automatic » again: nothing from Loot & Trade.
  * The sounds played are recorded by wrapping `AudioHelper.play`, without stopping them. With DAS · Animations active (the bench), its
  * own sound is played too: what Loot & Trade plays is what the « None » firing did not (both play the same trap). Restored: setting,
@@ -124,8 +124,8 @@ export default {
       await doc.update({ "system.sound": { mode: "pick", src: "sounds/lock.wav" } });
       return await fire(doc);`, setup);
     ctx.log(`pick: ${JSON.stringify(pick)}`);
-    ctx.expect(pick?.broadcast?.includes("sounds/lock.wav") && (fromLoot(pick).join() === "sounds/lock.wav"),
-      `a chosen sound, and only it, is played by Loot & Trade for everyone (${JSON.stringify(pick?.played)})`);
+    ctx.expect(!pick?.broadcast?.includes("sounds/lock.wav") && (fromLoot(pick).join() === "sounds/lock.wav"),
+      `a chosen sound, and only it, is played once by Loot & Trade on this client (${JSON.stringify(pick?.played)})`);
 
     // 4. « Automatic » again: nothing from Loot & Trade.
     const auto = await gm(`

@@ -50,7 +50,7 @@ import { registerTrapAttackArea } from "./runtime/trap-attack-area.mjs";
 import { registerTrapAim } from "./runtime/trap-aim.mjs";
 import { registerTrapCardInit } from "./runtime/trap-card.mjs";
 import { registerTrapShot } from "./runtime/trap-shot.mjs";
-import { registerTrapSound } from "./runtime/trap-sound.mjs";
+import { registerTrapEffects } from "./runtime/trap-effects.mjs";
 import { registerTrapMask } from "./runtime/trap-mask.mjs";
 import { registerTrapZones } from "./runtime/trap-zones.mjs";
 import { registerTrapTokenMenu } from "./runtime/trap-token-menu.mjs";
@@ -158,7 +158,7 @@ Hooks.once("ready", () => {
   registerTrapLid();
   registerTrapDoors();
   registerAimedSearch();
-  registerTrapSound();
+  registerTrapEffects();
   registerTrapMask();
   registerTrapZones();
   registerTrapTokenMenu();

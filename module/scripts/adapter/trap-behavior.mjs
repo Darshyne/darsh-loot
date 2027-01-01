@@ -19,6 +19,7 @@ import { hiddenField } from "./hidden.mjs";
 import { TRAP_DEFAULTS, SIZES } from "../core/traps.mjs";
 import { disarmCheckChoices } from "../core/trap-disarm.mjs";
 import { FX_MODES, normalizeFx } from "../core/trap-fx.mjs";
+import { normalizeOnTrap } from "../core/trap-effects.mjs";
 
 export const TRAP_ZONE = `${MODULE_ID}.trap`;
 export const TRAP_RELAY = `${MODULE_ID}.trapTrigger`;
@@ -207,10 +208,14 @@ export function registerTrapBehavior() {
   if ( CONFIG.RegionBehavior.typeHints ) CONFIG.RegionBehavior.typeHints[TRAP_RELAY] = "DLO.TrapRelay.Hint";
 }
 
-/** A region's relays (0.17.0). */
-/** Lot 4c (TRP-70): the trap's animation and sound choices, for the `darsh-loot.trapFired` payload. */
-export const trapFx = h => ({ animation: normalizeFx(h.trap?.animation), sound: normalizeFx(h.trap?.sound) });
+/**
+ * For the `darsh-loot.trapFired` payload: the trap's animation and sound in its zone (TRP-70), on the trap itself (TRP-212), and whether the
+ * players have no image of it (TRP-148).
+ */
+export const trapFx = h => ({ animation: normalizeFx(h.trap?.animation), sound: normalizeFx(h.trap?.sound), onTrap: normalizeOnTrap(h.trap?.onTrap),
+  noImage: h.trap?.noImage === true });
 
+/** A region's relays (0.17.0). */
 export const relaysOf = region => (region?.behaviors ?? []).filter(b => b.type === TRAP_RELAY);
 
 /** A scene's (active) traps. */
