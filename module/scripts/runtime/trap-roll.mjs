@@ -4,8 +4,7 @@
  * (runtime/traps.mjs `handleDisarm`).
  */
 import { loc } from "../shared.mjs";
-import { hiddenSkills } from "../core/hidden.mjs";
-import { disarmCheckOf, hasDisarmDc } from "../core/trap-disarm.mjs";
+import { disarmCheckChoices, disarmCheckOf, hasDisarmDc, isDisarmTool } from "../core/trap-disarm.mjs";
 
 /**
  * @param {Actor} actor       the disarmer
@@ -14,14 +13,15 @@ import { disarmCheckOf, hasDisarmDc } from "../core/trap-disarm.mjs";
  */
 export function rollDisarm(actor, trap) {
   const target = hasDisarmDc(trap) ? trap.disarmDc : undefined;   // TRP-176: rolled all the same, the card then judges nothing
-  const skill = disarmCheckOf(trap);
-  if ( skill !== "thief" ) return actor.rollSkill({ skill, target }, { configure: false });
-  return actor.rollToolCheck({ tool: "thief", target }, { configure: false });
+  const check = disarmCheckOf(trap);
+  if ( isDisarmTool(check) ) return actor.rollToolCheck({ tool: check, target }, { configure: false });
+  return actor.rollSkill({ skill: check, target }, { configure: false });
 }
 
 /** Name the check about to be rolled. */
 export function disarmConfirmText(trap, names) {
-  const skill = disarmCheckOf(trap);
-  if ( skill === "thief" ) return loc("TrapZone.ConfirmText", names);
-  return loc("TrapZone.ConfirmTextSkill", { ...names, skill: foundry.utils.escapeHTML(game.i18n.localize(hiddenSkills()[skill])) });
+  const check = disarmCheckOf(trap);
+  if ( check === "thief" ) return loc("TrapZone.ConfirmText", names);
+  const label = game.i18n.localize(disarmCheckChoices()[check]);
+  return loc("TrapZone.ConfirmTextCheck", { ...names, check: foundry.utils.escapeHTML(label) });
 }

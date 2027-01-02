@@ -815,7 +815,7 @@
       "NotDisarmable": "{hazard} cannot be disarmed."
     },
     "TrapZone": {
-      "Hint": "Put it on the trap's effect area (the corridor the fire sweeps, or the plate itself): it holds the whole trap. A token entering its trigger (this region, or another one picked on the map) sets it off: the trap actor uses its activity on the tokens in the effect area (resolved by the combat engine). Trigger and source are each found on their own. A spotted trigger or source shows in red, and so does the effect area while the trap is armed; the combat engine's pathfinding avoids a spotted trigger. Either can be disarmed with a click (thieves’ tools or the chosen skill).",
+      "Hint": "Put it on the trap's effect area (the corridor the fire sweeps, or the plate itself): it holds the whole trap. A token entering its trigger (this region, or another one picked on the map) sets it off: the trap actor uses its activity on the tokens in the effect area (resolved by the combat engine). Trigger and source are each found on their own. A spotted trigger or source shows in red, and so does the effect area while the trap is armed; the combat engine's pathfinding avoids a spotted trigger. Either can be disarmed with a click (the chosen tool or skill).",
       "FIELDS": {
         "variant": {
           "label": "Kind",
@@ -913,7 +913,7 @@
         },
         "disarmCheck": {
           "label": "Disarm check",
-          "hint": "Choose thieves’ tools (default) or a skill. Consider Arcana for a magical trap."
+          "hint": "Choose a skill or a tool. Thieves’ tools are the default. Consider Arcana for a magical trap."
         },
         "failure": {
           "label": "Failed disarm"
@@ -958,7 +958,7 @@
       "FloatFired": "Set off!",
       "ConfirmTitle": "Disarm the trap",
       "ConfirmText": "Try to disarm {trap}? {name} will make a thieves' tools check.",
-      "ConfirmTextSkill": "Try to disarm {trap}? {name} will make a check using {skill}.",
+      "ConfirmTextCheck": "Try to disarm {trap}? {name} will make a check using {check}.",
       "ConfirmYes": "Try",
       "ConfirmNo": "Give up",
       "Variant": {
@@ -967,6 +967,7 @@
       },
       "ThisTrap": "this trap",
       "DisarmCheck": {
+        "Tools": "Tools",
         "Thief": "Thieves' tools"
       },
       "Activation": {
@@ -1058,7 +1059,7 @@
           },
           "disarmCheck": {
             "label": "Disarm check",
-            "hint": "Choose thieves’ tools (default) or a skill. Consider Arcana for a magical trap."
+            "hint": "Choose a skill or a tool. Thieves’ tools are the default. Consider Arcana for a magical trap."
           },
           "failure": {
             "label": "Failed disarm"
@@ -2642,7 +2643,7 @@
         "HiddenHint": "The players do not see it.",
         "VisibleHint": "The players see its image.",
         "SpotHint": "Use the passive score when walking by, or roll during a search. Consider Arcana for a magical trap.",
-        "DisarmHint": "Use thieves’ tools or a skill. Consider Arcana for a magical trap. Leave the DC blank for automatic success.",
+        "DisarmHint": "Choose a skill or a tool. Consider Arcana for a magical trap. Leave the DC blank for automatic success.",
         "After": "Once it has gone off",
         "never": "Works only once",
         "neverHint": "It stays sprung.",
@@ -2666,7 +2667,6 @@
         "Disarm": "Disarming it",
         "Visible": "Visible to all",
         "SkillDc": "{skill}, DC {dc}",
-        "ToolsDc": "Thieves' tools, DC {dc}",
         "DisarmSure": "Always succeeds",
         "After": "Afterwards",
         "AfterTime": "Rearms after {n} min",
@@ -2695,15 +2695,14 @@
         "damage": "{gives}, no roll.",
         "hidden": "Hidden: {skill} DC {dc} to spot it.",
         "seen": "Visible to all.",
-        "disarm": "Thieves' tools DC {dc} to disarm it.",
+        "disarm": "{check} DC {dc} to disarm it.",
         "disarmSure": "Disarming it always succeeds.",
         "triggerKept": "When a creature enters its zone,",
         "hitsKept": "every creature in its zone is struck:",
         "hitsAttack": "every creature in its attack's area is struck:",
         "sheet": "{what}.",
         "sheetMore": "{what}. The rest is on its sheet.",
-        "sheetEmpty": "Its sheet launches nothing.",
-        "disarmSkill": "{skill} DC {dc} to disarm it."
+        "sheetEmpty": "Its sheet launches nothing."
       },
       "Gives": {
         "damage": "{formula} damage ({type})",
@@ -2910,7 +2909,7 @@
       "DisarmableHint": "Unticked: the hazard cannot be disarmed (players get no « Disarm »). Written at once.",
       "DisarmableOn": "{name}: the hazard can be disarmed.",
       "DisarmableOff": "{name}: the hazard cannot be disarmed.",
-      "DisarmCheckHint": "Choose thieves’ tools (default) or a skill. Consider Arcana for a magical hazard.",
+      "DisarmCheckHint": "Choose a skill or a tool. Thieves’ tools are the default. Consider Arcana for a magical hazard.",
       "ResetHint": "The hazard is active again and no longer disarmed. Written at once.",
       "OutOfPlayHint": "The hazard disappears for players and strikes nobody. Written at once. Untick to put it back in play.",
       "SoundHint": "By default, Loot & Trade plays no sound there when the hazard strikes. « Choose a file… »: that sound is played, heard by everyone viewing that scene, on that level.",

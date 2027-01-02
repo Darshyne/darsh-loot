@@ -52,7 +52,7 @@ describe("what is read of a trap", () => {
     const s = copy({ trap: settings({ disarmCheck: "arc", hidden: { skill: "arc", dc: 13 } }) });
     expect(setCreatorValue(setCreatorValue(s, "skill", "prc"), "skill", "arc").spot.skill).toBe("arc");
     expect(chosenTrap(setCreatorValue(s, "tools", "thief")).disarmCheck).toBe("thief");
-    expect(sayTrap(s, { seen: 9, ids }).at(-1).key).toBe("Say.disarmSkill");
+    expect(sayTrap(s, { seen: 9, ids }).at(-1)).toMatchObject({ key: "Say.disarm", data: { check: "arc" } });
   });
   it("a trap with no DC to disarm it, or the 1 of a sheet without a check, shows none", () => {
     expect([readSpot(settings({ disarmDc: null })).disarmDc, readSpot(settings({ disarmDc: 1 })).disarmDc]).toEqual(["", ""]);

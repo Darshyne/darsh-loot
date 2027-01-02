@@ -1,6 +1,7 @@
 /** TRP-208: what the screen « spot it, disarm it » of the « Create a trap » window shows, and its lines of the recap (core/trap-creator-spot.mjs holds the rules). */
 import { skillOptions } from "./skill-options.mjs";
 import { loc } from "../shared.mjs";
+import { disarmCheckChoices } from "../core/trap-disarm.mjs";
 import { REARM_CHOICES } from "../core/trap-creator-spot.mjs";
 
 const REARM = { never: "TrapCreator.Spot.never", gm: "TrapCreator.Spot.gm", time: "TrapCreator.Spot.time" };
@@ -23,6 +24,6 @@ export const spotSaid = spot => loc(spot.hidden ? "TrapCreator.Spot.Hidden" : "T
 /** Its lines of the recap: `[label, value]`. */
 export const spotRecap = ({ hidden, skill, spotDc, disarmDc, rearm, delay, tools }) => [
   [loc("TrapCreator.Check.Spot"), hidden ? loc("TrapCreator.Check.SkillDc", { skill: skillName(skill), dc: spotDc }) : loc("TrapCreator.Check.Visible")],
-  [loc("TrapCreator.Check.Disarm"), disarmDc.trim() ? (tools !== "thief") ? loc("TrapCreator.Check.SkillDc", { skill: skillName(tools), dc: disarmDc }) : loc("TrapCreator.Check.ToolsDc", { dc: disarmDc }) : loc("TrapCreator.Check.DisarmSure")],
+  [loc("TrapCreator.Check.Disarm"), disarmDc.trim() ? loc("TrapCreator.Check.SkillDc", { skill: game.i18n.localize(disarmCheckChoices()[tools]), dc: disarmDc }) : loc("TrapCreator.Check.DisarmSure")],
   [loc("TrapCreator.Check.After"), (rearm === "time") ? loc("TrapCreator.Check.AfterTime", { n: delay }) : loc(REARM[rearm])]
 ];

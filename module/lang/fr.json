@@ -815,7 +815,7 @@
       "NotDisarmable": "Désamorçage impossible pour {hazard}."
     },
     "TrapZone": {
-      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un jeton qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le déclenche : l'acteur piège utilise son activité sur les jetons de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun. Un déclencheur ou une source repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; le chemin du moteur évite un déclencheur repéré. L'un ou l'autre se désamorce d'un clic (outils de voleur ou compétence choisie).",
+      "Hint": "À poser sur la zone d'effet du piège (le couloir que balaie le feu, ou la dalle elle-même) : il porte tout le piège. Un jeton qui entre dans son déclencheur (cette région, ou une autre choisie sur la carte) le déclenche : l'acteur piège utilise son activité sur les jetons de la zone d'effet (résolution par le moteur de combat). Le déclencheur et la source se repèrent chacun. Un déclencheur ou une source repérés se montrent en rouge, et la zone d'effet aussi tant que le piège est armé ; le chemin du moteur évite un déclencheur repéré. L'un ou l'autre se désamorce d'un clic (outil ou compétence au choix).",
       "FIELDS": {
         "variant": {
           "label": "Genre",
@@ -913,7 +913,7 @@
         },
         "disarmCheck": {
           "label": "Test de désamorçage",
-          "hint": "Choisissez les outils de voleur (par défaut) ou une compétence. Pour un piège magique, pensez à Arcanes."
+          "hint": "Choisissez une compétence ou un outil. Par défaut, le jet utilise les outils de voleur. Pour un piège magique, pensez à Arcanes."
         },
         "failure": {
           "label": "Échec du désamorçage"
@@ -958,7 +958,7 @@
       "FloatFired": "Déclenché !",
       "ConfirmTitle": "Désamorcer le piège",
       "ConfirmText": "Tenter de désamorcer {trap} ? {name} fera un test d'outils de voleur.",
-      "ConfirmTextSkill": "Tenter de désamorcer {trap} ? {name} fera un test de compétence ({skill}).",
+      "ConfirmTextCheck": "Tenter de désamorcer {trap} ? {name} fera un test avec {check}.",
       "ConfirmYes": "Tenter",
       "ConfirmNo": "Renoncer",
       "Variant": {
@@ -967,6 +967,7 @@
       },
       "ThisTrap": "ce piège",
       "DisarmCheck": {
+        "Tools": "Outils",
         "Thief": "Outils de voleur"
       },
       "Activation": {
@@ -1058,7 +1059,7 @@
           },
           "disarmCheck": {
             "label": "Test de désamorçage",
-            "hint": "Choisissez les outils de voleur (par défaut) ou une compétence. Pour un piège magique, pensez à Arcanes."
+            "hint": "Choisissez une compétence ou un outil. Par défaut, le jet utilise les outils de voleur. Pour un piège magique, pensez à Arcanes."
           },
           "failure": {
             "label": "Échec du désamorçage"
@@ -2642,7 +2643,7 @@
         "HiddenHint": "Les joueurs ne le voient pas.",
         "VisibleHint": "Les joueurs voient son image.",
         "SpotHint": "Utilisez la valeur passive au passage ou faites un jet lors d’une fouille. Pour un piège magique, pensez à Arcanes.",
-        "DisarmHint": "Choisissez les outils de voleur ou une compétence. Pour un piège magique, pensez à Arcanes. Laissez le DD vide pour une réussite automatique.",
+        "DisarmHint": "Choisissez une compétence ou un outil. Pour un piège magique, pensez à Arcanes. Laissez le DD vide pour une réussite automatique.",
         "After": "Une fois déclenché",
         "never": "Ne sert qu'une fois",
         "neverHint": "Il reste déclenché.",
@@ -2666,7 +2667,6 @@
         "Disarm": "Le désamorcer",
         "Visible": "Visible de tous",
         "SkillDc": "{skill}, DD {dc}",
-        "ToolsDc": "Outils de voleur, DD {dc}",
         "DisarmSure": "Réussit toujours",
         "After": "Ensuite",
         "AfterTime": "Se réarme après {n} min",
@@ -2695,15 +2695,14 @@
         "damage": "{gives}, sans jet.",
         "hidden": "Caché : {skill} DD {dc} pour le repérer.",
         "seen": "Visible de tous.",
-        "disarm": "Outils de voleur DD {dc} pour le désamorcer.",
+        "disarm": "{check} DD {dc} pour le désamorcer.",
         "disarmSure": "Le désamorçage réussit toujours.",
         "triggerKept": "Quand une créature entre dans sa zone,",
         "hitsKept": "toute créature dans sa zone est frappée :",
         "hitsAttack": "toute créature dans la zone de son attaque est frappée :",
         "sheet": "{what}.",
         "sheetMore": "{what}. Le reste est sur sa fiche.",
-        "sheetEmpty": "Sa fiche ne lance rien.",
-        "disarmSkill": "{skill} DD {dc} pour le désamorcer."
+        "sheetEmpty": "Sa fiche ne lance rien."
       },
       "Gives": {
         "damage": "{formula} dégâts ({type})",
@@ -2910,7 +2909,7 @@
       "DisarmableHint": "Décoché : le danger ne se désamorce pas (les joueurs n'ont pas « Désamorcer »). Appliqué immédiatement.",
       "DisarmableOn": "{name} : le danger peut être désamorcé.",
       "DisarmableOff": "{name} : le danger ne peut pas être désamorcé.",
-      "DisarmCheckHint": "Choisissez les outils de voleur (par défaut) ou une compétence. Pour un danger magique, pensez à Arcanes.",
+      "DisarmCheckHint": "Choisissez une compétence ou un outil. Par défaut, le jet utilise les outils de voleur. Pour un danger magique, pensez à Arcanes.",
       "ResetHint": "Le danger est de nouveau actif et n'est plus désamorcé. Appliqué immédiatement.",
       "OutOfPlayHint": "Le danger disparaît pour les joueurs et ne touche plus personne. Appliqué immédiatement. Décocher remet le danger en jeu.",
       "SoundHint": "Par défaut, Butin et commerce n'y joue aucun son quand le danger frappe. « Choisir un fichier… » : ce son est joué pour tous ceux qui regardent cette scène, à ce niveau.",

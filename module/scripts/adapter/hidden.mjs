@@ -7,12 +7,15 @@ import { MODULE_ID } from "../shared.mjs";
 import { normalizeHidden, concealed, wallKind, pointSegmentDistance, closestOnSegment, stepToward, HIDDEN_DEFAULTS, hiddenSkills, configureHiddenSkills }
   from "../core/hidden.mjs";
 import { regionDistance } from "./dnd5e.mjs";
+import { configureDisarmTools } from "../core/trap-disarm.mjs";
 
 const fields = foundry.data.fields;
 
 export function registerSkills() {
   // Pick up new skills added by dnd5e automatically for both detection and disarming.
   configureHiddenSkills(() => CONFIG.DND5E.skills ?? {});
+  // dnd5e resolves tool names from the localized equipment index.
+  configureDisarmTools(() => CONFIG.DND5E.tools ?? {}, id => globalThis.dnd5e?.documents?.Trait?.keyLabel?.(id, { trait: "tool" }));
 }
 
 /** The `hidden` field group of a DAS area (one instance per type: the core localises each field once). */

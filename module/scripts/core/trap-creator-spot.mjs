@@ -47,6 +47,6 @@ export function saySpot(spot, sure) {
   const wrong = spotProblems(spot), missing = { key: "Say.missing", data: {}, sure: false };
   return [
     wrong.includes("spotDc") ? missing : spot.hidden ? { key: "Say.hidden", data: { skill: spot.skill, dc: Number(spot.spotDc) }, sure } : { key: "Say.seen", data: {}, sure },
-    wrong.includes("disarmDc") ? missing : spot.disarmDc.trim() ? { key: (spot.tools === "thief") ? "Say.disarm" : "Say.disarmSkill", data: { skill: spot.tools, dc: Number(spot.disarmDc) }, sure } : { key: "Say.disarmSure", data: {}, sure }
+    wrong.includes("disarmDc") ? missing : spot.disarmDc.trim() ? { key: "Say.disarm", data: { check: spot.tools, dc: Number(spot.disarmDc) }, sure } : { key: "Say.disarmSure", data: {}, sure }
   ];
 }

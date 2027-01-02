@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { disarmCheckOf, disarmCheckChoices, disarmSucceeds, hasDisarmDc } from "../module/scripts/core/trap-disarm.mjs";
+import { configureDisarmTools, disarmCheckOf, disarmCheckChoices, disarmSucceeds, hasDisarmDc } from "../module/scripts/core/trap-disarm.mjs";
 import { normalizeTrap, trapChecks, TRAP_DEFAULTS } from "../module/scripts/core/traps.mjs";
 
 import { configureHiddenSkills } from "../module/scripts/core/hidden.mjs";
@@ -49,6 +49,9 @@ describe("lot 3e: the DMG's Arcana check is not read as spotting or disarming", 
 it("rolls the chosen skill or the default tools at the same DC", () => {
   const actor = { rollSkill: vi.fn(), rollToolCheck: vi.fn() };
   configureHiddenSkills(() => ({ slt: { label: "DND5E.SkillSlt" } }));
+  configureDisarmTools(() => ({ smith: { ability: "str" } }), () => "Smith's tools");
+  rollDisarm(actor, normalizeTrap({ disarmCheck: "smith", disarmDc: 16 }));
+  expect(actor.rollToolCheck).toHaveBeenCalledWith({ tool: "smith", target: 16 }, { configure: false });
   rollDisarm(actor, { disarmCheck: "slt", disarmDc: 16 });
   rollDisarm(actor, { disarmDc: 16 });
   expect(actor.rollSkill).toHaveBeenCalledWith({ skill: "slt", target: 16 }, { configure: false });

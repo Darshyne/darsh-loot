@@ -3,6 +3,7 @@
  * images offered, the recap and the sentence that reads the trap aloud.
  */
 import { loc, sentence } from "../shared.mjs";
+import { disarmCheckChoices } from "../core/trap-disarm.mjs";
 import { SIMPLE_KINDS, simpleFields } from "../core/simple-trap.mjs";
 import { creatorSteps, sayTrap, stepFrom, stepProblem } from "../core/trap-creator.mjs";
 import { byLevels, simpleIds, simpleLists } from "../adapter/simple-trap.mjs";
@@ -25,7 +26,7 @@ const KIND_HINT = { attack: "TrapCreator.Strike.attack", save: "TrapCreator.Stri
 /** The sentence's parts (core/trap-creator.mjs `sayTrap`). */
 const SAY = { "Say.trigger": "TrapCreator.Say.trigger", "Say.triggerTile": "TrapCreator.Say.triggerTile", "Say.triggerZone": "TrapCreator.Say.triggerZone",
   "Say.triggerKept": "TrapCreator.Say.triggerKept", "Say.hitsKept": "TrapCreator.Say.hitsKept", "Say.hitsAttack": "TrapCreator.Say.hitsAttack",
-  "Say.sheet": "TrapCreator.Say.sheet", "Say.sheetMore": "TrapCreator.Say.sheetMore", "Say.sheetEmpty": "TrapCreator.Say.sheetEmpty", "Say.disarmSkill": "TrapCreator.Say.disarmSkill",
+  "Say.sheet": "TrapCreator.Say.sheet", "Say.sheetMore": "TrapCreator.Say.sheetMore", "Say.sheetEmpty": "TrapCreator.Say.sheetEmpty",
   "Say.opener": "TrapCreator.Say.opener", "Say.hitsCells": "TrapCreator.Say.hitsCells", "Say.hitsZone": "TrapCreator.Say.hitsZone",
   "Say.missing": "TrapCreator.Say.missing", "Say.attack": "TrapCreator.Say.attack",
   "Say.save": "TrapCreator.Say.save", "Say.saveHalf": "TrapCreator.Say.saveHalf", "Say.damage": "TrapCreator.Say.damage", "Say.hidden": "TrapCreator.Say.hidden",
@@ -33,9 +34,10 @@ const SAY = { "Say.trigger": "TrapCreator.Say.trigger", "Say.triggerTile": "Trap
   "Gives.damage": "TrapCreator.Gives.damage", "Gives.condition": "TrapCreator.Gives.condition", "Gives.both": "TrapCreator.Gives.both" };
 
 /** dnd5e's name of each id the sentence tells. */
-function named({ ability, type, condition, skill, ...data }, lists) {
+function named({ ability, type, condition, skill, check, ...data }, lists) {
   return { ...data, ability: lists.abilities[ability] ?? "", type: (lists.types[type] ?? "").toLocaleLowerCase(game.i18n.lang),
-    condition: lists.conditions[condition] ?? "", skill: CONFIG.DND5E.skills[skill]?.label ?? "" };
+    condition: lists.conditions[condition] ?? "", skill: CONFIG.DND5E.skills[skill]?.label ?? "",
+    check: check ? game.i18n.localize(disarmCheckChoices()[check]) : "" };
 }
 
 /** The sentence, part by part. */
