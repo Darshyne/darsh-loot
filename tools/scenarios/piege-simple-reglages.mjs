@@ -7,7 +7,9 @@
  *  4. « This trap only »: this token's copy alone — the actor, the other token and the chest keep theirs; no field untouched is written;
  *  5. « Every trap of this kind »: the actor, its prototype token, the other token, the chest; the first token, set apart, keeps what was not
  *     changed; a token renamed keeps its name; a change of place alone (« Hits ») asks nothing;
- *  6. played on the player's character: the save of the token set apart, then the attack of the other, from the player's page;
+ *  6. played on the player's character, from the player's page: the save of the token set apart — their roll window and their button, without
+ *     the DC; answered, it is their roll; left alone, the Core rolls it at the end of its windows' delay (set here: no switch of the
+ *     « Automatic roll » table says who rolls a player's save), and the button goes once it is settled — then the attack of the other;
  *  7. a trap whose sheet holds more than the form: no form, what it launches to read, « Open the sheet » of this token's actor;
  *  8. a chest: no « Ungroup » in its window nor its menu; ungrouped before, it can be grouped.
  *
@@ -44,6 +46,8 @@ const WINDOW = `
 export default {
   name: "loot — TRP-173/174/175: a simple trap's roll and damage from its token, for this trap or for every trap of its kind",
   players: true,
+  levels: ["full"],
+  kind: "regression",
 
   async run(ctx) {
     const set = await trapTokenScene(ctx, "simple trap, settings");
@@ -118,19 +122,48 @@ export default {
     // 6. Played.
     s.hp = await gm(`const { value, temp } = token(args.hero).actor.system.attributes.hp; return { value, temp };`);
     ctx.restore(() => set.gm(`await scene?.tokens.get(args.hero)?.actor.update({ "system.attributes.hp": args.hp }); return true;`).catch(err => ctx.log(`cleanup: ${err.message}`)));
+    const DELAY = 10;   // seconds: the Core's default
+    s.delay = await gm(`const was = game.settings.get("dnd5e-combat", "combatWindowSeconds"); await game.settings.set("dnd5e-combat", "combatWindowSeconds", args.seconds); return was;`, { seconds: DELAY });
+    ctx.restore(() => set.gm(`await game.settings.set("dnd5e-combat", "combatWindowSeconds", args.delay); return true;`).catch(err => ctx.log(`cleanup: ${err.message}`)));
+    /** The trap's cards, as soon as there is one. */
     const fire = id => gm(`
-      const { fireTrap } = await import(S + "runtime/traps.mjs");
-      const known = new Set(game.messages.map(m => m.id));
-      fireTrap(token(args.id), token(args.hero), { choice: { targets: [token(args.hero)] } }); await wait(5000);   // not awaited: a save waits for the player
-      return game.messages.filter(m => !known.has(m.id) && m.getFlag(L, "trapCard")).map(m => m.id);`, { id });
-    const card = id => player(`for ( let i = 0; i < 50 && !document.querySelector('[data-message-id="' + args.id + '"]'); i++ ) await wait(100); await wait(800);
-      const card = document.querySelector('[data-message-id="' + args.id + '"]');
-      return { title: card?.querySelector(".card-header .title")?.textContent.trim(), text: card?.textContent.replace(/\\s+/g, " "), buttons: card?.querySelectorAll("button[data-action], button[data-forward-action]").length };`, { id });
-    const saved = await fire(s.a), hit = await fire(s.b);
-    const cards = [saved?.[0] && await card(saved[0]), hit?.[0] && await card(hit[0])];
-    ctx.log(`cards: ${show(cards)}`);
-    ctx.expect(saved?.length === 1 && cards[0]?.buttons > 0 && !/D[CD] ?18/.test(cards[0].text), "the player reads the save asked, without its DC");
-    ctx.expect(hit?.length === 1 && !!cards[1]?.text, "the other one attacks: its card on the player's page");
+      const { fireTrap, resetTrap } = await import(S + "runtime/traps.mjs");
+      await token(args.hero).actor.update({ "system.attributes.hp": args.hp }); await resetTrap(token(args.id));
+      const known = new Set(game.messages.map(m => m.id)), cards = () => game.messages.filter(m => !known.has(m.id) && m.getFlag(L, "trapCard")).map(m => m.id);
+      fireTrap(token(args.id), token(args.hero), { choice: { targets: [token(args.hero)] } });   // not awaited: a save waits for the player
+      await until(() => cards().length, 5000); await wait(500); return cards();`, { id });
+    const SEEN = `
+      const card = () => document.querySelector('[data-message-id="' + args.id + '"]');
+      const dialog = () => [...foundry.applications.instances.values()].find(a => (a instanceof dnd5e.applications.dice.RollConfigurationDialog) && a.rendered);
+      const made = () => game.messages.contents.slice(game.messages.contents.findIndex(m => m.id === args.id)).filter(m => m.type === "save").map(m => m.author.name);
+      const read = () => ({ title: card()?.querySelector(".card-header .title")?.textContent.trim(), text: card()?.textContent.replace(/\\s+/g, " "), window: !!dialog(), made: made(),
+        buttons: card()?.querySelectorAll('button[data-action="rollSave"]').length });
+      const wait4 = async (test, ms) => { for ( let t = 0; t < ms && !test(); t += 100 ) await wait(100); };
+    `;
+    const seen = (id, code, extra) => player(SEEN + code, { id, ...extra });
+    const asked = id => seen(id, `await wait4(() => card() && dialog(), 3000); await wait(300); return read();`);
+    /** Once the save is settled: its button gone from the card. */
+    const settled = id => seen(id, `await wait4(() => made().length && !read().buttons, 8000); return read();`);
+
+    const first1 = await fire(s.a), before1 = first1?.[0] && await asked(first1[0]);
+    const clicked = first1?.[0] && await seen(first1[0], `const b = dialog()?.element.querySelector('button[data-action="normal"]'); b?.click(); return !!b;`);
+    const after1 = clicked && await settled(first1[0]);
+    ctx.log(`answered: ${show({ before1, clicked, after1 })}`);
+    ctx.expect(first1?.length === 1 && before1?.window && before1.buttons > 0 && !before1.made.length && !/D[CD] ?18/.test(before1.text), "the player reads the save asked, without its DC, and has their window and their button");
+    ctx.expect(after1?.made.join() === "claude player" && !after1.window && !after1.buttons, `answered: one roll, theirs; the save settled, no button left (${show([after1?.made, after1?.window, after1?.buttons])})`);
+
+    const second = await fire(s.a), before2 = second?.[0] && await asked(second[0]);
+    await new Promise(resolve => setTimeout(resolve, (DELAY - 4) * 1000));
+    const still = second?.[0] && await seen(second[0], "return read();");
+    await new Promise(resolve => setTimeout(resolve, 3000));
+    const after2 = second?.[0] && await settled(second[0]);
+    ctx.log(`left alone: ${show({ before2, still, after2 })}`);
+    ctx.expect(before2?.window && still?.window && still.buttons > 0 && !still.made.length, "left alone: the window and the button stay as long as the delay runs, nothing is rolled");
+    ctx.expect(after2?.made.join() === "claude player" && !after2.window && !after2.buttons, `at the end of the delay: rolled by itself, once, and settled (${show([after2?.made, after2?.window, after2?.buttons])})`);
+
+    const hit = await fire(s.b), struck = hit?.[0] && await seen(hit[0], `await wait4(() => card(), 5000); await wait(800); return read();`);
+    ctx.log(`struck: ${show(struck)}`);
+    ctx.expect(hit?.length === 1 && !!struck?.text, "the other one attacks: its card on the player's page");
 
     // 7. More than the form.
     const sheet = await gm(`
