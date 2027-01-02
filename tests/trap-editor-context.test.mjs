@@ -24,7 +24,7 @@ it("reads skills added after init, in localized order, for each check", async ()
   const { lists } = await context("zone", { hidden: { skill: "cus_z" }, disarmCheck: "cus_a" });
   expect([...lists.skills.matchAll(/value="([^"]+)"/g)].map(m => m[1])).toEqual(["prc", "arc", "inv", "cus_a", "slt", "cus_z"]);
   expect([...lists.disarmCheck.matchAll(/value="([^"]+)"/g)].map(m => m[1])).toEqual(["thief", "slt", "arc", "cus_a", "inv", "prc", "cus_z", "alchemist", "smith"]);
-  expect(lists.disarmCheck).toContain('<hr><optgroup label="DLO.TrapZone.DisarmCheck.Tools">');
+  expect(lists.disarmCheck).toContain('<hr><optgroup label="DLO.TrapZone.DisarmCheck.artisan">');
   expect(lists.skills).not.toContain("smith");
   expect((await context("door", { disarmCheck: "smith" })).lists.disarmCheck).toContain('value="smith" selected>Smith');
   expect(lists.skills).toContain('<hr><optgroup label="DLO.Hidden.Skills">');

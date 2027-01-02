@@ -26,6 +26,23 @@ export function disarmToolChoices() {
   return tools;
 }
 
+const toolGroups = Object.freeze({
+  artisan: new Set(["alchemist", "brewer", "calligrapher", "carpenter", "cartographer", "cobbler", "cook", "glassblower", "jeweler", "leatherworker", "mason", "painter", "potter", "smith", "tinker", "weaver", "woodcarver"]),
+  games: new Set(["card", "chess", "dice"]),
+  instrument: new Set(["bagpipes", "drum", "dulcimer", "flute", "horn", "lute", "lyre", "panflute", "shawm", "viol"])
+});
+
+/** Current D&D5e tools plus extensions; unknown tools stay selectable under Other. */
+export function disarmToolCategory(id) {
+  const tool = readTools()[id];
+  const declared = tool?.type ?? tool?.category;
+  if ( declared === "art" || declared === "artisan" ) return "artisan";
+  if ( declared === "game" || declared === "games" ) return "games";
+  if ( declared === "music" || declared === "instrument" ) return "instrument";
+  if ( declared ) return "other";
+  return Object.entries(toolGroups).find(([, ids]) => ids.has(id))?.[0] ?? "other";
+}
+
 /** The choices of a schema field: labels or full i18n keys. */
 export const disarmCheckChoices = () => ({ ...disarmToolChoices(), ...hiddenSkills() });
 

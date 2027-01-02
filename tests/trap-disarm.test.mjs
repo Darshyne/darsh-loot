@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { configureDisarmTools, disarmCheckOf, disarmCheckChoices, disarmSucceeds, hasDisarmDc } from "../module/scripts/core/trap-disarm.mjs";
+import { configureDisarmTools, disarmCheckOf, disarmCheckChoices, disarmSucceeds, hasDisarmDc, disarmToolCategory } from "../module/scripts/core/trap-disarm.mjs";
 import { normalizeTrap, trapChecks, TRAP_DEFAULTS } from "../module/scripts/core/traps.mjs";
 
 import { configureHiddenSkills } from "../module/scripts/core/hidden.mjs";
@@ -21,6 +21,14 @@ describe("lot 3e (TRP-89): a trap's disarm check", () => {
 
   it("schema choices are full i18n keys", () => {
     expect(disarmCheckChoices()).toMatchObject({ thief: "DLO.TrapZone.DisarmCheck.Thief", arc: "DND5E.SkillArc" });
+  });
+
+  it("groups configured tools by D&D5e category and keeps extension tools available under Other", () => {
+    configureDisarmTools(() => ({
+      smith: {}, lute: {}, dice: {}, thief: {}, custom: {}, moduleArt: { type: "art" }, moduleGame: { category: "game" }, moduleMusic: { type: "music" }
+    }), () => "Tool");
+    expect(["thief", "smith", "dice", "lute", "custom", "moduleArt", "moduleGame", "moduleMusic"].map(disarmToolCategory))
+      .toEqual(["other", "artisan", "games", "instrument", "other", "artisan", "games", "instrument"]);
   });
 });
 

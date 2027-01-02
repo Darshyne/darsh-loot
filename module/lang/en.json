@@ -968,6 +968,10 @@
       "ThisTrap": "this trap",
       "DisarmCheck": {
         "Tools": "Tools",
+        "other": "Other",
+        "artisan": "Artisan tools",
+        "games": "Gaming sets",
+        "instrument": "Musical instruments",
         "Thief": "Thieves' tools"
       },
       "Activation": {

@@ -968,6 +968,10 @@
       "ThisTrap": "ce piège",
       "DisarmCheck": {
         "Tools": "Outils",
+        "other": "Autres",
+        "artisan": "Outils d’artisan",
+        "games": "Jeux",
+        "instrument": "Instruments de musique",
         "Thief": "Outils de voleur"
       },
       "Activation": {
