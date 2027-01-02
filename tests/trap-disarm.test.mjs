@@ -1,14 +1,17 @@
-import { describe, it, expect } from "vitest";
-import { DISARM_CHECKS, disarmCheckOf, disarmCheckChoices, disarmSucceeds, hasDisarmDc } from "../module/scripts/core/trap-disarm.mjs";
+import { describe, it, expect, vi } from "vitest";
+import { configureDisarmTools, disarmCheckOf, disarmCheckChoices, disarmSucceeds, hasDisarmDc, disarmToolCategory } from "../module/scripts/core/trap-disarm.mjs";
 import { normalizeTrap, trapChecks, TRAP_DEFAULTS } from "../module/scripts/core/traps.mjs";
 
+import { configureHiddenSkills } from "../module/scripts/core/hidden.mjs";
+import { rollDisarm } from "../module/scripts/runtime/trap-roll.mjs";
+
 describe("lot 3e (TRP-89): a trap's disarm check", () => {
-  it("thieves' tools by default, Arcana when set, anything else is thieves' tools", () => {
+  it("thieves' tools by default or for an invalid check, Arcana when set", () => {
     expect(TRAP_DEFAULTS.disarmCheck).toBe("thief");
     expect(disarmCheckOf({})).toBe("thief");
     expect(disarmCheckOf(null)).toBe("thief");
     expect(disarmCheckOf({ disarmCheck: "arc" })).toBe("arc");
-    expect(disarmCheckOf({ disarmCheck: "slt" })).toBe("thief");
+    expect(disarmCheckOf({ disarmCheck: "invalid" })).toBe("thief");
   });
 
   it("a door or token trap keeps its check through normalizeTrap; one made before lot 3e reads thieves' tools", () => {
@@ -17,8 +20,15 @@ describe("lot 3e (TRP-89): a trap's disarm check", () => {
   });
 
   it("schema choices are full i18n keys", () => {
-    expect(Object.keys(DISARM_CHECKS)).toEqual(["thief", "arc"]);
-    expect(disarmCheckChoices()).toEqual({ thief: "DLO.TrapZone.DisarmCheck.Thief", arc: "DND5E.SkillArc" });
+    expect(disarmCheckChoices()).toMatchObject({ thief: "DLO.TrapZone.DisarmCheck.Thief", arc: "DND5E.SkillArc" });
+  });
+
+  it("groups configured tools by D&D5e category and keeps extension tools available under Other", () => {
+    configureDisarmTools(() => ({
+      smith: {}, lute: {}, dice: {}, thief: {}, custom: {}, moduleArt: { type: "art" }, moduleGame: { category: "game" }, moduleMusic: { type: "music" }
+    }), () => "Tool");
+    expect(["thief", "smith", "dice", "lute", "custom", "moduleArt", "moduleGame", "moduleMusic"].map(disarmToolCategory))
+      .toEqual(["other", "artisan", "games", "instrument", "other", "artisan", "games", "instrument"]);
   });
 });
 
@@ -42,4 +52,16 @@ describe("lot 3e: the DMG's Arcana check is not read as spotting or disarming", 
   it("an Arcana check alone is not a spotting check", () => {
     expect(trapChecks(["[[/check arc 12]]"])).toBeNull();
   });
+});
+
+it("rolls the chosen skill or the default tools at the same DC", () => {
+  const actor = { rollSkill: vi.fn(), rollToolCheck: vi.fn() };
+  configureHiddenSkills(() => ({ slt: { label: "DND5E.SkillSlt" } }));
+  configureDisarmTools(() => ({ smith: { ability: "str" } }), () => "Smith's tools");
+  rollDisarm(actor, normalizeTrap({ disarmCheck: "smith", disarmDc: 16 }));
+  expect(actor.rollToolCheck).toHaveBeenCalledWith({ tool: "smith", target: 16 }, { configure: false });
+  rollDisarm(actor, { disarmCheck: "slt", disarmDc: 16 });
+  rollDisarm(actor, { disarmDc: 16 });
+  expect(actor.rollSkill).toHaveBeenCalledWith({ skill: "slt", target: 16 }, { configure: false });
+  expect(actor.rollToolCheck).toHaveBeenCalledWith({ tool: "thief", target: 16 }, { configure: false });
 });

@@ -1,5 +1,5 @@
 /**
- * What is hidden (SPEC §3.12, « cachée » option): pure rules — who is still hidden, what a passive Perception
+ * What is hidden (SPEC §3.12, « cachée » option): pure rules — who is still hidden, what a passive score
  * finds, the reach of a search, what discovering a wall changes and what hiding it again restores.
  */
 
@@ -8,18 +8,26 @@ export const HIDDEN_DEFAULTS = Object.freeze({
   enabled: false, skill: "prc", dc: 15, passive: 10, radius: 15, found: false, text: ""
 });
 
-/**
- * Lot 3e (TRP-88, darsh-loot#18): the skills that can find a hidden thing — Perception, Investigation, or Arcana for a magical trap.
- * dnd5e skill ids, with their dnd5e labels.
- */
-export const HIDDEN_SKILLS = Object.freeze({ prc: "DND5E.SkillPrc", inv: "DND5E.SkillInv", arc: "DND5E.SkillArc" });
+// Keep the original search roll order, independently of the order in the menus.
+const standard = { prc: "DND5E.SkillPrc", inv: "DND5E.SkillInv", arc: "DND5E.SkillArc" };
+let readSkills = () => ({});
+
+export function configureHiddenSkills(read) {
+  readSkills = read;
+}
+
+export const isHiddenSkill = id => Object.hasOwn(standard, id) || Object.hasOwn(readSkills(), id);
+
+export function hiddenSkills() {
+  return { ...standard, ...Object.fromEntries(Object.entries(readSkills()).map(([id, skill]) => [id, skill.label])) };
+}
 
 /** The complete settings of a hidden object, absent or invalid values replaced by the defaults. */
 export function normalizeHidden(raw={}) {
   const num = (v, d, min) => (Number.isFinite(Number(v)) && (Number(v) >= min)) ? Number(v) : d;
   return {
     enabled: raw.enabled === true,
-    skill: Object.hasOwn(HIDDEN_SKILLS, raw.skill) ? raw.skill : "prc",
+    skill: isHiddenSkill(raw.skill) ? raw.skill : "prc",
     dc: num(raw.dc, HIDDEN_DEFAULTS.dc, 1),
     passive: num(raw.passive, HIDDEN_DEFAULTS.passive, 0),
     radius: num(raw.radius, HIDDEN_DEFAULTS.radius, 0),
@@ -52,7 +60,7 @@ export function tileOrigin(id, current, { masked, concealed: hiddenTiles }={}) {
 export const tileHidden = ({ origin=false, masked=false, concealed: toDiscover=false }={}) => !!(origin || masked || toDiscover);
 
 /**
- * Does a character's passive Perception (or passive Investigation) find the object? They must be within
+ * Does a character's passive score for the chosen skill find the object? They must be within
  * the passive detection distance (0: no passive detection) and their passive value must reach the DC.
  */
 export function passiveFinds(hidden, distance, passiveScore) {

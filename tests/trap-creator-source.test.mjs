@@ -46,13 +46,13 @@ describe("what is read of a trap", () => {
       expect(chosenTrap(set(s, { spotDc: "18" })).zones).toEqual(zones);
     }
   });
-  it("a magical trap stays one, and its skill is not offered to others", () => {
+  it("a magical trap keeps its checks until the GM changes them", () => {
     const spot = readSpot(settings({ disarmCheck: "arc", hidden: { skill: "arc", dc: 13 } }));
-    expect(spot).toMatchObject({ skill: "arc", skills: ["prc", "inv", "arc"], tools: "arc" });
+    expect(spot).toMatchObject({ skill: "arc", tools: "arc" });
     const s = copy({ trap: settings({ disarmCheck: "arc", hidden: { skill: "arc", dc: 13 } }) });
     expect(setCreatorValue(setCreatorValue(s, "skill", "prc"), "skill", "arc").spot.skill).toBe("arc");
-    expect(setCreatorValue(s, "tools", "thief")).toBe(s);
-    expect(sayTrap(s, { seen: 9, ids }).at(-1).key).toBe("Say.disarmArcana");
+    expect(chosenTrap(setCreatorValue(s, "tools", "thief")).disarmCheck).toBe("thief");
+    expect(sayTrap(s, { seen: 9, ids }).at(-1)).toMatchObject({ key: "Say.disarm", data: { check: "arc" } });
   });
   it("a trap with no DC to disarm it, or the 1 of a sheet without a check, shows none", () => {
     expect([readSpot(settings({ disarmDc: null })).disarmDc, readSpot(settings({ disarmDc: 1 })).disarmDc]).toEqual(["", ""]);
@@ -108,7 +108,7 @@ describe("a trap changed", () => {
     expect(Object.values(changesOf(s)).some(Boolean)).toBe(false);
   });
   it("only the parts touched are written", () => {
-    expect(Object.keys(editedSettings(set(edit(), { spotDc: "18" })))).toEqual(["disarmDc", "hidden", "rearm", "delay"]);
+    expect(Object.keys(editedSettings(set(edit(), { spotDc: "18" })))).toEqual(["disarmDc", "disarmCheck", "hidden", "rearm", "delay"]);
     const zones = editedSettings(set(edit(), { hits: "single" }));
     expect([Object.keys(zones), zones.effectOn, zones.zones.pieces]).toEqual([["zones", "effectOn"], "cells", [TILE]]);
     expect(editedSettings(set(edit(), { hits: "single", trigger: "single" })).zones).toBe(null);

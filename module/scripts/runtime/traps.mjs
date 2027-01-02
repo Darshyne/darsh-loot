@@ -8,7 +8,7 @@
  *   hand (« armé » checkbox), or after a delay in world time, checked on the next entry.
  * - A triggered trap is **spotted** (everyone saw it go off).
  * - **Spotted**: its region is marked « à éviter » for the engine (adapter/engine.mjs, its SPEC §103: its path goes around it) and it glows in
- *   red permanently (runtime/highlight.mjs); **disarmable** with a click (thieves' tools, the trap's DC) — a failure
+ *   red permanently (runtime/highlight.mjs); **disarmable** with a click (the chosen check, the trap's DC) — a failure
  *   does nothing, or sets off the trap, according to its setting.
  * - Detection (passive, active search) is that of the « cachée » option (runtime/hidden.mjs).
  *
@@ -39,7 +39,7 @@ import { trapHandle, handleKnown, sourceKnown, anyKnown, disarmOffered, trapDist
 import { armedAt, firedUpdate, triggersOn, migrateZoneTrap } from "../core/traps.mjs";
 import { registerTrapTokens } from "./trap-tokens.mjs";
 import { mendTrap } from "./trap-destructible.mjs";
-import { rollDisarm, disarmConfirmKey } from "./trap-roll.mjs";
+import { rollDisarm, disarmConfirmText } from "./trap-roll.mjs";
 import { disarmSucceeds } from "../core/trap-disarm.mjs";
 import { trapGroupEntries } from "./trap-mask.mjs";
 import { trapTokenEntries } from "./trap-token-menu.mjs";
@@ -384,7 +384,7 @@ async function migrateOnce() {
 }
 
 /**
- * Disarm: the player rolls their thieves' tools check (visible dice, without dialog, like lockpicking), the GM compares
+ * Disarm: the player rolls the chosen check (visible dice, without dialog, like lockpicking), the GM compares
  * with the trap's DC. Failure: nothing, or the trap goes off, according to its setting.
  */
 export async function requestDisarm(target, looter, { confirm=true }={}) {
@@ -397,7 +397,7 @@ export async function requestDisarm(target, looter, { confirm=true }={}) {
     const ok = await foundry.applications.api.DialogV2.confirm({
       classes: ["dlo-loot", "das-themed"],
       window: { title: loc("TrapZone.ConfirmTitle"), icon: "fa-solid fa-screwdriver-wrench" },
-      content: `<p>${loc(disarmConfirmKey(h.trap), { name: foundry.utils.escapeHTML(looter.name ?? ""), trap: foundry.utils.escapeHTML((game.user.isGM && h.name) || publicTrapName(h)) })}</p>`,
+      content: `<p>${disarmConfirmText(h.trap, { name: foundry.utils.escapeHTML(looter.name ?? ""), trap: foundry.utils.escapeHTML((game.user.isGM && h.name) || publicTrapName(h)) })}</p>`,
       yes: { label: loc("TrapZone.ConfirmYes"), icon: "fa-solid fa-dice-d20" },
       no: { label: loc("TrapZone.ConfirmNo") },
       rejectClose: false
@@ -416,7 +416,7 @@ export async function requestDisarm(target, looter, { confirm=true }={}) {
     return null;
   }
   const known = new Set(game.messages.keys());
-  const total = (await rollDisarm(looter.actor, h.trap))?.[0]?.total;   // lot 3e: thieves' tools or Arcana
+  const total = (await rollDisarm(looter.actor, h.trap))?.[0]?.total;
   if ( total === undefined ) return null;
   await waitForDice(newRollMessage(known));
   const result = await askGM(DISARM_QUERY, handleDisarm, { behavior: h.uuid, looter: looter.uuid, total });

@@ -35,7 +35,7 @@
     {{> "modules/darsh-loot/templates/trap-editor/element.hbs" el=cards.origin}}
     <p class="hint">{{localize "DLO.TrapEditor.Card.OriginKinds"}}</p>
     {{#if has.source_hidden}}
-    {{> "modules/darsh-loot/templates/trap-editor/detect.hbs" prefix="source.hidden" block=draft.source.hidden skills=lists.skills
+    {{> "modules/darsh-loot/templates/trap-editor/detect.hbs" prefix="source.hidden" block=draft.source.hidden skills=lists.sourceSkills
         same="source.likeTrigger" sameChecked=draft.source.likeTrigger title="DLO.TrapEditor.Detect.OriginTitle" hint="DLO.TrapEditor.Detect.OriginHint" found="DLO.TrapEditor.Detect.FoundOrigin"
         textHint="DLO.TrapEditor.Detect.OriginTextHint"}}
     {{/if}}
@@ -104,7 +104,7 @@
     </div>
     <div class="form-group">
       <label>{{localize "DLO.TrapZone.FIELDS.disarmCheck.label"}}</label>
-      <div class="form-fields"><select data-draft="disarmCheck">{{selectOptions lists.disarmCheck selected=draft.disarmCheck}}</select></div>
+      <div class="form-fields"><select data-draft="disarmCheck">{{{lists.disarmCheck}}}</select></div>
       <p class="hint">{{words.disarmCheckHint}}</p>
     </div>
     <div class="form-group">

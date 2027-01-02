@@ -109,7 +109,7 @@
       },
       "SearchMenu": {
         "Name": "Offer \"Search the surroundings\"",
-        "Hint": "Adds the \"Search the surroundings\" action to the context menu of one’s own token. Unchecked: the action leaves the menu, but hidden objects are still found by passive Perception. Mostly useful for dungeon crawls."
+        "Hint": "Adds the \"Search the surroundings\" action to the context menu of one’s own token. Unchecked: the action leaves the menu, but hidden objects can still be found passively. Mostly useful for dungeon crawls."
       },
       "SearchCooldown": {
         "Name": "Delay between searches",
@@ -702,15 +702,16 @@
       "Dc": "Detection DC"
     },
     "Hidden": {
+      "Skills": "Skills",
       "FIELDS": {
         "hidden": {
           "enabled": {
             "label": "To discover",
-            "hint": "Invisible and unusable for players until a character finds it (passive Perception when passing by, or \"Search the surroundings\"). Its tiles are hidden and its core behaviors have no effect until then."
+            "hint": "Invisible and unusable for players until a character finds it (the chosen skill’s passive score when passing by, or \"Search the surroundings\"). Its tiles are hidden and its core behaviors have no effect until then."
           },
           "skill": {
             "label": "Skill",
-            "hint": "The skill that finds it: Perception (Search action), Investigation or Arcana (Study action)."
+            "hint": "The skill used for passive detection and searches. Consider Arcana for a magical trap."
           },
           "dc": {
             "label": "Detection DC",
@@ -786,7 +787,7 @@
       },
       "Wall": {
         "Legend": "DAS · Hidden",
-        "Hint": "Secret door or ethereal wall: found by passive Perception or by \"Search the surroundings\", it becomes a regular door or stops blocking sight.",
+        "Hint": "Secret door or ethereal wall: found passively or by \"Search the surroundings\", it becomes a regular door or stops blocking sight.",
         "Enabled": "Hidden",
         "Skill": "Skill",
         "Dc": "Detection DC",
@@ -814,7 +815,7 @@
       "NotDisarmable": "{hazard} cannot be disarmed."
     },
     "TrapZone": {
-      "Hint": "Put it on the trap's effect area (the corridor the fire sweeps, or the plate itself): it holds the whole trap. A token entering its trigger (this region, or another one picked on the map) sets it off: the trap actor uses its activity on the tokens in the effect area (resolved by the combat engine). Trigger and source are each found on their own. A spotted trigger or source shows in red, and so does the effect area while the trap is armed; the combat engine's pathfinding avoids a spotted trigger. Either can be disarmed with a click (thieves' tools, or Arcana for a magical trap).",
+      "Hint": "Put it on the trap's effect area (the corridor the fire sweeps, or the plate itself): it holds the whole trap. A token entering its trigger (this region, or another one picked on the map) sets it off: the trap actor uses its activity on the tokens in the effect area (resolved by the combat engine). Trigger and source are each found on their own. A spotted trigger or source shows in red, and so does the effect area while the trap is armed; the combat engine's pathfinding avoids a spotted trigger. Either can be disarmed with a click (the chosen tool or skill).",
       "FIELDS": {
         "variant": {
           "label": "Kind",
@@ -859,11 +860,11 @@
             "label": "Hidden source",
             "enabled": {
               "label": "Hidden",
-              "hint": "The source can't be seen until a character finds it (passive Perception, or \"Search the surroundings\"). Its own DC: finding the source does not find the rest."
+              "hint": "The source can't be seen until a character finds it (the chosen skill’s passive score, or \"Search the surroundings\"). Its own DC: finding the source does not find the rest."
             },
             "skill": {
               "label": "Skill",
-              "hint": "The one that finds it: Perception, Investigation or Arcana (a magical trap)."
+              "hint": "Choose the skill for detection. Consider Arcana for a magical trap."
             },
             "dc": {
               "label": "Detection DC",
@@ -908,11 +909,11 @@
         },
         "disarmDc": {
           "label": "Disarm DC",
-          "hint": "Thieves' tools or Arcana check, as set in \"Disarm check\"."
+          "hint": "DC for the chosen disarm check."
         },
         "disarmCheck": {
           "label": "Disarm check",
-          "hint": "Thieves' tools (the default), or Arcana for a magical trap. Same DC, same failure."
+          "hint": "Choose a skill or a tool. Thieves’ tools are the default. Consider Arcana for a magical trap."
         },
         "failure": {
           "label": "Failed disarm"
@@ -957,7 +958,7 @@
       "FloatFired": "Set off!",
       "ConfirmTitle": "Disarm the trap",
       "ConfirmText": "Try to disarm {trap}? {name} will make a thieves' tools check.",
-      "ConfirmTextArcana": "Try to disarm {trap}? {name} will make an Arcana check.",
+      "ConfirmTextCheck": "Try to disarm {trap}? {name} will make a check using {check}.",
       "ConfirmYes": "Try",
       "ConfirmNo": "Give up",
       "Variant": {
@@ -966,6 +967,11 @@
       },
       "ThisTrap": "this trap",
       "DisarmCheck": {
+        "Tools": "Tools",
+        "other": "Other",
+        "artisan": "Artisan tools",
+        "games": "Gaming sets",
+        "instrument": "Musical instruments",
         "Thief": "Thieves' tools"
       },
       "Activation": {
@@ -1053,11 +1059,11 @@
           },
           "disarmDc": {
             "label": "Disarm DC",
-            "hint": "Thieves' tools or Arcana check, as set in \"Disarm check\"."
+            "hint": "DC for the chosen disarm check."
           },
           "disarmCheck": {
             "label": "Disarm check",
-            "hint": "Thieves' tools (the default), or Arcana for a magical trap. Same DC, same failure."
+            "hint": "Choose a skill or a tool. Thieves’ tools are the default. Consider Arcana for a magical trap."
           },
           "failure": {
             "label": "Failed disarm"
@@ -1070,11 +1076,11 @@
             "label": "Hidden trap",
             "enabled": {
               "label": "Hidden",
-              "hint": "The trap can't be seen until a character finds it (passive Perception, or \"Search the surroundings\"). Once found, the container glows red and opening it first asks: disarm, open anyway or give up."
+              "hint": "The trap can't be seen until a character finds it (the chosen skill’s passive score, or \"Search the surroundings\"). Once found, the container glows red and opening it first asks: disarm, open anyway or give up."
             },
             "skill": {
               "label": "Skill",
-              "hint": "The one that finds it: Perception, Investigation or Arcana (a magical trap)."
+              "hint": "Choose the skill for detection. Consider Arcana for a magical trap."
             },
             "dc": {
               "label": "Detection DC",
@@ -1112,11 +1118,11 @@
               "label": "Hidden source",
               "enabled": {
                 "label": "Hidden",
-                "hint": "The source can't be seen until a character finds it (passive Perception, or \"Search the surroundings\"). Its own DC: finding the source does not find the rest."
+                "hint": "The source can't be seen until a character finds it (the chosen skill’s passive score, or \"Search the surroundings\"). Its own DC: finding the source does not find the rest."
               },
               "skill": {
                 "label": "Skill",
-                "hint": "The one that finds it: Perception, Investigation or Arcana (a magical trap)."
+                "hint": "Choose the skill for detection. Consider Arcana for a magical trap."
               },
               "dc": {
                 "label": "Detection DC",
@@ -2127,8 +2133,7 @@
         "SpotBoth": "The trigger and the origin both get this DC; the advanced options give each its own.",
         "Differs": "different — see the advanced options",
         "Disarm": "DC to disarm it",
-        "DisarmHint": "Thieves' tools check.",
-        "DisarmHintArcana": "Arcana check (a magical trap; set in the advanced options).",
+        "DisarmHint": "Check: {check}. Change it in the advanced options.",
         "NoDisarm": "With no DC, disarming always succeeds (a trap's sheet does not always give one)."
       },
       "After": {
@@ -2641,9 +2646,8 @@
         "Hidden": "Hidden",
         "HiddenHint": "The players do not see it.",
         "VisibleHint": "The players see its image.",
-        "SpotHint": "Passive score when walking by, or a search.",
-        "Tools": "Thieves' tools",
-        "DisarmHint": "Empty: disarming it always succeeds.",
+        "SpotHint": "Use the passive score when walking by, or roll during a search. Consider Arcana for a magical trap.",
+        "DisarmHint": "Choose a skill or a tool. Consider Arcana for a magical trap. Leave the DC blank for automatic success.",
         "After": "Once it has gone off",
         "never": "Works only once",
         "neverHint": "It stays sprung.",
@@ -2667,7 +2671,6 @@
         "Disarm": "Disarming it",
         "Visible": "Visible to all",
         "SkillDc": "{skill}, DC {dc}",
-        "ToolsDc": "Thieves' tools, DC {dc}",
         "DisarmSure": "Always succeeds",
         "After": "Afterwards",
         "AfterTime": "Rearms after {n} min",
@@ -2696,15 +2699,14 @@
         "damage": "{gives}, no roll.",
         "hidden": "Hidden: {skill} DC {dc} to spot it.",
         "seen": "Visible to all.",
-        "disarm": "Thieves' tools DC {dc} to disarm it.",
+        "disarm": "{check} DC {dc} to disarm it.",
         "disarmSure": "Disarming it always succeeds.",
         "triggerKept": "When a creature enters its zone,",
         "hitsKept": "every creature in its zone is struck:",
         "hitsAttack": "every creature in its attack's area is struck:",
         "sheet": "{what}.",
         "sheetMore": "{what}. The rest is on its sheet.",
-        "sheetEmpty": "Its sheet launches nothing.",
-        "disarmArcana": "Arcana DC {dc} to disarm it."
+        "sheetEmpty": "Its sheet launches nothing."
       },
       "Gives": {
         "damage": "{formula} damage ({type})",
@@ -2911,8 +2913,7 @@
       "DisarmableHint": "Unticked: the hazard cannot be disarmed (players get no « Disarm »). Written at once.",
       "DisarmableOn": "{name}: the hazard can be disarmed.",
       "DisarmableOff": "{name}: the hazard cannot be disarmed.",
-      "DisarmCheckHint": "Thieves' tools (the default), or Arcana for a magical hazard. Same DC, same failure.",
-      "DisarmHintArcana": "Arcana check (a magical hazard; set in the advanced options).",
+      "DisarmCheckHint": "Choose a skill or a tool. Thieves’ tools are the default. Consider Arcana for a magical hazard.",
       "ResetHint": "The hazard is active again and no longer disarmed. Written at once.",
       "OutOfPlayHint": "The hazard disappears for players and strikes nobody. Written at once. Untick to put it back in play.",
       "SoundHint": "By default, Loot & Trade plays no sound there when the hazard strikes. « Choose a file… »: that sound is played, heard by everyone viewing that scene, on that level.",

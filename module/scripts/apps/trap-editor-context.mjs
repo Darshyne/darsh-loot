@@ -5,8 +5,9 @@
  */
 import { MODULE_ID, loc, setting } from "../shared.mjs";
 import { fieldsFor, spotDc, ownDetection, shownDisarmDc } from "../core/trap-draft.mjs";
-import { HIDDEN_SKILLS } from "../core/hidden.mjs";
+import { hiddenSkills } from "../core/hidden.mjs";
 import { disarmCheckChoices } from "../core/trap-disarm.mjs";
+import { skillOptions } from "./skill-options.mjs";
 import { dmgTraps, isDmgActor, activitiesOf, autoBand, strikeChoice } from "../adapter/trap-carrier.mjs";
 import { sourceTile } from "../adapter/trap-origin.mjs";
 import { cardsContext } from "./trap-editor-cards.mjs";
@@ -124,11 +125,11 @@ function sheetBody(actor, simple) {
     dr: loc("TrapToken.Destructible.DrLine", { list: names(dr) }) };
 }
 
-/** Every list of choices, translated; the finding skills and disarm checks are lot 3e's (Arcana for a magical trap). */
+/** Every list of choices, translated; including the finding skills and disarm checks. */
 function listsContext(draft) {
-  const localized = list => Object.fromEntries(Object.entries(list).map(([id, key]) => [id, game.i18n.localize(key)]));
   return { ...Object.fromEntries(Object.entries(LISTS).map(([k, list]) => [k, translated(list)])),
-    failure: { ...translated(LISTS.failure), trigger: word(draft, "failure") }, skills: localized(HIDDEN_SKILLS), disarmCheck: localized(disarmCheckChoices()) };
+    failure: { ...translated(LISTS.failure), trigger: word(draft, "failure") }, skills: skillOptions(draft.hidden.skill), sourceSkills: skillOptions(draft.source.hidden.skill),
+    disarmCheck: skillOptions(draft.disarmCheck, { disarm: true }) };
 }
 
 /**
@@ -170,9 +171,9 @@ export async function editorContext(app) {
     // The hint names the skill the trap is really spotted with (owner, 2026-12-26: it said « Perception » for a trap whose sheet
     // gave Investigation — a search that rolled 18 in Perception found nothing, and nothing told why).
     spot: { value: spot.differs ? "" : spot.value, differs: spot.differs, both: !trapToken && ownDetection(app.draft),
-      hint: loc("TrapEditor.Difficulty.SpotHint", { skill: game.i18n.localize(HIDDEN_SKILLS[app.draft.hidden?.skill] ?? HIDDEN_SKILLS.prc) }) },   // only when the origin's DC is really written
+      hint: loc("TrapEditor.Difficulty.SpotHint", { skill: game.i18n.localize(hiddenSkills()[app.draft.hidden.skill]) }) },   // only when the origin's DC is really written
     disarmDc: shownDisarmDc(app.draft),   // TRP-170
-    arcana: app.draft.disarmCheck === "arc",
+    disarmHint: loc("TrapEditor.Difficulty.DisarmHint", { check: game.i18n.localize(disarmCheckChoices()[app.draft.disarmCheck]) }),
     moduleId: MODULE_ID
   };
 }

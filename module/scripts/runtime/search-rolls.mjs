@@ -7,7 +7,7 @@
  *   message to nobody else, unless there is a roll in it.
  */
 import { MODULE_ID, loc, log } from "../shared.mjs";
-import { HIDDEN_SKILLS, discoveryKey } from "../core/hidden.mjs";
+import { hiddenSkills, discoveryKey } from "../core/hidden.mjs";
 import { engineHiddenRoll, engineSearchDie } from "../adapter/engine.mjs";
 import { docName } from "../adapter/trap-group.mjs";
 import { showDiceLocally } from "../adapter/dice.mjs";
@@ -67,7 +67,8 @@ function thingLabel(thing) {
  * @param {object|null} die      what was added to every roll (OBJ-61)
  */
 export async function reportSearch(token, { totals, before }, verdicts, aim=null, die=null) {
-  const skillName = skill => game.i18n.localize(HIDDEN_SKILLS[skill]);
+  const skills = hiddenSkills();
+  const skillName = skill => game.i18n.localize(skills[skill]);
   const title = aim ? loc("Hidden.Report.TitleAimed", { name: token.name, object: aimName(aim) }) : loc("Hidden.Report.Title", { name: token.name });
   const rolls = Object.entries(totals).map(([skill, total]) => (die && Number.isFinite(before[skill]))
     ? loc("Hidden.Report.RollAdded", { skill: skillName(skill), total: total ?? "—", before: before[skill] })

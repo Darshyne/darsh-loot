@@ -7,17 +7,18 @@
  *   region (`flags.darsh-loot.concealed`): hiding again restores everything.
  * - A hidden wall (settings on the wall) is revealed on discovery: secret door → ordinary door, ethereal wall → it
  *   stops blocking sight and light (original values in `flags.darsh-loot.revealed`).
- * - Discovery through the **passive Perception** of a moving character (on the GM side, never shown) or through an **active
+ * - Discovery through the **passive score** of a moving character (on the GM side, never shown) or through an **active
  *   search** (« Fouiller les environs », rolls hidden from players, one try per object and per character). It stops all
  *   movements on the scene.
  */
 import { MODULE_ID, loc, log, setting, sceneSetting } from "../shared.mjs";
 import { feetToSceneUnits } from "../core/units.mjs";
+import { skillOptions } from "../apps/skill-options.mjs";
 import { route } from "./router.mjs";
 import { askGM } from "./take.mjs";
-import { passiveFinds, searchReach, searchWait, withTry, revealWall, discoveryKey, normalizeHidden, HIDDEN_SKILLS } from "../core/hidden.mjs";
+import { passiveFinds, searchReach, searchWait, withTry, revealWall, discoveryKey, normalizeHidden } from "../core/hidden.mjs";
 import { searchSkills, judgeSearch, untried, addedDie } from "../core/search-report.mjs";
-import { concealedThings, reaches, passiveScore, playerToken, wallHidden, readersOf } from "../adapter/hidden.mjs";
+import { concealedThings, reaches, passiveScore, playerToken, wallHidden, readersOf, registerSkills } from "../adapter/hidden.mjs";
 import { TOKEN_MENU_HOOK, engineStopWalks, engineBudgetIssues, engineSpend, engineTimer, engineSearchItem, engineUseSearch, engineSearchDie } from "../adapter/engine.mjs";
 import { concealedTraps } from "../adapter/trapped.mjs";
 import { aimable, aimScene, aimDistance, aimName } from "./search-aim.mjs";
@@ -120,7 +121,7 @@ function inSceneUnits(hidden, scene) {
 }
 
 /**
- * On the GM side: a player character moved — does their passive Perception (or Investigation) find anything?
+ * On the GM side: a player character moved — does their passive score for the chosen skill find anything?
  * Nothing is shown as long as nothing is found.
  */
 async function onMoveToken(token, changes) {
@@ -438,7 +439,7 @@ function onRenderWallConfig(app, html) {
     <p class="hint">${esc(L("Hint"))}</p>
     <div class="form-group"><label>${esc(L("Enabled"))}</label><div class="form-fields"><input type="checkbox" name="${name("enabled")}" ${h.enabled ? "checked" : ""}></div></div>
     <div class="form-group"><label>${esc(L("Skill"))}</label><div class="form-fields"><select name="${name("skill")}">
-      ${Object.entries(HIDDEN_SKILLS).map(([id, label]) => `<option value="${id}" ${h.skill === id ? "selected" : ""}>${esc(game.i18n.localize(label))}</option>`).join("")}</select></div></div>
+      ${skillOptions(h.skill)}</select></div></div>
     <div class="form-group"><label>${esc(L("Dc"))}</label><div class="form-fields"><input type="number" min="1" max="40" step="1" name="${name("dc")}" value="${h.dc}" data-dtype="Number"></div></div>
     <div class="form-group"><label>${esc(L("Passive"))}</label><div class="form-fields"><input type="number" min="0" step="5" name="${name("passive")}" value="${h.passive}" data-dtype="Number"></div></div>
     <div class="form-group"><label>${esc(L("Radius"))}</label><div class="form-fields"><input type="number" min="0" step="5" name="${name("radius")}" value="${h.radius}" data-dtype="Number"></div></div>
@@ -455,6 +456,7 @@ function onRenderWallConfig(app, html) {
 /* -------------------------------------------- */
 
 export function registerHiddenInit() {
+  registerSkills();
   CONFIG.queries[SEARCH_QUERY] = handleSearch;
   CONFIG.queries[HALT_QUERY] = handleHalt;
 }
@@ -473,7 +475,7 @@ export function registerHidden() {
     if ( isActiveGM() && foundry.utils.hasProperty(changes, `flags.${MODULE_ID}.trapBackups`) ) syncTrapParts(scene);
   });
   route("updateWall", "hidden wall", onUpdateWall);
-  route("updateToken", "passive Perception", onMoveToken);
+  route("updateToken", "passive detection", onMoveToken);
   route("renderTokenHUD", "Search the surroundings button", onRenderTokenHUD);
   route("renderWallConfig", "hidden wall settings", onRenderWallConfig);
   route(TOKEN_MENU_HOOK, "menu: Search the surroundings", onTokenMenu);

@@ -125,7 +125,7 @@
   <div class="form-group">
     <label for="{{../id}}-skill">{{localize "DLO.TrapCreator.Check.Spot"}}</label>
     <div class="form-fields">
-      <select id="{{../id}}-skill" name="skill">{{selectOptions skills selected=skill}}</select>
+      <select id="{{../id}}-skill" name="skill">{{{skills}}}</select>
       <label for="{{../id}}-spotDc">{{localize "DLO.SimpleTrap.Dc"}}</label>
       <input type="text" inputmode="numeric" class="dlo-trap-short" id="{{../id}}-spotDc" name="spotDc" value="{{spotDc}}">
     </div>
@@ -133,9 +133,9 @@
   </div>
   {{/if}}
   <div class="form-group">
-    <label for="{{../id}}-disarmDc">{{localize "DLO.TrapCreator.Check.Disarm"}}</label>
+    <label for="{{../id}}-tools">{{localize "DLO.TrapCreator.Check.Disarm"}}</label>
     <div class="form-fields">
-      <span>{{toolsName}}</span>
+      <select id="{{../id}}-tools" name="tools">{{{checks}}}</select>
       <label for="{{../id}}-disarmDc">{{localize "DLO.SimpleTrap.Dc"}}</label>
       <input type="text" inputmode="numeric" class="dlo-trap-short" id="{{../id}}-disarmDc" name="disarmDc" value="{{disarmDc}}" placeholder="—">
     </div>

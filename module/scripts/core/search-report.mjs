@@ -1,7 +1,7 @@
 /**
  * What a search rolls and what each roll finds (OBJ-55 to OBJ-59): pure rules, read by the search itself and by the message it leaves the GMs.
  */
-import { HIDDEN_SKILLS, alreadyTried } from "./hidden.mjs";
+import { hiddenSkills, alreadyTried } from "./hidden.mjs";
 
 /** What this character may still find among the hidden things within reach. */
 export const untried = (things, actorId) => things.filter(thing => !alreadyTried(thing.tried, actorId));
@@ -9,7 +9,7 @@ export const untried = (things, actorId) => things.filter(thing => !alreadyTried
 /** The skills one search rolls: always Perception, plus each other skill something still to find is found with (OBJ-55). */
 export function searchSkills(things) {
   const asked = new Set(["prc", ...things.map(thing => thing.hidden.skill)]);
-  return Object.keys(HIDDEN_SKILLS).filter(skill => asked.has(skill));
+  return Object.keys(hiddenSkills()).filter(skill => asked.has(skill));
 }
 
 /** The kinds of addition the report can name (`DLO.Hidden.Report.Added.<kind>`). */
