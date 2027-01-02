@@ -25,7 +25,7 @@ const KIND_HINT = { attack: "TrapCreator.Strike.attack", save: "TrapCreator.Stri
 /** The sentence's parts (core/trap-creator.mjs `sayTrap`). */
 const SAY = { "Say.trigger": "TrapCreator.Say.trigger", "Say.triggerTile": "TrapCreator.Say.triggerTile", "Say.triggerZone": "TrapCreator.Say.triggerZone",
   "Say.triggerKept": "TrapCreator.Say.triggerKept", "Say.hitsKept": "TrapCreator.Say.hitsKept", "Say.hitsAttack": "TrapCreator.Say.hitsAttack",
-  "Say.sheet": "TrapCreator.Say.sheet", "Say.sheetMore": "TrapCreator.Say.sheetMore", "Say.sheetEmpty": "TrapCreator.Say.sheetEmpty", "Say.disarmArcana": "TrapCreator.Say.disarmArcana",
+  "Say.sheet": "TrapCreator.Say.sheet", "Say.sheetMore": "TrapCreator.Say.sheetMore", "Say.sheetEmpty": "TrapCreator.Say.sheetEmpty", "Say.disarmSkill": "TrapCreator.Say.disarmSkill",
   "Say.opener": "TrapCreator.Say.opener", "Say.hitsCells": "TrapCreator.Say.hitsCells", "Say.hitsZone": "TrapCreator.Say.hitsZone",
   "Say.missing": "TrapCreator.Say.missing", "Say.attack": "TrapCreator.Say.attack",
   "Say.save": "TrapCreator.Say.save", "Say.saveHalf": "TrapCreator.Say.saveHalf", "Say.damage": "TrapCreator.Say.damage", "Say.hidden": "TrapCreator.Say.hidden",

@@ -5,7 +5,7 @@
  */
 import { carriedZones, partsOf, storedZones, zonesUnread } from "./trap-definition.mjs";
 import { ZONE_PARTS, shapesFor } from "./trap-creator-zones.mjs";
-import { SPOT_SKILLS, trapWithSpot } from "./trap-creator-spot.mjs";
+import { trapWithSpot } from "./trap-creator-spot.mjs";
 import { readEffects, rebasedEffects, sameEffects, trapWithEffects } from "./trap-creator-effects.mjs";
 import { nextName } from "./simple-trap-model.mjs";
 import { mergeSimple } from "./simple-trap.mjs";
@@ -35,11 +35,11 @@ export function readZones(trap, hasArea) {
 /** Whom it hits without a zone: as its drop will have it (core/trap-attack-area.mjs `effectAtDrop`). */
 const restOf = ({ effectOn }, hasArea) => (effectOn === "cells") ? "single" : ((effectOn === "attack") || (!effectOn && hasArea)) ? "attack" : "opener";
 
-/** Its discovery, its disarming and its rearming. A magical trap keeps its Arcana, which this window does not offer to others. */
+/** Its discovery, its disarming and its rearming. */
 export function readSpot(trap) {
   const hidden = normalizeHidden({ enabled: true, ...trap.hidden }), t = normalizeTrap(trap);
   return { hidden: hidden.enabled, skill: hidden.skill, spotDc: String(hidden.dc), disarmDc: hasDisarmDc(t) ? String(t.disarmDc) : "", rearm: t.rearm, delay: String(t.delay),
-    skills: (hidden.skill === "arc") ? [...SPOT_SKILLS, "arc"] : SPOT_SKILLS, tools: disarmCheckOf(trap) };
+    tools: disarmCheckOf(trap) };
 }
 
 /**
@@ -79,7 +79,7 @@ export function rebase(state, source) {
   const notes = changed.text && !same(now.text, state.was.text) && !same(now.text, state.text);
   return { notes, lost: changed.values && !source.values, state: { ...now, name: changed.name ? state.name : now.name, proposed: state.edit ? now.proposed : state.proposed, img: changed.img ? state.img : now.img, images: mine("images"), effects: rebasedEffects(state.was.effects, state.effects, now.effects),
     values: (changed.values && source.values) ? blowNow(source.values, state.was.values, state.values) : now.values,
-    zones: later ? now.zones : { ...mine("zones", parts), kept }, spot: { ...mine("spot"), skills: now.spot.skills, tools: now.spot.tools }, text: changed.text ? state.text : now.text } };
+    zones: later ? now.zones : { ...mine("zones", parts), kept }, spot: mine("spot"), text: changed.text ? state.text : now.text } };
 }
 
 /** The zones chosen, in the trap's settings: a part left alone keeps its own. */
@@ -103,6 +103,6 @@ export function copiedSettings(state) {
 /** What a trap changed writes on its settings: the parts the GM touched, nothing else. */
 export function editedSettings(state) {
   const changed = changesOf(state), all = copiedSettings(state);
-  const keys = [...(changed.zones ? ["zones", "effectOn"] : []), ...(changed.spot ? ["disarmDc", "hidden", "rearm", "delay", "failure"] : []), ...(changed.images ? ["images"] : []), ...(changed.effects ? ["animation", "sound", "onTrap"] : [])];
+  const keys = [...(changed.zones ? ["zones", "effectOn"] : []), ...(changed.spot ? ["disarmDc", "disarmCheck", "hidden", "rearm", "delay", "failure"] : []), ...(changed.images ? ["images"] : []), ...(changed.effects ? ["animation", "sound", "onTrap"] : [])];
   return Object.fromEntries(keys.filter(key => all[key] !== undefined).map(key => [key, all[key]]));
 }

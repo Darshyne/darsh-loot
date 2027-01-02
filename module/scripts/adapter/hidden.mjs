@@ -4,11 +4,16 @@
  * runtime/hidden.mjs, on the GM side.
  */
 import { MODULE_ID } from "../shared.mjs";
-import { normalizeHidden, concealed, wallKind, pointSegmentDistance, closestOnSegment, stepToward, HIDDEN_DEFAULTS, HIDDEN_SKILLS }
+import { normalizeHidden, concealed, wallKind, pointSegmentDistance, closestOnSegment, stepToward, HIDDEN_DEFAULTS, hiddenSkills, configureHiddenSkills }
   from "../core/hidden.mjs";
 import { regionDistance } from "./dnd5e.mjs";
 
 const fields = foundry.data.fields;
+
+export function registerSkills() {
+  // Pick up new skills added by dnd5e automatically for both detection and disarming.
+  configureHiddenSkills(() => CONFIG.DND5E.skills ?? {});
+}
 
 /** The `hidden` field group of a DAS area (one instance per type: the core localises each field once). */
 export function hiddenField() {
@@ -16,7 +21,7 @@ export function hiddenField() {
   return new fields.SchemaField({
     enabled: new fields.BooleanField({ initial: d.enabled }),
     skill: new fields.StringField({ required: true, blank: false, initial: d.skill,
-      choices: { ...HIDDEN_SKILLS } }),
+      choices: hiddenSkills }),
     dc: new fields.NumberField({ required: true, integer: true, min: 1, max: 40, initial: d.dc }),
     passive: new fields.NumberField({ required: true, min: 0, max: 120, initial: d.passive }),
     radius: new fields.NumberField({ required: true, min: 0, max: 120, initial: d.radius }),

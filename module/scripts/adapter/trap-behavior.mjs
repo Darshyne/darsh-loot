@@ -77,7 +77,6 @@ export class TrapZoneType extends foundry.data.regionBehaviors.RegionBehaviorTyp
       delay: new fields.NumberField({ required: true, min: 0, initial: 60 }),
       triggeredAt: new fields.NumberField({ required: false, nullable: true, initial: null }),
       disarmDc: new fields.NumberField({ required: true, nullable: true, integer: true, min: 1, max: 40, initial: 15 }),   // TRP-176: null, no DC
-      // Lot 3e (TRP-89): thieves' tools, or Arcana for a magical trap.
       disarmCheck: new fields.StringField({ required: true, blank: false, initial: TRAP_DEFAULTS.disarmCheck, choices: disarmCheckChoices }),
       failure: new fields.StringField({ required: true, blank: false, initial: "trigger",
         choices: { nothing: "DLO.TrapZone.Failure.Nothing", trigger: "DLO.TrapZone.Failure.Trigger" } }),

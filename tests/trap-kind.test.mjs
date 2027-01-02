@@ -26,11 +26,11 @@ describe("what belongs to the kind of trap", () => {
     expect(changesFor("container", all)).toEqual({ disarmDc: 14, "hidden.dc": 15, "source.likeTrigger": true });
     expect(changesFor("token", all)).toEqual(all);
   });
-  it("the prototype: a DC brings the four checks and the mark that they are set; anything else goes alone", () => {
+  it("the prototype: a DC brings the five checks and the mark that they are set; anything else goes alone", () => {
     const P = "prototypeToken.flags.darsh-loot.";
     expect(prototypeWrites({ rearm: "gm" }, before, "Actor.a")).toEqual({ [`${P}trap.rearm`]: "gm" });
     expect(prototypeWrites({ disarmDc: null }, { ...before, disarmDc: null }, "Actor.a")).toEqual({ [`${P}trap.disarmDc`]: null, [`${P}trap.hidden.skill`]: "prc",
-      [`${P}trap.hidden.dc`]: 12, [`${P}trap.failure`]: "trigger", [`${P}trapChecksFrom`]: "Actor.a" });
+      [`${P}trap.hidden.dc`]: 12, [`${P}trap.disarmCheck`]: "thief", [`${P}trap.failure`]: "trigger", [`${P}trapChecksFrom`]: "Actor.a" });
   });
 });
 

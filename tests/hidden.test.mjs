@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { normalizeHidden, concealed, passiveFinds, searchReach, searchWait, alreadyTried, withTry, wallKind, revealWall, discoveryKey,
-  pointSegmentDistance, closestOnSegment, stepToward, DOOR, SENSE, HIDDEN_SKILLS } from "../module/scripts/core/hidden.mjs";
+  pointSegmentDistance, closestOnSegment, stepToward, DOOR, SENSE, hiddenSkills } from "../module/scripts/core/hidden.mjs";
 
 describe("réglages d'un objet caché", () => {
   it("défauts et valeurs invalides", () => {
@@ -9,11 +9,11 @@ describe("réglages d'un objet caché", () => {
       .toMatchObject({ enabled: true, skill: "inv", dc: 18, passive: 10, radius: 15 });
   });
 
-  it("lot 3e (TRP-88): Arcana is kept, any other skill falls back to Perception", () => {
+  it("lot 3e (TRP-88): Arcana is kept, invalid skills fall back to Perception", () => {
     expect(normalizeHidden({ skill: "arc" }).skill).toBe("arc");
-    expect(normalizeHidden({ skill: "ath" }).skill).toBe("prc");
+    expect(normalizeHidden({ skill: "unknown" }).skill).toBe("prc");
     expect(normalizeHidden({ skill: "constructor" }).skill).toBe("prc");
-    expect(Object.keys(HIDDEN_SKILLS)).toEqual(["prc", "inv", "arc"]);
+    expect(Object.keys(hiddenSkills())).toEqual(["prc", "inv", "arc"]);
   });
 
   it("caché tant que coché et pas trouvé", () => {

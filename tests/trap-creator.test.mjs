@@ -82,12 +82,12 @@ describe("the trap read aloud", () => {
 describe("spot it, disarm it, and what follows", () => {
   const born = changes => chosenTrap(given(changes));
   it("the ready-made answers are the simple trap's, and never rearm", () => {
-    expect(born({})).toEqual({ ...modelTrap(), rearm: "never" });
+    expect(born({})).toEqual({ ...modelTrap(), disarmCheck: "thief", rearm: "never" });
     expect(stepProblem("spot", given({}), ids)).toBe(null);
   });
   it("what is chosen is what a placed trap reads", () => {
-    const trap = normalizeTrap(bornTrap(born({ skill: "inv", spotDc: "17", disarmDc: " 9 ", rearm: "time", delay: "30" })));
-    expect(trap).toMatchObject({ disarmDc: 9, rearm: "time", delay: 30, armed: true });
+    const trap = normalizeTrap(bornTrap(born({ skill: "inv", tools: "arc", spotDc: "17", disarmDc: " 9 ", rearm: "time", delay: "30" })));
+    expect(trap).toMatchObject({ disarmCheck: "arc", disarmDc: 9, rearm: "time", delay: 30, armed: true });
     expect(born({ skill: "inv", spotDc: "17" }).hidden).toEqual({ enabled: true, skill: "inv", dc: 17 });
     expect(normalizeTrap(bornTrap(born({ disarmDc: "" }))).disarmDc).toBe(null);
     expect(bornTrap(born({ hidden: "false" })).hidden.enabled).toBe(false);
@@ -103,7 +103,7 @@ describe("spot it, disarm it, and what follows", () => {
   });
   it("what is not offered changes nothing", () => {
     const s = startCreator({ name: "Pit" });
-    expect([setCreatorValue(s, "skill", "arc"), setCreatorValue(s, "rearm", "always")]).toEqual([s, s]);
+    expect([setCreatorValue(s, "skill", "unknown"), setCreatorValue(s, "rearm", "always")]).toEqual([s, s]);
   });
   it("a wrong DC is not read aloud", () => {
     expect(sayTrap(given({ spotDc: "99", disarmDc: "99" }), { seen: 6, ids }).slice(3)).toEqual([{ key: "Say.missing", data: {}, sure: false }, { key: "Say.missing", data: {}, sure: false }]);

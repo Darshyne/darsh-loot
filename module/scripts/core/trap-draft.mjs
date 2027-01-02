@@ -132,7 +132,7 @@ export function toDraft(kind, raw={}, { handout=null, enabled=false }={}) {
     delay: t.delay,
     triggeredAt: t.triggeredAt,
     disarmDc: t.disarmDc,
-    disarmCheck: t.disarmCheck,   // lot 3e: thieves' tools or Arcana
+    disarmCheck: t.disarmCheck,
     failure: t.failure,
     disarmed: t.disarmed,
     animation: normalizeFx(raw.animation),

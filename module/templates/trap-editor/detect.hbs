@@ -28,7 +28,7 @@
   <div class="dlo-trap-fold" {{#unless group.states}}data-fold="{{prefix}}.enabled"{{/unless}}>
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Detect.Skill"}}</label>
-      <div class="form-fields"><select data-draft="{{prefix}}.skill">{{selectOptions skills selected=block.skill}}</select></div>
+      <div class="form-fields"><select data-draft="{{prefix}}.skill">{{{skills}}}</select></div>
     </div>
     <div class="form-group">
       <label>{{localize "DLO.TrapEditor.Detect.Dc"}}</label>

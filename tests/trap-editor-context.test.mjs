@@ -16,6 +16,19 @@ const context = (kind, raw={}) => {
   return editorContext({ carrier: { kind, doc, scene }, draft: toDraft(kind, { enabled: true, minSize: "lg", ...raw }), dmgList: [], which: "own" });
 };
 
+it("reads skills added after init, in localized order, for each check", async () => {
+  const { registerSkills } = await import("../module/scripts/adapter/hidden.mjs");
+  registerSkills();
+  CONFIG.DND5E.skills = { cus_z: { label: "Z" }, cus_a: { label: "A" } };
+  const { lists } = await context("zone", { hidden: { skill: "cus_z" }, disarmCheck: "cus_a" });
+  expect([...lists.skills.matchAll(/value="([^"]+)"/g)].map(m => m[1])).toEqual(["prc", "arc", "inv", "cus_a", "cus_z"]);
+  expect(lists.skills).toContain('<hr><optgroup label="DLO.Hidden.Skills">');
+  expect(lists.skills).toContain('value="cus_z" selected>Z');
+  expect(lists.disarmCheck).toContain('value="cus_a" selected>A');
+  CONFIG.DND5E.skills = {};
+  expect((await context("zone")).lists.skills).not.toContain("cus_z");
+});
+
 describe("the row of buttons (TRP-133)", () => {
   const { sceneElements, sceneToolsContext } = editorScene;
   const scene = {}, at = (documentName, id, flags={}) => ({ documentName, id, uuid: `Scene.s.${documentName}.${id}`, parent: { ...scene, tiles }, object: {},
